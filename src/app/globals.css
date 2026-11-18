@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — Figma "Kerala first (v5)" variables.
+ * Names mirror the Figma variable names (bg/page → --color-page, etc.).
+ */
+@theme {
+  /* Colours */
+  --color-page: #fbf3dc; /* bg-page */
+  --color-surface: #ffffff; /* bg-surface */
+  --color-inverse: #14171a; /* bg-inverse */
+  --color-track: #f1ecdf; /* bg-track */
+  --color-cream-500: #d9cfb2; /* cream-500 (borders) */
+  --color-line: rgb(20 23 26 / 0.12); /* search-field border */
+  --color-line-soft: rgb(20 23 26 / 0.08); /* phone-header border */
+
+  --color-ink: #14171a; /* text-primary */
+  --color-body: #2a3036; /* text-body */
+  --color-muted: #5a636c; /* text-muted */
+  --color-label: #7c5b0e; /* text-label (links) */
+  --color-on-inverse: #ffffff; /* text-inverse */
+  --color-done: #0f7a63; /* status-done */
+  --color-map-label: #15502f; /* district label on the Kerala map */
+  --color-highlight: #f2c230; /* bg-highlight (avatar fill) */
+  --color-line-mid: rgb(20 23 26 / 0.1); /* party-chip border */
+  --color-party-iuml: #1b8a3a; /* party-iuml */
+  --color-party-bjp: #ff9933; /* party-bjp */
+
+  /* Radii */
+  --radius-sm: 12px; /* r-sm */
+  --radius-md: 16px; /* r-md */
+  --radius-lg: 24px; /* r-lg */
+  --radius-pill: 999px; /* r-pill */
+
+  /* Effects */
+  --shadow-rest: 0px 6px 20px 0px rgb(20 23 26 / 0.05), 0px 1px 2px 0px rgb(20 23 26 / 0.05); /* Shadow/1 Rest */
+
+  /* Fonts (set by next/font in layout.tsx) */
+  --font-latin: var(--font-anek-latin), var(--font-anek-malayalam), system-ui, sans-serif;
+  --font-ml: var(--font-anek-malayalam), var(--font-anek-latin), system-ui, sans-serif;
+
+  /* Breakpoints: Figma provides 390 (Phone) and 1440 (Desktop) frames */
+  --breakpoint-desktop: 1024px;
+}
+
+/* Typography styles from the Figma text styles (utilities so they accept variants, e.g. desktop:t-display).
+   Malayalam frames use no negative tracking and set captions at 14px; :lang() follows the inherited language. */
+@utility t-display {
+  font-size: 52px;
+  line-height: 56px;
+  font-weight: 800;
+  letter-spacing: -1.6px;
+  &:lang(ml) {
+    letter-spacing: 0;
+  }
+}
+@utility t-h2 {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  &:lang(ml) {
+    letter-spacing: 0;
+  }
+}
+@utility t-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 800;
+}
+@utility t-body {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+@utility t-strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+/* Label/Caps. Malayalam frames: Anek Malayalam ExtraBold 14/16, no tracking (no case). */
+@utility t-label {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  &:lang(ml) {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+}
+@utility t-caption {
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 400;
+  &:lang(ml) {
+    font-size: 14px;
+  }
+}
+
+html {
+  background: var(--color-page);
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-latin);
+  font-variation-settings: "wdth" 100;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Malayalam text (page language or inline lang="ml") uses Anek Malayalam */
+[lang="ml"] {
+  font-family: var(--font-ml);
+}
+[lang="en"] {
+  font-family: var(--font-latin);
+}
+
+.font-latin {
+  font-family: var(--font-latin);
+}
+.font-ml {
+  font-family: var(--font-ml);
+}

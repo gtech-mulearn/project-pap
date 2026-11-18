@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { Anek_Latin, Anek_Malayalam } from "next/font/google";
+import { getLang } from "@/lib/get-lang";
+import { site } from "@/data/site";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import "./globals.css";
+
+const anekLatin = Anek_Latin({
+  variable: "--font-anek-latin",
+  subsets: ["latin"],
+  weight: ["400", "700", "800"],
+  display: "swap",
+});
+
+const anekMalayalam = Anek_Malayalam({
+  variable: "--font-anek-malayalam",
+  subsets: ["malayalam", "latin"],
+  weight: ["400", "700", "800"],
+  display: "swap",
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLang();
+  return {
+    title: site.name[lang],
+    description:
+      lang === "ml"
+        ? "നിങ്ങളെ ആര് പ്രതിനിധീകരിക്കുന്നു, അവർ എന്ത് വാഗ്ദാനം ചെയ്തു, എന്ത് നിർമ്മിച്ചു."
+        : "Who represents you, what they promised, what was built and the money set aside for it.",
+  };
+}
+
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const lang = await getLang();
+
+  return (
+    <html lang={lang} className={`${anekLatin.variable} ${anekMalayalam.variable}`}>
+      <body className="flex min-h-screen flex-col">
+        {/* Each page renders its own SiteHeader: Home and inner screens use different top bars. */}
+        {children}
+        <SiteFooter lang={lang} />
+      </body>
+    </html>
+  );
+}
