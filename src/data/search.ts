@@ -1,0 +1,119 @@
+import type { Localized } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
+import type { PartyId } from "@/data/parties";
+import type { TileIconName } from "@/components/ui/TileIcon";
+
+/** Mock search index for the Ernakulam pilot (content from Figma 02 Search results). */
+
+type Base = {
+  id: string;
+  href: string;
+  label: Localized; // Label/Caps line
+  title: Localized;
+  caption: Localized;
+  /** Extra spellings matched by the search (Figma: "matches English, Malayalam and common spellings"). */
+  keywords: string[];
+};
+
+export type PersonRecord = Base & { kind: "person"; initials: string; party: PartyId };
+export type PlaceRecord = Base & { kind: "place"; icon: TileIconName };
+export type ProjectRecord = Base & { kind: "project"; icon: TileIconName };
+export type SearchRecord = PersonRecord | PlaceRecord | ProjectRecord;
+
+const kalamassery = ["kalamassery", "kalamasseri", "kalamasery", "കളമശ്ശേരി", "കളമശേരി"];
+
+export const searchIndex: SearchRecord[] = [
+  {
+    kind: "person",
+    id: "mla-kalamassery",
+    href: routes.person("mla-sample"), // go:08
+    initials: "ML",
+    party: "iuml",
+    label: { en: "Assembly", ml: "നിയമസഭ" },
+    title: { en: "[MLA name]", ml: "[എം.എൽ.എയുടെ പേര്]" },
+    caption: { en: "MLA, Kalamassery", ml: "എം.എൽ.എ, കളമശ്ശേരി" },
+    keywords: [...kalamassery, "mla", "എം.എൽ.എ"],
+  },
+  {
+    kind: "person",
+    id: "chairperson-kalamassery",
+    href: routes.person("chairperson-sample"), // go:11
+    initials: "CH",
+    party: "bjp",
+    label: { en: "Municipality", ml: "നഗരസഭ" },
+    title: { en: "[Chairperson name]", ml: "[ചെയർപേഴ്സന്റെ പേര്]" },
+    caption: { en: "Chairperson, Kalamassery Municipality", ml: "ചെയർപേഴ്സൺ, കളമശ്ശേരി നഗരസഭ" },
+    keywords: [...kalamassery, "chairperson", "municipality", "ചെയർപേഴ്സൺ", "നഗരസഭ"],
+  },
+  {
+    kind: "place",
+    id: "ac-kalamassery",
+    href: routes.place("kalamassery"), // go:04
+    icon: "pin",
+    label: { en: "Assembly constituency", ml: "നിയമസഭാ മണ്ഡലം" },
+    title: { en: "Kalamassery", ml: "കളമശ്ശേരി" },
+    caption: { en: "Ernakulam district", ml: "എറണാകുളം ജില്ല" },
+    keywords: [...kalamassery, "ernakulam", "എറണാകുളം", "assembly", "constituency"],
+  },
+  {
+    kind: "place",
+    id: "municipality-kalamassery",
+    href: routes.place("kalamassery-municipality"), // go:05
+    icon: "building",
+    label: { en: "Municipality", ml: "നഗരസഭ" },
+    title: { en: "Kalamassery Municipality", ml: "കളമശ്ശേരി നഗരസഭ" },
+    caption: { en: "In Kalamassery assembly constituency", ml: "കളമശ്ശേരി നിയമസഭാ മണ്ഡലത്തിൽ" },
+    keywords: [...kalamassery, "municipality", "നഗരസഭ"],
+  },
+  {
+    kind: "place",
+    id: "ward-12-kalamassery",
+    href: routes.ward("ward-12"), // go:07
+    icon: "pin",
+    label: { en: "Ward", ml: "വാർഡ്" },
+    title: { en: "Ward 12, Kalamassery Municipality", ml: "വാർഡ് 12, കളമശ്ശേരി നഗരസഭ" },
+    caption: { en: "Councillor: [Councillor name]", ml: "കൗൺസിലർ: [കൗൺസിലറുടെ പേര്]" },
+    keywords: [...kalamassery, "ward 12", "ward", "വാർഡ് 12", "councillor", "കൗൺസിലർ"],
+  },
+  {
+    kind: "project",
+    id: "drinking-water-pipeline-1",
+    href: routes.project("drinking-water-pipeline-phase-1"), // go:17
+    icon: "pin",
+    label: { en: "Project", ml: "പദ്ധതി" },
+    title: { en: "Drinking water pipeline, phase 1", ml: "കുടിവെള്ള പൈപ്പ്‌ലൈൻ, ഒന്നാം ഘട്ടം" },
+    caption: { en: "MLA fund · Kalamassery", ml: "എം.എൽ.എ ഫണ്ട് · കളമശ്ശേരി" },
+    keywords: [...kalamassery, "water", "pipeline", "കുടിവെള്ളം", "mla fund"],
+  },
+];
+
+/**
+ * Known place terms. When a query is one of these spellings the page title shows
+ * the name in the reader's language, as the ML frame does ("Kalamassery" → “കളമശ്ശേരി”).
+ */
+export const knownTerms: { spellings: string[]; name: Localized }[] = [
+  { spellings: kalamassery, name: { en: "Kalamassery", ml: "കളമശ്ശേരി" } },
+  { spellings: ["ernakulam", "എറണാകുളം"], name: { en: "Ernakulam", ml: "എറണാകുളം" } },
+  { spellings: ["ward 12", "വാർഡ് 12"], name: { en: "Ward 12", ml: "വാർഡ് 12" } },
+];
+
+/** Page copy for 02 Search results. */
+export const searchCopy = {
+  crumb: { en: "Search", ml: "തിരയൽ" },
+  title: {
+    en: (q: string) => `Results for “${q}”`,
+    ml: (q: string) => `“${q}” എന്നതിനുള്ള ഫലങ്ങൾ`,
+  },
+  blocks: {
+    person: { en: "People", ml: "ആളുകൾ" },
+    place: { en: "Places", ml: "സ്ഥലങ്ങൾ" },
+    project: { en: "Projects", ml: "പദ്ധതികൾ" },
+  },
+  // [singular, plural]
+  nouns: {
+    result: { en: ["result", "results"], ml: ["ഫലം", "ഫലങ്ങൾ"] },
+    person: { en: ["person", "people"], ml: ["ആൾ", "ആളുകൾ"] },
+    place: { en: ["place", "places"], ml: ["സ്ഥലം", "സ്ഥലങ്ങൾ"] },
+    project: { en: ["project", "projects"], ml: ["പദ്ധതി", "പദ്ധതികൾ"] },
+  },
+} as const;
