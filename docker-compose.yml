@@ -1,0 +1,23 @@
+# Run the app locally with one command:   docker compose up --build
+# Stop it:                                docker compose down
+
+services:
+  web:
+    # Build the image from the Dockerfile in this folder (final "runner" stage,
+    # which first requires lint and test to pass).
+    build:
+      context: .
+      target: runner
+    image: project-pap:local
+    # Map port 3000 on your computer to port 3000 in the container.
+    # Change the left side (e.g. "8080:3000") if 3000 is already in use.
+    ports:
+      - "3000:3000"
+    # Load runtime environment variables (API keys, etc.) from .env.
+    # They're passed in when the container starts, never stored in the image.
+    # `required: false` lets this run even before you've created a .env file.
+    env_file:
+      - path: .env
+        required: false
+    # Restart automatically if the app crashes, unless you stopped it yourself.
+    restart: unless-stopped
