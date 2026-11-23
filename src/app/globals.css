@@ -99,6 +99,14 @@
   }
 }
 
+/* lang-ml:… applies only inside Malayalam text (page language or inline lang="ml"). */
+@custom-variant lang-ml (&:lang(ml));
+
+/* Stat tile / Glance tile drop shadow (a filter, not box-shadow, as in Figma). */
+@utility drop-shadow-tile {
+  filter: drop-shadow(0px 6px 10px rgb(20 23 26 / 0.05)) drop-shadow(0px 1px 1px rgb(20 23 26 / 0.05));
+}
+
 html {
   background: var(--color-page);
 }
