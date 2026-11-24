@@ -4,6 +4,7 @@ export const parties = {
   bjp: { short: "BJP", colour: "var(--color-party-bjp)", dot: "/assets/parties/bjp.svg" },
   inc: { short: "INC", colour: "var(--color-party-inc)", dot: "/assets/parties/inc.svg" },
   cpim: { short: "CPI(M)", colour: "var(--color-party-cpim)", dot: "/assets/parties/cpim.svg" },
+  ind: { short: "IND", colour: "var(--color-party-ind)", dot: "/assets/parties/ind.svg" },
 } as const;
 
 export type PartyId = keyof typeof parties;

@@ -9,6 +9,8 @@ import { home } from "@/data/home";
  * - 04 Assembly constituency (Figma 194:6369 / 194:6838 / 194:6613 / 194:7082): Kalamassery.
  * - 05 Municipality (Figma 194:7307 / 194:7586 / 194:7456 / 194:7735): Kalamassery Municipality.
  * - 06 Corporation (Figma 194:7865 / 194:8070 / 194:7978 / 194:8181): Kochi Corporation.
+ * Wards under /wards/[slug]:
+ * - 07 Ward (Figma 194:8273 / 194:8544 / 194:8418 / 194:8689): Ward 12, Kalamassery Municipality.
  * Mock data copied from the Figma frames; names in [brackets] are Figma placeholders.
  * Only the places drawn in Figma have data — other slugs return 404.
  */
@@ -302,4 +304,74 @@ const places: Record<string, Place> = {
 
 export function getPlace(slug: string): Place | undefined {
   return Object.hasOwn(places, slug) ? places[slug] : undefined;
+}
+
+/** 07 Ward: one ward of a local body (route /wards/[slug]). */
+export type Ward = {
+  slug: string;
+  name: Localized;
+  header: { eyebrow: Localized; summary: Localized };
+  chain: ChainEntry[];
+  /** Breadcrumb items between the district and this page (constituency go:04, local body go:05). */
+  parents: { name: Localized; href: string }[];
+  peopleTitle: Localized;
+  /** Body line under the Head. */
+  peopleIntro: Localized;
+  /** Ward councillor → MP, in Figma order. */
+  people: Person[];
+};
+
+const [chainMp, chainMla, chainChairperson] = kalamasseryMunicipality.chain;
+const [mla, mp] = kalamassery.people;
+const [chairperson] = kalamasseryMunicipality.people;
+
+const ward12: Ward = {
+  slug: "ward-12",
+  name: { en: "Ward 12", ml: "വാർഡ് 12" },
+  header: {
+    eyebrow: { en: "Ward", ml: "വാർഡ്" },
+    summary: {
+      en: "Kalamassery Municipality · Kalamassery assembly constituency · Ernakulam Lok Sabha constituency",
+      // No-break spaces keep "നിയമസഭാ മണ്ഡലം" and "ലോക്സഭാ മണ്ഡലം" together, so the phone card wraps to the same three
+      // lines as Figma (Chrome draws Malayalam narrower, and would otherwise fit "നിയമസഭാ" on line 1 and use two lines).
+      ml: "കളമശ്ശേരി നഗരസഭ · കളമശ്ശേരി നിയമസഭാ\u00a0മണ്ഡലം · എറണാകുളം ലോക്സഭാ\u00a0മണ്ഡലം",
+    },
+  },
+  chain: [
+    chainMp, // go:09
+    chainMla, // go:08
+    { ...chainChairperson, href: routes.person("chairperson-sample") }, // go:11 (a link here)
+    {
+      avatar: "WC",
+      party: "ind",
+      label: { en: "Ward 12", ml: "വാർഡ് 12" },
+      name: { en: "[Councillor name]", ml: "[കൗൺസിലറുടെ പേര്]" },
+      // "You are here" — not a link
+    },
+  ],
+  parents: [
+    { name: kalamassery.name, href: routes.place(kalamassery.slug) }, // go:04
+    { name: kalamasseryMunicipality.name, href: routes.place(kalamasseryMunicipality.slug) }, // go:05
+  ],
+  peopleTitle: { en: "Who represents Ward 12", ml: "വാർഡ് 12-നെ ആര് പ്രതിനിധീകരിക്കുന്നു" },
+  peopleIntro: { en: "From your ward up to Parliament.", ml: "നിങ്ങളുടെ വാർഡ് മുതൽ പാർലമെന്റ് വരെ." },
+  people: [
+    {
+      href: routes.person("councillor-sample"), // go:12
+      initials: "WC",
+      party: "ind",
+      label: { en: "Ward", ml: "വാർഡ്" },
+      name: { en: "[Councillor name]", ml: "[കൗൺസിലറുടെ പേര്]" },
+      role: { en: "Councillor, Ward 12", ml: "കൗൺസിലർ, വാർഡ് 12" },
+    },
+    chairperson, // go:11
+    mla, // go:08
+    mp, // go:09
+  ],
+};
+
+const wards: Record<string, Ward> = { [ward12.slug]: ward12 };
+
+export function getWard(slug: string): Ward | undefined {
+  return Object.hasOwn(wards, slug) ? wards[slug] : undefined;
 }

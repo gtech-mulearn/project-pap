@@ -30,7 +30,9 @@ export function PersonRow({ href, initials, party, label, name, role, className 
       >
         {initials}
       </span>
-      <div className="flex min-w-px flex-1 flex-col items-start gap-1 overflow-hidden text-left">
+      {/* break-word as in Figma: a word wider than the column (long ML names in 07's four-across cards) breaks
+          between letters instead of being clipped; text that fits wraps exactly as before. */}
+      <div className="flex min-w-px flex-1 flex-col items-start gap-1 overflow-hidden text-left [overflow-wrap:break-word]">
         <p className="t-label w-full text-label">{label}</p>
         <p className="t-strong w-full text-ink">{name}</p>
         <p className="t-caption w-full text-muted">{role}</p>
