@@ -11,6 +11,11 @@ export type ChainItem = {
   name: string;
   /** Page link or same-page anchor. Omitted for the "You are here" item. */
   href?: string;
+  /**
+   * "You are here" (dark pill). Defaults to true when there is no `href`. Set false for a plain, non-link pill:
+   * 06's wards pill, whose Figma link points at the same screen, which has no Wards block to jump to.
+   */
+  current?: boolean;
 };
 
 type ChainOfRepresentationProps = {
@@ -84,7 +89,7 @@ export function ChainOfRepresentation({ label, items, rowFrom = "xl" }: ChainOfR
 }
 
 function ChainPill({ item }: { item: ChainItem }) {
-  const current = !item.href;
+  const current = item.current ?? !item.href;
   const body = (
     <>
       <span
@@ -121,7 +126,10 @@ function ChainPill({ item }: { item: ChainItem }) {
       </span>
     );
   }
-  if (item.href!.startsWith("#")) {
+  if (!item.href) {
+    return <span className={pill}>{body}</span>;
+  }
+  if (item.href.startsWith("#")) {
     return (
       <a href={item.href} className={`${pill} ${focus}`}>
         {body}
@@ -129,7 +137,7 @@ function ChainPill({ item }: { item: ChainItem }) {
     );
   }
   return (
-    <Link href={item.href!} className={`${pill} ${focus}`}>
+    <Link href={item.href} className={`${pill} ${focus}`}>
       {body}
     </Link>
   );

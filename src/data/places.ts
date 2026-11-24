@@ -8,11 +8,12 @@ import { home } from "@/data/home";
  * Places under /places/[slug]:
  * - 04 Assembly constituency (Figma 194:6369 / 194:6838 / 194:6613 / 194:7082): Kalamassery.
  * - 05 Municipality (Figma 194:7307 / 194:7586 / 194:7456 / 194:7735): Kalamassery Municipality.
+ * - 06 Corporation (Figma 194:7865 / 194:8070 / 194:7978 / 194:8181): Kochi Corporation.
  * Mock data copied from the Figma frames; names in [brackets] are Figma placeholders.
  * Only the places drawn in Figma have data — other slugs return 404.
  */
 
-type ChainEntry = { avatar: string; party?: PartyId; label: Localized; name: Localized; href?: string };
+type ChainEntry = { avatar: string; party?: PartyId; label: Localized; name: Localized; href?: string; current?: boolean };
 
 type Person = { href: string; initials: string; party: PartyId; label: Localized; name: Localized; role: Localized };
 
@@ -30,27 +31,32 @@ export type AssemblyConstituency = {
   projects: { icon: TileIconName; title: Localized; caption: Localized; href: string };
 };
 
-export type Municipality = {
+/** An urban local body screen: 05 Municipality and 06 Corporation share this shape and view. */
+export type LocalBodyPlace = {
   slug: string;
   name: Localized;
   header: { eyebrow: Localized; summary: Localized };
   chain: ChainEntry[];
-  /** Breadcrumb item between the district and this page (the assembly constituency, go:04). */
-  parent: { name: Localized; href: string };
+  /** Breadcrumb item between the district and this page (05: the assembly constituency, go:04). 06 has none. */
+  parent?: { name: Localized; href: string };
   peopleTitle: Localized;
   people: Person[];
   /** Caption under the person row. */
   peopleNote: Localized;
-  wardsTitle: Localized;
-  wards: LocalBody[];
+  /** "Wards" block (05). 06 has none. */
+  wards?: { title: Localized; rows: LocalBody[] };
   funds: {
     title: Localized;
-    link: { label: Localized; href: string };
+    /** Head link (05 "Funds and debt ›", go:19). 06 has none. */
+    link?: { label: Localized; href: string };
     rows: { id: string; label: Localized; value: Localized; awaitingVerification?: boolean }[];
   };
 };
 
-export type Place = { kind: "assembly"; place: AssemblyConstituency } | { kind: "municipality"; place: Municipality };
+export type Place =
+  | { kind: "assembly"; place: AssemblyConstituency }
+  | { kind: "municipality"; place: LocalBodyPlace }
+  | { kind: "corporation"; place: LocalBodyPlace };
 
 /** Copy shared by every place screen. */
 export const placeCopy = {
@@ -150,7 +156,7 @@ const kalamassery: AssemblyConstituency = {
   },
 };
 
-const kalamasseryMunicipality: Municipality = {
+const kalamasseryMunicipality: LocalBodyPlace = {
   slug: "kalamassery-municipality",
   name: { en: "Kalamassery Municipality", ml: "കളമശ്ശേരി നഗരസഭ" },
   header: {
@@ -193,8 +199,9 @@ const kalamasseryMunicipality: Municipality = {
     en: "Funds are allocated through the State Finance Commission. Local body projects are not shown in this phase.",
     ml: "ഫണ്ട് സംസ്ഥാന ധനകാര്യ കമ്മീഷൻ വഴി അനുവദിക്കുന്നു. പ്രാദേശിക സ്ഥാപനങ്ങളുടെ പദ്ധതികൾ ഈ ഘട്ടത്തിൽ കാണിക്കുന്നില്ല.",
   },
-  wardsTitle: { en: "Wards", ml: "വാർഡുകൾ" },
-  wards: [
+  wards: {
+    title: { en: "Wards", ml: "വാർഡുകൾ" },
+    rows: [
     {
       id: "ward-12",
       icon: "pin",
@@ -209,7 +216,8 @@ const kalamasseryMunicipality: Municipality = {
       caption: { en: "Find your ward by name or number", ml: "പേരോ നമ്പറോ വഴി വാർഡ് കണ്ടെത്തുക" },
       href: routes.search, // go:02 — empty Search, which offers the search field
     },
-  ],
+    ],
+  },
   funds: {
     title: { en: "Funds and debt, 2026-27", ml: "ഫണ്ടും കടവും, 2026-27" },
     link: {
@@ -232,9 +240,64 @@ const kalamasseryMunicipality: Municipality = {
   },
 };
 
+const kochiCorporation: LocalBodyPlace = {
+  slug: "kochi-corporation",
+  name: { en: "Kochi Corporation", ml: "കൊച്ചി കോർപ്പറേഷൻ" },
+  header: {
+    eyebrow: { en: "Municipal corporation", ml: "മുനിസിപ്പൽ കോർപ്പറേഷൻ" },
+    summary: { en: "Council term 2025 to 2030 · 76 wards", ml: "കൗൺസിൽ കാലാവധി 2025 മുതൽ 2030 വരെ · 76 വാർഡുകൾ" },
+  },
+  chain: [
+    kalamassery.chain[0], // MP, go:09 (no MLA: the corporation spans several assembly constituencies)
+    {
+      avatar: "MY",
+      party: "cpim",
+      label: { en: "Corporation · Kochi", ml: "കോർപ്പറേഷൻ · കൊച്ചി" },
+      name: { en: "[Mayor name]", ml: "[മേയറുടെ പേര്]" },
+      // "You are here" — not a link
+    },
+    {
+      avatar: "76",
+      label: { en: "Wards", ml: "വാർഡുകൾ" },
+      name: { en: "76 councillors", ml: "76 കൗൺസിലർമാർ" },
+      // Figma go:06 is this screen and there is no Wards block here: a plain, non-link pill
+      current: false,
+    },
+  ],
+  peopleTitle: { en: "Who heads the corporation", ml: "കോർപ്പറേഷനെ നയിക്കുന്നത്" },
+  people: [
+    {
+      href: routes.person("mayor-sample"), // go:10
+      initials: "MY",
+      party: "cpim",
+      label: { en: "Corporation", ml: "കോർപ്പറേഷൻ" },
+      name: { en: "[Mayor name]", ml: "[മേയറുടെ പേര്]" },
+      role: { en: "Mayor, Kochi Corporation", ml: "മേയർ, കൊച്ചി കോർപ്പറേഷൻ" },
+    },
+  ],
+  peopleNote: kalamasseryMunicipality.peopleNote,
+  funds: {
+    title: kalamasseryMunicipality.funds.title,
+    rows: [
+      {
+        id: "plan-fund",
+        label: kalamasseryMunicipality.funds.rows[0].label,
+        value: { en: "₹96 Cr released", ml: "₹96 കോടി വിട്ടുനൽകി" },
+      },
+      {
+        id: "loans",
+        label: kalamasseryMunicipality.funds.rows[1].label,
+        value: { en: "₹38 Cr", ml: "₹38 കോടി" },
+        awaitingVerification: true,
+      },
+    ],
+  },
+};
+
 const places: Record<string, Place> = {
   [kalamassery.slug]: { kind: "assembly", place: kalamassery },
   [kalamasseryMunicipality.slug]: { kind: "municipality", place: kalamasseryMunicipality },
+  [kochiCorporation.slug]: { kind: "corporation", place: kochiCorporation },
 };
 
 export function getPlace(slug: string): Place | undefined {

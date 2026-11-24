@@ -4,7 +4,7 @@ import { getLang } from "@/lib/get-lang";
 import { site } from "@/data/site";
 import { getPlace } from "@/data/places";
 import { AssemblyConstituencyView } from "@/components/sections/place/AssemblyConstituencyView";
-import { MunicipalityView } from "@/components/sections/place/MunicipalityView";
+import { LocalBodyView } from "@/components/sections/place/LocalBodyView";
 
 type PlacePageProps = { params: Promise<{ slug: string }> };
 
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PlacePageProps): Promise<Meta
 /**
  * B – Places, route /places/[slug]: renders the screen for the kind of place.
  * - Assembly constituency → 04 (Kalamassery).
- * - Municipality → 05 (Kalamassery Municipality).
+ * - Municipality → 05 (Kalamassery Municipality); Corporation → 06 (Kochi Corporation). Both use LocalBodyView.
  * Places without data (other constituencies, other municipalities, panchayats) return 404 until built.
  */
 export default async function PlacePage({ params }: PlacePageProps) {
@@ -29,6 +29,7 @@ export default async function PlacePage({ params }: PlacePageProps) {
     case "assembly":
       return <AssemblyConstituencyView lang={lang} place={entry.place} />;
     case "municipality":
-      return <MunicipalityView lang={lang} place={entry.place} />;
+    case "corporation":
+      return <LocalBodyView lang={lang} place={entry.place} />;
   }
 }
