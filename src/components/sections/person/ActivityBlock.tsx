@@ -31,7 +31,7 @@ export function ActivityBlock({ lang, activity }: { lang: Lang; activity: Activi
       </div>
       <p className="t-caption w-full text-muted">{activity.note[lang]}</p>
       <div className="flex w-full flex-col items-start gap-3">
-        {activity.questions.map((q) => (
+        {activity.questions.slice(0, activity.latestCount).map((q) => (
           <ListRow
             key={q.id}
             href={activity.link.href}

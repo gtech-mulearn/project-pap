@@ -10,6 +10,7 @@ const icons = {
   ballot: "/assets/icons/ballot.svg",
   check: "/assets/icons/check.svg",
   clock: "/assets/icons/clock.svg",
+  scale: "/assets/icons/scale.svg",
   doc: "/assets/icons/doc.svg",
 } as const;
 

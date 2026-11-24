@@ -8,6 +8,9 @@
  * (declaration, manifesto, promises, questions, funds). This replaced the earlier /people/[slug] routes and
  * "-sample" slugs (e.g. /people/mla-sample → /candidate/mla). See PROJECT_PROGRESS.md › Routes.
  */
+/** Filter of 22 Niyamasabha questions (the "All" tab has no status). */
+export type QuestionStatus = "answered" | "awaiting";
+
 export const routes = {
   home: "/", // 01 Home
   search: "/search", // 02 Search results
@@ -18,7 +21,8 @@ export const routes = {
   // Candidate pages (C – Candidate profiles, D – Manifestos, F – Funds): /candidate/[slug]/…
   person: (slug: string) => `/candidate/${slug}`, // 08 MLA, 09 MP, 10 Mayor, 11 Chairperson, 12 Ward councillor
   personDeclaration: (slug: string) => `/candidate/${slug}/declaration`, // 13 Full declaration
-  personQuestions: (slug: string) => `/candidate/${slug}/questions`, // 22 Niyamasabha questions
+  personQuestions: (slug: string, status?: QuestionStatus) =>
+    status ? `/candidate/${slug}/questions?status=${status}` : `/candidate/${slug}/questions`, // 22 Niyamasabha questions (?status= filters)
   manifesto: (person: string) => `/candidate/${person}/manifesto`, // 14 Manifesto
   promise: (person: string, slug: string) => `/candidate/${person}/manifesto/${slug}`, // 15 Promise
   personFunds: (slug: string) => `/candidate/${slug}/funds`, // 18 MLA funds, 24 MP fund

@@ -1,5 +1,5 @@
 import type { Localized } from "@/lib/i18n";
-import { routes } from "@/lib/routes";
+import { routes, type QuestionStatus } from "@/lib/routes";
 import type { PartyId } from "@/data/parties";
 import { getPlace, getWard, type AssemblyConstituency, type LocalBodyPlace } from "@/data/places";
 import type { TileIconName } from "@/components/ui/TileIcon";
@@ -11,6 +11,8 @@ import type { TileIconName } from "@/components/ui/TileIcon";
  * - 10 Mayor (Figma 194:9341 / 194:9610 / 194:9485 / 194:9754): mayor, Mayor of Kochi Corporation.
  * - 11 Chairperson (Figma 194:9879 / 194:10088 / 194:9993 / 194:10202): chairperson, Kalamassery Municipality.
  * - 12 Ward councillor (Figma 194:10297 / 194:10538 / 194:10427 / 194:10668): councillor, Ward 12.
+ * - 13 Full declaration (Figma 194:10779 / 194:11018 / 194:10908 / 194:11147): /candidate/mla/declaration (only the MLA has data).
+ * - 22 Niyamasabha questions (Figma 196:6095 / 196:6255 / 196:6415 / 196:6559): /candidate/mla/questions (only the MLA has data).
  * Mock data copied from the Figma frames; names in [brackets] are Figma placeholders.
  * Only the people drawn in Figma have data — other slugs return 404.
  * Chain entries are read from places.ts (stored once), never copied.
@@ -28,8 +30,18 @@ export type RecordTile = {
   href: string;
 };
 
-/** A Niyamasabha question (08 Activity rows; 22 list). */
-export type Question = { id: string; label: Localized; title: Localized; caption: Localized };
+/**
+ * A Niyamasabha question (08 shows the latest few, 22 lists all). `status` drives the 22 tabs;
+ * `href` is the source record (go:20; placeholder id until 20 Source record exists).
+ */
+export type Question = {
+  id: string;
+  status: QuestionStatus;
+  label: Localized;
+  title: Localized;
+  caption: Localized;
+  href: string;
+};
 
 export type Person = {
   slug: string;
@@ -57,6 +69,18 @@ export type Person = {
     /** Source caption (go:20). */
     source: { label: Localized; href: string };
   };
+  /** 13 Full declaration (/candidate/[slug]/declaration). Only people with a declaration in Figma have it; others 404. */
+  declaration?: {
+    /** Text after the name in the page subtitle ("[MLA name] · ECI Form 26 affidavit, …"). */
+    intro: Localized;
+    personal: { id: string; label: Localized; value: Localized }[];
+    education: Person["profile"]["declaration"][number];
+    assets: { facts: { id: string; label: Localized; value: Localized }[]; note: Localized };
+    criminalCases: {
+      rows: { id: string; label: Localized; title: Localized; caption: Localized; href: string }[];
+      note: Localized;
+    };
+  };
   /** Slot · Activity — MLA only (Niyamasabha). */
   activity?: {
     title: Localized;
@@ -64,10 +88,31 @@ export type Person = {
     intro: Localized;
     tiles: RecordTile[];
     note: Localized;
-    /** Latest questions shown on the person page. */
+    /** Every question in the sample, newest first (22 lists them all; 08 shows the first `latestCount`). */
     questions: Question[];
+    /** How many of `questions` the Activity block of the person page (08) shows. */
+    latestCount: number;
+    /** 22 Niyamasabha questions page. */
+    questionsPage: {
+      /** Text after the name in the page subtitle ("[MLA name] · 16th Kerala Legislative Assembly, …"). */
+      intro: Localized;
+      /** Tab labels keep the totals from the records (All 120, Answered 109, Awaiting 11), not the sample count. */
+      tabs: Record<"all" | QuestionStatus, Localized>;
+      note: Localized;
+    };
   };
 };
+
+/** Declaration labels shared by the Profile block (08–12) and the Full declaration page (13). */
+const declarationLabels = {
+  assets: { en: "Assets and liabilities", ml: "സ്വത്തും ബാധ്യതയും" },
+  assetsCaption: { en: "Self, spouse and dependants", ml: "സ്വന്തം, ജീവിതപങ്കാളി, ആശ്രിതർ" },
+  criminalCases: { en: "Criminal cases", ml: "ക്രിമിനൽ കേസുകൾ" },
+  criminalCasesCaption: {
+    en: "As declared. A pending case is not a conviction.",
+    ml: "പ്രഖ്യാപിച്ചതുപോലെ. നിലവിലുള്ള കേസ് ശിക്ഷയല്ല.",
+  },
+} satisfies Record<string, Localized>;
 
 /** Copy shared by every person screen. */
 export const personCopy = {
@@ -78,6 +123,21 @@ export const personCopy = {
   profileTitle: { en: "Profile", ml: "പ്രൊഫൈൽ" },
   /** Profile head link (go:13). */
   fullDeclaration: { en: "Full declaration ›", ml: "പൂർണ്ണ സത്യവാങ്മൂലം ›" },
+  /** 13 Full declaration: page title, breadcrumb, phone header and block heads. */
+  declarationPage: {
+    eyebrow: { en: "Candidate profile", ml: "സ്ഥാനാർഥി പ്രൊഫൈൽ" },
+    title: { en: "Full declaration", ml: "പൂർണ്ണ സത്യവാങ്മൂലം" },
+    personalDetails: { en: "Personal details", ml: "വ്യക്തിവിവരങ്ങൾ" },
+    education: { en: "Education", ml: "വിദ്യാഭ്യാസം" },
+    assetsTitle: declarationLabels.assets,
+    criminalCasesTitle: declarationLabels.criminalCases,
+  },
+  /** 22 Niyamasabha questions: label above the title, breadcrumb, phone header; title; accessible name of the tabs. */
+  questionsPage: {
+    name: { en: "Niyamasabha", ml: "നിയമസഭ" },
+    title: { en: "Questions in the Niyamasabha", ml: "നിയമസഭയിലെ ചോദ്യങ്ങൾ" },
+    tabsLabel: { en: "Filter questions", ml: "ചോദ്യങ്ങൾ തിരഞ്ഞെടുക്കുക" },
+  },
 } satisfies Record<string, unknown>;
 
 /** Reads an assembly constituency from places.ts; fails the build if the record moves or changes kind. */
@@ -119,16 +179,6 @@ const education: Person["profile"]["declaration"][number] = {
   caption: { en: "Highest qualification, as declared", ml: "പ്രഖ്യാപിച്ച ഉയർന്ന യോഗ്യത" },
 };
 
-const declarationLabels = {
-  assets: { en: "Assets and liabilities", ml: "സ്വത്തും ബാധ്യതയും" },
-  assetsCaption: { en: "Self, spouse and dependants", ml: "സ്വന്തം, ജീവിതപങ്കാളി, ആശ്രിതർ" },
-  criminalCases: { en: "Criminal cases", ml: "ക്രിമിനൽ കേസുകൾ" },
-  criminalCasesCaption: {
-    en: "As declared. A pending case is not a conviction.",
-    ml: "പ്രഖ്യാപിച്ചതുപോലെ. നിലവിലുള്ള കേസ് ശിക്ഷയല്ല.",
-  },
-} satisfies Record<string, Localized>;
-
 const profileFacts: Person["profile"]["facts"] = [
   { id: "age", label: { en: "Age", ml: "പ്രായം" }, value: { en: "[Age] years", ml: "[പ്രായം] വയസ്സ്" } },
   { id: "occupation", label: { en: "Occupation", ml: "തൊഴിൽ" }, value: { en: "[Occupation]", ml: "[തൊഴിൽ]" } },
@@ -147,19 +197,22 @@ const recordLabels = {
   manifesto: { en: "Manifesto", ml: "പ്രകടനപത്രിക" },
 } satisfies Record<string, Localized>;
 
-/** Niyamasabha questions of the MLA (sample). */
+/** Niyamasabha questions of the MLA (sample), newest first. The first two are the ones 08 shows. */
 const mlaQuestions: Question[] = [
   {
     id: "q-412",
+    status: "answered",
     label: { en: "Answered · Starred · Q 412", ml: "മറുപടി ലഭിച്ചു · നക്ഷത്രചിഹ്നം · ചോ 412" },
     title: { en: "Delays in piped water supply, Kalamassery", ml: "കളമശ്ശേരിയിലെ പൈപ്പ് ജലവിതരണത്തിലെ കാലതാമസം" },
     caption: {
       en: "To the Minister for Water Resources · answered 8 Oct 2026",
       ml: "ജലവിഭവ മന്ത്രിയോട് · മറുപടി 8 ഒക്ടോ 2026",
     },
+    href: routes.record("mla-q-412"), // go:20
   },
   {
     id: "q-655",
+    status: "awaiting",
     label: { en: "Awaiting answer · Unstarred · Q 655", ml: "മറുപടി കാത്തിരിക്കുന്നു · ചോ 655" },
     title: {
       en: "Pending cases at Kalamassery taluk hospital",
@@ -169,6 +222,40 @@ const mlaQuestions: Question[] = [
       en: "To the Minister for Health · asked 6 Oct 2026",
       ml: "ആരോഗ്യ മന്ത്രിയോട് · ചോദിച്ചത് 6 ഒക്ടോ 2026",
     },
+    href: routes.record("mla-q-655"), // go:20
+  },
+  {
+    id: "q-598",
+    status: "answered",
+    label: { en: "Answered · Unstarred · Q 598", ml: "മറുപടി ലഭിച്ചു · ചോ 598" },
+    title: { en: "Repair of the HMT junction road", ml: "എച്ച്.എം.ടി ജംഗ്ഷൻ റോഡ് അറ്റകുറ്റപ്പണി" },
+    caption: {
+      en: "To the Minister for Public Works · answered 1 Oct 2026",
+      ml: "പൊതുമരാമത്ത് മന്ത്രിയോട് · മറുപടി 1 ഒക്ടോ 2026",
+    },
+    href: routes.record("mla-q-598"), // go:20
+  },
+  {
+    id: "q-233",
+    status: "answered",
+    label: { en: "Answered · Starred · Q 233", ml: "മറുപടി ലഭിച്ചു · നക്ഷത്രചിഹ്നം · ചോ 233" },
+    title: { en: "Pollution in the Periyar at Eloor", ml: "ഏലൂരിൽ പെരിയാറിലെ മലിനീകരണം" },
+    caption: {
+      en: "To the Minister for Environment · answered 24 Jul 2026",
+      ml: "പരിസ്ഥിതി മന്ത്രിയോട് · മറുപടി 24 ജൂലൈ 2026",
+    },
+    href: routes.record("mla-q-233"), // go:20
+  },
+  {
+    id: "q-101",
+    status: "answered",
+    label: { en: "Answered · Unstarred · Q 101", ml: "മറുപടി ലഭിച്ചു · ചോ 101" },
+    title: { en: "Seats in government ITIs, Ernakulam", ml: "എറണാകുളത്തെ സർക്കാർ ഐ.ടി.ഐ സീറ്റുകൾ" },
+    caption: {
+      en: "To the Minister for Labour · answered 2 Jul 2026",
+      ml: "തൊഴിൽ മന്ത്രിയോട് · മറുപടി 2 ജൂലൈ 2026",
+    },
+    href: routes.record("mla-q-101"), // go:20
   },
 ];
 
@@ -249,6 +336,53 @@ const mla: Person = {
       href: routes.record("mla-form-26"), // go:20 (placeholder record id until 20 Source record exists)
     },
   },
+  declaration: {
+    intro: {
+      en: "ECI Form 26 affidavit, filed for the 2026 Assembly election",
+      ml: "2026 നിയമസഭാ തിരഞ്ഞെടുപ്പിന് നൽകിയ ECI ഫോം 26 സത്യവാങ്മൂലം",
+    },
+    personal: [
+      { id: "full-name", label: { en: "Full name", ml: "പൂർണ്ണ നാമം" }, value: { en: "[Full name]", ml: "[പൂർണ്ണ നാമം]" } },
+      { id: "father", label: { en: "Father’s name", ml: "അച്ഛന്റെ പേര്" }, value: { en: "[Name]", ml: "[പേര്]" } },
+      { id: "mother", label: { en: "Mother’s name", ml: "അമ്മയുടെ പേര്" }, value: { en: "[Name]", ml: "[പേര്]" } },
+      ...profileFacts, // Age, Occupation (same as the Profile block)
+    ],
+    education,
+    assets: {
+      facts: [
+        { id: "movable", label: { en: "Movable assets", ml: "ജംഗമ സ്വത്ത്" }, value: { en: "₹62 L", ml: "₹62 ലക്ഷം" } },
+        { id: "immovable", label: { en: "Immovable assets", ml: "സ്ഥാവര സ്വത്ത്" }, value: { en: "₹1.28 Cr", ml: "₹1.28 കോടി" } },
+        { id: "liabilities", label: { en: "Liabilities", ml: "ബാധ്യത" }, value: { en: "₹12 L", ml: "₹12 ലക്ഷം" } },
+      ],
+      note: {
+        en: "Self, spouse and dependants, as declared.",
+        ml: "സ്വന്തം, ജീവിതപങ്കാളി, ആശ്രിതർ, പ്രഖ്യാപിച്ചതുപോലെ.",
+      },
+    },
+    criminalCases: {
+      // Both rows open the source record (go:20; placeholder ids until 20 Source record exists)
+      rows: [
+        {
+          id: "case-1",
+          label: { en: "Pending", ml: "നിലവിലുള്ളത്" },
+          title: { en: "Case 1 · charges framed 2019", ml: "കേസ് 1 · 2019-ൽ കുറ്റം ചുമത്തി" },
+          caption: { en: "Magistrate court, Ernakulam", ml: "മജിസ്ട്രേറ്റ് കോടതി, എറണാകുളം" },
+          href: routes.record("mla-case-1"),
+        },
+        {
+          id: "case-2",
+          label: { en: "Pending", ml: "നിലവിലുള്ളത്" },
+          title: { en: "Case 2 · charges framed 2022", ml: "കേസ് 2 · 2022-ൽ കുറ്റം ചുമത്തി" },
+          caption: { en: "Magistrate court, Ernakulam", ml: "മജിസ്ട്രേറ്റ് കോടതി, എറണാകുളം" },
+          href: routes.record("mla-case-2"),
+        },
+      ],
+      note: {
+        en: "As declared by the candidate. A pending case is not a conviction.",
+        ml: "സ്ഥാനാർഥി പ്രഖ്യാപിച്ചതുപോലെ. നിലവിലുള്ള കേസ് ശിക്ഷയല്ല.",
+      },
+    },
+  },
   activity: {
     title: { en: "In the Niyamasabha", ml: "നിയമസഭയിൽ" },
     link: { label: { en: "All 120 questions ›", ml: "എല്ലാ 120 ചോദ്യങ്ങളും ›" }, href: routes.personQuestions("mla") }, // go:22
@@ -292,6 +426,19 @@ const mla: Person = {
       ml: "നക്ഷത്രചിഹ്നമുള്ള ചോദ്യങ്ങൾക്ക് സഭയിൽ നേരിട്ടും ഇല്ലാത്തവയ്ക്ക് രേഖാമൂലവും മറുപടി. മന്ത്രി ചോദ്യം ചോദിക്കാറില്ല; മന്ത്രിയാണെങ്കിൽ മറുപടി നൽകിയ ചോദ്യങ്ങൾ കാണിക്കും.",
     },
     questions: mlaQuestions,
+    latestCount: 2,
+    questionsPage: {
+      intro: { en: "16th Kerala Legislative Assembly, sessions 1 and 2", ml: "16-ാം കേരള നിയമസഭ, 1, 2 സമ്മേളനങ്ങൾ" },
+      tabs: {
+        all: { en: "All 120", ml: "എല്ലാം 120" },
+        answered: { en: "Answered 109", ml: "മറുപടി ലഭിച്ചവ 109" },
+        awaiting: { en: "Awaiting 11", ml: "കാത്തിരിക്കുന്നവ 11" },
+      },
+      note: {
+        en: "Each question links to the answer as published by the Kerala Legislative Assembly.",
+        ml: "ഓരോ ചോദ്യവും കേരള നിയമസഭ പ്രസിദ്ധീകരിച്ച മറുപടിയിലേക്ക് നയിക്കുന്നു.",
+      },
+    },
   },
 };
 
