@@ -11,6 +11,8 @@ type BreadcrumbProps = {
   lang: Lang;
   /** Trail after "Home"; the last item is the current page. */
   trail: Crumb[];
+  /** Start the trail with "Home" (02 Search). Place screens start at "Kerala" instead (03). */
+  withHome?: boolean;
 };
 
 const sep = "font-latin shrink-0 text-muted";
@@ -20,8 +22,8 @@ const sep = "font-latin shrink-0 text-muted";
  * Desktop: "‹ Back · Home › … " with "Last updated" on the right (px 160, pt 20).
  * Phone: "Home › …" with "Last updated" below (px 16, pt 12, pb 4, gap 8).
  */
-export function Breadcrumb({ lang, trail }: BreadcrumbProps) {
-  const items: Crumb[] = [{ label: site.breadcrumb.home, href: routes.home }, ...trail];
+export function Breadcrumb({ lang, trail, withHome = true }: BreadcrumbProps) {
+  const items: Crumb[] = withHome ? [{ label: site.breadcrumb.home, href: routes.home }, ...trail] : trail;
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col items-start gap-2 px-4 pt-3 pb-1 whitespace-nowrap desktop:flex-row desktop:items-center desktop:px-40 desktop:pt-5 desktop:pb-0">

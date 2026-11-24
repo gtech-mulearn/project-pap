@@ -25,6 +25,11 @@
   --color-line-mid: rgb(20 23 26 / 0.1); /* party-chip border */
   --color-party-iuml: #1b8a3a; /* party-iuml */
   --color-party-bjp: #ff9933; /* party-bjp */
+  --color-party-inc: #19aaed; /* party-inc */
+  --color-party-cpim: #de0000; /* party-cpim */
+  --color-party-ind: #85919a; /* party-ind (independent) */
+  --color-zari-500: #d4a72c; /* zari-500 (place hero eyebrow) */
+  --color-hero-overlay: rgb(13 15 13 / 0.55); /* place hero photo overlay */
 
   /* Radii */
   --radius-sm: 12px; /* r-sm */
@@ -97,6 +102,14 @@
   &:lang(ml) {
     font-size: 14px;
   }
+}
+
+/* lang-ml:… applies only inside Malayalam text (page language or inline lang="ml"). */
+@custom-variant lang-ml (&:lang(ml));
+
+/* Stat tile / Glance tile drop shadow (a filter, not box-shadow, as in Figma). */
+@utility drop-shadow-tile {
+  filter: drop-shadow(0px 6px 10px rgb(20 23 26 / 0.05)) drop-shadow(0px 1px 1px rgb(20 23 26 / 0.05));
 }
 
 html {

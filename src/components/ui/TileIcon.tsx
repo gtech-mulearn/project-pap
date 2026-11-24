@@ -4,6 +4,9 @@ const icons = {
   landmark: "/assets/icons/landmark.svg",
   pin: "/assets/icons/pin.svg",
   building: "/assets/icons/building.svg",
+  user: "/assets/icons/user.svg",
+  works: "/assets/icons/works.svg",
+  rupee: "/assets/icons/rupee.svg",
 } as const;
 
 export type TileIconName = keyof typeof icons;
