@@ -7,6 +7,9 @@ const icons = {
   user: "/assets/icons/user.svg",
   works: "/assets/icons/works.svg",
   rupee: "/assets/icons/rupee.svg",
+  ballot: "/assets/icons/ballot.svg",
+  check: "/assets/icons/check.svg",
+  clock: "/assets/icons/clock.svg",
   doc: "/assets/icons/doc.svg",
 } as const;
 

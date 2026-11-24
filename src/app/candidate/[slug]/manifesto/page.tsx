@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: ManifestoPageProps): Promise<
 }
 
 /**
- * D – Manifestos → 14 Manifesto, route /people/[slug]/manifesto (only the sample MLA has data).
+ * D – Manifestos → 14 Manifesto, route /candidate/[slug]/manifesto (only the MLA, /candidate/mla, has data).
  * Desktop (≥1024): Figma 194:14575 (EN) / 194:14836 (ML) — Main px 160, pt 28, pb 64, gap 32.
  * Phone (<1024):   Figma 194:14715 (EN) / 194:14976 (ML) — Main px 16, pt 16, pb 32, gap 20.
  */

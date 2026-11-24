@@ -12,8 +12,8 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 | 06 | B – Places → Corporation | `/places/[slug]` | ✅ Approved (24 Nov 2026) |
 | 07 | B – Places → Ward | `/wards/[slug]` | ✅ Approved (24 Nov 2026) |
 | 23 | B – Places → Grama panchayat | `/places/[slug]` | 🟡 Built, awaiting review (24 Nov 2026) |
-| 14 | D – Manifestos → Manifesto | `/people/[slug]/manifesto` | 🟡 Built, awaiting review (24 Nov 2026) |
-| 15 | D – Manifestos → Promise | `/people/[slug]/manifesto/[promise]` | 🟡 Built, awaiting review (24 Nov 2026) |
+| 14 | D – Manifestos → Manifesto | `/candidate/[slug]/manifesto` | 🟡 Built, awaiting review (24 Nov 2026) |
+| 15 | D – Manifestos → Promise | `/candidate/[slug]/manifesto/[promise]` | 🟡 Built, awaiting review (24 Nov 2026) |
 
 ## Stack
 
@@ -51,7 +51,24 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
 - Same route for both languages. The choice is stored in a `lang` cookie and read on the server (`src/lib/get-lang.ts`).
 - Switching sets the cookie and calls `router.refresh()` (`src/hooks/useLanguage.ts`), so query strings are kept.
 
-**Routes** (`src/lib/routes.ts`) follow the Figma prototype link names (`go:NN`).
+**Routes** (`src/lib/routes.ts`) follow the Figma prototype link names (`go:NN`). Every URL is built by a helper in `routes.ts`; pages and data never hard-code paths. One helper per screen — reuse it, don't add a second one for the same screen.
+
+**Candidate routes — `/candidate/[slug]` (changed 24 Nov 2026, Section C, owner's decision).** Every page about one person (MLA, MP, mayor, chairperson, ward councillor, panchayat president) lives under `/candidate/<slug>`, with a short slug for the person. This replaced `/people/<slug>` and the `-sample` slugs.
+
+| Screen | Helper | URL |
+|---|---|---|
+| 08–12 Person (MLA, MP, mayor, chairperson, councillor) | `routes.person(slug)` | `/candidate/mla`, `/candidate/mp`, `/candidate/mayor`, `/candidate/chairperson`, `/candidate/councillor` (`/candidate/president` for the panchayat president, not built) |
+| 13 Full declaration | `routes.personDeclaration(slug)` | `/candidate/<slug>/declaration` |
+| 14 Manifesto | `routes.manifesto(slug)` | `/candidate/<slug>/manifesto` |
+| 15 Promise | `routes.promise(slug, promise)` | `/candidate/<slug>/manifesto/<promise>` |
+| 18 MLA funds, 24 MP fund | `routes.personFunds(slug)` | `/candidate/<slug>/funds` |
+| 22 Niyamasabha questions | `routes.personQuestions(slug)` | `/candidate/<slug>/questions` |
+| 20 Source record (not person-specific) | `routes.record(id)` | `/records/<id>` |
+
+- Old → new: `/people/mla-sample` → `/candidate/mla` (likewise `mp`, `mayor`, `chairperson`, `councillor`, `president`); `/people/mla-sample/manifesto[/…]` → `/candidate/mla/manifesto[/…]`. No redirects: the old URLs were never published and now return 404.
+- Pages live in `src/app/candidate/[slug]/` (person page; `manifesto/` and `manifesto/[promise]/` from Section D). Person data: `src/data/people.ts` (`getPerson`); manifesto data: `src/data/manifestos.ts` (its `mla` constant is the same `"mla"` slug).
+- When adding a page for a person, add a helper in the candidate group of `routes.ts` and a folder under `src/app/candidate/[slug]/`; use the person's slug from `people.ts`.
+- Page sections written before this change (01–07, 23 below) record the old `/people/…-sample` URLs as they were at approval; the data files now use the new slugs.
 
 **Header per page, no footer.** `layout.tsx` renders neither header nor footer. Home renders its own v3 bar (gold strip + language switch); inner screens render `<SiteHeader variant="page">`. **No page shows a footer** (owner's request, 24 Nov 2026): `SiteFooter` is no longer rendered anywhere but its file is kept.
 
@@ -574,8 +591,8 @@ At the owner's request (24 Nov 2026) Home follows the **Kerala first (v3)** page
 | | |
 |---|---|
 | Figma frames | `EN · Desktop · 14 Manifesto` 194:14575 (1440×1418), `ML · Desktop` 194:14836 (1440×1418), `EN · Phone` 194:14715 (390×1539), `ML · Phone` 194:14976 (390×1711) |
-| Route | `/people/mla-sample/manifesto` (`/people/[slug]/manifesto`; only `mla-sample` has data, other people 404) |
-| Files | `src/app/people/[slug]/manifesto/page.tsx`, `src/data/manifestos.ts` (one `ManifestoYear` per tab), new `StatusBadge`, `Tabs` (client), `StatusSplit`, `PromiseRow` |
+| Route | `/candidate/mla/manifesto` (`/candidate/[slug]/manifesto`; only `mla` has data, other people 404). Moved from `/people/mla-sample/manifesto` on 24 Nov 2026 — see Routes |
+| Files | `src/app/candidate/[slug]/manifesto/page.tsx`, `src/data/manifestos.ts` (one `ManifestoYear` per tab), new `StatusBadge`, `Tabs` (client), `StatusSplit`, `PromiseRow` |
 | Branch | `feature/d-manifestos` (not committed) |
 
 **Sections:** header (phone title "Manifesto"), chain (MP, MLA = "You are here", 6 local bodies), breadcrumb "Kerala › Ernakulam › Kalamassery › [MLA name] › Manifesto", page title, year tabs, then the selected year's panel: summary block "40 promises, 12 completed" (status bar 12 / 15 / 10 / 3 + legend + note) and "Promises" block with "All 40 ›" and four promise rows.
@@ -621,8 +638,8 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 | | |
 |---|---|
 | Figma frames | `EN · Desktop · 15 Promise` 194:11687 (1440×1289), `ML · Desktop` 194:11902 (1440×1289), `EN · Phone` 194:11808 (390×1386), `ML · Phone` 194:12015 (390×1466) |
-| Route | `/people/mla-sample/manifesto/piped-drinking-water` (`/people/[slug]/manifesto/[promise]`; unknown promise → 404) |
-| Files | `src/app/people/[slug]/manifesto/[promise]/page.tsx`, `src/data/manifestos.ts`, new `RecordCard`, `WorkCard`; assets `public/assets/icons/doc.svg`, `public/assets/icons/status/*`, `public/assets/images/drinking-water-pipeline.jpg` |
+| Route | `/candidate/mla/manifesto/piped-drinking-water` (`/candidate/[slug]/manifesto/[promise]`; unknown promise → 404). Moved from `/people/mla-sample/…` on 24 Nov 2026 — see Routes |
+| Files | `src/app/candidate/[slug]/manifesto/[promise]/page.tsx`, `src/data/manifestos.ts`, new `RecordCard`, `WorkCard`; assets `public/assets/icons/doc.svg`, `public/assets/icons/status/*`, `public/assets/images/drinking-water-pipeline.jpg` |
 | Branch | `feature/d-manifestos` (not committed) |
 
 **Sections:** header (phone title "Promise"), chain, breadcrumb "… › [MLA name] › Manifesto › Piped drinking water", page title "Piped drinking water to every household" with source line and In progress badge, "What the records say" (two record cards + note), "The project behind it" (work card: photo, In progress badge, "Drinking water pipeline, phase 1", "MLA fund · ₹3.5 Cr").
@@ -663,5 +680,5 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 - Notes in the page sections below that mention the footer (e.g. "the clipped phone footer") describe the approved versions and no longer apply.
 
 ## Global remaining issues
-- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds`, `/projects?place=…`, `/wards/*` (except `/wards/ward-12`), `/people/*` (except `/people/mla-sample/manifesto` and its `piped-drinking-water` promise), `/projects/*`, `/records/*`.
+- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds`, `/projects?place=…`, `/wards/*` (except `/wards/ward-12`), `/candidate/*` sub-pages other than the manifesto (`/candidate/mla/manifesto` and its `piped-drinking-water` promise exist), `/projects/*`, `/records/*`.
 - No tablet frames exist. 1024 px is the switch between the phone and desktop layouts.

@@ -15,7 +15,7 @@ export const home = {
   suggestions: [
     { label: { en: "Kalamassery", ml: "കളമശ്ശേരി" }, href: searchHref("Kalamassery") }, // go:02
     { label: { en: "Ward 12", ml: "വാർഡ് 12" }, href: routes.ward("ward-12") }, // go:07
-    { label: { en: "[MLA name]", ml: "[എം.എൽ.എയുടെ പേര്]" }, href: routes.person("mla-sample") }, // go:08
+    { label: { en: "[MLA name]", ml: "[എം.എൽ.എയുടെ പേര്]" }, href: routes.person("mla") }, // go:08
   ] satisfies { label: Localized; href: string }[],
   browseLink: { en: "Browse by place ›", ml: "സ്ഥലം വഴി കണ്ടെത്തുക ›" },
   pilotNote: {

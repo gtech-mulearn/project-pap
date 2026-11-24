@@ -1,7 +1,12 @@
 /**
- * App routes. Figma prototype links are named "go:NN" after the screen they
- * open (e.g. go:03 → 03 Browse by place). Screens other than 01 Home are not
- * built yet, so these routes currently 404.
+ * App routes — the only place URLs are built; pages and data always link through these helpers.
+ * Figma prototype links are named "go:NN" after the screen they open (e.g. go:03 → 03 Browse by place).
+ * Screens that are not built yet still get a helper, so their links already point at the final URL (404 until built).
+ *
+ * Candidate pages (people: MLA, MP, mayor, chairperson, councillor, president) all live under /candidate/[slug],
+ * with the person's short slug ("mla", "mp", "mayor", …). Everything about one person hangs off that URL
+ * (declaration, manifesto, promises, questions, funds). This replaced the earlier /people/[slug] routes and
+ * "-sample" slugs (e.g. /people/mla-sample → /candidate/mla). See PROJECT_PROGRESS.md › Routes.
  */
 export const routes = {
   home: "/", // 01 Home
@@ -10,9 +15,13 @@ export const routes = {
   place: (slug: string) => `/places/${slug}`, // 04 Assembly / Lok Sabha constituency
   placeFunds: (slug: string) => `/places/${slug}/funds`, // 19 Local body funds and debt
   ward: (slug: string) => `/wards/${slug}`, // 07 Ward
-  person: (slug: string) => `/people/${slug}`, // 08 MLA, 11 Chairperson, …
-  manifesto: (person: string) => `/people/${person}/manifesto`, // 14 Manifesto
-  promise: (person: string, slug: string) => `/people/${person}/manifesto/${slug}`, // 15 Promise
+  // Candidate pages (C – Candidate profiles, D – Manifestos, F – Funds): /candidate/[slug]/…
+  person: (slug: string) => `/candidate/${slug}`, // 08 MLA, 09 MP, 10 Mayor, 11 Chairperson, 12 Ward councillor
+  personDeclaration: (slug: string) => `/candidate/${slug}/declaration`, // 13 Full declaration
+  personQuestions: (slug: string) => `/candidate/${slug}/questions`, // 22 Niyamasabha questions
+  manifesto: (person: string) => `/candidate/${person}/manifesto`, // 14 Manifesto
+  promise: (person: string, slug: string) => `/candidate/${person}/manifesto/${slug}`, // 15 Promise
+  personFunds: (slug: string) => `/candidate/${slug}/funds`, // 18 MLA funds, 24 MP fund
   record: (id: string) => `/records/${id}`, // 20 Source record
   project: (slug: string) => `/projects/${slug}`, // 17 Project
   projectsIn: (place: string) => `/projects?place=${encodeURIComponent(place)}`, // 16 Projects list for a place
