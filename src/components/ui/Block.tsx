@@ -4,8 +4,11 @@ import type { ReactNode } from "react";
 type BlockProps = {
   /** Heading/Title in the "Head". Omit when the Figma Head is hidden (04 "Slot · Projects link"). */
   title?: string;
-  /** Link at the right of the Head, e.g. 05 "Funds and debt ›". */
-  action?: { label: string; href: string };
+  /**
+   * Item at the right of the Head: a link (05 "Funds and debt ›"), or plain text in the same style when
+   * Figma gives it no target (14 "All 40 ›").
+   */
+  action?: { label: string; href?: string };
   children: ReactNode;
   /** Anchor target, e.g. 04's "Local bodies" chain pill jumps here. */
   id?: string;
@@ -25,7 +28,8 @@ export function Block({ title, action, children, id, className = "" }: BlockProp
       {title && (
         <div className="flex w-full items-center gap-3">
           <h2 className="t-title min-w-px flex-1 text-ink">{title}</h2>
-          {action && (
+          {action && !action.href && <span className="t-strong shrink-0 whitespace-nowrap text-label">{action.label}</span>}
+          {action?.href && (
             <Link
               href={action.href}
               className="t-strong shrink-0 whitespace-nowrap text-label focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"

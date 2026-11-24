@@ -11,6 +11,9 @@ export const routes = {
   placeFunds: (slug: string) => `/places/${slug}/funds`, // 19 Local body funds and debt
   ward: (slug: string) => `/wards/${slug}`, // 07 Ward
   person: (slug: string) => `/people/${slug}`, // 08 MLA, 11 Chairperson, …
+  manifesto: (person: string) => `/people/${person}/manifesto`, // 14 Manifesto
+  promise: (person: string, slug: string) => `/people/${person}/manifesto/${slug}`, // 15 Promise
+  record: (id: string) => `/records/${id}`, // 20 Source record
   project: (slug: string) => `/projects/${slug}`, // 17 Project
   projectsIn: (place: string) => `/projects?place=${encodeURIComponent(place)}`, // 16 Projects list for a place
   about: "/about", // 21 About

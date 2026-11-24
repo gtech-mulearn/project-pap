@@ -1,10 +1,10 @@
 # Project progress — Political Accountability Platform
 
-Frontend-only Next.js build of the Figma file **Political Accountability Platform (MVP design)**, page **Kerala first (v5)** (node `191:77`). That page is the only visual source; older pages are never used.
+Frontend-only Next.js build of the Figma file **Political Accountability Platform (MVP design)**, page **Kerala first (v5)** (node `191:77`). That page is the visual source for every screen except **01 Home**, which follows page **Kerala first (v3)** (node `10:2`) at the owner's request (24 Nov 2026). No other v3 or older design is used.
 
 | # | Screen | Route | Status |
 |---|---|---|---|
-| 01 | A – Find → Home | `/` | ✅ Approved (18 Nov 2026) |
+| 01 | A – Find → Home (v3) | `/` | 🟡 Rebuilt from v3, awaiting review (24 Nov 2026); v5 version approved 18 Nov 2026 |
 | 02 | A – Find → Search results | `/search?q=…` | ✅ Approved (18 Nov 2026) |
 | 03 | B – Places → Browse by place | `/browse` | ✅ Approved (23 Nov 2026) |
 | 04 | B – Places → Assembly constituency | `/places/[slug]` | ✅ Approved (24 Nov 2026) |
@@ -12,6 +12,8 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 | 06 | B – Places → Corporation | `/places/[slug]` | ✅ Approved (24 Nov 2026) |
 | 07 | B – Places → Ward | `/wards/[slug]` | ✅ Approved (24 Nov 2026) |
 | 23 | B – Places → Grama panchayat | `/places/[slug]` | 🟡 Built, awaiting review (24 Nov 2026) |
+| 14 | D – Manifestos → Manifesto | `/people/[slug]/manifesto` | 🟡 Built, awaiting review (24 Nov 2026) |
+| 15 | D – Manifestos → Promise | `/people/[slug]/manifesto/[promise]` | 🟡 Built, awaiting review (24 Nov 2026) |
 
 ## Stack
 
@@ -19,7 +21,7 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 |---|---|
 | Framework | Next.js 15.5 (App Router), React 19, TypeScript |
 | Styling | Tailwind CSS v4 (tokens in `src/app/globals.css` `@theme`) |
-| Fonts | `next/font/google`: Anek Latin and Anek Malayalam (400 / 700 / 800), the exact Figma families |
+| Fonts | `next/font/google`: Anek Latin and Anek Malayalam (400 / 700 / 800), the exact Figma families; IBM Plex Mono 400 (Figma "Mono/ID", record IDs, from 15) |
 | Icons | Original Figma SVG exports (no Lucide icons needed so far) |
 | Verification | Playwright (`@playwright/test`, Chromium) |
 
@@ -34,6 +36,9 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
   - Text: `ink #14171a`, `body #2a3036`, `muted #5a636c`, `label #7c5b0e`, `done #0f7a63`, `map-label #15502f`
   - Parties: `party-iuml #1b8a3a`, `party-bjp #ff9933`, `party-inc #19aaed`, `party-cpim #de0000`, `party-ind #85919a`
   - Place hero (04): `zari-500 #d4a72c` (eyebrow), `hero-overlay rgba(13,15,13,.55)`
+  - Status (D): `status-done #0f7a63`, `status-progress #2f5bd3`, `status-idle #b5bec4` (not started), `status-stalled #c9732e`; badge tints `status-done-tint #e2f3ec`, `status-progress-tint #e8eefc`, `status-idle-tint #eef1f3`; badge text `status-done-ink #0b5e4c`, `status-progress-ink #1f44a8`, `status-idle-ink #4b5560`
+  - `subtle #f5f1e6` (record ID pill, 15)
+- Font: `font-mono` = IBM Plex Mono (`--font-plex-mono`, loaded in `layout.tsx`).
 - Radii: `sm 12`, `md 16`, `lg 24`, `pill 999`
 - Shadow: `shadow-rest` (Shadow/1 Rest). `drop-shadow-tile` (Stat tile filter: 0 6 10 + 0 1 1 at 5 %)
 - Type utilities: `t-display` 52/56 800, `t-h2` 30/36 800, `t-title` 17/22 800, `t-body` 16/24 400, `t-strong` 15/20 700, `t-label` (Label/Caps) 13/16 800 +0.9 uppercase, `t-caption` 12.5/18 400.
@@ -48,40 +53,90 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
 
 **Routes** (`src/lib/routes.ts`) follow the Figma prototype link names (`go:NN`).
 
-**Header per page.** `layout.tsx` renders only the footer. Each page renders `<SiteHeader variant="home" | "page">`, because Home and inner screens use different top bars.
+**Header per page, no footer.** `layout.tsx` renders neither header nor footer. Home renders its own v3 bar (gold strip + language switch); inner screens render `<SiteHeader variant="page">`. **No page shows a footer** (owner's request, 24 Nov 2026): `SiteFooter` is no longer rendered anywhere but its file is kept.
 
 ## Shared components
 
 | Component | File | Figma source | Used by |
 |---|---|---|---|
-| `SiteHeader` (variants `home` / `page`; `current`, `phoneTitle`) | `components/layout/SiteHeader.tsx` | Top bar, Phone header (46:63) | 01, 02, 03, 04, 05, 06, 07, 23 |
-| `SiteFooter` | `components/layout/SiteFooter.tsx` | Footer | all |
-| `LanguageToggle` (client) | `components/navigation/LanguageToggle.tsx` | v5/Language toggle (145:47) | 01, 02, 03, 04, 05, 06, 07, 23 |
-| `LanguagePill` (client) | `components/navigation/LanguagePill.tsx` | Phone header `go:lang` | 01, 02, 03, 04, 05, 06, 07, 23 |
-| `BackButton` (client) | `components/navigation/BackButton.tsx` | Breadcrumb "‹ Back", Phone header `go:back` | 02, 03, 04, 05, 06, 07, 23 |
-| `Breadcrumb` (`withHome`) | `components/navigation/Breadcrumb.tsx` | Breadcrumb / "You are in" | 02, 03, 04, 05, 06, 07, 23 |
-| `TileIcon` | `components/ui/TileIcon.tsx` | Tile icon (35:17): landmark, pin, building, user, works, rupee | 01, 02, 03, 04, 05, 23 |
-| `ChevIcon` | `components/ui/ChevIcon.tsx` | Icon/chev (33:65), rotated per instance | 02, 03, 04, 05, 06, 07, 23 |
-| `Chip` | `components/ui/Chip.tsx` | `go:NN` pill chips | 01 |
-| `LocationPill` | `components/ui/LocationPill.tsx` | `go:03` "Ernakulam ▾" | 01, 02, 03, 04, 05, 06, 07, 23 |
-| `SearchField` (client) | `components/ui/SearchField.tsx` | Search field (46:70) | 01, 02, 03, 04, 05, 06, 07, 23 |
-| `VerifyMark` | `components/ui/VerifyMark.tsx` | Verify mark | footer, 05, 06, 23 |
-| `Block` (`title` optional, `id`, `action`) | `components/ui/Block.tsx` | Block (card with Head) | 02, 03, 04, 05, 06, 07, 23 |
+| `SiteHeader` (variants `home` / `page`; `current`, `phoneTitle`) | `components/layout/SiteHeader.tsx` | Top bar, Phone header (46:63) | 02, 03, 04, 05, 06, 07, 23, 14, 15 (`home` variant unused since Home moved to v3) |
+| `SiteFooter` | `components/layout/SiteFooter.tsx` | Footer | not rendered (removed from `layout.tsx` 24 Nov 2026; file kept) |
+| `LanguageToggle` (client) | `components/navigation/LanguageToggle.tsx` | v5/Language toggle (145:47) | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
+| `LanguagePill` (client) | `components/navigation/LanguagePill.tsx` | Phone header `go:lang` | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
+| `BackButton` (client) | `components/navigation/BackButton.tsx` | Breadcrumb "‹ Back", Phone header `go:back` | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
+| `Breadcrumb` (`withHome`) | `components/navigation/Breadcrumb.tsx` | Breadcrumb / "You are in" | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
+| `TileIcon` (sizes 32 / 40 / 44 / 56) | `components/ui/TileIcon.tsx` | Tile icon (35:17): landmark, pin, building, user, works, rupee, doc | 02, 03, 04, 05, 23, 15 |
+| `ChevIcon` | `components/ui/ChevIcon.tsx` | Icon/chev (33:65), rotated per instance | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
+| `Chip` | `components/ui/Chip.tsx` | `go:NN` pill chips | unused since Home moved to v3 (v5 01) |
+| `LocationPill` | `components/ui/LocationPill.tsx` | `go:03` "Ernakulam ▾" | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
+| `SearchField` (client) | `components/ui/SearchField.tsx` | Search field (46:70) | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
+| `VerifyMark` | `components/ui/VerifyMark.tsx` | Verify mark | 05, 06, 23, 14 |
+| `Block` (`title` optional, `id`, `action` — link, or plain text when it has no `href`) | `components/ui/Block.tsx` | Block (card with Head) | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
 | `ListRow` (label optional, `className`) | `components/ui/ListRow.tsx` | List row (46:75) | 02, 03, 04, 05, 23 |
 | `StatTile` | `components/ui/StatTile.tsx` | Stat tile (35:49) used as "Glance tile" | 03 |
 | `PersonRow` (text breaks long words, as in Figma) | `components/ui/PersonRow.tsx` | Person row (46:87) | 02, 04, 05, 06, 07, 23 |
 | `PartyChip` | `components/ui/PartyChip.tsx` | Party chip (34:66) | 02, 04, 05, 06, 07, 23 |
 | `Pill` | `components/ui/Pill.tsx` | Pill (non-link fact) | 04 |
 | `PlaceHero` (`photo` optional) | `components/sections/place/PlaceHero.tsx` | Slot · Place (photo: 04; plain card: 05, 06, 07, 23) | 04, 05, 06, 07, 23 |
-| `ChainOfRepresentation` (`rowFrom`; item `current`) | `components/sections/place/ChainOfRepresentation.tsx` | Chain of representation | 04, 05, 06, 07, 23 |
+| `ChainOfRepresentation` (`rowFrom`; item `current`) | `components/sections/place/ChainOfRepresentation.tsx` | Chain of representation | 04, 05, 06, 07, 23, 14, 15 |
 | `MoneyRow` | `components/ui/MoneyRow.tsx` | Money row | 05, 06, 23 |
+| `StatusBadge` | `components/ui/StatusBadge.tsx` | Status badge (done / progress / idle) | 14, 15 |
+| `Tabs` (client; tabs with panels, `defaultIndex`) | `components/ui/Tabs.tsx` | Tabs (manifesto year) | 14 |
+| `StatusSplit` | `components/ui/StatusSplit.tsx` | Status split bar + legend | 14 |
+| `PromiseRow` (`verifyLabel`) | `components/ui/PromiseRow.tsx` | Promise row / Promise with verify mark | 14 |
+| `RecordCard` | `components/ui/RecordCard.tsx` | Record card (35:59) | 15 |
+| `WorkCard` | `components/ui/WorkCard.tsx` | Work card | 15 |
+| `HomeLanguageSwitch` (client), `HomeSearchForm` (client), `HomeSearch`, `PilotCard`, `KeralaMap` | `components/sections/home/` | v3 01 Home only | 01 |
 | `AssemblyConstituencyView`, `LocalBodyView`, `WardView` | `components/sections/place/` | 04; 05, 06 and 23 under `/places/[slug]`; 07 under `/wards/[slug]` | 04, 05, 06, 07, 23 |
 
-Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data/home.ts`, `src/data/search.ts`, `src/data/parties.ts`, `src/data/browse.ts`, `src/data/places.ts`.
+Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data/home.ts`, `src/data/search.ts`, `src/data/parties.ts`, `src/data/browse.ts`, `src/data/places.ts`, `src/data/manifestos.ts`.
 
 ## Pages
 
-### ✅ A – Find → 01 Home — approved
+### 🟡 A – Find → 01 Home (v3) — rebuilt, awaiting review
+
+At the owner's request (24 Nov 2026) Home follows the **Kerala first (v3)** page; every other page stays on v5.
+
+| | |
+|---|---|
+| Figma frames (v3, page 10:2) | `EN 01 Home` 37:7631 (1440×884), `ML 01 Home` 37:7760 (1440×889), `EN Phone Home` 37:7559 (390×927), `ML Phone Home` 37:8779 (390×937); hover state `EN 01 Home · Map hover` 40:1548 / `ML 01 Home · Map hover` 40:2152. Not used: `Demo 1 Home` 49:2 / 49:566 (demo flow, not the Home design) |
+| Route | `/` |
+| Files | `src/app/page.tsx`; `components/sections/home/` — `HomeSearch` (title column), `PilotCard` (Ernakulam card), `KeralaMap` (map) rewritten for v3; new `HomeLanguageSwitch`, `HomeSearchForm`. Data: `homeV3` and `districtLabelsV3` in `src/data/home.ts` (the v5 `home` object stays: 04 uses its photo alt and credit) |
+| Assets | `public/assets/home-v3/`: `logo.svg`, `search.svg`, `location.svg`, `go.svg`, `kerala-map.svg`, `kerala-map-ernakulam-hover.svg`, `ernakulam-marker.svg`, `ernakulam-marker-outline.svg`, `gold-strip.svg` (v3 exports; the v5 map and icons are separate files and unchanged). Photo: the existing `ernakulam-fishing-nets.jpg` (byte-identical to the v3 export) |
+
+**Layout:** 9 px gold strip; 70 px bar with only the language switch (desktop segmented switch 173.7 × 42; phone pill with the other language); hero on cream:
+- Desktop: logo 76, three-line title (54 px EN / 52 px ML, last line gold), search pill 471 × 64 (search icon, "Use my location", submit), two underlined links; Ernakulam card (photo 310 × 215 with "LIVE NOW", white card with name, district, place, "Explore Ernakulam ›", credit); Kerala map 365 × 640.
+- Phone: centred logo, title (40 px EN / 34 px ML) and search; links in one centred row (EN) or wrapped left-aligned (ML), as in the frames; no card or map.
+- The v3 frames end with a footer and a second gold strip inside it — both left out (no page shows a footer).
+- 1024–1295 px (no frame): the map wraps under the row, as the v5 Home did; side padding 112 → 40.
+
+**Interactions** (v3 prototype links mapped to built v5 routes)
+
+| Element | Behaviour |
+|---|---|
+| Language switch / pill | Same route, cookie + refresh (as before) |
+| Search (Enter or → button) | `/search?q=…` (v3 go: M2 Search results); empty or blank submit does nothing; no-JS GET as before |
+| "Use my location" (pin button) | `/places/ernakulam` (v3 go: 02 Place; same target as the card; 404 until built) — no geolocation |
+| "Browse by place ›" | `/browse` (v3 M1 → v5 03) |
+| "Ernakulam at a glance ›" | `/browse` (v3 B1; v5 has no separate screen — 03 is the Ernakulam district page and opens with "Ernakulam at a glance") |
+| "Explore Ernakulam ›" | `/places/ernakulam` (v3 go: 02 Place; 404 until built). Only the button is a link, as in v3 |
+| Map | Hovering Ernakulam shows the v3 "Map hover" state (district #1E6B3F, label white). No click target in v3, so the map is an image (`role="img"`, v3 label) |
+
+**Verification**
+- `npm run lint`, `npm run typecheck`, `npm run build`: clean.
+- Compared with the v3 frames above their footer (1440 × 823 desktop, 390 × 839 phone): page sizes equal; element boxes match Figma (logo, title lines, search and its buttons, links incl. the ML phone wrap, card text lines, badge, map and labels) to within 1 px (toggle and pill text widths differ by ~1 px).
+- Pixel diff (exact / ±1 px): EN desktop 1.38 / 0.76 %, ML desktop 2.16 / 1.06 %, EN phone 3.89 / 2.69 %, ML phone 3.55 / 1.90 %. The remainder is glyph rasterisation. Images in `docs/verification/01-home-v3/` (plus map hover, 768, 1024, 1280).
+- Behaviour tests pass: links, map hover, empty / blank / real search (button and Enter), language switch on desktop and phone, card and map hidden on phone, no horizontal scroll or clipped text at 360, 390, 768, 1024, 1100, 1280, 1296, 1440 and 1920 (EN and ML), no console errors.
+
+**Assumptions and differences (01 v3)**
+1. **The v3 photo is stretched**, not cropped (720 × 480 drawn into 310 × 215, ~4 % narrower): matching Figma lowered the photo-region difference from 14.9 % to 1.7 %.
+2. **"Use my location" has no geolocation**; it opens Ernakulam like the card (the v3 prototype target).
+3. **Both text links go to `/browse`** (see the table).
+4. **The v3 footer and bottom gold strip are not drawn** (no footer anywhere).
+5. **Page title, metadata and the `/search` redirect** are unchanged.
+
+<details><summary>Previous v5 Home (approved 18 Nov 2026, replaced)</summary>
+
 
 | | |
 |---|---|
@@ -112,6 +167,8 @@ Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data
 2. The phone footer clips the "Prototype…" line, as in Figma.
 3. "▾" uses a system glyph inside Figma's 6 px box.
 4. 1024–1200 px: the map wraps below the card.
+
+</details>
 
 ### ✅ A – Find → 02 Search results — approved
 
@@ -512,6 +569,99 @@ Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data
 4. **Unbuilt destinations** return 404: MP, MLA, President, Kunnukara Ward 12, funds.
 5. **Kept as drawn in Figma:** the caption, "English" active in the ML desktop toggle, the clipped phone footer, no current nav link, placeholder names.
 
+### 🟡 D – Manifestos → 14 Manifesto — built, awaiting review
+
+| | |
+|---|---|
+| Figma frames | `EN · Desktop · 14 Manifesto` 194:14575 (1440×1418), `ML · Desktop` 194:14836 (1440×1418), `EN · Phone` 194:14715 (390×1539), `ML · Phone` 194:14976 (390×1711) |
+| Route | `/people/mla-sample/manifesto` (`/people/[slug]/manifesto`; only `mla-sample` has data, other people 404) |
+| Files | `src/app/people/[slug]/manifesto/page.tsx`, `src/data/manifestos.ts` (one `ManifestoYear` per tab), new `StatusBadge`, `Tabs` (client), `StatusSplit`, `PromiseRow` |
+| Branch | `feature/d-manifestos` (not committed) |
+
+**Sections:** header (phone title "Manifesto"), chain (MP, MLA = "You are here", 6 local bodies), breadcrumb "Kerala › Ernakulam › Kalamassery › [MLA name] › Manifesto", page title, year tabs, then the selected year's panel: summary block "40 promises, 12 completed" (status bar 12 / 15 / 10 / 3 + legend + note) and "Promises" block with "All 40 ›" and four promise rows.
+
+**Year tabs (updated 24 Nov 2026).** Both tabs work. Each holds its own summary title, counts, note, "All N ›" and promise rows; the page title, layout, components and styles are the same for both years. Switching changes the panel in place (client state, no navigation, URL unchanged). Both panels are in the server HTML; the other one is `hidden`. 2026 is selected on load.
+
+**2021 data source — SAMPLE / DEMO DATA.** Checked before building:
+- Figma: section D has only the eight 2026 frames; "2021 · past" appears only as the tab label, with no content anywhere on the Kerala first (v5) page. The scope note lists "Manifestos: current and past", without data.
+- Project data: no 2021 content.
+- Other sources: the MLA and their front are Figma placeholders ("[MLA name]", "the front the MLA contested with"), so no real 2021 manifesto can be matched.
+
+So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for demonstration: 35 promises — 22 completed, 4 in progress, 3 not started, 6 stalled — and four rows (Education: smart classrooms, Completed; Health: dialysis unit, In progress; Roads: footpaths, Completed; Waste: door-to-door collection, Not started). It is labelled on the page: the summary note reads "Sample data for demonstration only: not taken from an official 2021 manifesto." (ML: "പ്രദർശനത്തിനുള്ള മാതൃകാ ഡാറ്റ മാത്രം: ഔദ്യോഗിക 2021 പ്രകടനപത്രികയിൽ നിന്നുള്ളതല്ല."), and each row's evidence line reads "Sample data · no official record". No row cites an official document or carries a Verify mark. **Replace with the real 2021 manifesto before launch.**
+
+**Interactions**
+
+| Interaction | Behaviour |
+|---|---|
+| Chain: MP / MLA | `/people/mp-sample` (go:09); MLA "You are here", not a link |
+| Chain: "6 local bodies" | `/places/kalamassery#local-bodies` (go:04; the anchor exists on 04 and was tested) |
+| Breadcrumb | Kerala, Ernakulam → `/browse` (go:03); Kalamassery → `/places/kalamassery` (go:04); [MLA name] → `/people/mla-sample` (go:08, 404 until built); Manifesto = current |
+| Tabs | Click or keyboard (WAI-ARIA tabs: buttons with `aria-selected` / `aria-controls`, panels with `aria-labelledby`; only the selected tab is in the Tab order; Left / Right wrap, Home / End). Content changes in place; the route stays `/people/mla-sample/manifesto`. The selection survives the language switch (same route, refresh) |
+| 2021 rows | `/people/mla-sample/manifesto/2021-<slug>` (same promise route as 2026; no detail → 404) |
+| "All 40 ›" | Plain text in the Head-link style — Figma gives it no target |
+| Water row | 15 Promise, `/people/mla-sample/manifesto/piped-drinking-water` (go:15) |
+| Roads / Health / Environment rows | `/people/mla-sample/manifesto/<slug>` (go:15) — no detail in Figma, 404 |
+| Health row Verify mark | Mark is decorative (`aria-hidden`); the link text carries visually hidden "(awaiting independent verification)" |
+
+**Verification**
+- Content height matches Figma in all four variants: 1418 / 1418 / 1539 / 1711.
+- Element positions match Figma (EN desktop, ML phone): title, tabs (123 / 100 px wide), summary card 168 px (ML phone 182), bar and legend, promises card, rows 118 px, verify mark x 1237.
+- Pixel diff (exact, threshold 60): EN desktop 1.79 %, ML desktop 3.99 %, EN phone 4.87 %, ML phone 9.09 %. Allowing ±1 px: 1.01 %, 1.97 %, 2.74 %, 4.25 %. Line breaks match Figma; the remainder is glyph rasterisation (as on 05 and 23) and the status bar fill (issue 1). Images in `docs/verification/14-manifesto/`.
+- Working tabs: the 2026 view is pixel-identical to the screenshots verified before the change, in all four variants. The 2021 view keeps the same page height (1418 / 1418 / 1539 / 1711) and layout; tab boxes 123 × 44 / 100 × 47 (EN), 179 × 44 / 105 × 47 (ML) with 2021 selected — the 2026 tab's sizes swapped, as the Figma tab component draws them. Images `app-<variant>-2021.png`.
+- Tab tests pass in all four variants (EN / ML × desktop / phone): two tabs, 2026 on load, one visible panel, 2026 content unchanged, click → 2021 (summary, legend 22 / 4 / 3 / 6, bar segments, "All 35 ›", sample note, four rows, no Verify mark), no navigation, no horizontal scroll, click back → 2026. Keyboard (roving tabindex, arrows with wrap, Home / End, Tab into the panel), ARIA links, language toggle keeps 2021, 2021 row link, Water row → 15. No overflow or clipped text with 2021 selected at 360, 768, 1024, 1280 and 1920 (EN and ML). No console errors.
+
+**Remaining issues and assumptions (14)**
+1. **Status bar fills the whole track** (segments proportional to 12 / 15 / 10 / 3). Figma's desktop bar leaves ~30 px of track empty at the end; the phone bar is full. Approved decision.
+2. **"All 40 ›" / "All 35 ›" are plain text**: Figma has no "all promises" screen.
+3. **Unbuilt destinations** return 404: the MP, the MLA, the Roads, Health and Environment promises, and the four 2021 promises.
+4. **2021 is sample data** (see above) — not from Figma or an official manifesto; it must be replaced before launch. No 2021 frame exists, so the 2021 panel is checked against the 2026 frames' layout, not a Figma drawing.
+
+### 🟡 D – Manifestos → 15 Promise — built, awaiting review
+
+| | |
+|---|---|
+| Figma frames | `EN · Desktop · 15 Promise` 194:11687 (1440×1289), `ML · Desktop` 194:11902 (1440×1289), `EN · Phone` 194:11808 (390×1386), `ML · Phone` 194:12015 (390×1466) |
+| Route | `/people/mla-sample/manifesto/piped-drinking-water` (`/people/[slug]/manifesto/[promise]`; unknown promise → 404) |
+| Files | `src/app/people/[slug]/manifesto/[promise]/page.tsx`, `src/data/manifestos.ts`, new `RecordCard`, `WorkCard`; assets `public/assets/icons/doc.svg`, `public/assets/icons/status/*`, `public/assets/images/drinking-water-pipeline.jpg` |
+| Branch | `feature/d-manifestos` (not committed) |
+
+**Sections:** header (phone title "Promise"), chain, breadcrumb "… › [MLA name] › Manifesto › Piped drinking water", page title "Piped drinking water to every household" with source line and In progress badge, "What the records say" (two record cards + note), "The project behind it" (work card: photo, In progress badge, "Drinking water pipeline, phase 1", "MLA fund · ₹3.5 Cr").
+
+**Interactions**
+
+| Interaction | Behaviour |
+|---|---|
+| Breadcrumb | as 14, plus Manifesto → 14 (go:14); "Piped drinking water" = current |
+| Record cards | `/records/kwa-alv-pr-2026-06`, `/records/kwa-alv-wo-2026-88` (go:20, 404 until built). The whole card is one link. Desktop keeps the "View →" button's look (`aria-hidden`, no nested control); phone has no button, as in Figma |
+| Work card | `/projects/drinking-water-pipeline-phase-1` (go:17, 404 until built) |
+| Record IDs | IBM Plex Mono 12/16 (`lang="en"` on the pill so the global `[lang="en"]` font rule does not override `font-mono`) |
+
+**Project photo — credit / licence:** the image is the Figma export (720×480 JPEG). Figma gives **no photographer, source or licence** for it. No attribution was invented. **Its rights must be checked before launch** (replace it or add the credit). It is served `unoptimized` (see issue 2).
+
+**Responsive (14 and 15):** chain one row from 1280 (as 04), tree below; record "View" button from 1024. No horizontal scrolling or clipped text in `main` at 360, 390, 768, 1024, 1100, 1280, 1440 or 1920 (EN and ML). The only truncated text is the shared header's site name between 1024 and 1280 (ellipsis), identical on approved 04.
+
+**Verification (14 and 15)**
+- `npm run lint`, `npm run typecheck` and `npm run build`: clean.
+- 15 content height matches Figma: 1289 / 1289 / 1386 / 1466. Positions match (EN desktop: title 130 px at y 234, records card y 396 h 376, record cards 119 px, project card y 804 h 300; phone record cards 139 / 119 EN, 139 / 139 ML).
+- 15 pixel diff (exact): EN desktop 1.69 %, ML desktop 3.79 %, EN phone 4.90 %, ML phone 9.21 %. Allowing ±1 px: 0.86 %, 1.77 %, 2.37 %, 3.74 %. Images in `docs/verification/15-promise/`.
+- Interaction tests pass: row links, "All 40" not a link, chain anchor, tabs (`aria-selected`, `aria-disabled`, not focusable, click ignored), hidden verification text on the Health row only, Water row → 15, record / project links, no nested controls, Plex Mono loaded, photo loaded, View button desktop only, phone card tap → record, 15 crumb → 14, Back, language toggle keeps the route on 14 and 15, status codes (14 / 15 200; other promises, unknown person / promise, records, project, MLA 404), no console errors.
+- Regression: 03, 04, 05, 06, 07 and 23 pixel-identical to their approved screenshots (all 24 variants). 01 and 02 differ from their 18 Nov images by 0.03–0.07 % (scattered anti-aliasing); a build of the committed HEAD without Section D gives the same result and is pixel-identical to the Section D build, so this predates Section D.
+
+**Remaining issues and assumptions (15)**
+1. **Unbuilt destinations** return 404: records, the project, the MLA.
+2. **Photo served `unoptimized`.** The Next image optimiser hung (90 s) when asked for WebP/AVIF wider than the 720 px source; the 124 KB JPEG is served as is.
+3. **Photo rights unknown** (see above).
+4. **Malayalam glyph widths and baseline** differ slightly from Figma (font rendering), as on earlier pages.
+5. **Changed shared files** (additive, backward compatible): `globals.css` (tokens, `font-mono`), `layout.tsx` (Plex Mono), `routes.ts` (`manifesto`, `promise`, `record`), `TileIcon` (`doc`, size 44), `Block` (`action.href` optional).
+
+## Footer removal (24 Nov 2026)
+
+- `SiteFooter` was rendered once, in `src/app/layout.tsx`; that usage and its import were removed. `SiteFooter.tsx` and its data in `site.ts` are kept. No other footer exists (checked every page and layout).
+- Every route (01, 02, 03, 04, 05, 06, 07, 23, 14, 15 and the 404 page) was checked at 1440 and 390: no `footer` / `contentinfo` element, no footer text, and the page ends with its `main` (no leftover space; each page keeps its own Figma bottom padding).
+- Regression against the approved screenshots: pages are exactly the footer shorter (121 px desktop, 113 px EN phone, 131 px ML phone) and identical above it — 03, 04, 05, 06, 07, 23, 14 and 15 in all four variants (05, 06, 23 and 14 differ by 2 anti-aliased pixels of the dashed Verify mark). 02 keeps its earlier 0.03 % difference from its 18 Nov images (present before Section D).
+- The approved screenshots in `docs/verification/` still show the old footer; they were not regenerated.
+- Notes in the page sections below that mention the footer (e.g. "the clipped phone footer") describe the approved versions and no longer apply.
+
 ## Global remaining issues
-- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds`, `/projects?place=…`, `/wards/*` (except `/wards/ward-12`), `/people/*`, `/projects/*`.
+- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds`, `/projects?place=…`, `/wards/*` (except `/wards/ward-12`), `/people/*` (except `/people/mla-sample/manifesto` and its `piped-drinking-water` promise), `/projects/*`, `/records/*`.
 - No tablet frames exist. 1024 px is the switch between the phone and desktop layouts.
