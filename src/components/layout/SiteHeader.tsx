@@ -16,13 +16,17 @@ type SiteHeaderProps = {
    * "page": inner screens (adds location pill + search field on desktop, back button on phone).
    */
   variant: "home" | "page";
+  /** Desktop nav link for the screen being shown (marked aria-current). */
+  current?: "browse" | "about";
+  /** Phone header title. Defaults to the platform name (a link to Home); 03 shows the screen name. */
+  phoneTitle?: string;
 };
 
 const navLink =
   "t-strong shrink-0 whitespace-nowrap text-label focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label";
 
 /** Desktop "Top bar" (≥1024 px) and "Phone header" (component 46:63, <1024 px). */
-export function SiteHeader({ lang, variant }: SiteHeaderProps) {
+export function SiteHeader({ lang, variant, current, phoneTitle }: SiteHeaderProps) {
   const inner = variant === "page";
 
   return (
@@ -48,10 +52,10 @@ export function SiteHeader({ lang, variant }: SiteHeaderProps) {
           </>
         )}
         <nav className="contents" aria-label="Main">
-          <Link href={routes.browse} className={navLink}>
+          <Link href={routes.browse} aria-current={current === "browse" ? "page" : undefined} className={navLink}>
             {site.nav.browse[lang]}
           </Link>
-          <Link href={routes.about} className={navLink}>
+          <Link href={routes.about} aria-current={current === "about" ? "page" : undefined} className={navLink}>
             {site.nav.about[lang]}
           </Link>
         </nav>
@@ -61,9 +65,13 @@ export function SiteHeader({ lang, variant }: SiteHeaderProps) {
       {/* Phone — Phone header: px 16, py 12, gap 12. Back button hidden on Home (Figma note). */}
       <div className="flex w-full items-center gap-3 border-b border-line-soft bg-surface px-4 py-3 desktop:hidden">
         {inner && <BackButton variant="circle" label={site.breadcrumb.backLabel[lang]} />}
-        <Link href={routes.home} className="t-title min-w-px flex-1 text-ink">
-          {site.name[lang]}
-        </Link>
+        {phoneTitle ? (
+          <p className="t-title min-w-px flex-1 text-ink">{phoneTitle}</p>
+        ) : (
+          <Link href={routes.home} className="t-title min-w-px flex-1 text-ink">
+            {site.name[lang]}
+          </Link>
+        )}
         <LanguagePill lang={lang} />
       </div>
     </header>

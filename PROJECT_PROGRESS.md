@@ -6,6 +6,7 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 |---|---|---|---|
 | 01 | A – Find → Home | `/` | ✅ Approved (18 Nov 2026) |
 | 02 | A – Find → Search results | `/search?q=…` | ✅ Approved (18 Nov 2026) |
+| 03 | B – Places → Browse by place | `/browse` | ✅ Approved (23 Nov 2026) |
 
 ## Stack
 
@@ -28,9 +29,10 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
   - Text: `ink #14171a`, `body #2a3036`, `muted #5a636c`, `label #7c5b0e`, `done #0f7a63`, `map-label #15502f`
   - Parties: `party-iuml #1b8a3a`, `party-bjp #ff9933`
 - Radii: `sm 12`, `md 16`, `lg 24`, `pill 999`
-- Shadow: `shadow-rest` (Shadow/1 Rest)
+- Shadow: `shadow-rest` (Shadow/1 Rest). `drop-shadow-tile` (Stat tile filter: 0 6 10 + 0 1 1 at 5 %)
 - Type utilities: `t-display` 52/56 800, `t-h2` 30/36 800, `t-title` 17/22 800, `t-body` 16/24 400, `t-strong` 15/20 700, `t-label` (Label/Caps) 13/16 800 +0.9 uppercase, `t-caption` 12.5/18 400.
   - Malayalam (`:lang(ml)`): no tracking on headings or labels, and labels and captions at 14 px, as in the ML frames.
+- Variant `lang-ml:` applies only inside Malayalam text (`:lang(ml)`).
 - Breakpoint `desktop:` = 1024 px.
   - Below it: the Phone (390) frames. From 1024 up: the Desktop (1440) frames. Content is capped at 1440 px.
 
@@ -46,24 +48,25 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
 
 | Component | File | Figma source | Used by |
 |---|---|---|---|
-| `SiteHeader` (variants `home` / `page`) | `components/layout/SiteHeader.tsx` | Top bar, Phone header (46:63) | 01, 02 |
+| `SiteHeader` (variants `home` / `page`; `current`, `phoneTitle`) | `components/layout/SiteHeader.tsx` | Top bar, Phone header (46:63) | 01, 02, 03 |
 | `SiteFooter` | `components/layout/SiteFooter.tsx` | Footer | all |
-| `LanguageToggle` (client) | `components/navigation/LanguageToggle.tsx` | v5/Language toggle (145:47) | 01, 02 |
-| `LanguagePill` (client) | `components/navigation/LanguagePill.tsx` | Phone header `go:lang` | 01, 02 |
-| `BackButton` (client) | `components/navigation/BackButton.tsx` | Breadcrumb "‹ Back", Phone header `go:back` | 02 |
-| `Breadcrumb` | `components/navigation/Breadcrumb.tsx` | Breadcrumb / "You are in" | 02 |
-| `TileIcon` | `components/ui/TileIcon.tsx` | Tile icon (35:17): landmark, pin, building | 01, 02 |
-| `ChevIcon` | `components/ui/ChevIcon.tsx` | Icon/chev (33:65), rotated per instance | 02 |
+| `LanguageToggle` (client) | `components/navigation/LanguageToggle.tsx` | v5/Language toggle (145:47) | 01, 02, 03 |
+| `LanguagePill` (client) | `components/navigation/LanguagePill.tsx` | Phone header `go:lang` | 01, 02, 03 |
+| `BackButton` (client) | `components/navigation/BackButton.tsx` | Breadcrumb "‹ Back", Phone header `go:back` | 02, 03 |
+| `Breadcrumb` (`withHome`) | `components/navigation/Breadcrumb.tsx` | Breadcrumb / "You are in" | 02, 03 |
+| `TileIcon` | `components/ui/TileIcon.tsx` | Tile icon (35:17): landmark, pin, building, user, works, rupee | 01, 02, 03 |
+| `ChevIcon` | `components/ui/ChevIcon.tsx` | Icon/chev (33:65), rotated per instance | 02, 03 |
 | `Chip` | `components/ui/Chip.tsx` | `go:NN` pill chips | 01 |
-| `LocationPill` | `components/ui/LocationPill.tsx` | `go:03` "Ernakulam ▾" | 01, 02 |
-| `SearchField` (client) | `components/ui/SearchField.tsx` | Search field (46:70) | 01, 02 |
+| `LocationPill` | `components/ui/LocationPill.tsx` | `go:03` "Ernakulam ▾" | 01, 02, 03 |
+| `SearchField` (client) | `components/ui/SearchField.tsx` | Search field (46:70) | 01, 02, 03 |
 | `VerifyMark` | `components/ui/VerifyMark.tsx` | Verify mark | footer |
-| `Block` | `components/ui/Block.tsx` | Block (card with Head) | 02 |
-| `ListRow` | `components/ui/ListRow.tsx` | List row (46:75) | 02 |
+| `Block` | `components/ui/Block.tsx` | Block (card with Head) | 02, 03 |
+| `ListRow` (label optional, `className`) | `components/ui/ListRow.tsx` | List row (46:75) | 02, 03 |
+| `StatTile` | `components/ui/StatTile.tsx` | Stat tile (35:49) used as "Glance tile" | 03 |
 | `PersonRow` | `components/ui/PersonRow.tsx` | Person row (46:87) | 02 |
 | `PartyChip` | `components/ui/PartyChip.tsx` | Party chip (34:66) | 02 |
 
-Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data/home.ts`, `src/data/search.ts`, `src/data/parties.ts`.
+Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data/home.ts`, `src/data/search.ts`, `src/data/parties.ts`, `src/data/browse.ts`.
 
 ## Pages
 
@@ -156,6 +159,76 @@ Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data
 7. **Mock data is limited.** It contains only the six Figma records. Other searches return "0 results".
 8. **Header between 1024 and 1300 px is interpolated.** The truncated wordmark and narrower search field are my choices; there is no frame for these widths.
 
+### ✅ B – Places → 03 Browse by place — approved
+
+| | |
+|---|---|
+| Figma frames | `EN · Desktop · 03 Browse by place` 194:5659 (1440×1570), `ML · Desktop · 03 Browse by place` 194:6014 (1440×1642), `EN · Phone · 03 Browse by place` 194:5846 (390×1909), `ML · Phone · 03 Browse by place` 194:6201 (390×2023) |
+| Route | `/browse` (Ernakulam district) |
+| Page file | `src/app/browse/page.tsx` (Server Component). Mock data in `src/data/browse.ts` |
+
+**Sections:** page title (eyebrow "Kerala › Ernakulam", H2, intro), "Slot · At a glance" (four Stat tiles), Lok Sabha constituency (1 row), Assembly constituencies (7 rows), Municipal corporation (1 row).
+
+**Components**
+- New: `StatTile`.
+- Extended:
+  - `ListRow`: browse rows have no Label/Caps line; width is set with `className`.
+  - `Breadcrumb`: `withHome={false}` starts the trail at "Kerala".
+  - `SiteHeader`: `current="browse"` marks the nav link with `aria-current`; `phoneTitle` shows the screen name in the phone header.
+  - `TileIcon`: adds user, works and rupee.
+- Reused: `Block`, `ChevIcon`, `BackButton`, `LocationPill`, `SearchField`, `LanguageToggle`, `LanguagePill`, `SiteFooter`.
+
+**Assets** (original Figma exports)
+- New: `public/assets/icons/user.svg`, `works.svg`, `rupee.svg`.
+- Reused: landmark, pin, building and chev. The Figma exports match the existing files apart from line endings.
+
+**Interactions**
+
+| Interaction | Behaviour |
+|---|---|
+| Lok Sabha row "Ernakulam" | `/people/mp-sample` (go:09 → 09 MP) |
+| Assembly rows | `/places/<slug>` (go:04): `kalamassery`, `paravur`, `vypeen`, `kochi`, `thrippunithura`, `ernakulam`, `thrikkakara` |
+| "Kochi Corporation" | `/places/kochi-corporation` (go:06) |
+| Breadcrumb | "‹ Back" (desktop) and the phone back button go back in history, or to Home when there is none. "Kerala" links to `/` |
+| Header | "Browse by place" is the current page (`aria-current`). The location pill, search field (Enter → `/search?q=…`), About and language toggle work as on 02 |
+| Language | The toggle and phone pill keep `/browse`. Phone header title: "Browse by place" / "സ്ഥലം വഴി" (shorter in the ML frame) |
+
+**Responsive**
+- Phone (<1024):
+  - Glance tiles wrap two per row: 156 px at 390, `calc(50% − 6px)` on narrower screens. No tile icon, as in the phone frames.
+  - All rows are full width.
+- Desktop ≥1280:
+  - Four glance tiles in a row, as in the 1440 frames.
+  - Assembly rows in two columns of up to 520 px. In Figma they are fixed 520 px rows that wrap.
+- 1024–1279 (no Figma frame):
+  - Glance tiles are 2 × 2. With four across, labels and values broke mid-word ("REPRESE NTATIVE S", "₹45.2 5 Cr").
+  - The two assembly columns narrow evenly.
+- No horizontal scrolling at 320, 360, 390, 768, 1024, 1100, 1280, 1440 or 1920 (EN and ML).
+
+**Verification**
+- `npm run lint`, `npm run typecheck` and `npm run build`: clean.
+- Page height matches Figma exactly in all four variants (1570 / 1642 / 1909 / 2023).
+- Pixel diff: EN desktop 1.5 %, ML desktop 3.1 %, EN phone 3.6 %, ML phone 6.9 %.
+  - What differs is text anti-aliasing (Malayalam glyphs sit about 1 px lower), as on 02.
+  - Images are in `docs/verification/03-browse/`. In each `compare-*.png`: left is Figma, middle is the app, right shows differing pixels in red.
+  - Also there: `app-en-768.png`, `app-en-1024.png`, `app-en-1280.png`.
+- Interaction tests all pass (27/27):
+  - Links: row targets, nav `aria-current`, breadcrumb trail, "Kerala" → Home.
+  - Language: page titles in EN and ML; the toggle and phone pill keep the route.
+  - Navigation: desktop "‹ Back" and phone back.
+  - Layout: no horizontal scroll at 14 width/language combinations.
+- No runtime errors. The only failed requests are Next.js prefetches of the unbuilt target screens (404).
+- Playwright's bundled browser is not installed. The checks ran in the installed Google Chrome (`channel: "chrome"`).
+
+**Remaining issues and assumptions (03)** — reviewed and accepted on approval (23 Nov 2026). The placeholder row links and their 404 prefetch requests are expected until the destination screens are built.
+1. **Single district.** `/browse` always shows Ernakulam, the pilot district. v5 has no district picker or Kerala-level screen. The location pill also links here.
+2. **"Kerala" crumb goes to Home**, which holds the Kerala map. Figma has no separate Kerala screen.
+3. **Phone header title is plain text, not a link.** On other screens it is the platform name and links Home. Here the frame shows the screen name.
+4. **Phone tile labels can break mid-word** (e.g. "REPRESENTATI VES" at 390 px). The Figma phone frame breaks them the same way, so this is kept.
+5. **Placeholder names** ("[MP name]", "[MLA name]", "[Mayor name]") are kept from Figma.
+6. **Row targets are unbuilt screens.** `/people/mp-sample` and `/places/*` return 404 until 04, 06 and 09 are built. The slugs are placeholders. Kalamassery uses the same slug as the 02 search result.
+7. **Layout between 1024 and 1279 px is interpolated.** The 2 × 2 glance tiles are my choice; there is no frame for these widths.
+
 ## Global remaining issues
-- Links to screens not yet built return 404: `/browse`, `/about`, `/places/*`, `/wards/*`, `/people/*`, `/projects/*`.
+- Links to screens not yet built return 404: `/about`, `/places/*`, `/wards/*`, `/people/*`, `/projects/*`.
 - No tablet frames exist. 1024 px is the switch between the phone and desktop layouts.
