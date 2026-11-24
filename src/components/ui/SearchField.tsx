@@ -15,7 +15,8 @@ type SearchFieldProps = {
  * Figma component "Search field" (46:70): 56 px pill with search icon.
  * The placeholder is drawn as an overlay so long Malayalam text can wrap onto
  * two lines exactly as in the Figma frames (native placeholders cannot wrap).
- * Submitting opens 02 Search results.
+ * Submitting opens 02 Search results; an empty submit does nothing. Without JavaScript the form
+ * still GETs /search?q=…, and a blank query there redirects to Home.
  */
 export function SearchField({ placeholder, label, className = "" }: SearchFieldProps) {
   const router = useRouter();
@@ -25,7 +26,9 @@ export function SearchField({ placeholder, label, className = "" }: SearchFieldP
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const q = query.trim();
-    router.push(q ? searchHref(q) : routes.search);
+    // Empty or blank: nothing to search for, so stay on the page (Figma has no empty-search screen).
+    if (!q) return;
+    router.push(searchHref(q));
   }
 
   return (

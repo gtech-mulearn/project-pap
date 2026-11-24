@@ -137,7 +137,8 @@ Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data
 | Title | `Results for “…”` / `“…” എന്നതിനുള്ള ഫലങ്ങൾ`. A known place name is shown in the reader's language, as in the ML frame (`Kalamassery` → `കളമശ്ശേരി`) |
 | Summary | "6 results: 2 people, 3 places, 1 project", with correct singular forms. Kinds with no results are left out |
 | Result blocks | People, Places and Projects each render only when they have results (Figma "Slot · Project results") |
-| Header search (desktop) | Enter runs a new search on the same route |
+| Header search (desktop) | Enter runs a new search on the same route. An empty or blank box does nothing |
+| Empty query | `/search` and `/search?q=` (blank) redirect to Home (`/`, HTTP 307). Figma has no empty-search screen: searching starts on 01 Home |
 | Location pill | Goes to `/browse` (go:03) |
 | Breadcrumb | "‹ Back" (desktop) and the phone back button go back in history, or to Home when there is none. "Home" links to `/` |
 | Result rows | MLA → `/people/mla-sample` (go:08), Chairperson → `/people/chairperson-sample` (go:11), Kalamassery → `/places/kalamassery` (go:04), Municipality → `/places/kalamassery-municipality` (go:05), Ward 12 → `/wards/ward-12` (go:07), Project → `/projects/drinking-water-pipeline-phase-1` (go:17) |
@@ -155,19 +156,25 @@ Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data
 - Page height matches Figma exactly in all four variants (1318 / 1318 / 1378 / 1468).
 - Pixel diff for `/search?q=Kalamassery`: EN desktop 1.3 %, ML desktop 2.7 %, EN phone 3.4 %, ML phone 6.4 %. What differs is text anti-aliasing.
   - Images are in `docs/verification/02-search/`. In each `compare-*.png`: left is Figma, middle is the app, right shows differing pixels in red.
-  - Also there: `app-en-desktop-empty.png` (`/search` with no query) and `app-*-1024.png` (narrow header).
+  - Also there: `app-*-1024.png` (narrow header), and `app-en-desktop-empty.png`, the former empty-query screen (removed on 24 Nov 2026; kept only as a record).
 - Interaction tests all pass (24/24):
-  - Queries: `Kalamassery`, `kalamasseri`, `കളമശ്ശേരി`, `Ward 12`, `water`, `zzz`, and an empty query.
+  - Queries: `Kalamassery`, `kalamasseri`, `കളമശ്ശേരി`, `Ward 12`, `water`, `zzz`, and an empty query (now a redirect to Home; see the correction below).
   - Navigation: header search, toggle keeping the query, Home chip → results → Back, breadcrumb Home, phone back.
 
 **Remaining issues and assumptions (02)**
-1. **Empty query (`/search`) has no Figma frame.** It shows the title "Search" / "തിരയൽ" (the breadcrumb label) and the Home search field.
-2. **No results has no Figma frame.** It shows the title and "0 results" / "0 ഫലങ്ങൾ" with no blocks.
-3. **Header search field starts empty**, as drawn in Figma. It is not pre-filled with the current query.
-4. **Phone has no way to search again from this screen.** The Figma phone frame has no search field.
-5. **Result targets are unbuilt screens.** The routes listed above return 404 until those screens are built. The slugs are placeholders.
-6. **Back with no history.** "Back" falls back to Home only when the tab has no history. If the page was opened from another site, Back returns there (normal browser behaviour).
-7. **Mock data is limited.** It contains only the six Figma records. Other searches return "0 results".
+1. **No results has no Figma frame.** It keeps the Page 02 layout: the title and "0 results" / "0 ഫലങ്ങൾ" with no blocks.
+2. **Header search field starts empty**, as drawn in Figma. It is not pre-filled with the current query.
+3. **Phone has no way to search again from this screen.** The Figma phone frame has no search field.
+4. **Result targets are unbuilt screens.** The routes listed above return 404 until those screens are built. The slugs are placeholders.
+5. **Back with no history.** "Back" falls back to Home only when the tab has no history. If the page was opened from another site, Back returns there (normal browser behaviour).
+6. **Mock data is limited.** It contains only the six Figma records. Other searches return "0 results".
+
+**Correction (24 Nov 2026): no empty-search screen**
+- Figma has no standalone empty Search screen; the flow is 01 Home → type a name → 02 results. The earlier empty-query state ("Search" heading plus a copy of the Home search field) was removed.
+- `src/app/search/page.tsx`: a missing or blank `q` redirects to `/` on the server (307). The page now always renders the Figma results layout; a query with no matches still shows "0 results".
+- `src/components/ui/SearchField.tsx`: submitting an empty or blank box does nothing (no navigation). Without JavaScript the form still submits `/search?q=…`, and a blank query there redirects to Home.
+- Unchanged: the results layout and data, Home, and the "All 42 wards" / "All 15 wards" links on 05 and 23 (still `/search`, which now lands on Home and its search field).
+- Verified: `/search`, `/search?q=` and `/search?q=%20` → Home; `/search?q=Kalamassery` → 6 results; `/search?q=zzqx` → "0 results"; Home and header submits (desktop and phone), empty and blank submits, the Home chip, Back (including Back after the redirect), Malayalam, and JavaScript off. Page 02 vs Figma 1.28 / 2.70 / 3.46 / 6.39 % and vs its approved screenshots 0.00–0.01 %; content height 1318 / 1318 / 1378 / 1468; 01, 05 and 23 unchanged (0.00–0.01 %).
 8. **Header between 1024 and 1300 px is interpolated.** The truncated wordmark and narrower search field are my choices; there is no frame for these widths.
 
 ### ✅ B – Places → 03 Browse by place — approved
@@ -338,7 +345,7 @@ Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data
 | Breadcrumb | Kerala and Ernakulam → `/browse` (go:03), Kalamassery → `/places/kalamassery` (go:04). "‹ Back" / phone back as on 03 and 04 |
 | Person row | `/people/chairperson-sample` (go:11; same slug as the 02 search result) |
 | Ward 12 | `/wards/ward-12` (go:07; same as 01 and 02) |
-| All 42 wards | `/search` (go:02) — the empty Search page, which offers the search field ("Find your ward by name or number") |
+| All 42 wards | `/search` (go:02). Since 24 Nov 2026 a bare `/search` redirects to Home, where the search field is ("Find your ward by name or number") |
 | Funds and debt › | `/places/kalamassery-municipality/funds` (go:19 Local body funds and debt; 404 until built) |
 | Verify mark | The loans figure carries hidden text "(awaiting independent verification)" / "(സ്വതന്ത്ര പരിശോധന കാത്തിരിക്കുന്ന കണക്ക്)" so screen readers announce what the "?" means |
 | Incoming | 04 "Kalamassery Municipality" row and the 02 search result now open this page |
@@ -485,7 +492,7 @@ Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data
 | Breadcrumb | Kerala, Ernakulam → `/browse` (go:03); Kalamassery → `/places/kalamassery` (go:04) |
 | Person row | `/people/president-sample` — Figma's go:11 is the local-body-head screen; a separate president, not Kalamassery's chairperson (404 until built) |
 | Ward 12 | `/wards/kunnukara-ward-12` — Kunnukara's own ward (Figma go:07; `/wards/ward-12` is Kalamassery Municipality's). No data yet → 404 |
-| All 15 wards | `/search` (go:02), as on 05 |
+| All 15 wards | `/search` (go:02), as on 05 — lands on Home and its search field |
 | Funds and debt › | `/places/kunnukara/funds` (go:19, 404 until built) |
 
 **Responsive:** as 05 — chain one row from 1440 (needs 1305 px EN / ~1417 px ML), tree below; ward rows two columns on desktop; money rows inline on desktop, stacked on phone. No horizontal scrolling or clipped text at 360, 390, 768, 1024, 1100, 1280, 1305, 1417, 1439, 1440 or 1920 (EN and ML).
