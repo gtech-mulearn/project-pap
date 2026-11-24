@@ -7,7 +7,8 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 | 01 | A – Find → Home | `/` | ✅ Approved (18 Nov 2026) |
 | 02 | A – Find → Search results | `/search?q=…` | ✅ Approved (18 Nov 2026) |
 | 03 | B – Places → Browse by place | `/browse` | ✅ Approved (23 Nov 2026) |
-| 04 | B – Places → Assembly constituency | `/places/[slug]` | 🟡 Built, awaiting review (24 Nov 2026) |
+| 04 | B – Places → Assembly constituency | `/places/[slug]` | ✅ Approved (24 Nov 2026) |
+| 05 | B – Places → Municipality | `/places/[slug]` | 🟡 Built, awaiting review (24 Nov 2026) |
 
 ## Stack
 
@@ -50,26 +51,28 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
 
 | Component | File | Figma source | Used by |
 |---|---|---|---|
-| `SiteHeader` (variants `home` / `page`; `current`, `phoneTitle`) | `components/layout/SiteHeader.tsx` | Top bar, Phone header (46:63) | 01, 02, 03, 04 |
+| `SiteHeader` (variants `home` / `page`; `current`, `phoneTitle`) | `components/layout/SiteHeader.tsx` | Top bar, Phone header (46:63) | 01, 02, 03, 04, 05 |
 | `SiteFooter` | `components/layout/SiteFooter.tsx` | Footer | all |
-| `LanguageToggle` (client) | `components/navigation/LanguageToggle.tsx` | v5/Language toggle (145:47) | 01, 02, 03, 04 |
-| `LanguagePill` (client) | `components/navigation/LanguagePill.tsx` | Phone header `go:lang` | 01, 02, 03, 04 |
-| `BackButton` (client) | `components/navigation/BackButton.tsx` | Breadcrumb "‹ Back", Phone header `go:back` | 02, 03, 04 |
-| `Breadcrumb` (`withHome`) | `components/navigation/Breadcrumb.tsx` | Breadcrumb / "You are in" | 02, 03, 04 |
-| `TileIcon` | `components/ui/TileIcon.tsx` | Tile icon (35:17): landmark, pin, building, user, works, rupee | 01, 02, 03, 04 |
-| `ChevIcon` | `components/ui/ChevIcon.tsx` | Icon/chev (33:65), rotated per instance | 02, 03, 04 |
+| `LanguageToggle` (client) | `components/navigation/LanguageToggle.tsx` | v5/Language toggle (145:47) | 01, 02, 03, 04, 05 |
+| `LanguagePill` (client) | `components/navigation/LanguagePill.tsx` | Phone header `go:lang` | 01, 02, 03, 04, 05 |
+| `BackButton` (client) | `components/navigation/BackButton.tsx` | Breadcrumb "‹ Back", Phone header `go:back` | 02, 03, 04, 05 |
+| `Breadcrumb` (`withHome`) | `components/navigation/Breadcrumb.tsx` | Breadcrumb / "You are in" | 02, 03, 04, 05 |
+| `TileIcon` | `components/ui/TileIcon.tsx` | Tile icon (35:17): landmark, pin, building, user, works, rupee | 01, 02, 03, 04, 05 |
+| `ChevIcon` | `components/ui/ChevIcon.tsx` | Icon/chev (33:65), rotated per instance | 02, 03, 04, 05 |
 | `Chip` | `components/ui/Chip.tsx` | `go:NN` pill chips | 01 |
-| `LocationPill` | `components/ui/LocationPill.tsx` | `go:03` "Ernakulam ▾" | 01, 02, 03, 04 |
-| `SearchField` (client) | `components/ui/SearchField.tsx` | Search field (46:70) | 01, 02, 03, 04 |
-| `VerifyMark` | `components/ui/VerifyMark.tsx` | Verify mark | footer |
-| `Block` (`title` optional, `id`) | `components/ui/Block.tsx` | Block (card with Head) | 02, 03, 04 |
-| `ListRow` (label optional, `className`) | `components/ui/ListRow.tsx` | List row (46:75) | 02, 03, 04 |
+| `LocationPill` | `components/ui/LocationPill.tsx` | `go:03` "Ernakulam ▾" | 01, 02, 03, 04, 05 |
+| `SearchField` (client) | `components/ui/SearchField.tsx` | Search field (46:70) | 01, 02, 03, 04, 05 |
+| `VerifyMark` | `components/ui/VerifyMark.tsx` | Verify mark | footer, 05 |
+| `Block` (`title` optional, `id`, `action`) | `components/ui/Block.tsx` | Block (card with Head) | 02, 03, 04, 05 |
+| `ListRow` (label optional, `className`) | `components/ui/ListRow.tsx` | List row (46:75) | 02, 03, 04, 05 |
 | `StatTile` | `components/ui/StatTile.tsx` | Stat tile (35:49) used as "Glance tile" | 03 |
-| `PersonRow` | `components/ui/PersonRow.tsx` | Person row (46:87) | 02, 04 |
-| `PartyChip` | `components/ui/PartyChip.tsx` | Party chip (34:66) | 02, 04 |
+| `PersonRow` | `components/ui/PersonRow.tsx` | Person row (46:87) | 02, 04, 05 |
+| `PartyChip` | `components/ui/PartyChip.tsx` | Party chip (34:66) | 02, 04, 05 |
 | `Pill` | `components/ui/Pill.tsx` | Pill (non-link fact) | 04 |
-| `PlaceHero` | `components/sections/place/PlaceHero.tsx` | Slot · Place | 04 |
-| `ChainOfRepresentation` | `components/sections/place/ChainOfRepresentation.tsx` | Chain of representation | 04 |
+| `PlaceHero` (`photo` optional) | `components/sections/place/PlaceHero.tsx` | Slot · Place (photo: 04; plain card: 05) | 04, 05 |
+| `ChainOfRepresentation` (`rowFrom`) | `components/sections/place/ChainOfRepresentation.tsx` | Chain of representation | 04, 05 |
+| `MoneyRow` | `components/ui/MoneyRow.tsx` | Money row | 05 |
+| `AssemblyConstituencyView`, `MunicipalityView` | `components/sections/place/` | 04, 05 screens under `/places/[slug]` | 04, 05 |
 
 Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data/home.ts`, `src/data/search.ts`, `src/data/parties.ts`, `src/data/browse.ts`, `src/data/places.ts`.
 
@@ -234,14 +237,14 @@ Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data
 6. **Row targets are unbuilt screens.** `/people/mp-sample` and `/places/*` return 404 until 04, 06 and 09 are built. The slugs are placeholders. Kalamassery uses the same slug as the 02 search result.
 7. **Layout between 1024 and 1279 px is interpolated.** The 2 × 2 glance tiles are my choice; there is no frame for these widths.
 
-### 🟡 B – Places → 04 Assembly constituency — built, awaiting review
+### ✅ B – Places → 04 Assembly constituency — approved
 
 | | |
 |---|---|
 | Figma frames | `EN · Desktop · 04 Assembly constituency` 194:6369 (1440×1587), `ML · Desktop · 04 Assembly constituency` 194:6838 (1440×1587), `EN · Phone · 04 Assembly constituency` 194:6613 (390×1938), `ML · Phone · 04 Assembly constituency` 194:7082 (390×2058) |
 | Route | `/places/[slug]`. Only `/places/kalamassery` has data; any other slug returns 404 (`notFound()`) |
 | Page file | `src/app/places/[slug]/page.tsx` (Server Component). Mock data in `src/data/places.ts` |
-| Branch | `feature/04-assembly-constituency` (from `feature/03-browse-by-place`) |
+| Branch | `feature/b-places-drill-down` (renamed from `feature/04-assembly-constituency`; committed as 2c9e0d1) |
 
 **Sections:** "Chain of representation" bar (under the top bar), breadcrumb "Kerala › Ernakulam › Kalamassery", "Slot · Place" hero (photo, eyebrow, Display/H2 title, summary, two fact pills, photo credit), "Who represents Kalamassery" (MLA and MP person rows), "Local bodies" (6 rows), "Slot · Projects link" (head hidden, 1 row).
 
@@ -301,6 +304,64 @@ Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data
 9. **Shared header:** the language toggle renders 3 px narrower than in Figma (text width), so the header items to its left sit 1–3 px right of Figma. Same on 02/03; not changed here.
 10. **Chain pills with Malayalam text are 1–1.5 px narrower** than Figma (text width), so the later ML pills sit 1–2 px left of Figma's positions.
 
+### 🟡 B – Places → 05 Municipality — built, awaiting review
+
+| | |
+|---|---|
+| Figma frames | `EN · Desktop · 05 Municipality` 194:7307 (1440×1267), `ML · Desktop · 05 Municipality` 194:7586 (1440×1267), `EN · Phone · 05 Municipality` 194:7456 (390×1530), `ML · Phone · 05 Municipality` 194:7735 (390×1590) |
+| Route | `/places/kalamassery-municipality` (same `/places/[slug]` route as 04; the page renders the view for the place's kind) |
+| Files | `src/app/places/[slug]/page.tsx` (dispatch), `components/sections/place/MunicipalityView.tsx`; 04 moved unchanged into `AssemblyConstituencyView.tsx`. Mock data in `src/data/places.ts` (`getPlace`) |
+| Branch | `feature/b-places-drill-down` (Section B: 04, 05, 06, 07, 23) |
+
+**Sections:** "Chain of representation" (4 pills: MP, MLA, Chairperson = "You are here", 42 Wards), breadcrumb "Kerala › Ernakulam › Kalamassery › Kalamassery Municipality", "Slot · Place" plain header card (eyebrow, Display/H2 title, summary), "Who heads the municipality" (one person row + caption), "Wards" (2 rows, pin icon), "Funds and debt, 2026-27" (head link + 2 money rows, the second with a Verify mark).
+
+**Components**
+- New: `MoneyRow` (`components/ui/MoneyRow.tsx`).
+- Extended (opt-in; 04 re-checked pixel-identical to its approved screenshots, 02 and 03 to theirs):
+  - `PlaceHero`: `photo` and `facts` optional. Without a photo it is the plain card: white, cream border, r 16, no shadow; desktop py 28 / px 32, phone p 16; eyebrow in the label colour, ink title, body text.
+  - `Block`: optional `action` link at the right of the Head ("Funds and debt ›").
+  - `ChainOfRepresentation`: `rowFrom` — `"xl"` (1280, default, 04) or `"wide"` (1440, 05).
+  - `routes.ts`: `placeFunds(slug)` → `/places/<slug>/funds`.
+- Reused: `SiteHeader` (`phoneTitle`), `Breadcrumb` (`withHome={false}`, 4-item trail), `PersonRow`, `PartyChip` (BJP), `ListRow`, `TileIcon` (pin), `ChevIcon`, `VerifyMark`, `BackButton`, `LocationPill`, `SearchField`, `LanguageToggle`, `LanguagePill`, `SiteFooter`.
+- No new colours, tokens or assets.
+
+**Interactions**
+
+| Interaction | Behaviour |
+|---|---|
+| Chain: MP / MLA pills | `/people/mp-sample` (go:09) / `/people/mla-sample` (go:08) |
+| Chain: Chairperson | "You are here", not a link (`aria-current="page"`) |
+| Chain: "42 councillors" | Jumps to the Wards block (`#wards`); Figma's go:05 points at this screen |
+| Breadcrumb | Kerala and Ernakulam → `/browse` (go:03), Kalamassery → `/places/kalamassery` (go:04). "‹ Back" / phone back as on 03 and 04 |
+| Person row | `/people/chairperson-sample` (go:11; same slug as the 02 search result) |
+| Ward 12 | `/wards/ward-12` (go:07; same as 01 and 02) |
+| All 42 wards | `/search` (go:02) — the empty Search page, which offers the search field ("Find your ward by name or number") |
+| Funds and debt › | `/places/kalamassery-municipality/funds` (go:19 Local body funds and debt; 404 until built) |
+| Verify mark | The loans figure carries hidden text "(awaiting independent verification)" / "(സ്വതന്ത്ര പരിശോധന കാത്തിരിക്കുന്ന കണക്ക്)" so screen readers announce what the "?" means |
+| Incoming | 04 "Kalamassery Municipality" row and the 02 search result now open this page |
+
+**Responsive**
+- Phone (<1024): chain tree (indents 0 / 0 / 18 / 36), header card p 16 with H2 title, people and ward rows full width, money rows stacked (label, value, mark; gap 4). Breadcrumb's last item wraps to a second line, as in Figma.
+- Desktop (≥1024): header card py 28 / px 32 with Display title, person row full width, ward rows in two columns of up to 520 px, money rows on one line (label fills, value, mark; gap 8).
+- Chain: one row only from 1440 px. Four pills need 1298 px (EN) / 1429 px (ML) on one row, so 1024–1439 uses the tree inside the desktop margins (no Figma frame for those widths). 04 keeps its 1280 px switch.
+- No horizontal scrolling at 360, 390, 768, 1024, 1100, 1200, 1280, 1298, 1340, 1439, 1440 or 1920 (EN and ML).
+
+**Verification**
+- `npm run lint`, `npm run typecheck` and `npm run build`: clean.
+- Page height matches Figma exactly in all four variants (1267 / 1267 / 1530 / 1590).
+- Element positions checked against Figma's coordinates in EN desktop and ML phone: every block, row, money row, link and the Verify mark lands on Figma's x/y and height; text-dependent widths are within 1–2 px.
+- Pixel diff (exact pixel, threshold 60): EN desktop 1.80 %, ML desktop 4.02 %, EN phone 4.51 %, ML phone 8.39 %. Allowing ±1 px: 1.01 %, 2.04 %, 2.67 %, 4.02 %. Line breaks match Figma everywhere; the remainder is glyph rasterisation (as on 04), larger here because the page is mostly text with no photo. Images in `docs/verification/05-municipality/`.
+- Interaction tests all pass (56): status codes (05 and 04 200; Eloor Municipality, a panchayat, the funds route and another constituency 404), page title, every link target, chain "you are here", the hidden verification text, crumb → 04 → row → 05 → "‹ Back", "All 42 wards" → Search with its field, 02 result → 05, ML toggle keeps the route, chain row/tree at 24 width/language combinations with lines attached in row mode, wards jump at 3 viewports, no runtime errors.
+- Regression: 04 re-shot against its approved screenshots: 0.00 % in all four variants; its chain still switches at 1280. 02 and 03: 0.00–0.01 %.
+
+**Remaining issues and assumptions (05)**
+1. **Wards jump lands at the page end.** The page is short, so on every tested viewport (390 × 844, 1440 × 700, 1440 × 900) the browser scrolls to the end with the whole Wards block in view.
+2. **Chain layout between 1024 and 1439 px is interpolated** (tree); there is no Figma frame for those widths.
+3. **Malayalam chain pills are ~1.3 px narrower** than Figma each (text width), so the last ML pill sits a few px left of Figma's position. Same cause as 04.
+4. **Malayalam glyphs sit 1 px lower than Figma** throughout (font metrics, all pages), as recorded for 04.
+5. **Unbuilt destinations** return 404: MP, MLA, Chairperson, Ward 12, funds (go:19).
+6. **Kept as drawn in Figma:** the "Local body projects are not shown in this phase" caption, "English" active in the ML desktop toggle, the clipped phone footer, no current nav link, placeholder names.
+
 ## Global remaining issues
-- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`), `/projects?place=…`, `/wards/*`, `/people/*`, `/projects/*`.
+- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery` and `/places/kalamassery-municipality`), `/places/*/funds`, `/projects?place=…`, `/wards/*`, `/people/*`, `/projects/*`.
 - No tablet frames exist. 1024 px is the switch between the phone and desktop layouts.

@@ -5,15 +5,30 @@ type PlaceHeroProps = {
   eyebrow: string;
   title: string;
   summary: string;
-  facts: string[];
-  photo: { src: string; alt: string; credit: string };
+  /** Fact pills ("2 municipalities"); 04 only. */
+  facts?: string[];
+  /** Photo version (04). Without a photo the slot is the plain white header card (05). */
+  photo?: { src: string; alt: string; credit: string };
 };
 
 /**
- * Figma "Slot · Place" (04): photo with a 55 % dark overlay, r 16, gap 12.
- * Desktop pt 150 / pb 36 / px 48, Display title; phone pt 96 / pb 20 / px 20, H2 title.
+ * Figma "Slot · Place".
+ * With photo (04): 55 % dark overlay, r 16, gap 12. Desktop pt 150 / pb 36 / px 48, Display title;
+ * phone pt 96 / pb 20 / px 20, H2 title.
+ * Plain (05): white card, cream border, r 16, no shadow, gap 12. Desktop py 28 / px 32, phone p 16;
+ * eyebrow in the label colour, ink title (Display / H2), body text.
  */
-export function PlaceHero({ eyebrow, title, summary, facts, photo }: PlaceHeroProps) {
+export function PlaceHero({ eyebrow, title, summary, facts = [], photo }: PlaceHeroProps) {
+  if (!photo) {
+    return (
+      <section className="flex w-full flex-col items-start gap-3 overflow-hidden rounded-md border border-cream-500 bg-surface p-4 desktop:px-8 desktop:py-7">
+        <p className="t-label w-full text-label">{eyebrow}</p>
+        <h1 className="t-h2 desktop:t-display w-full text-ink">{title}</h1>
+        <p className="t-body w-full text-body">{summary}</p>
+      </section>
+    );
+  }
+
   return (
     <section className="relative isolate flex w-full flex-col items-start gap-3 overflow-hidden rounded-md px-5 pt-24 pb-5 desktop:px-12 desktop:pt-[150px] desktop:pb-9">
       <Image

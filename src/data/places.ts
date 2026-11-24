@@ -5,9 +5,11 @@ import type { TileIconName } from "@/components/ui/TileIcon";
 import { home } from "@/data/home";
 
 /**
- * 04 Assembly constituency (Figma 194:6369 / 194:6838 / 194:6613 / 194:7082).
+ * Places under /places/[slug]:
+ * - 04 Assembly constituency (Figma 194:6369 / 194:6838 / 194:6613 / 194:7082): Kalamassery.
+ * - 05 Municipality (Figma 194:7307 / 194:7586 / 194:7456 / 194:7735): Kalamassery Municipality.
  * Mock data copied from the Figma frames; names in [brackets] are Figma placeholders.
- * Only Kalamassery is drawn in Figma — other slugs have no data and return 404.
+ * Only the places drawn in Figma have data — other slugs return 404.
  */
 
 type ChainEntry = { avatar: string; party?: PartyId; label: Localized; name: Localized; href?: string };
@@ -28,7 +30,29 @@ export type AssemblyConstituency = {
   projects: { icon: TileIconName; title: Localized; caption: Localized; href: string };
 };
 
-/** Copy shared by every assembly constituency screen. */
+export type Municipality = {
+  slug: string;
+  name: Localized;
+  header: { eyebrow: Localized; summary: Localized };
+  chain: ChainEntry[];
+  /** Breadcrumb item between the district and this page (the assembly constituency, go:04). */
+  parent: { name: Localized; href: string };
+  peopleTitle: Localized;
+  people: Person[];
+  /** Caption under the person row. */
+  peopleNote: Localized;
+  wardsTitle: Localized;
+  wards: LocalBody[];
+  funds: {
+    title: Localized;
+    link: { label: Localized; href: string };
+    rows: { id: string; label: Localized; value: Localized; awaitingVerification?: boolean }[];
+  };
+};
+
+export type Place = { kind: "assembly"; place: AssemblyConstituency } | { kind: "municipality"; place: Municipality };
+
+/** Copy shared by every place screen. */
 export const placeCopy = {
   chainLabel: { en: "In charge here", ml: "ഇവിടെ ചുമതലയുള്ളവർ" },
   crumbs: {
@@ -37,6 +61,10 @@ export const placeCopy = {
   },
   /** Anchor of the "Local bodies" block; the chain's local-bodies pill (go:04, this screen) jumps here. */
   localBodiesAnchor: "local-bodies",
+  /** Anchor of the "Wards" block; the chain's wards pill (go:05, this screen) jumps here. */
+  wardsAnchor: "wards",
+  /** Hidden text after a figure marked with the Verify mark (the footer explains the mark in the same words). */
+  awaitingVerification: { en: "awaiting independent verification", ml: "സ്വതന്ത്ര പരിശോധന കാത്തിരിക്കുന്ന കണക്ക്" },
   /** Hero photo: Figma reuses the Fort Kochi photo from 01 Home, with the same credit. */
   photo: {
     src: "/assets/images/ernakulam-fishing-nets.jpg",
@@ -122,8 +150,93 @@ const kalamassery: AssemblyConstituency = {
   },
 };
 
-const assemblyConstituencies: Record<string, AssemblyConstituency> = { kalamassery };
+const kalamasseryMunicipality: Municipality = {
+  slug: "kalamassery-municipality",
+  name: { en: "Kalamassery Municipality", ml: "കളമശ്ശേരി നഗരസഭ" },
+  header: {
+    eyebrow: municipality,
+    summary: {
+      en: "Council term 2025 to 2030 · 42 wards · in Kalamassery assembly constituency",
+      ml: "കൗൺസിൽ കാലാവധി 2025 മുതൽ 2030 വരെ · 42 വാർഡുകൾ · കളമശ്ശേരി നിയമസഭാ മണ്ഡലത്തിൽ",
+    },
+  },
+  chain: [
+    kalamassery.chain[0], // MP, go:09
+    { ...kalamassery.chain[1], href: routes.person("mla-sample") }, // MLA, go:08 (a link here)
+    {
+      avatar: "CH",
+      party: "bjp",
+      label: { en: "Municipality · Kalamassery", ml: "നഗരസഭ · കളമശ്ശേരി" },
+      name: { en: "[Chairperson name]", ml: "[ചെയർപേഴ്സന്റെ പേര്]" },
+      // "You are here" — not a link
+    },
+    {
+      avatar: "42",
+      label: { en: "Wards", ml: "വാർഡുകൾ" },
+      name: { en: "42 councillors", ml: "42 കൗൺസിലർമാർ" },
+      href: `#${placeCopy.wardsAnchor}`, // go:05 (this screen) → the Wards block
+    },
+  ],
+  parent: { name: kalamassery.name, href: routes.place(kalamassery.slug) }, // go:04
+  peopleTitle: { en: "Who heads the municipality", ml: "നഗരസഭയെ നയിക്കുന്നത്" },
+  people: [
+    {
+      href: routes.person("chairperson-sample"), // go:11
+      initials: "CH",
+      party: "bjp",
+      label: municipality,
+      name: { en: "[Chairperson name]", ml: "[ചെയർപേഴ്സന്റെ പേര്]" },
+      role: { en: "Chairperson, Kalamassery Municipality", ml: "ചെയർപേഴ്സൺ, കളമശ്ശേരി നഗരസഭ" },
+    },
+  ],
+  peopleNote: {
+    en: "Funds are allocated through the State Finance Commission. Local body projects are not shown in this phase.",
+    ml: "ഫണ്ട് സംസ്ഥാന ധനകാര്യ കമ്മീഷൻ വഴി അനുവദിക്കുന്നു. പ്രാദേശിക സ്ഥാപനങ്ങളുടെ പദ്ധതികൾ ഈ ഘട്ടത്തിൽ കാണിക്കുന്നില്ല.",
+  },
+  wardsTitle: { en: "Wards", ml: "വാർഡുകൾ" },
+  wards: [
+    {
+      id: "ward-12",
+      icon: "pin",
+      title: { en: "Ward 12", ml: "വാർഡ് 12" },
+      caption: { en: "Councillor: [Councillor name]", ml: "കൗൺസിലർ: [കൗൺസിലറുടെ പേര്]" },
+      href: routes.ward("ward-12"), // go:07
+    },
+    {
+      id: "all-wards",
+      icon: "pin",
+      title: { en: "All 42 wards", ml: "എല്ലാ 42 വാർഡുകളും" },
+      caption: { en: "Find your ward by name or number", ml: "പേരോ നമ്പറോ വഴി വാർഡ് കണ്ടെത്തുക" },
+      href: routes.search, // go:02 — empty Search, which offers the search field
+    },
+  ],
+  funds: {
+    title: { en: "Funds and debt, 2026-27", ml: "ഫണ്ടും കടവും, 2026-27" },
+    link: {
+      label: { en: "Funds and debt ›", ml: "ഫണ്ടും കടവും ›" },
+      href: routes.placeFunds("kalamassery-municipality"), // go:19
+    },
+    rows: [
+      {
+        id: "plan-fund",
+        label: { en: "Plan fund (development fund)", ml: "പദ്ധതി ഫണ്ട് (വികസന ഫണ്ട്)" },
+        value: { en: "₹6.2 Cr released", ml: "₹6.2 കോടി വിട്ടുനൽകി" },
+      },
+      {
+        id: "loans",
+        label: { en: "Loans outstanding", ml: "തിരിച്ചടയ്ക്കാനുള്ള വായ്പ" },
+        value: { en: "₹1.2 Cr", ml: "₹1.2 കോടി" },
+        awaitingVerification: true,
+      },
+    ],
+  },
+};
 
-export function getAssemblyConstituency(slug: string): AssemblyConstituency | undefined {
-  return Object.hasOwn(assemblyConstituencies, slug) ? assemblyConstituencies[slug] : undefined;
+const places: Record<string, Place> = {
+  [kalamassery.slug]: { kind: "assembly", place: kalamassery },
+  [kalamasseryMunicipality.slug]: { kind: "municipality", place: kalamasseryMunicipality },
+};
+
+export function getPlace(slug: string): Place | undefined {
+  return Object.hasOwn(places, slug) ? places[slug] : undefined;
 }
