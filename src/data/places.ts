@@ -9,6 +9,7 @@ import { home } from "@/data/home";
  * - 04 Assembly constituency (Figma 194:6369 / 194:6838 / 194:6613 / 194:7082): Kalamassery.
  * - 05 Municipality (Figma 194:7307 / 194:7586 / 194:7456 / 194:7735): Kalamassery Municipality.
  * - 06 Corporation (Figma 194:7865 / 194:8070 / 194:7978 / 194:8181): Kochi Corporation.
+ * - 23 Grama panchayat (Figma 213:4454 / 213:4595 / 213:4736 / 213:4858): Kunnukara.
  * Wards under /wards/[slug]:
  * - 07 Ward (Figma 194:8273 / 194:8544 / 194:8418 / 194:8689): Ward 12, Kalamassery Municipality.
  * Mock data copied from the Figma frames; names in [brackets] are Figma placeholders.
@@ -33,7 +34,7 @@ export type AssemblyConstituency = {
   projects: { icon: TileIconName; title: Localized; caption: Localized; href: string };
 };
 
-/** An urban local body screen: 05 Municipality and 06 Corporation share this shape and view. */
+/** A local body screen: 05 Municipality, 06 Corporation and 23 Grama panchayat share this shape and view. */
 export type LocalBodyPlace = {
   slug: string;
   name: Localized;
@@ -58,7 +59,8 @@ export type LocalBodyPlace = {
 export type Place =
   | { kind: "assembly"; place: AssemblyConstituency }
   | { kind: "municipality"; place: LocalBodyPlace }
-  | { kind: "corporation"; place: LocalBodyPlace };
+  | { kind: "corporation"; place: LocalBodyPlace }
+  | { kind: "panchayat"; place: LocalBodyPlace };
 
 /** Copy shared by every place screen. */
 export const placeCopy = {
@@ -296,10 +298,92 @@ const kochiCorporation: LocalBodyPlace = {
   },
 };
 
+const kunnukara: LocalBodyPlace = {
+  slug: "kunnukara",
+  name: { en: "Kunnukara Grama Panchayat", ml: "കുന്നുകര ഗ്രാമപഞ്ചായത്ത്" },
+  header: {
+    eyebrow: gramaPanchayat,
+    summary: {
+      en: "Panchayat committee term 2025 to 2030 · 15 wards · in Kalamassery assembly constituency",
+      ml: "ഭരണസമിതി കാലാവധി 2025 മുതൽ 2030 വരെ · 15 വാർഡുകൾ · കളമശ്ശേരി നിയമസഭാ മണ്ഡലത്തിൽ",
+    },
+  },
+  chain: [
+    kalamasseryMunicipality.chain[0], // MP, go:09
+    kalamasseryMunicipality.chain[1], // MLA, go:08 (a link)
+    {
+      avatar: "PR",
+      party: "bjp",
+      label: { en: "Grama panchayat · Kunnukara", ml: "ഗ്രാമപഞ്ചായത്ത് · കുന്നുകര" },
+      name: { en: "[President name]", ml: "[പ്രസിഡന്റിന്റെ പേര്]" },
+      // "You are here" — not a link
+    },
+    {
+      avatar: "15",
+      label: { en: "Wards", ml: "വാർഡുകൾ" },
+      name: { en: "15 members", ml: "15 അംഗങ്ങൾ" },
+      // Figma names this go:05 (copied from 05, where it meant "this screen") → the Wards block, as on 05
+      href: `#${placeCopy.wardsAnchor}`,
+    },
+  ],
+  parent: { name: kalamassery.name, href: routes.place(kalamassery.slug) }, // go:04
+  peopleTitle: { en: "Who heads the panchayat", ml: "പഞ്ചായത്തിനെ നയിക്കുന്നത്" },
+  people: [
+    {
+      // Figma go:11 is the local-body head screen; a separate president, not Kalamassery's chairperson
+      href: routes.person("president-sample"),
+      initials: "PR",
+      party: "bjp",
+      label: gramaPanchayat,
+      name: { en: "[President name]", ml: "[പ്രസിഡന്റിന്റെ പേര്]" },
+      role: { en: "President, Kunnukara Grama Panchayat", ml: "പ്രസിഡന്റ്, കുന്നുകര ഗ്രാമപഞ്ചായത്ത്" },
+    },
+  ],
+  peopleNote: kalamasseryMunicipality.peopleNote,
+  wards: {
+    title: { en: "Wards", ml: "വാർഡുകൾ" },
+    rows: [
+      {
+        // Figma go:07; Kunnukara's own Ward 12, not Kalamassery Municipality's (/wards/ward-12). No data yet → 404
+        id: "kunnukara-ward-12",
+        icon: "pin",
+        title: { en: "Ward 12", ml: "വാർഡ് 12" },
+        caption: { en: "Member: [Member name]", ml: "അംഗം: [അംഗത്തിന്റെ പേര്]" },
+        href: routes.ward("kunnukara-ward-12"),
+      },
+      {
+        id: "all-wards",
+        icon: "pin",
+        title: { en: "All 15 wards", ml: "എല്ലാ 15 വാർഡുകളും" },
+        caption: { en: "Find your ward by name or number", ml: "പേരോ നമ്പറോ വഴി വാർഡ് കണ്ടെത്തുക" },
+        href: routes.search, // go:02 — empty Search, as on 05
+      },
+    ],
+  },
+  funds: {
+    title: kalamasseryMunicipality.funds.title,
+    link: { label: { en: "Funds and debt ›", ml: "ഫണ്ടും കടവും ›" }, href: routes.placeFunds("kunnukara") }, // go:19
+    rows: [
+      {
+        id: "plan-fund",
+        label: kalamasseryMunicipality.funds.rows[0].label,
+        value: { en: "₹2.1 Cr released", ml: "₹2.1 കോടി വിട്ടുനൽകി" },
+      },
+      {
+        id: "loans",
+        label: kalamasseryMunicipality.funds.rows[1].label,
+        value: { en: "₹30 L", ml: "₹30 ലക്ഷം" },
+        awaitingVerification: true,
+      },
+    ],
+  },
+};
+
 const places: Record<string, Place> = {
   [kalamassery.slug]: { kind: "assembly", place: kalamassery },
   [kalamasseryMunicipality.slug]: { kind: "municipality", place: kalamasseryMunicipality },
   [kochiCorporation.slug]: { kind: "corporation", place: kochiCorporation },
+  [kunnukara.slug]: { kind: "panchayat", place: kunnukara },
 };
 
 export function getPlace(slug: string): Place | undefined {

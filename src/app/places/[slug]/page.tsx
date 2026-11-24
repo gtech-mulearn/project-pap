@@ -17,7 +17,8 @@ export async function generateMetadata({ params }: PlacePageProps): Promise<Meta
 /**
  * B – Places, route /places/[slug]: renders the screen for the kind of place.
  * - Assembly constituency → 04 (Kalamassery).
- * - Municipality → 05 (Kalamassery Municipality); Corporation → 06 (Kochi Corporation). Both use LocalBodyView.
+ * - Municipality → 05 (Kalamassery Municipality); Corporation → 06 (Kochi Corporation);
+ *   Grama panchayat → 23 (Kunnukara). All three use LocalBodyView.
  * Places without data (other constituencies, other municipalities, panchayats) return 404 until built.
  */
 export default async function PlacePage({ params }: PlacePageProps) {
@@ -30,6 +31,7 @@ export default async function PlacePage({ params }: PlacePageProps) {
       return <AssemblyConstituencyView lang={lang} place={entry.place} />;
     case "municipality":
     case "corporation":
+    case "panchayat":
       return <LocalBodyView lang={lang} place={entry.place} />;
   }
 }
