@@ -11,6 +11,7 @@ export const routes = {
   ward: (slug: string) => `/wards/${slug}`, // 07 Ward
   person: (slug: string) => `/people/${slug}`, // 08 MLA, 11 Chairperson, …
   project: (slug: string) => `/projects/${slug}`, // 17 Project
+  projectsIn: (place: string) => `/projects?place=${encodeURIComponent(place)}`, // 16 Projects list for a place
   about: "/about", // 21 About
 } as const;
 

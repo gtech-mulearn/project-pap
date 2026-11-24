@@ -2,6 +2,7 @@
 export const parties = {
   iuml: { short: "IUML", colour: "var(--color-party-iuml)", dot: "/assets/parties/iuml.svg" },
   bjp: { short: "BJP", colour: "var(--color-party-bjp)", dot: "/assets/parties/bjp.svg" },
+  inc: { short: "INC", colour: "var(--color-party-inc)", dot: "/assets/parties/inc.svg" },
 } as const;
 
 export type PartyId = keyof typeof parties;

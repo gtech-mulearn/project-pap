@@ -1,0 +1,111 @@
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import { parties, type PartyId } from "@/data/parties";
+
+export type ChainItem = {
+  /** Avatar text: initials of the office ("MP", "ML") or a count ("6"). */
+  avatar: string;
+  /** Party ring colour; omitted for the local-bodies count (cream ring on track). */
+  party?: PartyId;
+  label: string;
+  name: string;
+  /** Page link or same-page anchor. Omitted for the "You are here" item. */
+  href?: string;
+};
+
+type ChainOfRepresentationProps = {
+  label: string;
+  items: ChainItem[];
+};
+
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label";
+
+/**
+ * Figma "Chain of representation" (04), under the top bar.
+ * ≥1280 px (Desktop frame): one row (px 160, py 12, gap 8) — label (120 px), pills joined by 18 × 2 link lines.
+ * <1280 px: a tree (Phone frame: px 16, py 12, gap 6) — each pill after the first is led by "└", indented 18 px
+ * per level. 1024–1279 has no frame and the single row does not fit there (EN needs 1043 px, ML 1186 px), so it
+ * uses the tree too, inside the desktop content margins.
+ */
+export function ChainOfRepresentation({ label, items }: ChainOfRepresentationProps) {
+  return (
+    <nav aria-label={label} className="w-full border-b border-cream-500 bg-surface">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col items-start gap-1.5 overflow-hidden px-4 py-3 desktop:px-40 xl:flex-row xl:items-center xl:gap-2">
+        {/* ML row label: Figma breaks "ചുമതലയുള്ളവർ" (wider than the 120 px box) inside the word, giving 3 lines
+            "ഇവിടെ / ചുമതലയു / ള്ളവർ". The browser draws Malayalam narrower than Figma, so the text gets an 80 px
+            measure inside the same 120 px box (Chrome widths: "ചുമതലയു" 77 px, "ചുമതലയുള്" 88 px) and may break within the word. */}
+        <p className="shrink-0 text-[11px] leading-[16px] font-extrabold tracking-[0.9px] whitespace-nowrap text-muted uppercase lang-ml:text-[14px] lang-ml:tracking-normal lang-ml:normal-case xl:w-[120px] xl:whitespace-normal xl:lang-ml:pr-10 xl:lang-ml:[overflow-wrap:anywhere]">
+          {label}
+        </p>
+        {items.map((item, i) => (
+          <div
+            key={i}
+            className="flex shrink-0 items-center gap-1 pl-(--indent) xl:gap-2 xl:pl-0"
+            style={{ "--indent": `${18 * Math.max(0, i - 1)}px` } as CSSProperties}
+          >
+            {i > 0 && <span aria-hidden className="hidden h-0.5 w-[18px] shrink-0 bg-muted opacity-50 xl:block" />}
+            {i > 0 && (
+              // "└" is outside the Anek subset; fix its box at Figma's 14 px so the fallback glyph can't shift the pill
+              <span aria-hidden className="font-latin w-3.5 shrink-0 text-[16px] leading-[24px] whitespace-nowrap text-muted xl:hidden">
+                └
+              </span>
+            )}
+            <ChainPill item={item} />
+          </div>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function ChainPill({ item }: { item: ChainItem }) {
+  const current = !item.href;
+  const body = (
+    <>
+      <span
+        aria-hidden
+        className={`font-latin flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-[15px] border-[2.5px] text-[11px] leading-[20px] font-bold whitespace-nowrap ${
+          item.party ? "bg-inverse text-on-inverse" : "border-cream-500 bg-track text-ink"
+        }`}
+        style={item.party ? { borderColor: parties[item.party].colour } : undefined}
+      >
+        {item.avatar}
+      </span>
+      <span className="flex shrink-0 flex-col items-start overflow-hidden text-left whitespace-nowrap">
+        <span
+          className={`text-[10px] leading-[16px] font-extrabold tracking-[0.9px] uppercase lang-ml:text-[14px] lang-ml:tracking-normal lang-ml:normal-case ${
+            current ? "text-on-inverse" : "text-label"
+          }`}
+        >
+          {item.label}
+        </span>
+        <span className={`text-[13px] leading-[20px] font-bold lang-ml:text-[14px] ${current ? "text-on-inverse" : "text-ink"}`}>
+          {item.name}
+        </span>
+      </span>
+    </>
+  );
+  const pill = `flex shrink-0 items-center gap-2 overflow-hidden rounded-pill border border-cream-500 py-[5px] pr-3.5 pl-[5px] ${
+    current ? "bg-inverse" : "bg-page"
+  }`;
+
+  if (current) {
+    return (
+      <span aria-current="page" className={pill}>
+        {body}
+      </span>
+    );
+  }
+  if (item.href!.startsWith("#")) {
+    return (
+      <a href={item.href} className={`${pill} ${focus}`}>
+        {body}
+      </a>
+    );
+  }
+  return (
+    <Link href={item.href!} className={`${pill} ${focus}`}>
+      {body}
+    </Link>
+  );
+}
