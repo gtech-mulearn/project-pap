@@ -7,14 +7,15 @@ const icons = {
   user: "/assets/icons/user.svg",
   works: "/assets/icons/works.svg",
   rupee: "/assets/icons/rupee.svg",
+  doc: "/assets/icons/doc.svg",
 } as const;
 
 export type TileIconName = keyof typeof icons;
 
 type TileIconProps = {
   icon: TileIconName;
-  /** Tile edge in px (Figma uses 32, 40 and 56). Icon is always 20 px. */
-  size: 32 | 40 | 56;
+  /** Tile edge in px (Figma uses 32, 40, 44 and 56). Icon is always 20 px. */
+  size: 32 | 40 | 44 | 56;
   className?: string;
 };
 

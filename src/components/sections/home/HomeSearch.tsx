@@ -1,51 +1,47 @@
+import Image from "next/image";
 import Link from "next/link";
-import { home } from "@/data/home";
-import { site } from "@/data/site";
+import { homeV3 } from "@/data/home";
 import type { Lang } from "@/lib/i18n";
-import { routes } from "@/lib/routes";
-import { TileIcon } from "@/components/ui/TileIcon";
-import { Chip } from "@/components/ui/Chip";
-import { SearchField } from "@/components/ui/SearchField";
-import { LocationPill } from "@/components/ui/LocationPill";
+import { HomeSearchForm } from "@/components/sections/home/HomeSearchForm";
 
-/** Figma "Search" column of 01 Home: 490 px wide on desktop, full width on phone, gap 20. */
+/**
+ * v3 01 Home left column: 76 px logo, three-line title (last line gold), search, two text links.
+ * Phone: centred; links wrap left-aligned (ML) in a fit-content row. Desktop: left-aligned, 471 px wide.
+ * Vertical rhythm per Figma (EN / ML): logo→title 12/14 phone, 10/12 desktop; title→search 34/32 phone,
+ * 36/34 desktop; search→links 28.5/30.5.
+ */
 export function HomeSearch({ lang }: { lang: Lang }) {
+  const [first, second, accent] = homeV3.title[lang];
+
   return (
-    <div className="flex w-full shrink-0 flex-col items-start gap-5 desktop:w-[490px]">
-      <TileIcon icon="landmark" size={56} />
+    <div className="flex w-full flex-col items-center desktop:w-[471px] desktop:items-start">
+      <Image src="/assets/home-v3/logo.svg" alt="" width={76} height={76} unoptimized priority className="shrink-0" />
 
-      <h1 className="t-h2 w-full text-ink desktop:t-display">{home.title[lang]}</h1>
+      <h1 className="mt-3 w-full text-center text-[40px] leading-[44px] font-bold whitespace-nowrap text-ink lang-ml:mt-[14px] lang-ml:text-[34px] lang-ml:leading-[44.2px] desktop:mt-2.5 desktop:text-left desktop:text-[54px] desktop:leading-[58px] desktop:lang-ml:mt-3 desktop:lang-ml:text-[52px] desktop:lang-ml:leading-[66.5px]">
+        <span className="block">{first}</span> <span className="block">{second}</span>{" "}
+        <span className="block text-label">{accent}</span>
+      </h1>
 
-      <p className="t-body w-full text-body">{home.intro[lang]}</p>
-
-      {/* Search with location — stacked on phone, one row on desktop (gap 8) */}
-      <div className="flex w-full flex-col items-start gap-2 desktop:flex-row desktop:items-center">
-        <LocationPill lang={lang} />
-        <SearchField
-          placeholder={site.searchPlaceholder[lang]}
-          label={site.searchLabel[lang]}
-          className="w-full desktop:w-auto desktop:min-w-px desktop:flex-1"
+      <div className="mt-[34px] w-full max-w-[471px] lang-ml:mt-8 desktop:mt-9 desktop:lang-ml:mt-[34px]">
+        <HomeSearchForm
+          label={homeV3.search.label[lang]}
+          placeholder={homeV3.search.placeholder[lang]}
+          locationLabel={homeV3.search.location[lang]}
+          locationHref={homeV3.search.locationHref}
         />
       </div>
 
-      {/* Try: suggestion chips */}
-      <div className="flex w-full flex-wrap content-center items-center gap-2">
-        <p className="t-body whitespace-nowrap text-muted">{home.tryLabel[lang]}</p>
-        {home.suggestions.map((s) => (
-          <Chip key={s.href} href={s.href}>
-            {s.label[lang]}
-          </Chip>
+      <div className="mt-[28.5px] flex w-fit max-w-full flex-wrap gap-x-[22px] gap-y-2 lang-ml:mt-[30.5px]">
+        {homeV3.links.map((l) => (
+          <Link
+            key={l.label.en}
+            href={l.href}
+            className="text-[15.5px] leading-[17px] font-bold whitespace-nowrap text-ink underline lang-ml:leading-[22px] decoration-from-font [text-underline-position:from-font] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
+          >
+            {l.label[lang]}
+          </Link>
         ))}
       </div>
-
-      <Link
-        href={routes.browse}
-        className="t-strong whitespace-nowrap text-label focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
-      >
-        {home.browseLink[lang]}
-      </Link>
-
-      <p className="t-caption w-full text-muted">{home.pilotNote[lang]}</p>
     </div>
   );
 }

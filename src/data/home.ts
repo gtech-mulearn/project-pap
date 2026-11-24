@@ -72,3 +72,61 @@ export const districtLabels: DistrictLabel[] = [
   { name: { en: "Kollam", ml: "കൊല്ലം" }, inset: { en: "82.37% 20.37% 15.91% 72.98%", ml: "82.37% 19.77% 15.91% 72.37%" } },
   { name: { en: "Thiruvananthapuram", ml: "തിരുവനന്തപുരം" }, inset: { en: "90.55% 9.39% 7.73% 70.05%", ml: "90.55% 10.6% 7.73% 71.56%" } },
 ];
+
+/**
+ * 01 Home, Figma "Kerala first (v3)" page: EN 01 Home 37:7631, ML 01 Home 37:7760, EN Phone Home 37:7559,
+ * ML Phone Home 37:8779 (map hover state: 40:1548 / 40:2152). Home follows v3; every other page follows v5.
+ * `home` above (v5) stays because 04's hero photo reuses its alt text and credit.
+ */
+export const homeV3 = {
+  /** Title in three lines; the last is drawn in the label (gold) colour. */
+  title: {
+    en: ["Political", "Accountability", "Platform"],
+    ml: ["രാഷ്ട്രീയ", "ഉത്തരവാദിത്ത", "പ്ലാറ്റ്ഫോം"],
+  } satisfies Record<"en" | "ml", [string, string, string]>,
+  search: {
+    label: { en: "Search", ml: "തിരയൂ" },
+    placeholder: { en: "Search a name or place", ml: "പേരോ സ്ഥലമോ തിരയൂ" },
+    /** "Use my location" (v3 go: 02 Place → Ernakulam, like the v5 pilot card). */
+    location: { en: "Use my location", ml: "എന്റെ ലൊക്കേഷൻ ഉപയോഗിക്കൂ" },
+    locationHref: routes.place("ernakulam"),
+  },
+  links: [
+    // v3 go: M1 Browse by place → v5 03 Browse by place
+    { label: { en: "Browse by place ›", ml: "സ്ഥലം വഴി കാണൂ ›" }, href: routes.browse },
+    // v3 go: B1 Ernakulam at a glance → v5 03, which is the Ernakulam district page and opens with "Ernakulam at a glance"
+    { label: { en: "Ernakulam at a glance ›", ml: "എറണാകുളം ഒറ്റനോട്ടത്തിൽ ›" }, href: routes.browse },
+  ] satisfies { label: Localized; href: string }[],
+  card: {
+    href: routes.browse, // Ernakulam district page (v5 03)
+    badge: { en: "LIVE NOW", ml: "ഇപ്പോൾ ലഭ്യം" },
+    name: { en: "Ernakulam", ml: "എറണാകുളം" },
+    district: { en: "Ernakulam district", ml: "എറണാകുളം ജില്ല" },
+    place: { en: "Chinese fishing nets, Fort Kochi", ml: "ഫോർട്ട് കൊച്ചിയിലെ ചീനവലകൾ" },
+    cta: { en: "Explore Ernakulam ›", ml: "എറണാകുളം കാണൂ ›" },
+    credit: { en: "Photo: Kerala Tourism, CC BY-SA 2.0", ml: "ഫോട്ടോ: Kerala Tourism, CC BY-SA 2.0" },
+    photoAlt: { en: "Chinese fishing nets, Fort Kochi, Ernakulam", ml: "ഫോർട്ട് കൊച്ചിയിലെ ചീനവലകൾ, എറണാകുളം" },
+  },
+  mapAlt: {
+    en: "Map of Kerala. Hover or tap a district to see its place.",
+    ml: "കേരളത്തിന്റെ മാപ്പ്. ഒരു ജില്ല തൊട്ടാൽ അവിടത്തെ സ്ഥലം കാണാം.",
+  },
+};
+
+/** v3 map labels: label box (top right bottom left, % of the 365 × 640 map frame) from each v3 frame. */
+export const districtLabelsV3: DistrictLabel[] = [
+  { name: { en: "Kasaragod", ml: "കാസർഗോഡ്" }, inset: { en: "9.94% 80.54% 88.35% 9.32%", ml: "9.68% 77.19% 88.13% 5.55%" } },
+  { name: { en: "Kannur", ml: "കണ്ണൂർ" }, inset: { en: "19.12% 67.7% 79.16% 25.18%", ml: "18.86% 66.21% 78.95% 24.2%" } },
+  { name: { en: "Wayanad", ml: "വയനാട്" }, inset: { en: "24.88% 46.73% 73.4% 44.5%", ml: "24.62% 45.84% 73.19% 44.02%" } },
+  { name: { en: "Kozhikode", ml: "കോഴിക്കോട്" }, inset: { en: "30.07% 55.89% 68.21% 34.25%", ml: "29.81% 52.56% 68% 31%" } },
+  { name: { en: "Malappuram", ml: "മലപ്പുറം" }, inset: { en: "37.57% 42.37% 60.71% 45.58%", ml: "37.31% 42.69% 60.5% 46.62%" } },
+  { name: { en: "Palakkad", ml: "പാലക്കാട്" }, inset: { en: "44.24% 33.83% 54.04% 57.4%", ml: "43.98% 32.02% 53.83% 55.65%" } },
+  { name: { en: "Thrissur", ml: "തൃശ്ശൂർ" }, inset: { en: "50.71% 35.5% 47.57% 56.55%", ml: "50.46% 34.88% 47.36% 55.8%" } },
+  { name: { en: "Ernakulam", ml: "എറണാകുളം" }, inset: { en: "59.75% 31.64% 38.53% 57.95%", ml: "59.5% 28.29% 38.32% 54.45%" }, live: true },
+  { name: { en: "Idukki", ml: "ഇടുക്കി" }, inset: { en: "64.63% 15.35% 33.65% 78.63%", ml: "64.37% 13.24% 33.44% 76.9%" } },
+  { name: { en: "Kottayam", ml: "കോട്ടയം" }, inset: { en: "68.51% 25.88% 29.77% 64.8%", ml: "68.25% 24.99% 29.56% 64.05%" } },
+  { name: { en: "Alappuzha", ml: "ആലപ്പുഴ" }, inset: { en: "71.47% 32.24% 26.81% 57.62%", ml: "71.22% 31.62% 26.6% 56.33%" } },
+  { name: { en: "Pathanamthitta", ml: "പത്തനംതിട്ട" }, inset: { en: "75.78% 15.61% 22.5% 69.05%", ml: "75.52% 15.61% 22.29% 69.05%" } },
+  { name: { en: "Kollam", ml: "കൊല്ലം" }, inset: { en: "82.37% 20.45% 15.92% 72.98%", ml: "82.11% 18.93% 15.7% 71.75%" } },
+  { name: { en: "Thiruvananthapuram", ml: "തിരുവനന്തപുരം" }, inset: { en: "90.55% 9.4% 7.73% 70.05%", ml: "90.29% 9.08% 7.52% 69.55%" } },
+];

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { Anek_Latin, Anek_Malayalam } from "next/font/google";
+import { Anek_Latin, Anek_Malayalam, IBM_Plex_Mono } from "next/font/google";
 import { getLang } from "@/lib/get-lang";
 import { site } from "@/data/site";
-import { SiteFooter } from "@/components/layout/SiteFooter";
 import "./globals.css";
 
 const anekLatin = Anek_Latin({
@@ -16,6 +15,14 @@ const anekMalayalam = Anek_Malayalam({
   variable: "--font-anek-malayalam",
   subsets: ["malayalam", "latin"],
   weight: ["400", "700", "800"],
+  display: "swap",
+});
+
+/** Figma "Mono/ID" (IBM Plex Mono 400, 12/16): official record IDs. */
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400"],
   display: "swap",
 });
 
@@ -34,11 +41,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const lang = await getLang();
 
   return (
-    <html lang={lang} className={`${anekLatin.variable} ${anekMalayalam.variable}`}>
+    <html lang={lang} className={`${anekLatin.variable} ${anekMalayalam.variable} ${plexMono.variable}`}>
       <body className="flex min-h-screen flex-col">
-        {/* Each page renders its own SiteHeader: Home and inner screens use different top bars. */}
+        {/* Each page renders its own header (Home: v3 language bar; inner screens: SiteHeader). No page shows a footer;
+            SiteFooter is kept in components/layout but not rendered. */}
         {children}
-        <SiteFooter lang={lang} />
       </body>
     </html>
   );

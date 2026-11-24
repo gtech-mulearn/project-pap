@@ -28,6 +28,19 @@
   --color-party-inc: #19aaed; /* party-inc */
   --color-party-cpim: #de0000; /* party-cpim */
   --color-party-ind: #85919a; /* party-ind (independent) */
+
+  /* Status of a promise or work (Figma status-* variables; D · Manifestos) */
+  --color-status-done: #0f7a63; /* status-done */
+  --color-status-progress: #2f5bd3; /* status-progress */
+  --color-status-idle: #b5bec4; /* status-idle (not started) */
+  --color-status-stalled: #c9732e; /* status-stalled */
+  --color-status-done-tint: #e2f3ec; /* status-done-tint (badge background) */
+  --color-status-progress-tint: #e8eefc; /* status-progress-tint */
+  --color-status-idle-tint: #eef1f3; /* status-idle-tint */
+  --color-status-done-ink: #0b5e4c; /* status-done-ink (badge text) */
+  --color-status-progress-ink: #1f44a8; /* status-progress-ink */
+  --color-status-idle-ink: #4b5560; /* status-idle-ink */
+  --color-subtle: #f5f1e6; /* bg-subtle (record ID pill) */
   --color-zari-500: #d4a72c; /* zari-500 (place hero eyebrow) */
   --color-hero-overlay: rgb(13 15 13 / 0.55); /* place hero photo overlay */
 
@@ -43,6 +56,7 @@
   /* Fonts (set by next/font in layout.tsx) */
   --font-latin: var(--font-anek-latin), var(--font-anek-malayalam), system-ui, sans-serif;
   --font-ml: var(--font-anek-malayalam), var(--font-anek-latin), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace; /* Mono/ID: record IDs */
 
   /* Breakpoints: Figma provides 390 (Phone) and 1440 (Desktop) frames */
   --breakpoint-desktop: 1024px;
