@@ -8,9 +8,11 @@ export const routes = {
   search: "/search", // 02 Search results
   browse: "/browse", // 03 Browse by place
   place: (slug: string) => `/places/${slug}`, // 04 Assembly / Lok Sabha constituency
+  placeFunds: (slug: string) => `/places/${slug}/funds`, // 19 Local body funds and debt
   ward: (slug: string) => `/wards/${slug}`, // 07 Ward
   person: (slug: string) => `/people/${slug}`, // 08 MLA, 11 Chairperson, …
   project: (slug: string) => `/projects/${slug}`, // 17 Project
+  projectsIn: (place: string) => `/projects?place=${encodeURIComponent(place)}`, // 16 Projects list for a place
   about: "/about", // 21 About
 } as const;
 
