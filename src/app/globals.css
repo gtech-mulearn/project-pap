@@ -40,6 +40,8 @@
   --color-status-done-ink: #0b5e4c; /* status-done-ink (badge text) */
   --color-status-progress-ink: #1f44a8; /* status-progress-ink */
   --color-status-idle-ink: #4b5560; /* status-idle-ink */
+  --color-status-stalled-tint: #fceee3; /* status-stalled-tint (Dot badge, E · Projects) */
+  --color-status-stalled-ink: #8e3e08; /* status-stalled-ink */
   --color-subtle: #f5f1e6; /* bg-subtle (record ID pill) */
   --color-zari-500: #d4a72c; /* zari-500 (place hero eyebrow) */
   --color-hero-overlay: rgb(13 15 13 / 0.55); /* place hero photo overlay */
