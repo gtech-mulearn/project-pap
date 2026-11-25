@@ -26,7 +26,7 @@ export const searchIndex: SearchRecord[] = [
   {
     kind: "person",
     id: "mla-kalamassery",
-    href: routes.person("mla-sample"), // go:08
+    href: routes.person("mla"), // go:08
     initials: "ML",
     party: "iuml",
     label: { en: "Assembly", ml: "നിയമസഭ" },
@@ -37,7 +37,7 @@ export const searchIndex: SearchRecord[] = [
   {
     kind: "person",
     id: "chairperson-kalamassery",
-    href: routes.person("chairperson-sample"), // go:11
+    href: routes.person("chairperson"), // go:11
     initials: "CH",
     party: "bjp",
     label: { en: "Municipality", ml: "നഗരസഭ" },

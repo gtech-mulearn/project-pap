@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PromisePageProps): Promise<Me
 }
 
 /**
- * D – Manifestos → 15 Promise, route /people/[slug]/manifesto/[promise] (only "piped-drinking-water" has data).
+ * D – Manifestos → 15 Promise, route /candidate/[slug]/manifesto/[promise] (only "piped-drinking-water" has data).
  * Desktop (≥1024): Figma 194:11687 (EN) / 194:11902 (ML) — Main px 160, pt 28, pb 64, gap 32.
  * Phone (<1024):   Figma 194:11808 (EN) / 194:12015 (ML) — Main px 16, pt 16, pb 32, gap 20.
  */

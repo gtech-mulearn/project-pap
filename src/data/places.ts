@@ -106,7 +106,7 @@ const kalamassery: AssemblyConstituency = {
       party: "inc",
       label: { en: "Lok Sabha · Ernakulam", ml: "ലോക്സഭ · എറണാകുളം" },
       name: { en: "[MP name]", ml: "[എം.പിയുടെ പേര്]" },
-      href: routes.person("mp-sample"), // go:09
+      href: routes.person("mp"), // go:09
     },
     {
       avatar: "ML",
@@ -125,7 +125,7 @@ const kalamassery: AssemblyConstituency = {
   peopleTitle: { en: "Who represents Kalamassery", ml: "കളമശ്ശേരിയെ ആര് പ്രതിനിധീകരിക്കുന്നു" },
   people: [
     {
-      href: routes.person("mla-sample"), // go:08
+      href: routes.person("mla"), // go:08
       initials: "ML",
       party: "iuml",
       label: { en: "Assembly", ml: "നിയമസഭ" },
@@ -133,7 +133,7 @@ const kalamassery: AssemblyConstituency = {
       role: { en: "MLA, Kalamassery", ml: "എം.എൽ.എ, കളമശ്ശേരി" },
     },
     {
-      href: routes.person("mp-sample"), // go:09
+      href: routes.person("mp"), // go:09
       initials: "MP",
       party: "inc",
       label: { en: "Lok Sabha", ml: "ലോക്സഭ" },
@@ -172,7 +172,7 @@ const kalamasseryMunicipality: LocalBodyPlace = {
   },
   chain: [
     kalamassery.chain[0], // MP, go:09
-    { ...kalamassery.chain[1], href: routes.person("mla-sample") }, // MLA, go:08 (a link here)
+    { ...kalamassery.chain[1], href: routes.person("mla") }, // MLA, go:08 (a link here)
     {
       avatar: "CH",
       party: "bjp",
@@ -191,7 +191,7 @@ const kalamasseryMunicipality: LocalBodyPlace = {
   peopleTitle: { en: "Who heads the municipality", ml: "നഗരസഭയെ നയിക്കുന്നത്" },
   people: [
     {
-      href: routes.person("chairperson-sample"), // go:11
+      href: routes.person("chairperson"), // go:11
       initials: "CH",
       party: "bjp",
       label: municipality,
@@ -271,7 +271,7 @@ const kochiCorporation: LocalBodyPlace = {
   peopleTitle: { en: "Who heads the corporation", ml: "കോർപ്പറേഷനെ നയിക്കുന്നത്" },
   people: [
     {
-      href: routes.person("mayor-sample"), // go:10
+      href: routes.person("mayor"), // go:10
       initials: "MY",
       party: "cpim",
       label: { en: "Corporation", ml: "കോർപ്പറേഷൻ" },
@@ -331,7 +331,7 @@ const kunnukara: LocalBodyPlace = {
   people: [
     {
       // Figma go:11 is the local-body head screen; a separate president, not Kalamassery's chairperson
-      href: routes.person("president-sample"),
+      href: routes.person("president"),
       initials: "PR",
       party: "bjp",
       label: gramaPanchayat,
@@ -424,7 +424,7 @@ const ward12: Ward = {
   chain: [
     chainMp, // go:09
     chainMla, // go:08
-    { ...chainChairperson, href: routes.person("chairperson-sample") }, // go:11 (a link here)
+    { ...chainChairperson, href: routes.person("chairperson") }, // go:11 (a link here)
     {
       avatar: "WC",
       party: "ind",
@@ -441,7 +441,7 @@ const ward12: Ward = {
   peopleIntro: { en: "From your ward up to Parliament.", ml: "നിങ്ങളുടെ വാർഡ് മുതൽ പാർലമെന്റ് വരെ." },
   people: [
     {
-      href: routes.person("councillor-sample"), // go:12
+      href: routes.person("councillor"), // go:12
       initials: "WC",
       party: "ind",
       label: { en: "Ward", ml: "വാർഡ്" },

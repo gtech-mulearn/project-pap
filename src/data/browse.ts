@@ -74,7 +74,7 @@ export const lokSabha: PlaceLink = {
   icon: "landmark",
   title: { en: "Ernakulam", ml: "എറണാകുളം" },
   caption: { en: "MP: [MP name] · 7 assembly constituencies", ml: "എം.പി: [എം.പിയുടെ പേര്] · 7 നിയമസഭാ മണ്ഡലങ്ങൾ" },
-  href: routes.person("mp-sample"),
+  href: routes.person("mp"),
 };
 
 /** Assembly constituency rows → 04 Assembly constituency (go:04). Figma order. */

@@ -10,6 +10,7 @@
   --color-surface: #ffffff; /* bg-surface */
   --color-inverse: #14171a; /* bg-inverse */
   --color-track: #f1ecdf; /* bg-track */
+  --color-note: #fdf9ee; /* bg-note (declaration tile) */
   --color-cream-500: #d9cfb2; /* cream-500 (borders) */
   --color-line: rgb(20 23 26 / 0.12); /* search-field border */
   --color-line-soft: rgb(20 23 26 / 0.08); /* phone-header border */
