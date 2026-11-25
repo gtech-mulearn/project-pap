@@ -1,0 +1,47 @@
+# Files Docker should NOT send into the build. Keeps images small,
+# builds fast, and secrets out of the image.
+
+# Dependencies: reinstalled cleanly inside the image with `npm ci`
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Build output: rebuilt inside the image
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets and local config: NEVER bake these into an image.
+# (.env.example is a safe template with no real values, so it is allowed.)
+.env
+.env.*
+!.env.example
+*.pem
+.mcp.json
+
+# Git and editor/OS clutter
+.git
+.gitignore
+.github
+.vscode
+.idea
+.DS_Store
+
+# Test reports
+playwright-report
+test-results
+
+# Docker files themselves: changing them shouldn't bust the source cache
+Dockerfile
+.dockerignore
+docker-compose.yml
+compose.yml
+
+# Docs aren't needed to run the app
+docs
+*.md

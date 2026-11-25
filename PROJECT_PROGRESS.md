@@ -27,6 +27,8 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 
 Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then open http://localhost:3000.
 
+Docker: `docker compose up --build`. Setup, progress and usage are in [`docs/DOCKER.md`](docs/DOCKER.md).
+
 ## Shared foundations
 
 **Design tokens** (`src/app/globals.css`), taken from the Figma variables:
