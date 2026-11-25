@@ -13,6 +13,8 @@ type BreadcrumbProps = {
   trail: Crumb[];
   /** Start the trail with "Home" (02 Search). Place screens start at "Kerala" instead (03). */
   withHome?: boolean;
+  /** Computed "Last updated …" text (20: the record's "Added here" date). Defaults to the site date. */
+  lastUpdated?: string;
 };
 
 const sep = "font-latin shrink-0 text-muted";
@@ -22,7 +24,7 @@ const sep = "font-latin shrink-0 text-muted";
  * Desktop: "‹ Back · Home › … " with "Last updated" on the right (px 160, pt 20).
  * Phone: "Home › …" with "Last updated" below (px 16, pt 12, pb 4, gap 8).
  */
-export function Breadcrumb({ lang, trail, withHome = true }: BreadcrumbProps) {
+export function Breadcrumb({ lang, trail, withHome = true, lastUpdated }: BreadcrumbProps) {
   const items: Crumb[] = withHome ? [{ label: site.breadcrumb.home, href: routes.home }, ...trail] : trail;
 
   return (
@@ -62,7 +64,7 @@ export function Breadcrumb({ lang, trail, withHome = true }: BreadcrumbProps) {
           );
         })}
       </nav>
-      <p className="t-caption shrink-0 text-muted">{site.lastUpdated[lang]}</p>
+      <p className="t-caption shrink-0 text-muted">{lastUpdated ?? site.lastUpdated[lang]}</p>
     </div>
   );
 }

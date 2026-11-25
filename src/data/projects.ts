@@ -171,5 +171,10 @@ export function getProject(slug: string): ProjectDetail | undefined {
   return Object.hasOwn(details, slug) ? details[slug] : undefined;
 }
 
+/** Source record each project page (17) cites — read by 20 Source record to count "Used on". */
+export function projectRecordCitations(): { page: string; id: string }[] {
+  return Object.values(details).map((d) => ({ page: routes.project(d.slug), id: d.record.id }));
+}
+
 /** Breadcrumb items after "Kerala › Ernakulam": the constituency (go:04). */
 export const projectParents = [{ name: constituency.name, href: routes.place(constituency.slug) }];
