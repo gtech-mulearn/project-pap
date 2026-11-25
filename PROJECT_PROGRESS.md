@@ -12,8 +12,8 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 | 06 | B – Places → Corporation | `/places/[slug]` | ✅ Approved (24 Nov 2026) |
 | 07 | B – Places → Ward | `/wards/[slug]` | ✅ Approved (24 Nov 2026) |
 | 23 | B – Places → Grama panchayat | `/places/[slug]` | 🟡 Built, awaiting review (24 Nov 2026) |
-| 14 | D – Manifestos → Manifesto | `/candidate/[slug]/manifesto` | 🟡 Built, awaiting review (24 Nov 2026) |
-| 15 | D – Manifestos → Promise | `/candidate/[slug]/manifesto/[promise]` | 🟡 Built, awaiting review (24 Nov 2026) |
+| 14 | D – Manifestos → Manifesto | `/people/[slug]/manifesto` | 🟡 Built, awaiting review (24 Nov 2026) |
+| 15 | D – Manifestos → Promise | `/people/[slug]/manifesto/[promise]` | 🟡 Built, awaiting review (24 Nov 2026) |
 
 ## Stack
 
@@ -37,6 +37,7 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
   - Parties: `party-iuml #1b8a3a`, `party-bjp #ff9933`, `party-inc #19aaed`, `party-cpim #de0000`, `party-ind #85919a`
   - Place hero (04): `zari-500 #d4a72c` (eyebrow), `hero-overlay rgba(13,15,13,.55)`
   - Status (D): `status-done #0f7a63`, `status-progress #2f5bd3`, `status-idle #b5bec4` (not started), `status-stalled #c9732e`; badge tints `status-done-tint #e2f3ec`, `status-progress-tint #e8eefc`, `status-idle-tint #eef1f3`; badge text `status-done-ink #0b5e4c`, `status-progress-ink #1f44a8`, `status-idle-ink #4b5560`
+  - Status (E, Dot badge): `status-stalled-tint #fceee3`, `status-stalled-ink #8e3e08`
   - `subtle #f5f1e6` (record ID pill, 15)
 - Font: `font-mono` = IBM Plex Mono (`--font-plex-mono`, loaded in `layout.tsx`).
 - Radii: `sm 12`, `md 16`, `lg 24`, `pill 999`
@@ -76,37 +77,39 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
 
 | Component | File | Figma source | Used by |
 |---|---|---|---|
-| `SiteHeader` (variants `home` / `page`; `current`, `phoneTitle`) | `components/layout/SiteHeader.tsx` | Top bar, Phone header (46:63) | 02, 03, 04, 05, 06, 07, 23, 14, 15 (`home` variant unused since Home moved to v3) |
+| `SiteHeader` (variants `home` / `page`; `current`, `phoneTitle`) | `components/layout/SiteHeader.tsx` | Top bar, Phone header (46:63) | 02, 03, 04, 05, 06, 07, 23, 14, 15, 16, 17 (`home` variant unused since Home moved to v3) |
 | `SiteFooter` | `components/layout/SiteFooter.tsx` | Footer | not rendered (removed from `layout.tsx` 24 Nov 2026; file kept) |
-| `LanguageToggle` (client) | `components/navigation/LanguageToggle.tsx` | v5/Language toggle (145:47) | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
-| `LanguagePill` (client) | `components/navigation/LanguagePill.tsx` | Phone header `go:lang` | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
-| `BackButton` (client) | `components/navigation/BackButton.tsx` | Breadcrumb "‹ Back", Phone header `go:back` | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
-| `Breadcrumb` (`withHome`) | `components/navigation/Breadcrumb.tsx` | Breadcrumb / "You are in" | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
-| `TileIcon` (sizes 32 / 40 / 44 / 56) | `components/ui/TileIcon.tsx` | Tile icon (35:17): landmark, pin, building, user, works, rupee, doc | 02, 03, 04, 05, 23, 15 |
-| `ChevIcon` | `components/ui/ChevIcon.tsx` | Icon/chev (33:65), rotated per instance | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
+| `LanguageToggle` (client) | `components/navigation/LanguageToggle.tsx` | v5/Language toggle (145:47) | 02, 03, 04, 05, 06, 07, 23, 14, 15, 16, 17 |
+| `LanguagePill` (client) | `components/navigation/LanguagePill.tsx` | Phone header `go:lang` | 02, 03, 04, 05, 06, 07, 23, 14, 15, 16, 17 |
+| `BackButton` (client) | `components/navigation/BackButton.tsx` | Breadcrumb "‹ Back", Phone header `go:back` | 02, 03, 04, 05, 06, 07, 23, 14, 15, 16, 17 |
+| `Breadcrumb` (`withHome`) | `components/navigation/Breadcrumb.tsx` | Breadcrumb / "You are in" | 02, 03, 04, 05, 06, 07, 23, 14, 15, 16, 17 |
+| `TileIcon` (sizes 32 / 40 / 44 / 56) | `components/ui/TileIcon.tsx` | Tile icon (35:17): landmark, pin, building, user, works, rupee, doc | 02, 03, 04, 05, 23, 15, 16, 17 |
+| `ChevIcon` | `components/ui/ChevIcon.tsx` | Icon/chev (33:65), rotated per instance | 02, 03, 04, 05, 06, 07, 23, 14, 15, 16 |
 | `Chip` | `components/ui/Chip.tsx` | `go:NN` pill chips | unused since Home moved to v3 (v5 01) |
-| `LocationPill` | `components/ui/LocationPill.tsx` | `go:03` "Ernakulam ▾" | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
-| `SearchField` (client) | `components/ui/SearchField.tsx` | Search field (46:70) | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
+| `LocationPill` | `components/ui/LocationPill.tsx` | `go:03` "Ernakulam ▾" | 02, 03, 04, 05, 06, 07, 23, 14, 15, 16, 17 |
+| `SearchField` (client) | `components/ui/SearchField.tsx` | Search field (46:70) | 02, 03, 04, 05, 06, 07, 23, 14, 15, 16, 17 |
 | `VerifyMark` | `components/ui/VerifyMark.tsx` | Verify mark | 05, 06, 23, 14 |
-| `Block` (`title` optional, `id`, `action` — link, or plain text when it has no `href`) | `components/ui/Block.tsx` | Block (card with Head) | 02, 03, 04, 05, 06, 07, 23, 14, 15 |
-| `ListRow` (label optional, `className`) | `components/ui/ListRow.tsx` | List row (46:75) | 02, 03, 04, 05, 23 |
+| `Block` (`title` optional, `id`, `action` — link, or plain text when it has no `href`) | `components/ui/Block.tsx` | Block (card with Head) | 02, 03, 04, 05, 06, 07, 23, 14, 15, 16, 17 |
+| `ListRow` (label optional, `className`) | `components/ui/ListRow.tsx` | List row (46:75) | 02, 03, 04, 05, 23, 16 (phone) |
 | `StatTile` | `components/ui/StatTile.tsx` | Stat tile (35:49) used as "Glance tile" | 03 |
 | `PersonRow` (text breaks long words, as in Figma) | `components/ui/PersonRow.tsx` | Person row (46:87) | 02, 04, 05, 06, 07, 23 |
 | `PartyChip` | `components/ui/PartyChip.tsx` | Party chip (34:66) | 02, 04, 05, 06, 07, 23 |
 | `Pill` | `components/ui/Pill.tsx` | Pill (non-link fact) | 04 |
 | `PlaceHero` (`photo` optional) | `components/sections/place/PlaceHero.tsx` | Slot · Place (photo: 04; plain card: 05, 06, 07, 23) | 04, 05, 06, 07, 23 |
-| `ChainOfRepresentation` (`rowFrom`; item `current`) | `components/sections/place/ChainOfRepresentation.tsx` | Chain of representation | 04, 05, 06, 07, 23, 14, 15 |
-| `MoneyRow` | `components/ui/MoneyRow.tsx` | Money row | 05, 06, 23 |
-| `StatusBadge` | `components/ui/StatusBadge.tsx` | Status badge (done / progress / idle) | 14, 15 |
-| `Tabs` (client; tabs with panels, `defaultIndex`) | `components/ui/Tabs.tsx` | Tabs (manifesto year) | 14 |
+| `ChainOfRepresentation` (`rowFrom`; item `current`) | `components/sections/place/ChainOfRepresentation.tsx` | Chain of representation | 04, 05, 06, 07, 23, 14, 15, 16, 17 |
+| `MoneyRow` | `components/ui/MoneyRow.tsx` | Money row | 05, 06, 23, 17 |
+| `StatusBadge` (`kind` icon / dot) | `components/ui/StatusBadge.tsx` | Status badge (34:47): Icon kind done / progress / idle; Dot kind done / progress / stalled | 14, 15, 17 (icon); 16 (dot) |
+| `ProjectRow` | `components/ui/ProjectRow.tsx` | Desktop project row (title, caption, 200 px badge column) | 16 (desktop) |
+| `Fact` | `components/ui/Fact.tsx` | v5/Fact (145:14) | 17 |
+| `Tabs` (client; tabs with panels, `defaultIndex`) | `components/ui/Tabs.tsx` | Tabs (manifesto year) | 14, 16 |
 | `StatusSplit` | `components/ui/StatusSplit.tsx` | Status split bar + legend | 14 |
 | `PromiseRow` (`verifyLabel`) | `components/ui/PromiseRow.tsx` | Promise row / Promise with verify mark | 14 |
-| `RecordCard` | `components/ui/RecordCard.tsx` | Record card (35:59) | 15 |
+| `RecordCard` | `components/ui/RecordCard.tsx` | Record card (35:59) | 15 , 17 |
 | `WorkCard` | `components/ui/WorkCard.tsx` | Work card | 15 |
 | `HomeLanguageSwitch` (client), `HomeSearchForm` (client), `HomeSearch`, `PilotCard`, `KeralaMap` | `components/sections/home/` | v3 01 Home only | 01 |
 | `AssemblyConstituencyView`, `LocalBodyView`, `WardView` | `components/sections/place/` | 04; 05, 06 and 23 under `/places/[slug]`; 07 under `/wards/[slug]` | 04, 05, 06, 07, 23 |
 
-Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data/home.ts`, `src/data/search.ts`, `src/data/parties.ts`, `src/data/browse.ts`, `src/data/places.ts`, `src/data/manifestos.ts`.
+Data: `src/data/site.ts` (header, footer, breadcrumb, shared strings), `src/data/home.ts`, `src/data/search.ts`, `src/data/parties.ts`, `src/data/browse.ts`, `src/data/places.ts`, `src/data/manifestos.ts`, `src/data/projects.ts`.
 
 ## Pages
 
@@ -671,6 +674,61 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 4. **Malayalam glyph widths and baseline** differ slightly from Figma (font rendering), as on earlier pages.
 5. **Changed shared files** (additive, backward compatible): `globals.css` (tokens, `font-mono`), `layout.tsx` (Plex Mono), `routes.ts` (`manifesto`, `promise`, `record`), `TileIcon` (`doc`, size 44), `Block` (`action.href` optional).
 
+### 🟡 E – Projects → 16 Projects — built, awaiting review
+
+| | |
+|---|---|
+| Figma frames (v5, section E · Projects 194:15101) | `EN · Desktop · 16 Projects` 194:12109 (1440×1012), `ML · Desktop · 16 Projects` 194:12358 (1440×1012), `EN · Phone · 16 Projects` 194:12238 (390×1289), `ML · Phone · 16 Projects` 194:12485 (390×1465) |
+| Route | `/projects?place=kalamassery` (`src/app/projects/page.tsx`; the existing `routes.projectsIn`, already linked from 04). Missing or unknown `place` → 404 |
+| Files | `src/app/projects/page.tsx`, `src/data/projects.ts`; new `ProjectRow`; `StatusBadge` gained the Dot kind; assets `public/assets/icons/status/badge-dot-{done,progress,stalled}.svg` (8 px Figma dots) |
+| Branch | `feature/e-projects` (not committed) |
+
+**Sections:** header (phone title "Projects"), chain (MP, MLA = "You are here", 6 local bodies), breadcrumb "Kerala › Ernakulam › Kalamassery › Projects", page title ("Projects in Kalamassery", "29 projects, grouped by where the money comes from."), fund tabs ("All 29", "MLA fund 12", "MP fund 7"), a Block (no Head) with four projects:
+- Desktop: project rows — title, caption ("fund · amount · who"), Dot status badge in a 200 px column.
+- Phone: List rows — works tile, status as Label/Caps, title, caption, chevron (as drawn).
+
+**Interactions**
+
+| Interaction | Behaviour |
+|---|---|
+| Chain | MP → `/people/mp-sample` (go:09, 404 until built); MLA "You are here"; "6 local bodies" → `/places/kalamassery#local-bodies` (go:04) |
+| Breadcrumb | Kerala, Ernakulam → `/browse` (go:03); Kalamassery → `/places/kalamassery` (go:04); Projects = current |
+| Fund tabs | The existing `Tabs` (14): switch in place (no navigation), keyboard arrows / Home / End. "All 29" shows the four drawn rows; "MLA fund 12" and "MP fund 7" show the drawn rows of that fund (one each). Figma draws only the "All" state and gives the tabs no target, so filtering the drawn rows is the only content they can show |
+| Project rows | Each → `/projects/<slug>` (every row is go:17 in Figma). Only the drinking water pipeline has a 17 frame; bus shelters, HMT road and smart classrooms → 404 |
+
+### 🟡 E – Projects → 17 Project — built, awaiting review
+
+| | |
+|---|---|
+| Figma frames | `EN · Desktop · 17 Project` 194:12605 (1440×1134), `ML · Desktop · 17 Project` 194:12818 (1440×1134), `EN · Phone · 17 Project` 194:12721 (390×1329), `ML · Phone · 17 Project` 194:12934 (390×1479) |
+| Route | `/projects/drinking-water-pipeline-phase-1` (`src/app/projects/[slug]/page.tsx`; already linked from 02's search result and 15's project card). Unknown slug → 404 |
+| Files | `src/app/projects/[slug]/page.tsx`, `src/data/projects.ts`; new `Fact` |
+| Branch | `feature/e-projects` (not committed) |
+
+**Sections:** header (phone title "Project"), chain, breadcrumb "… › Kalamassery › Projects › Drinking water pipeline", page title (eyebrow "Project", "Drinking water pipeline, phase 1", "Wards 4 to 15, Kalamassery Municipality", Icon status badge "In progress"), Blocks "Who pays and who approved" (four Facts: Fund, Recommended by, Approved by, Carried out by — wrapping, gap 12 / 24 desktop, 12 / 16 phone), "Money" (Sanctioned ₹3.5 Cr, Released ₹2.2 Cr — `MoneyRow`, inline on desktop, stacked on phone), "Source" (`RecordCard`: Work order, KWA/ALV/WO/2026/88; "View →" on desktop only).
+
+**Interactions**
+
+| Interaction | Behaviour |
+|---|---|
+| Breadcrumb | as 16, plus Projects → `/projects?place=kalamassery` (go:16); "Drinking water pipeline" = current |
+| Record card | `/records/kwa-alv-wo-2026-88` (go:20; the same work order as 15's second record; 404 until built). Whole card is one link |
+| Chain, header, language | as 16 |
+
+**Verification (16 and 17)** — no screenshots kept (mentor's instruction).
+- `npm run lint`, `npm run typecheck`, `npm run build`: clean (build lists `/projects` and `/projects/[slug]`).
+- Compared with the eight Figma frames above their footer (the app has none): content heights equal in every variant — 16: 891 / 891 / 1176 / 1334; 17: 1013 / 1013 / 1216 / 1348. Pixel difference allowing ±1 px: 16 — 1.03 % / 2.10 % / 2.36 % / 3.48 %; 17 — 0.90 % / 1.86 % / 2.18 % / 3.25 % (EN desktop / ML desktop / EN phone / ML phone); zoomed comparisons of the rows, facts and phone list show glyph rasterisation only (as on 05, 23, 14, 15).
+- Behaviour tests (Playwright, production build): headings, chain and breadcrumb links, four desktop rows with their Dot badges, tab filtering (All / MLA fund / MP fund), tabs not navigating, keyboard, language toggle keeping `/projects?place=kalamassery` and the 17 route, 16 → 17, 17 crumb → 16, Back, four facts, record link and Plex Mono ID, View button desktop only, no nested controls, phone List rows (status labels, works tile) and phone row → 17, entry points (04 row → 16, 15 project card → 17, 02 result links 17), status codes (16 / 17 200; `/projects`, unknown place, the three other projects, unknown slug, the record 404). One check of the Money rows used a selector that also picked up the block heading; its output showed both rows correct.
+- No horizontal scroll or clipped text at 360, 390, 768, 1024, 1100, 1280, 1440 and 1920 (EN and ML, both pages). No console errors.
+- Regression: `StatusBadge`'s Icon markup is unchanged (14 / 15 render the same); 14's tab tests re-run: 77 / 77 pass.
+
+**Remaining issues and assumptions (16, 17)**
+1. **Tab filtering** shows only the drawn rows of each fund (one each), while the tab counts read 12 and 7 — the counts and the four rows are Figma mock data.
+2. **ML desktop 16 draws the bus-shelter badge in English ("Completed")**; the app shows പൂർത്തിയായി, as the other ML badges and the ML phone row do.
+3. **Unbuilt destinations** return 404: the MP, the three other projects, the work-order record.
+4. **Malayalam glyph widths and baseline** differ slightly from Figma (font rendering), as on earlier pages.
+5. **Shared files changed** (additive): `globals.css` (two stalled tokens), `StatusBadge` (Dot kind; Icon kind unchanged).
+
 ## Footer removal (24 Nov 2026)
 
 - `SiteFooter` was rendered once, in `src/app/layout.tsx`; that usage and its import were removed. `SiteFooter.tsx` and its data in `site.ts` are kept. No other footer exists (checked every page and layout).
@@ -680,5 +738,5 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 - Notes in the page sections below that mention the footer (e.g. "the clipped phone footer") describe the approved versions and no longer apply.
 
 ## Global remaining issues
-- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds`, `/projects?place=…`, `/wards/*` (except `/wards/ward-12`), `/candidate/*` sub-pages other than the manifesto (`/candidate/mla/manifesto` and its `piped-drinking-water` promise exist), `/projects/*`, `/records/*`.
+- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds`, `/projects?place=…` (except `kalamassery`), `/wards/*` (except `/wards/ward-12`), `/candidate/*` sub-pages other than the manifesto (`/candidate/mla/manifesto` and its `piped-drinking-water` promise exist), `/projects/*` (except `drinking-water-pipeline-phase-1`), `/records/*`.
 - No tablet frames exist. 1024 px is the switch between the phone and desktop layouts.
