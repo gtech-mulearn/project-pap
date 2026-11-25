@@ -12,8 +12,16 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 | 06 | B – Places → Corporation | `/places/[slug]` | ✅ Approved (24 Nov 2026) |
 | 07 | B – Places → Ward | `/wards/[slug]` | ✅ Approved (24 Nov 2026) |
 | 23 | B – Places → Grama panchayat | `/places/[slug]` | 🟡 Built, awaiting review (24 Nov 2026) |
-| 14 | D – Manifestos → Manifesto | `/people/[slug]/manifesto` | 🟡 Built, awaiting review (24 Nov 2026) |
-| 15 | D – Manifestos → Promise | `/people/[slug]/manifesto/[promise]` | 🟡 Built, awaiting review (24 Nov 2026) |
+| 08–12 | C – Candidate profiles → MLA, MP, Mayor, Chairperson, Ward councillor | `/candidate/[slug]` | Merged into dev (PR #6, 24 Nov 2026) |
+| 13 | C – Candidate profiles → Full declaration | `/candidate/[slug]/declaration` | Merged into dev (PR #6, 24 Nov 2026) |
+| 22 | C – Candidate profiles → Niyamasabha questions | `/candidate/[slug]/questions?status=…` | Merged into dev (PR #6, 24 Nov 2026) |
+| 14 | D – Manifestos → Manifesto | `/candidate/[slug]/manifesto` | 🟡 Built, awaiting review (24 Nov 2026); moved from `/people/…` — see Routes |
+| 15 | D – Manifestos → Promise | `/candidate/[slug]/manifesto/[promise]` | 🟡 Built, awaiting review (24 Nov 2026); moved from `/people/…` — see Routes |
+| 16 | E – Projects → Projects | `/projects?place=…` | 🟡 Built, awaiting review; merged into dev (PR #7) |
+| 17 | E – Projects → Project | `/projects/[slug]` | 🟡 Built, awaiting review; merged into dev (PR #7) |
+| 18 | F – Funds and debt → MLA funds | `/candidate/[slug]/funds?year=…` | 🟡 Built, in review (25 Nov 2026) |
+| 19 | F – Funds and debt → Local body funds and debt | `/places/[slug]/funds?year=…` | 🟡 Built, in review (25 Nov 2026) |
+| 24 | F – Funds and debt → MP fund (MPLADS) | `/candidate/[slug]/funds?year=…` | 🟡 Built, in review (25 Nov 2026) |
 
 ## Stack
 
@@ -731,6 +739,49 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 4. **Malayalam glyph widths and baseline** differ slightly from Figma (font rendering), as on earlier pages.
 5. **Shared files changed** (additive): `globals.css` (two stalled tokens), `StatusBadge` (Dot kind; Icon kind unchanged).
 
+### 🟡 F – Funds and debt → 18 MLA funds, 19 Local body funds and debt, 24 MP fund — built, in review
+
+| | |
+|---|---|
+| Figma frames (v5, section F · Funds and debt 194:15102) | 18: `EN · Desktop` 194:13031, `ML · Desktop` 194:13212, `EN · Phone` 194:13131, `ML · Phone` 194:13312 · 19: 194:13393 / 194:13610 / 194:13511 / 194:13728 · 24: 213:4980 / 213:5092 / 213:5204 / 213:5296 |
+| Routes | 18 `/candidate/mla/funds`, 24 `/candidate/mp/funds` (`routes.personFunds(slug, year?)`); 19 `/places/kalamassery-municipality/funds` (`routes.placeFunds(slug, year?)`). `?year=` picks the year tab. Every other person or place → 404 (incl. `/places/kunnukara/funds`, linked from 23) |
+| Files | `src/data/funds.ts` (data, `getPersonFunds`, `getPlaceFunds`, `pickYear`), `src/components/sections/funds/FundsView.tsx` (one view, template T8 "Money"), `src/app/candidate/[slug]/funds/page.tsx`, `src/app/places/[slug]/funds/page.tsx`; `routes.ts`: optional `year` on `personFunds` / `placeFunds` and the `FundYear` type (calls without a year give the same URL as before) |
+| Reused unchanged | `SiteHeader`, `ChainOfRepresentation`, `Breadcrumb`, `TabLinks` (C), `Block`, `MoneyRow`, `Fact`, `VerifyMark`, `RecordCard` and its "View" label (D) |
+| Branch | `feature/f-funds-and-debt-v2` |
+
+**Sections:** chain, breadcrumb "… › <person or place> › Funds" (19: "Funds and debt"), page title, year tabs, money card (18, 24: no Head, as in Figma; 19: "Money received, 2026-27" with a note inside), 19 also Debt (Facts) and Source (`RecordCard`), page note (18, 24), projects link (18, 24), sample-data notice.
+
+**Data rules followed**
+- Money: only allocated, sanctioned, released, received and loans outstanding. Nothing spent or utilised.
+- Stored once: chains, names and breadcrumbs come from `people.ts` / `places.ts`. On 19 the plan fund amount and loans outstanding (with its "?" mark) are read from 05's rows in `places.ts`; because 05 keeps "₹6.2 Cr released" as one string, `funds.ts` reuses its amount with the verb "received" (`shortcut:` comment; the build fails if the amount cannot be read).
+- Counts are never typed: 18's Figma link reads "See the 12 projects from these funds ›", but 16's data has one MLA-fund row (its "MLA fund 12" tab label is typed), so the link reads "See the projects from these funds ›" until the count can be computed. It opens 16 on its "All" tab (16's fund tabs switch in place).
+
+**Limitations (sample data)**
+- **All figures are sample data copied from Figma.** The footer that said so on every page was removed (24 Nov 2026), so each money page ends with the same approved sentence (`site.footer.prototype`, EN/ML): "Prototype: names, parties and figures are sample data."
+- **Only 2026-27 has data** (the only year Figma draws). All three year tabs are shown, as in Figma (updated 25 Nov 2026). 2024-25 and 2025-26 open a single card "No records for <year> have been added yet." (ML: "<year>-ലെ രേഖകൾ ഇതുവരെ ചേർത്തിട്ടില്ല." — my translation, needs a check); the page title, note, projects link and sample notice stay. No `?year=` or an unknown year shows the newest year with data (2026-27, whose tab links to the URL without `?year=`). To add a year, add a `FundsYear` to the page's `years` in `funds.ts` (oldest first); its tab then shows the figures.
+- **Source record link is a placeholder.** 19's source card opens `/records/ksad-ekm-klm-m-2024-25` (D's id style), which is 404 until 20 Source record is built. 18 and 24 have no source link in Figma.
+
+**Decisions (owner, 25 Nov 2026)**
+
+| | Figma | Built |
+|---|---|---|
+| F-1 | 24 copies 18's chain (MLA current) and phone header ("MLA funds") | 09's chain (MP current, "7 MLAs" → 03) and the page title "MP fund" |
+| F-2 | 24 "See MP fund projects in Kalamassery ›" | Kept; → `/projects?place=kalamassery` |
+| F-3 | 18 link with a typed "12" | Link without the count (see above) |
+| F-4 | Tabs 2024-25 / 2025-26 / 2026-27, only 2026-27 drawn | All three tabs; years without figures show "No records for <year> have been added yet." (changed 25 Nov 2026; was: tabs only for years with data) |
+| F-6 | 19 "Repaid in 2026-27" (not in the minutes' list) | Shown as drawn, to be confirmed against the minutes |
+| F-7 | No source link on 18 and 24 | Built as drawn (design gap) |
+| F-8 | No "?" in section F | "?" on 19's loans, as on 05 |
+| F-9 | Mixed money wording | Localized strings, as in all data |
+| F-11 | Only Kalamassery Municipality drawn | Other local bodies 404; no invented data |
+
+**Verification** — no screenshots kept. `npm run lint`, `npm run typecheck`, `npm run build` clean. Compared with the Figma frames (footer cropped): title, tabs, cards, notes and links at Figma's positions and heights on desktop (EN, ML) and EN phone; 19's heights equal in all four variants. Playwright behaviour tests for all three pages (routes and 404s, links, entry points from 05 / 08 / 09, `?year=` handling, language switch keeping `?year=`, EN/ML text, "?" mark, no spent / None, no overflow at 360–1920 px).
+
+**Remaining issues (18, 19, 24)**
+1. **Page heights differ from Figma** by the sample-data notice (added), and on 24's phone the two-pill chain (54 px shorter than Figma's copied three-pill chain).
+2. **ML phone 24:** the money row fits on one line in Chrome (Figma wraps it), so the card is 24 px shorter — font rendering, as on earlier pages.
+3. **18's projects link has no count**, and **19's source link is a placeholder**, as described above.
+
 ## Footer removal (24 Nov 2026)
 
 - `SiteFooter` was rendered once, in `src/app/layout.tsx`; that usage and its import were removed. `SiteFooter.tsx` and its data in `site.ts` are kept. No other footer exists (checked every page and layout).
@@ -740,5 +791,5 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 - Notes in the page sections below that mention the footer (e.g. "the clipped phone footer") describe the approved versions and no longer apply.
 
 ## Global remaining issues
-- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds`, `/projects?place=…` (except `kalamassery`), `/wards/*` (except `/wards/ward-12`), `/candidate/*` sub-pages other than the manifesto (`/candidate/mla/manifesto` and its `piped-drinking-water` promise exist), `/projects/*` (except `drinking-water-pipeline-phase-1`), `/records/*`.
+- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds` (except `/places/kalamassery-municipality/funds`), `/projects?place=…` (except `kalamassery`), `/wards/*` (except `/wards/ward-12`), `/candidate/*` pages without data (built: the five people, `/candidate/mla/declaration`, `/candidate/mla/questions`, `/candidate/mla/manifesto` and its `piped-drinking-water` promise, `/candidate/mla/funds`, `/candidate/mp/funds`), `/projects/*` (except `drinking-water-pipeline-phase-1`), `/records/*`.
 - No tablet frames exist. 1024 px is the switch between the phone and desktop layouts.

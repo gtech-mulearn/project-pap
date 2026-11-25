@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Lang } from "@/lib/i18n";
 import { routes, type FundYear } from "@/lib/routes";
 import { placeCopy } from "@/data/places";
-import { fundsCopy, type FundsPage, type FundsYear } from "@/data/funds";
+import { site } from "@/data/site";
+import { defaultYear, fundsCopy, fundYears, type FundsPage, type FundsYear } from "@/data/funds";
 import { manifestoCopy } from "@/data/manifestos";
 import type { Crumb } from "@/components/navigation/Breadcrumb";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -21,8 +22,10 @@ import { VerifyMark } from "@/components/ui/VerifyMark";
  *                  — Main px 160, pt 28, pb 64, gap 32.
  * Phone (<1024):   Figma 18 194:13131 (EN) / 194:13312 (ML); 19 194:13511 / 194:13728; 24 213:5204 / 213:5296
  *                  — Main px 16, pt 16, pb 32, gap 20.
- * Year tabs are links (?year=); only years with data get a tab. Slots without data are not rendered:
- * money card Head (hidden on 18 and 24), card note (19), page note (18, 24), Debt and Source cards (19), projects link (24).
+ * Year tabs are links (?year=): all three of Figma's years; a year without figures shows a "no records" card instead.
+ * Slots without data are not rendered:
+ * money card Head (hidden on 18 and 24), card note (19), page note (18, 24), Debt and Source cards (19), projects link (18, 24).
+ * The last line says the figures are sample data: the footer that said so on every page was removed (24 Nov 2026).
  */
 export function FundsView({
   lang,
@@ -32,12 +35,13 @@ export function FundsView({
 }: {
   lang: Lang;
   page: FundsPage;
-  /** The year shown. */
-  year: FundsYear;
-  /** Address of a year's tab (the newest year's tab has no ?year=). */
+  /** The selected tab and its figures (none for a year without records). */
+  year: { year: FundYear; data?: FundsYear };
+  /** Address of a year's tab (the default year's tab has no ?year=). */
   yearHref: (year?: FundYear) => string;
 }) {
-  const newest = page.years[page.years.length - 1].year;
+  const fallback = defaultYear(page);
+  const data = year.data;
   const trail: Crumb[] = [
     { label: placeCopy.crumbs.kerala, href: routes.browse },
     { label: placeCopy.crumbs.district, href: routes.browse },
@@ -66,30 +70,38 @@ export function FundsView({
 
         <TabLinks
           label={fundsCopy.yearsLabel[lang]}
-          tabs={page.years.map((y) => ({
-            label: y.year,
-            href: yearHref(y.year === newest ? undefined : y.year),
-            current: y.year === year.year,
+          tabs={fundYears.map((y) => ({
+            label: y,
+            href: yearHref(y === fallback ? undefined : y),
+            current: y === year.year,
           }))}
         />
 
-        <Block title={year.title?.[lang]}>
-          {year.rows.map((r) => (
-            <MoneyRow
-              key={r.id}
-              label={r.label[lang]}
-              value={r.value[lang]}
-              verifyLabel={r.awaitingVerification ? placeCopy.awaitingVerification[lang] : undefined}
-            />
-          ))}
-          {year.note && <p className="t-caption w-full text-muted">{year.note[lang]}</p>}
-        </Block>
+        {!data && (
+          <Block>
+            <p className="t-body w-full text-body">{fundsCopy.noRecords[lang].replace("{year}", year.year)}</p>
+          </Block>
+        )}
+
+        {data && (
+          <Block title={data.title?.[lang]}>
+            {data.rows.map((r) => (
+              <MoneyRow
+                key={r.id}
+                label={r.label[lang]}
+                value={r.value[lang]}
+                verifyLabel={r.awaitingVerification ? placeCopy.awaitingVerification[lang] : undefined}
+              />
+            ))}
+            {data.note && <p className="t-caption w-full text-muted">{data.note[lang]}</p>}
+          </Block>
+        )}
 
         {/* Debt — facts wrap: gap 12 × 24 desktop, 12 × 16 phone (as on 13). "?" follows a figure awaiting verification. */}
-        {year.debt && (
+        {data?.debt && (
           <Block title={fundsCopy.debt[lang]}>
             <div className="flex w-full flex-wrap content-start items-start gap-x-4 gap-y-3 desktop:gap-x-6">
-              {year.debt.map((f) =>
+              {data.debt.map((f) =>
                 f.awaitingVerification ? (
                   // Fact with the "?" right after the value (Fact itself has no mark; E – Projects also edits Fact)
                   <div key={f.id} className="flex shrink-0 flex-col items-start gap-1 whitespace-nowrap">
@@ -108,14 +120,14 @@ export function FundsView({
           </Block>
         )}
 
-        {year.source && (
+        {data?.source && (
           <Block title={fundsCopy.source[lang]}>
             <RecordCard
-              href={routes.record(year.source.id)}
-              kind={year.source.kind[lang]}
-              title={year.source.title[lang]}
-              issuer={year.source.issuer[lang]}
-              recordId={year.source.recordId}
+              href={routes.record(data.source.id)}
+              kind={data.source.kind[lang]}
+              title={data.source.title[lang]}
+              issuer={data.source.issuer[lang]}
+              recordId={data.source.recordId}
               viewLabel={manifestoCopy.viewRecord[lang]}
             />
           </Block>
@@ -131,6 +143,9 @@ export function FundsView({
             {page.projectsLink.label[lang]}
           </Link>
         )}
+
+        {/* Sample-data notice: the footer's approved wording (EN/ML), shown here because no page renders the footer */}
+        <p className="t-caption w-full text-muted">{site.footer.prototype[lang]}</p>
       </main>
     </>
   );

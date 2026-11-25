@@ -10,7 +10,11 @@ import { getPlace } from "@/data/places";
  * - 24 MP fund, MPLADS (Figma 213:4980 / 213:5092 / 213:5204 / 213:5296): /candidate/mp/funds. Figma copied 18's chain and
  *   phone header there; 09's chain (MP "You are here") and the page title are used instead (owner's decision F-1).
  * Money rule (minutes): only allocated, sanctioned, released, received and loans outstanding — never spent or utilised.
- * Only the years drawn in Figma have data (2026-27); the year tabs show only years with data, newest by default.
+ * Year tabs: all three years of Figma's tab row (2024-25, 2025-26, 2026-27) are shown; the newest year with data is the
+ * default. Only 2026-27 has data (the only year Figma draws); the other tabs say no records have been added yet.
+ * To add a year's figures, add a FundsYear to `years` (oldest first); a newer year with data becomes the default.
+ * All figures are sample data copied from Figma; every money page says so (site.footer.prototype, see FundsView).
+ * Source record links (go:20) use placeholder ids: 20 Source record is not built yet, so they return 404.
  * Mock data copied from the Figma frames; chain, name and breadcrumb parents come from people.ts / places.ts (stored once).
  * Local bodies without a money page in Figma (Kunnukara, Kochi Corporation) have no data here and return 404.
  */
@@ -46,9 +50,12 @@ export type FundsPage = {
   years: FundsYear[];
   /** Caption under the money card, outside it (18, 24). */
   note?: Localized;
-  /** Link to the projects these funds paid for (24, go:16). It never repeats figures. */
+  /** Link to the projects these funds paid for (18, 24 — go:16). It never repeats figures. */
   projectsLink?: { label: Localized; href: string };
 };
+
+/** The tab row, in Figma's order (oldest first). */
+export const fundYears: FundYear[] = ["2024-25", "2025-26", "2026-27"];
 
 /** Copy shared by the money pages. */
 export const fundsCopy = {
@@ -59,6 +66,8 @@ export const fundsCopy = {
   source: { en: "Source", ml: "ഉറവിടം" },
   /** Accessible name of the year tabs. */
   yearsLabel: { en: "Financial year", ml: "സാമ്പത്തിക വർഷം" },
+  /** Shown for a year tab without figures. Not in Figma (it draws only 2026-27); Malayalam to be checked. */
+  noRecords: { en: "No records for {year} have been added yet.", ml: "{year}-ലെ രേഖകൾ ഇതുവരെ ചേർത്തിട്ടില്ല." },
 } satisfies Record<string, Localized>;
 
 function personFunds(slug: string, data: Omit<FundsPage, "chain" | "parents" | "owner">): FundsPage {
@@ -96,7 +105,12 @@ const people: Record<string, FundsPage> = {
       en: "The asset development fund is ₹5 Cr a year and the special development fund ₹75 L a year (Kerala Finance Department). Works are approved by the Finance Department and carried out by government departments.",
       ml: "ആസ്തി വികസന ഫണ്ട് വർഷം ₹5 കോടിയും പ്രത്യേക വികസന ഫണ്ട് വർഷം ₹75 ലക്ഷവും (കേരള ധനകാര്യ വകുപ്പ്). പ്രവൃത്തികൾക്ക് ധനകാര്യ വകുപ്പ് അനുമതി നൽകുന്നു, സർക്കാർ വകുപ്പുകൾ നടപ്പാക്കുന്നു.",
     },
-    // "See the 12 projects from these funds ›" (go:16) is left out until E – Projects is in dev: the count must be computed.
+    // Figma: "See the 12 projects from these funds ›". The count is left out: counts are computed, never typed, and
+    // E – Projects' data has 1 MLA-fund row (its "MLA fund 12" tab label is typed). Add it back once it can be counted.
+    projectsLink: {
+      label: { en: "See the projects from these funds ›", ml: "ഈ ഫണ്ടുകളിൽ നിന്നുള്ള പദ്ധതികൾ കാണുക ›" },
+      href: routes.projectsIn("kalamassery"), // go:16 — opens 16 Projects on its "All" tab (its fund tabs switch in place)
+    },
   }),
   mp: personFunds("mp", {
     eyebrow: fundsCopy.funds,
@@ -124,7 +138,7 @@ const people: Record<string, FundsPage> = {
     // Projects are stored per assembly constituency; Kalamassery is the only one with data (owner's decision F-2).
     projectsLink: {
       label: { en: "See MP fund projects in Kalamassery ›", ml: "കളമശ്ശേരിയിലെ എം.പി ഫണ്ട് പദ്ധതികൾ കാണുക ›" },
-      href: routes.projectsIn("kalamassery"), // go:16 (404 until E – Projects is in dev)
+      href: routes.projectsIn("kalamassery"), // go:16 — 16 Projects (E)
     },
   }),
 };
@@ -212,7 +226,13 @@ export function getPersonFunds(slug: string): FundsPage | undefined {
   return Object.hasOwn(people, slug) ? people[slug] : undefined;
 }
 
-/** The year to show: ?year= when that year has data, otherwise the newest year. */
-export function pickYear(page: FundsPage, value: string | string[] | undefined): FundsYear {
-  return page.years.find((y) => y.year === value) ?? page.years[page.years.length - 1];
+/** The newest year with figures: the default tab (its link has no ?year=). */
+export function defaultYear(page: FundsPage): FundYear {
+  return page.years[page.years.length - 1].year;
+}
+
+/** The selected tab (?year= when it is one of the three, otherwise the default) and its figures, if any. */
+export function pickYear(page: FundsPage, value: string | string[] | undefined): { year: FundYear; data?: FundsYear } {
+  const year = fundYears.find((y) => y === value) ?? defaultYear(page);
+  return { year, data: page.years.find((y) => y.year === year) };
 }
