@@ -226,6 +226,15 @@ export function getPersonFunds(slug: string): FundsPage | undefined {
   return Object.hasOwn(people, slug) ? people[slug] : undefined;
 }
 
+/** Source records the funds pages (18, 19, 24) cite — read by 20 Source record to count "Used on". One page per owner, whatever the year tab. */
+export function fundsRecordCitations(): { page: string; id: string }[] {
+  const cite = (page: string, p: FundsPage) => p.years.flatMap((y) => (y.source ? [{ page, id: y.source.id }] : []));
+  return [
+    ...Object.entries(people).flatMap(([slug, p]) => cite(routes.personFunds(slug), p)),
+    ...Object.entries(places).flatMap(([slug, p]) => cite(routes.placeFunds(slug), p)),
+  ];
+}
+
 /** The newest year with figures: the default tab (its link has no ?year=). */
 export function defaultYear(page: FundsPage): FundYear {
   return page.years[page.years.length - 1].year;

@@ -292,3 +292,10 @@ export function getPromise(person: string, slug: string): { manifesto: Manifesto
   if (!manifesto || !Object.hasOwn(manifesto.details, slug)) return undefined;
   return { manifesto, promise: manifesto.details[slug] };
 }
+
+/** Source records each promise page (15) cites — read by 20 Source record to count "Used on". */
+export function promiseRecordCitations(): { page: string; id: string }[] {
+  return Object.values(manifestos).flatMap((m) =>
+    Object.values(m.details).flatMap((p) => p.records.map((r) => ({ page: routes.promise(m.person, p.slug), id: r.id }))),
+  );
+}

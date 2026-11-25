@@ -31,7 +31,7 @@ export const routes = {
   promise: (person: string, slug: string) => `/candidate/${person}/manifesto/${slug}`, // 15 Promise
   personFunds: (slug: string, year?: FundYear) =>
     year ? `/candidate/${slug}/funds?year=${year}` : `/candidate/${slug}/funds`, // 18 MLA funds, 24 MP fund (?year= picks the tab)
-  record: (id: string) => `/records/${id}`, // 20 Source record
+  record: (id: string) => `/source/${id}`, // 20 Source record (Developer guide: /source/:id; id is URL-safe, see data/records.ts)
   project: (slug: string) => `/projects/${slug}`, // 17 Project
   projectsIn: (place: string) => `/projects?place=${encodeURIComponent(place)}`, // 16 Projects list for a place
   about: "/about", // 21 About

@@ -22,6 +22,7 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 | 18 | F – Funds and debt → MLA funds | `/candidate/[slug]/funds?year=…` | 🟡 Built, in review (25 Nov 2026) |
 | 19 | F – Funds and debt → Local body funds and debt | `/places/[slug]/funds?year=…` | 🟡 Built, in review (25 Nov 2026) |
 | 24 | F – Funds and debt → MP fund (MPLADS) | `/candidate/[slug]/funds?year=…` | 🟡 Built, in review (25 Nov 2026) |
+| 20 | G – Trust and help → Source record | `/source/[id]` | ✅ Approved (25 Nov 2026) |
 
 ## Stack
 
@@ -74,7 +75,7 @@ Docker: `docker compose up --build`. Setup, progress and usage are in [`docs/DOC
 | 15 Promise | `routes.promise(slug, promise)` | `/candidate/<slug>/manifesto/<promise>` |
 | 18 MLA funds, 24 MP fund | `routes.personFunds(slug)` | `/candidate/<slug>/funds` |
 | 22 Niyamasabha questions | `routes.personQuestions(slug)` | `/candidate/<slug>/questions` |
-| 20 Source record (not person-specific) | `routes.record(id)` | `/records/<id>` |
+| 20 Source record (not person-specific) | `routes.record(id)` | `/source/<id>` (was `/records/<id>` until 25 Nov 2026; Developer guide) |
 
 - Old → new: `/people/mla-sample` → `/candidate/mla` (likewise `mp`, `mayor`, `chairperson`, `councillor`, `president`); `/people/mla-sample/manifesto[/…]` → `/candidate/mla/manifesto[/…]`. No redirects: the old URLs were never published and now return 404.
 - Pages live in `src/app/candidate/[slug]/` (person page; `manifesto/` and `manifesto/[promise]/` from Section D). Person data: `src/data/people.ts` (`getPerson`); manifesto data: `src/data/manifestos.ts` (its `mla` constant is the same `"mla"` slug).
@@ -759,7 +760,7 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 **Limitations (sample data)**
 - **All figures are sample data copied from Figma.** The footer that said so on every page was removed (24 Nov 2026), so each money page ends with the same approved sentence (`site.footer.prototype`, EN/ML): "Prototype: names, parties and figures are sample data."
 - **Only 2026-27 has data** (the only year Figma draws). All three year tabs are shown, as in Figma (updated 25 Nov 2026). 2024-25 and 2025-26 open a single card "No records for <year> have been added yet." (ML: "<year>-ലെ രേഖകൾ ഇതുവരെ ചേർത്തിട്ടില്ല." — my translation, needs a check); the page title, note, projects link and sample notice stay. No `?year=` or an unknown year shows the newest year with data (2026-27, whose tab links to the URL without `?year=`). To add a year, add a `FundsYear` to the page's `years` in `funds.ts` (oldest first); its tab then shows the figures.
-- **Source record link is a placeholder.** 19's source card opens `/records/ksad-ekm-klm-m-2024-25` (D's id style), which is 404 until 20 Source record is built. 18 and 24 have no source link in Figma.
+- **Source record link.** 19's source card opens `/source/ksad-ekm-klm-m-2024-25` (20 Source record, built 25 Nov 2026; was a 404 placeholder). 18 and 24 have no source link in Figma.
 
 **Decisions (owner, 25 Nov 2026)**
 
@@ -782,6 +783,45 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 2. **ML phone 24:** the money row fits on one line in Chrome (Figma wraps it), so the card is 24 px shorter — font rendering, as on earlier pages.
 3. **18's projects link has no count**, and **19's source link is a placeholder**, as described above.
 
+### ✅ G – Trust and help → 20 Source record — approved (25 Nov 2026)
+
+| | |
+|---|---|
+| Figma frames (v5, section G · Trust and help 194:15103) | `EN · Desktop` 194:13827, `ML · Desktop` 194:13978, `EN · Phone` 194:13912, `ML · Phone` 194:14063 — template T7 "Record detail" |
+| Route | `/source/[id]` (`routes.record(id)`; the helper changed from `/records/` to the Developer guide's `/source/`, so every source link on 08–19, 22 follows without page changes). Unknown id → 404 |
+| Files | new `src/app/source/[id]/page.tsx`, `src/data/records.ts` (record store, `getRecord`, `usedOn`, `recordCopy`), `src/lib/dates.ts` (`formatDate`) |
+| Shared files changed (additive) | `routes.ts` (`record` → `/source/`); `RecordCard` (`href` optional: without it a plain card, no "View"); `Breadcrumb` (optional `lastUpdated` text; other pages keep the site date); `manifestos.ts`, `projects.ts`, `funds.ts` (one read-only export each: `promiseRecordCitations`, `projectRecordCitations`, `fundsRecordCitations`) |
+| Branch | `feature/g-trust-and-help` |
+
+**Sections:** header (phone title "Source record"), breadcrumb "‹ Back · Home › Source record" (phone: "Home › Source record"), no chain (the page is opened from many places), page title, Block with the Record card, Facts (Issued, Added here, Used on) and the "Open the original document" button, Block "What the ? means" (Verify mark + explanation).
+
+**Data rules followed**
+- **Record store.** `records.ts` holds each record once: URL-safe `id` (`kwa-alv-wo-2026-88`) and the official `recordId` as printed (`KWA/ALV/WO/2026/88`), dates as ISO strings, optional `url`. Only the three records already cited in code are stored (work order — Figma's sample, cited by 15 and 17; KWA progress report — 15; audit report — 19). Nothing invented.
+- **Computed, never typed:** "Used on N pages" counts the distinct pages whose data cites the id (one page per funds owner, whatever the year tab); 0 hides the fact. "Last updated" is the record's "Added here" date; a record without one falls back to the site date, like every other page.
+- **Dates:** `formatDate` uses `Intl` month names and puts the parts in Figma's order ("4 Oct 2026", "4 ഒക്ടോ 2026"; Intl's Malayalam order would be "2026 ഒക്ടോ 4").
+- **Empty slots hidden:** a record without dates shows only "Used on"; without `url` the button is not rendered.
+
+**Decisions (owner, 25 Nov 2026)**
+
+| | Figma | Built |
+|---|---|---|
+| G-0 | Developer guide `/source/:id`; code had `/records/:id` | `/source/:id` (one line in `routes.ts`) |
+| G-1 | Record card with its own "View" plus "Open the original document" | On 20 the card is not a link and has no "View" |
+| G-2 | Button fixed 120 px; label clipped and arrow outside in all four frames | Button hugs its label (min 120, h 46, px 20): 247 px EN, 254 px ML |
+| G-3 | Record ID with slashes | URL-safe `id` + official `recordId` |
+| G-4 | "Used on 3 pages" | Computed: 2 pages for the work order; ML singular "1 പേജിൽ" (ours, needs a native check) |
+| G-6 | "Last updated 12 Oct 2026" | Computed from "Added here" |
+| G-7 | "What the ? means" block | Always shown (it explains the mark, it does not claim this record is unverified) |
+| G-9 | Button to the original | Hidden without an official URL — no sample record has one, so the sample page shows no button |
+
+**Verification** — no screenshots kept. `npm run lint`, `npm run typecheck`, clean `npm run build`. Heights equal Figma's in all four variants once the removed footer (121 / 113 / 131 px) and the hidden button (62 desktop / 58 phone) are taken off: 720 / 744 / 661 / 783. Pixel compare with Figma above and below the button slot: 0.4–2.2 % (±1 px), font anti-aliasing only. Playwright (60 checks): status codes, EN/ML text, computed dates and plurals, hidden empty facts, no "None" / "0", entry points from 15, 17, 19 and 08, card text on 15 / 17 / 19 equal to the store (EN, ML), 17 → 20 → Back, language switch (desktop and phone), no overflow or clipping at 360–1920 px, no console errors. The button was tested with a temporary URL in a scratch copy only: new tab, `rel="noopener noreferrer"`, label not clipped. Regression: 08, 13, 15, 16, 17, 19 and Browse pixel-identical to before (0.00 %) in all four variants; F's tests pass (the 19 source-link check now expects `/source/`).
+
+**Remaining issues (20)**
+1. **Record text is still copied** in `manifestos.ts` (15), `projects.ts` (17) and `funds.ts` (19) (`shortcut:` note in `records.ts`); the tests check the copies match. Move them to read from `records.ts` when those sections are next changed.
+2. **Source links without record data** (08–12 profile sources, 13 cases, 22 questions in `people.ts`) still return 404; no record was invented.
+3. **ML "1 പേജിൽ"** needs a native check (Figma shows only the plural).
+4. **Not tested:** Back on a direct link with no history (falls back to Home; unchanged `BackButton`, the test browser always has a history entry), screen readers.
+
 ## Footer removal (24 Nov 2026)
 
 - `SiteFooter` was rendered once, in `src/app/layout.tsx`; that usage and its import were removed. `SiteFooter.tsx` and its data in `site.ts` are kept. No other footer exists (checked every page and layout).
@@ -791,5 +831,5 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 - Notes in the page sections below that mention the footer (e.g. "the clipped phone footer") describe the approved versions and no longer apply.
 
 ## Global remaining issues
-- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds` (except `/places/kalamassery-municipality/funds`), `/projects?place=…` (except `kalamassery`), `/wards/*` (except `/wards/ward-12`), `/candidate/*` pages without data (built: the five people, `/candidate/mla/declaration`, `/candidate/mla/questions`, `/candidate/mla/manifesto` and its `piped-drinking-water` promise, `/candidate/mla/funds`, `/candidate/mp/funds`), `/projects/*` (except `drinking-water-pipeline-phase-1`), `/records/*`.
+- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds` (except `/places/kalamassery-municipality/funds`), `/projects?place=…` (except `kalamassery`), `/wards/*` (except `/wards/ward-12`), `/candidate/*` pages without data (built: the five people, `/candidate/mla/declaration`, `/candidate/mla/questions`, `/candidate/mla/manifesto` and its `piped-drinking-water` promise, `/candidate/mla/funds`, `/candidate/mp/funds`), `/projects/*` (except `drinking-water-pipeline-phase-1`), `/source/*` (except the three records in `src/data/records.ts`; the ids in `people.ts` for forms, cases and questions have no record data).
 - No tablet frames exist. 1024 px is the switch between the phone and desktop layouts.
