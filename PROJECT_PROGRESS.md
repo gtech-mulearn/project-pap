@@ -23,6 +23,7 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 | 19 | F – Funds and debt → Local body funds and debt | `/places/[slug]/funds?year=…` | 🟡 Built, in review (25 Nov 2026) |
 | 24 | F – Funds and debt → MP fund (MPLADS) | `/candidate/[slug]/funds?year=…` | 🟡 Built, in review (25 Nov 2026) |
 | 20 | G – Trust and help → Source record | `/source/[id]` | ✅ Approved (25 Nov 2026) |
+| 21 | G – Trust and help → About | `/about` | 🟡 Built; PR #9 review changes applied (26 Nov 2026) |
 
 ## Stack
 
@@ -822,6 +823,39 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 3. **ML "1 പേജിൽ"** needs a native check (Figma shows only the plural).
 4. **Not tested:** Back on a direct link with no history (falls back to Home; unchanged `BackButton`, the test browser always has a history entry), screen readers.
 
+### 🟡 G – Trust and help → 21 About — built; PR #9 review changes applied (26 Nov 2026)
+
+| | |
+|---|---|
+| Figma frames (v5, section G · Trust and help 194:15103) | `EN · Desktop` 194:14129, `ML · Desktop` 194:14352, `EN · Phone` 194:14250, `ML · Phone` 194:14473 — template T9 "Static" (the only page that uses it) |
+| Route | `/about` (`routes.about`; go:21 from the desktop top bar on every inner page) |
+| Files | new `src/app/about/page.tsx` (markup in the page, like 03 Browse), `src/data/about.ts` (Localized copy: title block, four rows, three text sections) |
+| Shared files changed | None. Reuses `SiteHeader` (`current="about"`, as Browse uses `current="browse"`), `Breadcrumb`, `Block`, `ListRow`; phone title and last breadcrumb item reuse `site.nav.about` |
+| Branch | `feature/g-trust-and-help` (PR #9) |
+
+**Sections:** header (phone title "About"), breadcrumb "‹ Back · Home › About" (phone: "Home › About") with the site "Last updated" date, page title, Block "What it shows" (four List rows: Candidate profiles, Manifestos, Projects, Funds and debt — user, ballot, works, rupee tiles), Blocks "Where the data comes from", "Same rules for every party", "Pilot area", then the sample-data notice.
+
+**Data rules followed**
+- **Counts are computed:** the "7" in "Pilot area" (EN and ML) is `assemblyConstituencies.length` from `browse.ts`, not typed.
+- **No money figures, no scores.** All copy is from the Figma frames, EN and ML.
+- **Sample-data notice (PR #9 review, 26 Nov 2026).** The page says the platform uses "only official public records", but all names and figures in this prototype are sample data. The page therefore ends with the approved sentence `site.footer.prototype` ("Prototype: names, parties and figures are sample data." / ML), in the same style as 18, 19 and 24 (Caption, muted). The footer that carried it was removed on 24 Nov 2026.
+
+**Decisions (owner, 25 Nov 2026)**
+
+| | Figma | Built |
+|---|---|---|
+| G-6 | "Last updated 12 Oct 2026" on a page with no records | Site date (`site.lastUpdated`), as every other page |
+| G-11 | Four rows with a chevron, no target (no go: layer) and no index page for each topic | **All four rows open 03 Browse by place** (`routes.browse`). Approved by the owner in Part A ("go with your recommendations"): neutral (no single representative or party), keeps Figma's chevron, no shared component change. Re-confirmed in the PR #9 review |
+| G-12 | "7 assembly constituencies" typed | Computed from `browse.ts` |
+| G-15 | Top bar "About" drawn as plain text | Stays a link with `aria-current="page"` (existing `SiteHeader`, same as Browse); looks the same |
+| G-17 | Funds row "What was allocated, sanctioned and borrowed" | Kept as drawn (description, no figure) |
+
+**Verification** — no screenshots kept. `npm run lint`, `npm run typecheck`, clean `npm run build`. Before the notice, heights equalled Figma's minus the removed footer in all four variants (1209 / 1233 / 1278 / 1514); pixel compare 0.35–1.55 % (±1 px), font anti-aliasing only, every row wrapping line-for-line as in Figma. With the notice the page is 50 px taller on desktop (1259 / 1283) and 38 / 56 px on phone (1316 / 1570); everything above it is pixel-identical to before (0.00 %). Playwright (47 checks, five clean runs): EN/ML text, icons, rows → Browse (click), computed 7, breadcrumb and date, current header link, notice last in `main` (EN, ML), entry from Browse, 08 and 20 and Back, language switch on desktop and phone, no overflow or clipping at 360–1920 px, no console errors.
+
+**Remaining issues (21)**
+1. **Phones have no link to About.** The only phone link was in the footer, removed on 24 Nov 2026; the phone header has Back, title and language pill, and 01 Home (v3) has only the language switch. Checked at 390 px on Home, Browse, 08 and 20: no visible `/about` link. Needs an owner decision (leave, add a link in a shared header or Home, or bring back the footer's About line on phone).
+2. **Not tested:** screen readers.
+
 ## Footer removal (24 Nov 2026)
 
 - `SiteFooter` was rendered once, in `src/app/layout.tsx`; that usage and its import were removed. `SiteFooter.tsx` and its data in `site.ts` are kept. No other footer exists (checked every page and layout).
@@ -831,5 +865,5 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 - Notes in the page sections below that mention the footer (e.g. "the clipped phone footer") describe the approved versions and no longer apply.
 
 ## Global remaining issues
-- Links to screens not yet built return 404: `/about`, `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds` (except `/places/kalamassery-municipality/funds`), `/projects?place=…` (except `kalamassery`), `/wards/*` (except `/wards/ward-12`), `/candidate/*` pages without data (built: the five people, `/candidate/mla/declaration`, `/candidate/mla/questions`, `/candidate/mla/manifesto` and its `piped-drinking-water` promise, `/candidate/mla/funds`, `/candidate/mp/funds`), `/projects/*` (except `drinking-water-pipeline-phase-1`), `/source/*` (except the three records in `src/data/records.ts`; the ids in `people.ts` for forms, cases and questions have no record data).
+- Links to screens not yet built return 404: `/places/*` (except `/places/kalamassery`, `/places/kalamassery-municipality`, `/places/kochi-corporation` and `/places/kunnukara`), `/places/*/funds` (except `/places/kalamassery-municipality/funds`), `/projects?place=…` (except `kalamassery`), `/wards/*` (except `/wards/ward-12`), `/candidate/*` pages without data (built: the five people, `/candidate/mla/declaration`, `/candidate/mla/questions`, `/candidate/mla/manifesto` and its `piped-drinking-water` promise, `/candidate/mla/funds`, `/candidate/mp/funds`), `/projects/*` (except `drinking-water-pipeline-phase-1`), `/source/*` (except the three records in `src/data/records.ts`; the ids in `people.ts` for forms, cases and questions have no record data).
 - No tablet frames exist. 1024 px is the switch between the phone and desktop layouts.

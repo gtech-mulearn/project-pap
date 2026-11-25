@@ -16,7 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * G – Trust and help → T9 Static: 21 About, route /about (go:21 from the top bar).
  * Desktop (≥1024): Figma 194:14129 (EN) / 194:14352 (ML) — Main px 160, pt 28, pb 64, gap 32.
  * Phone (<1024):   Figma 194:14250 (EN) / 194:14473 (ML) — Main px 16, pt 16, pb 32, gap 20.
- * "Last updated" is the site date (G-6: the page shows no record).
+ * "Last updated" is the site date (G-6: the page shows no record). Rows open Browse by place (G-11).
+ * Ends with the sample-data notice, as 18, 19 and 24 do (added after the PR #9 review).
  */
 export default async function AboutPage() {
   const lang = await getLang();
@@ -46,6 +47,11 @@ export default async function AboutPage() {
             <p className="t-body w-full text-body">{s.body[lang]}</p>
           </Block>
         ))}
+
+        {/* Sample-data notice (PR #9 review): the copy says "only official public records", but every name and figure
+            here is sample data. Same approved sentence and style as the funds pages (18, 19, 24); the footer that
+            carried it was removed on 24 Nov 2026. */}
+        <p className="t-caption w-full text-muted">{site.footer.prototype[lang]}</p>
       </main>
     </>
   );
