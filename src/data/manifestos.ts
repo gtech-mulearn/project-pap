@@ -6,8 +6,8 @@ import type { SplitStatus } from "@/components/ui/StatusSplit";
 
 /**
  * D · Manifestos (Figma section 194:15100):
- * - 14 Manifesto (194:14575 / 194:14836 / 194:14715 / 194:14976): /people/mla-sample/manifesto
- * - 15 Promise (194:11687 / 194:11902 / 194:11808 / 194:12015): /people/mla-sample/manifesto/piped-drinking-water
+ * - 14 Manifesto (194:14575 / 194:14836 / 194:14715 / 194:14976): /candidate/mla/manifesto
+ * - 15 Promise (194:11687 / 194:11902 / 194:11808 / 194:12015): /candidate/mla/manifesto/piped-drinking-water
  * Mock data copied from the Figma frames; names in [brackets] are Figma placeholders.
  * Only the MLA's 2026 manifesto and the "Piped drinking water" promise are drawn in Figma.
  */
@@ -103,7 +103,7 @@ export const manifestoChain = constituency.chain.map((c) =>
   c.href?.startsWith("#") ? { ...c, href: `${routes.place(constituency.slug)}${c.href}` } : c,
 );
 
-const mla = "mla-sample";
+const mla = "mla"; // the MLA's candidate slug: /candidate/mla (same person as 08 MLA)
 
 const pipedDrinkingWater: PromiseDetail = {
   slug: "piped-drinking-water",
@@ -230,7 +230,7 @@ const year2021: ManifestoYear = {
     },
   },
   promisesAll: { en: "All 35 ›", ml: "എല്ലാം 35 ›" },
-  // Links follow the same /people/[slug]/manifesto/[promise] route as 2026's rows; no detail exists (404).
+  // Links follow the same /candidate/[slug]/manifesto/[promise] route as 2026's rows; no detail exists (404).
   promises: [
     {
       slug: "2021-smart-classrooms-in-government-schools",
