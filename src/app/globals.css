@@ -63,6 +63,49 @@
 
   /* Breakpoints: Figma provides 390 (Phone) and 1440 (Desktop) frames */
   --breakpoint-desktop: 1024px;
+
+  /* 404 illustration and text (no Figma frame). Always used behind motion-safe:, so reduced motion shows the still state. */
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-scan: scan 8s ease-in-out infinite;
+  --animate-shadow: shadow 6s ease-in-out infinite;
+  --animate-fade-up: fade-up 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+  /* The lens is the "0" between the two 4s: it glides only within that gap */
+  @keyframes scan {
+    0%,
+    100% {
+      transform: translateX(-8px);
+    }
+    50% {
+      transform: translateX(8px);
+    }
+  }
+  @keyframes shadow {
+    0%,
+    100% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    50% {
+      transform: scaleX(0.94);
+      opacity: 0.6;
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
 }
 
 /* Typography styles from the Figma text styles (utilities so they accept variants, e.g. desktop:t-display).
