@@ -1,0 +1,19 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Must match the Worker name used in the Cloudflare dashboard.
+	"name": "political-accountability",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-11-20",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	// next/image is used; /_next/image is served through Cloudflare Images.
+	"images": {
+		"binding": "IMAGES"
+	},
+	"observability": {
+		"enabled": true
+	}
+}
