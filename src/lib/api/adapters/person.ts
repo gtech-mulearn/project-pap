@@ -89,9 +89,12 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
   }
 
   const party = partyFromApi(factValue(office?.party ?? person.elections[0]?.party));
-  const role = office ? officeRole({ level: office.level, role: office.role, for_place: office.place }) : liveCopy.person.candidate;
+  const officeName = office ? officeRole({ level: office.level, role: office.role, for_place: office.place }) : null;
+  // No current office: the latest one is shown as past ("Former MLA"), never as if it were held now
+  const role = officeName ? (office!.is_current ? officeName : liveCopy.person.former(officeName)) : liveCopy.person.candidate;
   const where = office ? placeName(office.place, office.place.type) : null;
-  const portfolio = factValue(office?.portfolio);
+  // A past office's portfolio is not shown in the header (it would read as current)
+  const portfolio = office?.is_current ? factValue(office.portfolio) : null;
 
   return {
     id: person.id,

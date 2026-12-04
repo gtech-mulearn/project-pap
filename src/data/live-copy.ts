@@ -151,6 +151,8 @@ export const liveCopy = {
       ml: `${votes} വോട്ട്${pct === null ? "" : ` (${pct}%)`}`,
     }),
     notInOffice: { en: "Not in office now", ml: "ഇപ്പോൾ പദവിയിലില്ല" },
+    /** A past office when the person holds none now: "Former MLA". ML "മുൻ" + office: needs a native check. */
+    former: (role: Localized): Localized => ({ en: `Former ${role.en}`, ml: `മുൻ ${role.ml}` }),
     profile: { en: "Profile", ml: "പ്രൊഫൈൽ" },
     declarationNotAdded: {
       en: "The declaration (affidavit) has not been added yet.",

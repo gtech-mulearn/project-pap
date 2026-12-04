@@ -54,7 +54,9 @@ export async function loadSearch(query: string): Promise<SearchRecord[]> {
     const p = details[i];
     const office = p?.offices.find((o) => o.is_current) ?? p?.offices[0];
     const election = p?.elections[0];
-    const role = office ? officeRole({ level: office.level, role: office.role, for_place: office.place }) : liveCopy.person.candidate;
+    const officeName = office ? officeRole({ level: office.level, role: office.role, for_place: office.place }) : null;
+    // No current office: the latest one is shown as past ("Former MLA"), never as if it were held now
+    const role = officeName ? (office!.is_current ? officeName : liveCopy.person.former(officeName)) : liveCopy.person.candidate;
     const where = office ? placeName(office.place, office.place.type) : election ? placeName(election.seat) : null;
     return {
       kind: "person",
