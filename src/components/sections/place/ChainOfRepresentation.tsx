@@ -1,12 +1,15 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { parties, type PartyId } from "@/data/parties";
+import { partyStyle, type PartyRef } from "@/data/parties";
+import { AvatarPhoto } from "@/components/ui/AvatarPhoto";
 
 export type ChainItem = {
   /** Avatar text: initials of the office ("MP", "ML") or a count ("6"). */
   avatar: string;
+  /** Portrait URL of the person (API `person.photo`); covers the avatar text when it loads. */
+  photo?: string | null;
   /** Party ring colour; omitted for the local-bodies count (cream ring on track). */
-  party?: PartyId;
+  party?: PartyRef;
   label: string;
   name: string;
   /** Page link or same-page anchor. Omitted for the "You are here" item. */
@@ -94,12 +97,13 @@ function ChainPill({ item }: { item: ChainItem }) {
     <>
       <span
         aria-hidden
-        className={`font-latin flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-[15px] border-[2.5px] text-[11px] leading-[20px] font-bold whitespace-nowrap ${
+        className={`font-latin relative flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-[15px] border-[2.5px] text-[11px] leading-[20px] font-bold whitespace-nowrap ${
           item.party ? "bg-inverse text-on-inverse" : "border-cream-500 bg-track text-ink"
         }`}
-        style={item.party ? { borderColor: parties[item.party].colour } : undefined}
+        style={item.party ? { borderColor: partyStyle(item.party).colour } : undefined}
       >
         {item.avatar}
+        {item.photo && <AvatarPhoto src={item.photo} />}
       </span>
       <span className="flex shrink-0 flex-col items-start overflow-hidden text-left whitespace-nowrap">
         <span

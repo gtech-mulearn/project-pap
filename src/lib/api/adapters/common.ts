@@ -1,0 +1,136 @@
+import type { Localized } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
+import { partyFromApi } from "@/data/parties";
+import type { AssemblyConstituency } from "@/data/places";
+import { liveCopy, roleLabel, wardRoleFor } from "@/data/live-copy";
+import { factValue, localize } from "../format";
+import { placeSlug, wardSlug } from "../slugs";
+import type { Level, PlaceListItem, PlaceRef, PlaceType, Representative } from "../types";
+
+/**
+ * Shared mapping from API records to the view data the place and person screens already take
+ * (types from data/places.ts), so the views render API data without changes.
+ */
+
+export type ChainEntry = AssemblyConstituency["chain"][number];
+export type PersonRowData = AssemblyConstituency["people"][number];
+
+/** Local body kind from an ID: ".../mty:252224" → "mty". */
+export function localBodyTypeOf(id: string): string | null {
+  return /\/(gp|mty|mcorp):[^/]+/.exec(id)?.[1] ?? null;
+}
+
+/** Ward number from a ward ID: ".../ward:12" → 12. */
+export function wardNumberOf(id: string): number | null {
+  const n = Number(/\/ward:(\d+)$/.exec(id)?.[1]);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** Local body ID from a ward ID. */
+export function localBodyIdOf(wardId: string): string {
+  return wardId.replace(/\/delimitation:[^/]+\/ward:[^/]+$/, "");
+}
+
+/** A place's name in both languages. Wards often have no name: "Ward 12". */
+export function placeName(place: Pick<PlaceRef, "name" | "number">, type?: PlaceType | string): Localized {
+  if (place.name) return localize(place.name);
+  if (type === "ward" && place.number !== null) return liveCopy.ward(place.number);
+  return localize(null, liveCopy.notAddedYet);
+}
+
+/** Label of an office's level: "Lok Sabha", "Assembly", "Municipality", "Ward". */
+export function levelLabel(level: Level, placeId: string): Localized {
+  if (level === "local_body_head") return liveCopy.localBodyTypes[localBodyTypeOf(placeId) ?? ""] ?? liveCopy.localBody;
+  return liveCopy.levels[level];
+}
+
+/** The office's own name for a ward member is by local body kind (councillor / member). */
+export function officeRole(rep: Pick<Representative, "level" | "role" | "for_place">): Localized {
+  if (rep.level === "ward_member" && !rep.role) return wardRoleFor(localBodyTypeOf(rep.for_place.id));
+  return roleLabel(rep.role);
+}
+
+/** Avatar text of an office, as the Figma chains draw it ("MP", "ML", "CH", "MY", "PR", "WC"). */
+const avatars: Record<string, string> = {
+  mp: "MP",
+  mla: "ML",
+  chairperson: "CH",
+  mayor: "MY",
+  president: "PR",
+  councillor: "WC",
+  member: "WM",
+};
+export function officeAvatar(role: string): string {
+  return avatars[role] ?? role.slice(0, 2).toUpperCase();
+}
+
+/** Site URL of a place reference, if the place is in the index (wards are found through their local body). */
+export function placeHref(id: string, type: PlaceType | string, byId: Map<string, PlaceListItem>): string | undefined {
+  if (type === "ward") {
+    const lb = byId.get(localBodyIdOf(id));
+    const n = wardNumberOf(id);
+    return lb && n !== null ? routes.ward(wardSlug(lb.slug, n)) : undefined;
+  }
+  const item = byId.get(id);
+  return item ? routes.place(placeSlug(item)) : undefined;
+}
+
+/** A chain pill for one representative: "LOK SABHA · Ernakulam / Hibi Eden". `current` = "You are here". */
+export function chainEntry(rep: Representative, current = false): ChainEntry {
+  const label = levelLabel(rep.level, rep.for_place.id);
+  const where = placeName(rep.for_place, rep.for_place.type);
+  return {
+    avatar: officeAvatar(rep.role),
+    photo: rep.person.photo ?? null,
+    party: partyFromApi(factValue(rep.party)),
+    // Ward and local body names already say what they are ("Ward 12", "Kalamassery Municipality"): no type prefix.
+    label:
+      rep.level === "ward_member" || rep.level === "local_body_head"
+        ? where
+        : { en: `${label.en} · ${where.en}`, ml: `${label.ml} · ${where.ml}` },
+    name: localize(rep.person.name),
+    ...(current ? {} : { href: routes.person(rep.person.id) }),
+  };
+}
+
+/** "You are here" pill when the place has no holder in the data. */
+export function emptyChainEntry(avatar: string, label: Localized): ChainEntry {
+  return { avatar, label, name: liveCopy.notAddedYet };
+}
+
+/** A person row for one representative: "ASSEMBLY / V.E Abdul Gafoor / MLA, Kalamassery / IUML". */
+export function personRow(rep: Representative): PersonRowData {
+  const role = officeRole(rep);
+  const where = placeName(rep.for_place, rep.for_place.type);
+  return {
+    href: routes.person(rep.person.id),
+    initials: officeAvatar(rep.role),
+    photo: rep.person.photo ?? null,
+    party: partyFromApi(factValue(rep.party)),
+    label: levelLabel(rep.level, rep.for_place.id),
+    name: localize(rep.person.name),
+    role: { en: `${role.en}, ${where.en}`, ml: `${role.ml}, ${where.ml}` },
+  };
+}
+
+/** Representatives by level, in the API's order. */
+export function byLevel(reps: Representative[], level: Level, placeId?: string) {
+  return reps.filter((r) => r.level === level && (!placeId || r.for_place.id === placeId));
+}
+
+/** "2 municipalities", "4 grama panchayats" from a place summary's local body counts (Figma order). */
+export function localBodyFacts(counts: Partial<Record<string, number>>): Localized[] {
+  return (["mty", "mcorp", "gp"] as const)
+    .filter((t) => (counts[t] ?? 0) > 0)
+    .map((t) => ({ en: liveCopy.counts[t](counts[t]!, "en"), ml: liveCopy.counts[t](counts[t]!, "ml") }));
+}
+
+/** Localized from a count phrase helper. */
+export function countText(fn: (n: number, lang: "en" | "ml") => string, n: number): Localized {
+  return { en: fn(n, "en"), ml: fn(n, "ml") };
+}
+
+/** Joins Localized parts with " · ". */
+export function joinParts(parts: Localized[]): Localized {
+  return { en: parts.map((p) => p.en).join(" · "), ml: parts.map((p) => p.ml).join(" · ") };
+}

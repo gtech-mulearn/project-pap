@@ -1,23 +1,26 @@
 import Link from "next/link";
-import { parties, type PartyId } from "@/data/parties";
+import { partyStyle, type PartyRef } from "@/data/parties";
 import { PartyChip } from "@/components/ui/PartyChip";
 import { ChevIcon } from "@/components/ui/ChevIcon";
+import { AvatarPhoto } from "@/components/ui/AvatarPhoto";
 
 type PersonRowProps = {
   href: string;
   initials: string;
-  party: PartyId;
+  party: PartyRef;
   label: string;
   name: string;
   role: string;
+  /** Portrait URL (API `person.photo`). Without one, or if it fails to load, the initials show. */
+  photo?: string | null;
   className?: string;
 };
 
 /**
- * Figma "Person row" (46:87): a representative. Initials on a highlight disc
- * ringed in the party colour stand in until an openly licensed photo exists.
+ * Figma "Person row" (46:87): a representative. Initials on a highlight disc ringed in the party colour; the
+ * API's portrait covers them inside the same ring when there is one.
  */
-export function PersonRow({ href, initials, party, label, name, role, className = "" }: PersonRowProps) {
+export function PersonRow({ href, initials, party, label, name, role, photo, className = "" }: PersonRowProps) {
   return (
     <Link
       href={href}
@@ -25,10 +28,11 @@ export function PersonRow({ href, initials, party, label, name, role, className 
     >
       <span
         aria-hidden
-        className="font-latin flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-pill border-3 bg-highlight text-[13px] leading-[16px] font-extrabold tracking-[0.9px] whitespace-nowrap text-ink uppercase"
-        style={{ borderColor: parties[party].colour }}
+        className="font-latin relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-pill border-3 bg-highlight text-[13px] leading-[16px] font-extrabold tracking-[0.9px] whitespace-nowrap text-ink uppercase"
+        style={{ borderColor: partyStyle(party).colour }}
       >
         {initials}
+        {photo && <AvatarPhoto src={photo} />}
       </span>
       {/* break-word as in Figma: a word wider than the column (long ML names in 07's four-across cards) breaks
           between letters instead of being clipped; text that fits wraps exactly as before. */}

@@ -1,6 +1,6 @@
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import type { PartyId } from "@/data/parties";
+import type { PartyRef } from "@/data/parties";
 import type { TileIconName } from "@/components/ui/TileIcon";
 
 /** Mock search index for the Ernakulam pilot (content from Figma 02 Search results). */
@@ -15,10 +15,18 @@ type Base = {
   keywords: string[];
 };
 
-export type PersonRecord = Base & { kind: "person"; initials: string; party: PartyId };
+export type PersonRecord = Base & {
+  kind: "person";
+  initials: string;
+  /** Portrait URL (API person.photo); the mock index has none, so its rows keep the initials. */
+  photo?: string | null;
+  party: PartyRef;
+};
 export type PlaceRecord = Base & { kind: "place"; icon: TileIconName };
 export type ProjectRecord = Base & { kind: "project"; icon: TileIconName };
-export type SearchRecord = PersonRecord | PlaceRecord | ProjectRecord;
+/** An official source document (API search only). */
+export type SourceSearchRecord = Base & { kind: "source"; icon: TileIconName };
+export type SearchRecord = PersonRecord | PlaceRecord | ProjectRecord | SourceSearchRecord;
 
 const kalamassery = ["kalamassery", "kalamasseri", "kalamasery", "കളമശ്ശേരി", "കളമശേരി"];
 
@@ -108,6 +116,7 @@ export const searchCopy = {
     person: { en: "People", ml: "ആളുകൾ" },
     place: { en: "Places", ml: "സ്ഥലങ്ങൾ" },
     project: { en: "Projects", ml: "പദ്ധതികൾ" },
+    source: { en: "Source records", ml: "ഉറവിട രേഖകൾ" },
   },
   // [singular, plural]
   nouns: {
@@ -115,5 +124,6 @@ export const searchCopy = {
     person: { en: ["person", "people"], ml: ["ആൾ", "ആളുകൾ"] },
     place: { en: ["place", "places"], ml: ["സ്ഥലം", "സ്ഥലങ്ങൾ"] },
     project: { en: ["project", "projects"], ml: ["പദ്ധതി", "പദ്ധതികൾ"] },
+    source: { en: ["source record", "source records"], ml: ["ഉറവിട രേഖ", "ഉറവിട രേഖകൾ"] },
   },
 } as const;

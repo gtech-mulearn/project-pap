@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { getLang } from "@/lib/get-lang";
 import { routes } from "@/lib/routes";
 import { site } from "@/data/site";
-import { assemblyConstituencies, browseCopy, corporation, glanceStats, lokSabha } from "@/data/browse";
+import { browseCopy } from "@/data/browse";
+import { loadBrowse, type BrowseData } from "@/lib/api/adapters/browse";
+import { ApiErrorState } from "@/components/api/ApiErrorState";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Breadcrumb } from "@/components/navigation/Breadcrumb";
 import { Block } from "@/components/ui/Block";
@@ -18,9 +20,17 @@ export async function generateMetadata(): Promise<Metadata> {
  * B – Places → 03 Browse by place, route /browse (Ernakulam district).
  * Desktop (≥1024): Figma 194:5659 (EN) / 194:6014 (ML) — Main px 160, pt 28, pb 64, gap 32.
  * Phone (<1024):   Figma 194:5846 (EN) / 194:6201 (ML) — Main px 16, pt 16, pb 32, gap 20.
+ * Rows and figures from the PAP API (lib/api/adapters/browse.ts); tiles without data yet show "—" / "Not added yet".
  */
 export default async function BrowsePage() {
   const lang = await getLang();
+  let data: BrowseData;
+  try {
+    data = await loadBrowse();
+  } catch (error) {
+    return <ApiErrorState lang={lang} error={error} retryHref={routes.browse} />;
+  }
+  const { glance: glanceStats, lokSabha } = data;
 
   return (
     <>
@@ -40,9 +50,10 @@ export default async function BrowsePage() {
         </div>
 
         {/* Slot · At a glance — phone: tiles wrap two per row (156 px in the 390 frame).
-            Desktop ≥1280: four in a row (1440 frame). 1024–1279 (no frame): 2 × 2, as four tiles break words there. */}
+            Desktop ≥1280: four in a row (1440 frame). 1024–1279 (no frame): 2 × 2, as four tiles break words there.
+            Tiles in a row share one height (items-stretch), so a two-line label does not leave uneven boxes. */}
         <Block title={browseCopy.blocks.glance[lang]}>
-          <div className="flex w-full flex-wrap content-start items-start gap-3 xl:flex-nowrap">
+          <div className="flex w-full flex-wrap content-start items-stretch gap-3 xl:flex-nowrap">
             {glanceStats.map((s) => (
               <StatTile
                 key={s.id}
@@ -58,27 +69,9 @@ export default async function BrowsePage() {
 
         <Block title={browseCopy.blocks.lokSabha[lang]}>
           <div className="flex w-full flex-col items-start gap-3">
-            <ListRow href={lokSabha.href} icon={lokSabha.icon} title={lokSabha.title[lang]} caption={lokSabha.caption[lang]} />
-          </div>
-        </Block>
-
-        {/* Desktop: two 520 px columns (Figma wraps fixed 520 px rows); they narrow below 1440 */}
-        <Block title={browseCopy.blocks.assembly[lang]}>
-          <div className="grid w-full grid-cols-1 items-start gap-3 desktop:grid-cols-[repeat(2,minmax(0,520px))]">
-            {assemblyConstituencies.map((p) => (
+            {lokSabha.map((p) => (
               <ListRow key={p.id} href={p.href} icon={p.icon} title={p.title[lang]} caption={p.caption[lang]} />
             ))}
-          </div>
-        </Block>
-
-        <Block title={browseCopy.blocks.corporation[lang]}>
-          <div className="flex w-full flex-col items-start gap-3">
-            <ListRow
-              href={corporation.href}
-              icon={corporation.icon}
-              title={corporation.title[lang]}
-              caption={corporation.caption[lang]}
-            />
           </div>
         </Block>
       </main>

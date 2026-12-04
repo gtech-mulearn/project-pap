@@ -43,11 +43,12 @@ export function WardView({ lang, ward }: { lang: Lang; ward: Ward }) {
         <Block title={ward.peopleTitle[lang]}>
           <p className="t-body w-full text-body">{ward.peopleIntro[lang]}</p>
           <div className="grid w-full grid-cols-1 items-start gap-3 desktop:grid-cols-2 min-[1440px]:grid-cols-4">
-            {ward.people.map((p) => (
+            {ward.people.map((p, i) => (
               <PersonRow
-                key={p.href}
+                key={`${i}-${p.href}`}
                 href={p.href}
                 initials={p.initials}
+                photo={p.photo}
                 party={p.party}
                 label={p.label[lang]}
                 name={p.name[lang]}

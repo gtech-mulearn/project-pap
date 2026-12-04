@@ -1,5 +1,6 @@
 import type { Lang } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
+import { liveCopy } from "@/data/live-copy";
 import { placeCopy, type LocalBodyPlace } from "@/data/places";
 import type { Crumb } from "@/components/navigation/Breadcrumb";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -45,11 +46,12 @@ export function LocalBodyView({ lang, place }: { lang: Lang; place: LocalBodyPla
         {/* Slot · People in charge — one full-width person row and a caption */}
         <Block title={place.peopleTitle[lang]}>
           <div className="flex w-full flex-col items-start gap-3">
-            {place.people.map((p) => (
+            {place.people.map((p, i) => (
               <PersonRow
-                key={p.href}
+                key={`${i}-${p.href}`}
                 href={p.href}
                 initials={p.initials}
+                photo={p.photo}
                 party={p.party}
                 label={p.label[lang]}
                 name={p.name[lang]}
@@ -57,6 +59,7 @@ export function LocalBodyView({ lang, place }: { lang: Lang; place: LocalBodyPla
                 className="w-full"
               />
             ))}
+            {place.people.length === 0 && <p className="t-body w-full text-body">{liveCopy.noPeople[lang]}</p>}
           </div>
           <p className="t-caption w-full text-muted">{place.peopleNote[lang]}</p>
         </Block>

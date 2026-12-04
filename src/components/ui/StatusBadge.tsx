@@ -2,8 +2,11 @@ import Image from "next/image";
 
 /** Status of a promise or work with an Icon badge (detail pages). Figma draws the Icon kind for these three. */
 export type BadgeStatus = "done" | "progress" | "idle";
-/** Status with a Dot badge (lists, 16 Projects). Figma draws the Dot kind for these three. */
-export type DotBadgeStatus = "done" | "progress" | "stalled";
+/**
+ * Status with a Dot badge (lists, 16 Projects). Figma draws the Dot kind for done, progress and stalled; "idle"
+ * (API works with no official record yet, or dropped) uses the Icon kind's idle tint and ink, with the same 8 px dot.
+ */
+export type DotBadgeStatus = "done" | "progress" | "stalled" | "idle";
 
 const iconStyles: Record<BadgeStatus, { tint: string; ink: string; icon: string }> = {
   done: { tint: "bg-status-done-tint", ink: "text-status-done-ink", icon: "/assets/icons/status/check.svg" },
@@ -15,6 +18,7 @@ const dotStyles: Record<DotBadgeStatus, { tint: string; ink: string; dot: string
   done: { tint: "bg-status-done-tint", ink: "text-status-done-ink", dot: "/assets/icons/status/badge-dot-done.svg" },
   progress: { tint: "bg-status-progress-tint", ink: "text-status-progress-ink", dot: "/assets/icons/status/badge-dot-progress.svg" },
   stalled: { tint: "bg-status-stalled-tint", ink: "text-status-stalled-ink", dot: "/assets/icons/status/badge-dot-stalled.svg" },
+  idle: { tint: "bg-status-idle-tint", ink: "text-status-idle-ink", dot: "/assets/icons/status/badge-dot-idle.svg" },
 };
 
 type StatusBadgeProps =

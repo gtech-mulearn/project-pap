@@ -12,6 +12,7 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 | 06 | B – Places → Corporation | `/places/[slug]` | ✅ Approved (24 Nov 2026) |
 | 07 | B – Places → Ward | `/wards/[slug]` | ✅ Approved (24 Nov 2026) |
 | 23 | B – Places → Grama panchayat | `/places/[slug]` | 🟡 Built, awaiting review (24 Nov 2026) |
+| — | B – Places → Lok Sabha constituency (04 template, not drawn in Figma) | `/places/ernakulam-lok-sabha` | 🟡 Built, awaiting owner review (3 Dec 2026) |
 | 08–12 | C – Candidate profiles → MLA, MP, Mayor, Chairperson, Ward councillor | `/candidate/[slug]` | Merged into dev (PR #6, 24 Nov 2026) |
 | 13 | C – Candidate profiles → Full declaration | `/candidate/[slug]/declaration` | Merged into dev (PR #6, 24 Nov 2026) |
 | 22 | C – Candidate profiles → Niyamasabha questions | `/candidate/[slug]/questions?status=…` | Merged into dev (PR #6, 24 Nov 2026) |
@@ -38,6 +39,41 @@ Frontend-only Next.js build of the Figma file **Political Accountability Platfor
 Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then open http://localhost:3000.
 
 Docker: `docker compose up --build`. Setup, progress and usage are in [`docs/DOCKER.md`](docs/DOCKER.md).
+
+## PAP API integration (4 Dec 2026) — 🟡 built, awaiting review
+
+Pages read the PAP public API v1 (`https://pap-api.devwithpranav.in/api/v1`, override with `PAP_API_BASE_URL`). **Server-side only:** the API sends no CORS headers, so browser requests would be blocked.
+
+| Layer | File |
+|---|---|
+| Client (envelope, `ApiError`, 10 s timeout, 60 s revalidate) | `src/lib/api/client.ts` |
+| Response types | `src/lib/api/types.ts` |
+| Facts, language maps (fallback to `en`), paise → ₹ Cr/L | `src/lib/api/format.ts` |
+| One cached function per endpoint + slug lookup | `src/lib/api/services.ts`, `src/lib/api/slugs.ts` |
+| API → existing view data (views unchanged) | `src/lib/api/adapters/*.ts` |
+| Copy for API pages (ML is ours, needs a native check) | `src/data/live-copy.ts` |
+| Error / loading states | `src/components/api/ApiErrorState.tsx`, `PageLoading.tsx`, `loading.tsx` per route |
+
+| Page | Endpoints |
+|---|---|
+| 03 `/browse` | `places?type=`, `people?level=mla`, `places/{pc}/representatives`, `overview` |
+| 04 `/places/{ac}`, `/places/{pc}-lok-sabha` | `places/{id}`, `places?parent=`, `people?level=mla` |
+| 05/06/23 `/places/{local body}` | `places/{id}`, `/wards`, `/composition`, `funds`, `loans` |
+| 07 `/wards/{local body}-ward-{n}` (`/wards/ward-12` redirects) | `places/{lb}/wards`, `places/{ward}` |
+| 08–12 `/candidate/pap-person:…` | `people/{id}` (API IDs: two records share the slug `hibi-eden`) |
+| 02 `/search` | `search`, `people/{id}` |
+| 16 `/projects?place=` | `works`, `overview` |
+| 20 `/source/{hash12}` | `records/{hash12}` |
+
+**Rules:** empty answers and `coverage: not_added_yet` show "Not added yet", never sample figures; the "?" follows each fact's `verified`; API failure shows `ApiErrorState` (code, endpoint, message), never mock data. Not used: `?on=` (501), search `offset`. Parties without a Figma colour keep their real short name on the neutral grey.
+
+**Still on mock data** (no API data or endpoint yet): 01 Home, 13 declaration, 14/15 manifesto and promise, 17 project, 18/19/24 funds, 21 About, 22 questions, and the sample people `/candidate/mla` etc. API pages do not link to them.
+
+### Person photos from the API (4 Dec 2026) — 🟡 built, awaiting review
+
+- Portraits come from the API field `person.photo` (`/people`, `/people/{id}`, place representatives) and show inside the existing ringed avatar of `PersonHero`, `PersonRow` and `ChainOfRepresentation` (same sizes; cropped to cover, anchored at the top; shown as served). `alt=""`, as the name is printed next to each avatar.
+- **Initials fallback kept:** no photo, `null`, or an image that fails to load (`AvatarPhoto`, `onError`) shows the initials as before. Search results (no photo in the API) and the sample pages (`/candidate/mla` …) keep initials.
+- **Licence:** the API loads portraits with licence "unknown" and no credit, so they are shown on the dev server only (production sends `null`). **Public display needs the owner's sign-off.**
 
 ## Shared foundations
 
@@ -82,6 +118,8 @@ Docker: `docker compose up --build`. Setup, progress and usage are in [`docs/DOC
 - Pages live in `src/app/candidate/[slug]/` (person page; `manifesto/` and `manifesto/[promise]/` from Section D). Person data: `src/data/people.ts` (`getPerson`); manifesto data: `src/data/manifestos.ts` (its `mla` constant is the same `"mla"` slug).
 - When adding a page for a person, add a helper in the candidate group of `routes.ts` and a folder under `src/app/candidate/[slug]/`; use the person's slug from `people.ts`.
 - Page sections written before this change (01–07, 23 below) record the old `/people/…-sample` URLs as they were at approval; the data files now use the new slugs.
+
+**Place routes — Lok Sabha constituency (3 Dec 2026).** `/places/ernakulam-lok-sabha` (`routes.place`) is place kind `"lok-sabha"` on the 04 template. The 03 Lok Sabha row (`browse.ts` `lokSabha.href`) now opens it instead of 09 MP (Figma go:09). Slug is not `ernakulam`: that is the Ernakulam assembly constituency on 03. Not drawn in Figma; awaiting owner review. Details under section B below.
 
 **Header per page, no footer.** `layout.tsx` renders neither header nor footer. Home renders its own v3 bar (gold strip + language switch); inner screens render `<SiteHeader variant="page">`. **No page shows a footer** (owner's request, 24 Nov 2026): `SiteFooter` is no longer rendered anywhere but its file is kept.
 
@@ -267,6 +305,8 @@ At the owner's request (24 Nov 2026) Home follows the **Kerala first (v3)** page
 8. **Header between 1024 and 1300 px is interpolated.** The truncated wordmark and narrower search field are my choices; there is no frame for these widths.
 
 ### ✅ B – Places → 03 Browse by place — approved
+
+**Change (4 Dec 2026) — awaiting owner review:** the "Assembly constituencies" and "Municipal corporation" blocks were removed from `/browse`, because those places are reached through the Lok Sabha pages (all 14 assembly constituencies are listed on the 4 Lok Sabha pages; Kochi Corporation is a local body of the Ernakulam, Kochi, Thripunithura and Thrikkakara seats). This differs from Figma 03. `/browse` keeps the glance block and the Lok Sabha block; `loadBrowse()` still fetches the removed blocks' data (unused for now).
 
 | | |
 |---|---|
@@ -600,6 +640,28 @@ At the owner's request (24 Nov 2026) Home follows the **Kerala first (v3)** page
 3. **Malayalam text widths and baseline** differ slightly from Figma (font rendering), as on earlier pages.
 4. **Unbuilt destinations** return 404: MP, MLA, President, Kunnukara Ward 12, funds.
 5. **Kept as drawn in Figma:** the caption, "English" active in the ML desktop toggle, the clipped phone footer, no current nav link, placeholder names.
+
+### 🟡 B – Places → Lok Sabha constituency (04 template) — built, awaiting owner review (3 Dec 2026)
+
+| | |
+|---|---|
+| Figma frames | None. The Developer guide's template T4 "Place" serves "04 assembly constituency … and Lok Sabha"; built on the 04 view |
+| Route | `/places/ernakulam-lok-sabha` (same `/places/[slug]` route; place kind `"lok-sabha"`, shape `AssemblyConstituency`) |
+| Files | `src/data/places.ts` (kind + `ernakulamLokSabha` entry), `src/app/places/[slug]/page.tsx` (switch case), `AssemblyConstituencyView.tsx` (optional `withPhoto`, default `true`), `src/data/browse.ts` (`lokSabha.href` only), `src/data/people.ts` (`getLocalBody` also rejects `"lok-sabha"`, needed for the type check) |
+
+**Flow:** 03 Browse → Ernakulam (Lok Sabha) → this page → Kalamassery (04) → Kalamassery Municipality (05) / Kunnukara (23).
+
+**Sections:** chain (MP "You are here", "7 MLAs" pill → this page's Assembly constituencies block), breadcrumb Kerala › Ernakulam › Ernakulam (both → 03), plain hero card (no photo: "photo only for an assembly constituency"), "Who represents Ernakulam" (MP → 09), "Assembly constituencies" (03's seven rows), "MP fund (MPLADS) and its projects" → 24 `/candidate/mp/funds` (projects are stored against the assembly constituency, so no repeated list).
+
+**Data rules followed:** name, eyebrow, block title and assembly rows are read from `browse.ts` (`assemblyConstituencies` imported, not copied); the MP chain pill and MP row from Kalamassery; "7" is computed from the rows. New strings: the people title and the MP fund row title (EN/ML). No figures added.
+
+**Remaining issues / to confirm**
+1. **Not drawn in Figma**, and it replaces Figma's go:09 on the 03 row. The 404 page's suggestions reuse the same row, so they open this page too.
+2. **Chain is rebuilt, not shared with 09 MP.** `people.ts` imports `places.ts`, so 09's chain cannot be imported here; the "7 MLAs" pill is the same text but links to this page's block (09's links to 03).
+3. **ML copy to check:** "എറണാകുളത്തെ ആര് പ്രതിനിധീകരിക്കുന്നു" and "എം.പി ഫണ്ട് (എം.പി.ലാഡ്സ്), പദ്ധതികൾ" are my translations. The MP fund row caption reuses "MP, Ernakulam".
+4. Phone header title is "Ernakulam", the same as the Ernakulam assembly constituency would show.
+
+**Verification:** `npm run lint`, `npm run typecheck`, `npm run build` clean. Playwright (Chrome), EN and ML at 1440 and 390: 03 row → this page; MP row → `/candidate/mp`; 7 assembly rows with 03's links; MP fund row → `/candidate/mp/funds`; no hero photo (04 keeps it); page title "Ernakulam · …" / "എറണാകുളം · …"; language switch stays on the page; no horizontal scroll; Kalamassery → Kalamassery Municipality unchanged; no page errors. No `tests/smoke.spec.ts` exists, so no smoke list was updated.
 
 ### 🟡 D – Manifestos → 14 Manifesto — built, awaiting review
 
