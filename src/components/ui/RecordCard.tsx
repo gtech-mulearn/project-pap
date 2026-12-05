@@ -8,7 +8,8 @@ type RecordCardProps = {
   kind: string;
   title: string;
   issuer: string;
-  recordId: string;
+  /** The official record ID as printed ("KWA/ALV/WO/2026/88"). None: no ID pill (never the internal short ID). */
+  recordId?: string;
   /** Label of the desktop "View →" button. */
   viewLabel?: string;
 };
@@ -31,12 +32,15 @@ export function RecordCard({ href, kind, title, issuer, recordId, viewLabel }: R
         </span>
         <span className="t-strong w-full text-ink">{title}</span>
         <span className="text-[13px] leading-[18px] whitespace-nowrap text-muted lang-ml:text-[14px]">{issuer}</span>
-        {/* lang="en" sits on the pill: the global [lang="en"] font rule would otherwise beat font-mono */}
-        <span lang="en" className="flex shrink-0 items-start overflow-hidden rounded-pill bg-subtle px-[9px] py-[3px]">
-          <span className="font-mono text-[12px] leading-[16px] whitespace-nowrap text-label">
-            {recordId}
+        {/* Only an official record ID is shown (none: no pill). lang="en" sits on the pill: the global [lang="en"] font
+            rule would otherwise beat font-mono */}
+        {recordId && (
+          <span lang="en" className="flex shrink-0 items-start overflow-hidden rounded-pill bg-subtle px-[9px] py-[3px]">
+            <span className="font-mono text-[12px] leading-[16px] whitespace-nowrap text-label">
+              {recordId}
+            </span>
           </span>
-        </span>
+        )}
       </span>
       {href && viewLabel && (
         <span

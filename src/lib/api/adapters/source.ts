@@ -7,7 +7,7 @@ import { getSourceRecord } from "../services";
 /**
  * 20 Source record from GET /records/{hash12}, as the SourceRecord the page already renders.
  * "Added here" is the date it was collected; "Issued" only when the document's own date is known.
- * The record ID shown is the official reference when there is one, else the API's short ID.
+ * The record ID shown is the official reference; without one the card shows no ID (the short ID stays in the URL).
  */
 export type LiveSourceRecord = SourceRecord & { citedBy: number };
 
@@ -29,7 +29,7 @@ export async function loadSourceRecord(hash12: string): Promise<LiveSourceRecord
     kind: typeLabel(r.type),
     title: localize(r.title, liveCopy.notAddedYet),
     issuer: localize(r.issued_by, liveCopy.notAddedYet),
-    recordId: r.official_reference ?? r.hash12,
+    recordId: r.official_reference ?? undefined,
     issued: dateOnly(r.document_on),
     added: dateOnly(r.collected_at),
     url: r.source_url ?? r.original_url ?? undefined,
