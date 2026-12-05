@@ -36,6 +36,81 @@ export const browseCopy = {
   },
 } satisfies Record<string, Localized | Record<string, Localized>>;
 
+/**
+ * Election filter on the Lok Sabha block (not in Figma 03; awaiting owner approval). The choice is kept in
+ * `?election=` and passed on in the Lok Sabha seat links. Lok Sabha options filter the MPs (on /browse and the seat
+ * page); Assembly options filter the MLAs of the seat page's assembly list. See lib/api/adapters/browse.ts, places.ts.
+ * ML strings below are drafts — marked for native review.
+ */
+export type ElectionType = "ac_general" | "pc_general";
+export type ElectionOption = { key: string; type: ElectionType; year: number };
+
+/** Replace with /elections when integrated (GET /elections: type ac_general = Assembly, pc_general = Lok Sabha, year). */
+export const electionOptions: ElectionOption[] = [
+  { key: "assembly-2026", type: "ac_general", year: 2026 },
+  { key: "assembly-2021", type: "ac_general", year: 2021 },
+  { key: "lok-sabha-2024", type: "pc_general", year: 2024 },
+  { key: "lok-sabha-2019", type: "pc_general", year: 2019 },
+];
+
+/** Value of `?election=` for "Now" (also what no param or an unknown value means). */
+export const ELECTION_NOW = "none";
+
+/** The option of a `?election=` value, or null for "Now" (no param, "none" or an unknown value). */
+export function findElection(v: string | string[] | undefined): ElectionOption | null {
+  const key = Array.isArray(v) ? v[0] : v;
+  return electionOptions.find((o) => o.key === key) ?? null;
+}
+
+/** `href` with the chosen election passed on (`?election=…`); unchanged for "Now". */
+export function withElection(href: string, election: ElectionOption | null): string {
+  return election ? `${href}?election=${election.key}` : href;
+}
+
+/**
+ * A term as a range ("2026–2031"). By default the house elected in `start`: election year to election year + 5.
+ * Pass `end` when the real end is known (a council term "2025-2030", an `end_on` date). The site's one term format.
+ */
+export function termRange(start: number, end: number = start + 5): string {
+  return `${start}–${end}`;
+}
+
+/**
+ * API people filters for an option: `election_type` and `tenure` ("2019-2024"). Tenure also matches terms that only
+ * overlap by a year, so callers keep only rows whose `term` equals `term` here (the election year).
+ */
+export function electionQuery(o: ElectionOption) {
+  return {
+    electionType: o.type === "ac_general" ? ("assembly" as const) : ("lok_sabha" as const),
+    tenure: `${o.year}-${o.year + 5}`,
+    term: String(o.year),
+  };
+}
+
+export const electionFilterCopy = {
+  /** Accessible name of the filter. ML: review */
+  label: { en: "Election", ml: "തിരഞ്ഞെടുപ്പ്" },
+  /** ML: review */
+  now: { en: "Now (current representatives)", ml: "ഇപ്പോൾ (നിലവിലെ പ്രതിനിധികൾ)" },
+  /** ML: review */
+  types: {
+    ac_general: { en: "Assembly election", ml: "നിയമസഭാ തിരഞ്ഞെടുപ്പ്" },
+    pc_general: { en: "Lok Sabha election", ml: "ലോക്സഭാ തിരഞ്ഞെടുപ്പ്" },
+  } satisfies Record<ElectionType, Localized>,
+};
+
+/** "Assembly election 2026" */
+export function electionName(o: ElectionOption): Localized {
+  const t = electionFilterCopy.types[o.type];
+  return { en: `${t.en} ${o.year}`, ml: `${t.ml} ${o.year}` };
+}
+
+/** "Assembly election 2026 · 2026–2031" */
+export function electionLabel(o: ElectionOption): Localized {
+  const n = electionName(o);
+  return { en: `${n.en} · ${termRange(o.year)}`, ml: `${n.ml} · ${termRange(o.year)}` };
+}
+
 /** "Slot · At a glance" — four Glance tiles. */
 export const glanceStats: GlanceStat[] = [
   {

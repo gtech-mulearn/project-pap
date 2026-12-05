@@ -1,16 +1,19 @@
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import type { GlanceStat, PlaceLink } from "@/data/browse";
+import { electionQuery, termRange, withElection, type ElectionOption, type GlanceStat, type PlaceLink } from "@/data/browse";
 import { liveCopy } from "@/data/live-copy";
 import { localize, localizeFact } from "../format";
 import { placeSlug } from "../slugs";
 import { getOverview, getRepresentatives, listChildPlaces, listPeople, placeIndex } from "../services";
 import { byLevel, countText, joinParts } from "./common";
+import type { Representative } from "../types";
 import { assemblyRow, mlaNamesBySeat } from "./places";
 
 /**
  * 03 Browse by place from the API: the same four glance tiles and three row blocks as the Figma frame.
  * Tiles the API has no data for yet (works, funds) show "—" / "Not added yet", never a sample figure.
+ * Election filter (`?election=`): a Lok Sabha option reads each seat's MPs of that term (same number of requests);
+ * an Assembly option leaves the MPs as now. Either way the seat links pass the choice on to the Lok Sabha page.
  */
 export type BrowseData = {
   glance: GlanceStat[];
@@ -21,7 +24,14 @@ export type BrowseData = {
 
 const dash: Localized = { en: "—", ml: "—" };
 
-export async function loadBrowse(): Promise<BrowseData> {
+/** MP rows of a Lok Sabha seat for the chosen term: `term` equal to the election year, in the API's order. */
+function mpsOfTerm(reps: Representative[], term: string) {
+  return reps.filter((r) => r.level === "mp" && r.term === term);
+}
+
+export async function loadBrowse(election: ElectionOption | null = null): Promise<BrowseData> {
+  // Only a Lok Sabha election changes the MPs; an Assembly one keeps today's.
+  const lsQuery = election?.type === "pc_general" ? electionQuery(election) : null;
   const [index, mlaNames] = await Promise.all([placeIndex(), mlaNamesBySeat()]);
   const corporations = index.localBodies.filter((lb) => lb.local_body_type === "mcorp");
 
@@ -29,7 +39,11 @@ export async function loadBrowse(): Promise<BrowseData> {
     listPeople("mp"),
     listPeople("mla"),
     Promise.all(index.lokSabha.map((p) => getOverview(p.id))),
-    Promise.all(index.lokSabha.map((p) => getRepresentatives(p.id))),
+    Promise.all(
+      index.lokSabha.map((p) =>
+        lsQuery ? getRepresentatives(p.id, "mp", lsQuery.electionType, lsQuery.tenure) : getRepresentatives(p.id),
+      ),
+    ),
     Promise.all(index.lokSabha.map((p) => listChildPlaces(p.id))),
     Promise.all(corporations.map((c) => getRepresentatives(c.id))),
   ]);
@@ -79,17 +93,27 @@ export async function loadBrowse(): Promise<BrowseData> {
   ];
 
   const lokSabha = index.lokSabha.map((p, i) => {
-    const mp = byLevel(pcReps[i], "mp")[0];
     const assemblyCount = pcSeats[i].filter((s) => s.type === "assembly_constituency").length;
+    let mpPart: Localized;
+    if (lsQuery && election) {
+      // "MP 2019–2024: Thomas Chazhikadan". More than one row for the term (e.g. a by-election): each, in API order.
+      const names = mpsOfTerm(pcReps[i], lsQuery.term).map((r) => localize(r.person.name));
+      mpPart = liveCopy.memberOf(
+        liveCopy.election.roleInTerm(liveCopy.roles.mp, termRange(election.year)),
+        names.length > 0
+          ? { en: names.map((n) => n.en).join(", "), ml: names.map((n) => n.ml).join(", ") }
+          : liveCopy.election.noOfficialRecord,
+      );
+    } else {
+      const mp = byLevel(pcReps[i], "mp")[0];
+      mpPart = liveCopy.memberOf(liveCopy.roles.mp, mp ? localize(mp.person.name) : liveCopy.notAddedYet);
+    }
     return {
       id: p.id,
       icon: "landmark" as const,
       title: localizeFact(p.name),
-      caption: joinParts([
-        liveCopy.memberOf(liveCopy.roles.mp, mp ? localize(mp.person.name) : liveCopy.notAddedYet),
-        countText(liveCopy.counts.assembly, assemblyCount),
-      ]),
-      href: routes.place(placeSlug(p)),
+      caption: joinParts([mpPart, countText(liveCopy.counts.assembly, assemblyCount)]),
+      href: withElection(routes.place(placeSlug(p)), election),
     };
   });
 

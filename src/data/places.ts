@@ -45,6 +45,8 @@ type LocalBody = { id: string; icon: TileIconName; title: Localized; caption: Lo
 export type AssemblyConstituency = {
   slug: string;
   name: Localized;
+  /** Lok Sabha page with a past election chosen (`?election=`): "Showing … Not the current representatives." */
+  notice?: Localized;
   hero: { eyebrow: Localized; summary: Localized; facts: Localized[] };
   chain: ChainEntry[];
   peopleTitle: Localized;

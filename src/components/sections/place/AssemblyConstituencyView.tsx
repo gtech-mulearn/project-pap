@@ -44,6 +44,8 @@ export function AssemblyConstituencyView({
       />
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-5 overflow-hidden px-4 pt-4 pb-8 desktop:gap-8 desktop:px-40 desktop:pt-7 desktop:pb-16">
+        {/* Lok Sabha page with a past election chosen on 03 (not in Figma) */}
+        {place.notice && <p className="t-body w-full text-body">{place.notice[lang]}</p>}
         <PlaceHero
           eyebrow={place.hero.eyebrow[lang]}
           title={place.name[lang]}

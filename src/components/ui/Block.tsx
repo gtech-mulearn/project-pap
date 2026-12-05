@@ -9,6 +9,11 @@ type BlockProps = {
    * Figma gives it no target (14 "All 40 ›").
    */
   action?: { label: string; href?: string };
+  /**
+   * A control at the right end of the Head (03 election filter). Phone (<1024): on its own line under the title,
+   * aligned right. A block with one does not clip its content, so the control's open menu is not cut off.
+   */
+  aside?: ReactNode;
   children: ReactNode;
   /** Anchor target, e.g. 04's "Local bodies" chain pill jumps here. */
   id?: string;
@@ -19,15 +24,16 @@ type BlockProps = {
  * Figma "Block": white card with cream border and Shadow/1 Rest, a "Head"
  * (Heading/Title) and content. Desktop p 24 / gap 16, phone p 16 / gap 12.
  */
-export function Block({ title, action, children, id, className = "" }: BlockProps) {
+export function Block({ title, action, aside, children, id, className = "" }: BlockProps) {
   return (
     <section
       id={id}
-      className={`flex w-full flex-col items-start gap-3 overflow-hidden rounded-md border border-cream-500 bg-surface p-4 shadow-rest desktop:gap-4 desktop:p-6 ${className}`}
+      className={`flex w-full flex-col items-start gap-3 ${aside ? "overflow-visible" : "overflow-hidden"} rounded-md border border-cream-500 bg-surface p-4 shadow-rest desktop:gap-4 desktop:p-6 ${className}`}
     >
       {title && (
-        <div className="flex w-full items-center gap-3">
-          <h2 className="t-title min-w-px flex-1 text-ink">{title}</h2>
+        <div className={`flex w-full items-center gap-3 ${aside ? "flex-wrap desktop:flex-nowrap" : ""}`}>
+          <h2 className={`t-title min-w-px flex-1 text-ink ${aside ? "basis-full desktop:basis-auto" : ""}`}>{title}</h2>
+          {aside && <div className="ml-auto flex shrink-0 justify-end">{aside}</div>}
           {action && !action.href && <span className="t-strong shrink-0 whitespace-nowrap text-label">{action.label}</span>}
           {action?.href && (
             <Link

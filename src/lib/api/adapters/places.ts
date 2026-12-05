@@ -3,8 +3,9 @@ import { routes } from "@/lib/routes";
 import { partyStyle, partyFromApi } from "@/data/parties";
 import type { AssemblyConstituency, LocalBodyPlace, Place, Ward } from "@/data/places";
 import { placeCopy } from "@/data/places";
+import { electionName, electionQuery, termRange, type ElectionOption } from "@/data/browse";
 import { liveCopy, wardRoleFor } from "@/data/live-copy";
-import { awaitsCheck, factValue, formatPaise, localize, localizeFact } from "../format";
+import { awaitsCheck, factValue, formatPaise, localize, localizeFact, officeTermRange } from "../format";
 import { placeSlug, wardSlug } from "../slugs";
 import {
   findPlaceBySlug,
@@ -13,6 +14,7 @@ import {
   getFunds,
   getLoans,
   getPlace,
+  getRepresentatives,
   getWards,
   listChildPlaces,
   listPeople,
@@ -43,7 +45,11 @@ const kindOfLocalBody: Record<string, "municipality" | "corporation" | "panchaya
   gp: "panchayat",
 };
 
-export async function loadPlace(slug: string): Promise<Place | null> {
+/**
+ * `election` (from `?election=`, Lok Sabha page only): a Lok Sabha option shows that term's MP in the chain; an
+ * Assembly option shows that term's MLAs in the assembly list. "Who represents" stays as now (a later step).
+ */
+export async function loadPlace(slug: string, election: ElectionOption | null = null): Promise<Place | null> {
   const item = await findPlaceBySlug(slug);
   if (!item) return null;
   const detail = await getPlace(item.id);
@@ -51,7 +57,7 @@ export async function loadPlace(slug: string): Promise<Place | null> {
 
   switch (item.type) {
     case "lok_sabha_constituency":
-      return { kind: "lok-sabha", place: await lokSabhaView(detail, slug) };
+      return { kind: "lok-sabha", place: await lokSabhaView(detail, slug, election) };
     case "assembly_constituency":
       return { kind: "assembly", place: await assemblyView(detail, slug) };
     case "local_body":
@@ -61,9 +67,14 @@ export async function loadPlace(slug: string): Promise<Place | null> {
   }
 }
 
-/** MLA caption of an assembly row: "MLA: V.E Abdul Gafoor · 6 local bodies". */
-function assemblyRowCaption(ac: PlaceListItem, mlaName: Localized | null): Localized {
-  const mla = liveCopy.memberOf(liveCopy.roles.mla, mlaName ?? liveCopy.notAddedYet);
+/**
+ * MLA caption of an assembly row: "MLA: V.E Abdul Gafoor · 6 local bodies". With a past term (`range`):
+ * "MLA 2021–2026: P Rajeeve · 6 local bodies", or "No official record yet" when the API has no one for it.
+ */
+function assemblyRowCaption(ac: PlaceListItem, mlaName: Localized | null, range?: string): Localized {
+  const mla = range
+    ? liveCopy.memberOf(liveCopy.election.roleInTerm(liveCopy.roles.mla, range), mlaName ?? liveCopy.election.noOfficialRecord)
+    : liveCopy.memberOf(liveCopy.roles.mla, mlaName ?? liveCopy.notAddedYet);
   // 0 means none loaded yet (seats outside the first pilot), not "no local bodies".
   const bodies =
     ac.local_body_count > 0
@@ -72,27 +83,63 @@ function assemblyRowCaption(ac: PlaceListItem, mlaName: Localized | null): Local
   return joinParts([mla, bodies]);
 }
 
-/** Current MLA name per assembly seat ID (one /people request for all seats). */
-export async function mlaNamesBySeat(): Promise<Map<string, Localized>> {
-  const mlas = await listPeople("mla");
-  return new Map(mlas.filter((m) => m.is_current).map((m) => [m.place.id, localize(m.person.name)]));
+/**
+ * MLA name per assembly seat ID (one /people request for all seats): the current MLAs, or with an Assembly
+ * `election` the MLAs of that term (`term` equal to the election year; several in one seat are joined in API order).
+ */
+export async function mlaNamesBySeat(election: ElectionOption | null = null): Promise<Map<string, Localized>> {
+  if (!election) {
+    const mlas = await listPeople("mla");
+    return new Map(mlas.filter((m) => m.is_current).map((m) => [m.place.id, localize(m.person.name)]));
+  }
+  const q = electionQuery(election);
+  const names = new Map<string, Localized>();
+  for (const m of (await listPeople("mla", q.electionType, q.tenure)).filter((m) => m.term === q.term)) {
+    const name = localize(m.person.name);
+    const prev = names.get(m.place.id);
+    names.set(m.place.id, prev ? { en: `${prev.en}, ${name.en}`, ml: `${prev.ml}, ${name.ml}` } : name);
+  }
+  return names;
 }
 
-export function assemblyRow(ac: PlaceListItem, mlaName: Localized | null) {
+export function assemblyRow(ac: PlaceListItem, mlaName: Localized | null, range?: string) {
   return {
     id: ac.id,
     icon: "pin" as const,
     title: localizeFact(ac.name),
-    caption: assemblyRowCaption(ac, mlaName),
+    caption: assemblyRowCaption(ac, mlaName, range),
     href: routes.place(placeSlug(ac)),
   };
 }
 
-async function lokSabhaView(detail: PlaceDetail, slug: string): Promise<AssemblyConstituency> {
-  const [seats, mlaNames] = await Promise.all([listChildPlaces(detail.id), mlaNamesBySeat()]);
+async function lokSabhaView(detail: PlaceDetail, slug: string, election: ElectionOption | null): Promise<AssemblyConstituency> {
+  const assemblyElection = election?.type === "ac_general" ? election : null;
+  const lsQuery = election?.type === "pc_general" ? electionQuery(election) : null;
+  const range = election ? termRange(election.year) : undefined;
+  const [seats, mlaNames, termReps] = await Promise.all([
+    listChildPlaces(detail.id),
+    mlaNamesBySeat(assemblyElection),
+    // A Lok Sabha option: that term's MP(s) for the chain (one request more than "Now", whose MP comes with the place).
+    lsQuery ? getRepresentatives(detail.id, "mp", lsQuery.electionType, lsQuery.tenure) : null,
+  ]);
   const name = localizeFact(detail.name);
   const mp = byLevel(detail.representatives, "mp", detail.id)[0];
   const assembly = seats.filter((s) => s.type === "assembly_constituency");
+
+  // Chain MP pill(s): now, or the chosen Lok Sabha term's ("Lok Sabha 2019–2024 · Kottayam"), in API order.
+  let mpChain: ChainEntry[];
+  if (lsQuery && termReps && range) {
+    const rows = termReps.filter((r) => r.level === "mp" && r.term === lsQuery.term);
+    mpChain =
+      rows.length > 0
+        ? rows.map((r) => ({
+            ...chainEntry(r, true),
+            label: joinParts([liveCopy.election.roleInTerm(liveCopy.levels.mp, range), placeName(r.for_place, r.for_place.type)]),
+          }))
+        : [{ ...emptyChainEntry("MP", liveCopy.election.roleInTerm(liveCopy.levels.mp, range)), name: liveCopy.election.noOfficialRecord }];
+  } else {
+    mpChain = [mp ? chainEntry(mp, true) : emptyChainEntry("MP", liveCopy.levels.mp)];
+  }
 
   return {
     slug,
@@ -106,8 +153,9 @@ async function lokSabhaView(detail: PlaceDetail, slug: string): Promise<Assembly
       ]),
       facts: [],
     },
+    notice: election ? liveCopy.election.showing(electionName(election), termRange(election.year)) : undefined,
     chain: [
-      mp ? chainEntry(mp, true) : emptyChainEntry("MP", liveCopy.levels.mp),
+      ...mpChain,
       {
         avatar: String(assembly.length),
         label: liveCopy.levels.mla,
@@ -118,7 +166,7 @@ async function lokSabhaView(detail: PlaceDetail, slug: string): Promise<Assembly
     peopleTitle: liveCopy.whoRepresents(name),
     people: mp ? [personRow(mp)] : [],
     localBodiesTitle: liveCopy.assemblyConstituencies,
-    localBodies: assembly.map((ac) => assemblyRow(ac, mlaNames.get(ac.id) ?? null)),
+    localBodies: assembly.map((ac) => assemblyRow(ac, mlaNames.get(ac.id) ?? null, assemblyElection ? range : undefined)),
     projects: {
       icon: "rupee",
       title: liveCopy.projects.mpFund,
@@ -251,7 +299,8 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
   const typeLabel = liveCopy.localBodyTypes[type] ?? liveCopy.localBody;
 
   const summary: Localized[] = [];
-  if (composition?.term) summary.push(type === "gp" ? liveCopy.panchayatTerm(composition.term) : liveCopy.councilTerm(composition.term));
+  const councilRange = officeTermRange(composition?.term); // "2025-2030" → "2025–2030"
+  if (councilRange) summary.push(type === "gp" ? liveCopy.panchayatTerm(councilRange) : liveCopy.councilTerm(councilRange));
   summary.push(countText(liveCopy.counts.wards, wards.length));
   if (seats.length === 1) summary.push(liveCopy.inAssembly(placeName(seats[0])));
   else if (seats.length > 1) summary.push(liveCopy.spansAssembly(seats.length));

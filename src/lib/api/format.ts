@@ -1,10 +1,36 @@
 import type { Lang, Localized } from "@/lib/i18n";
+import { termRange } from "@/data/browse";
 import type { Fact, LangMap } from "./types";
 
 /**
  * Helpers for reading API values (docs §3): facts, language maps, paise.
  * They never invent a value: a missing value stays missing (null), and the caller decides what to show.
  */
+
+/** The year of an ISO date ("2024-06-04" → 2024), or null. */
+function yearOf(date: string | null | undefined): number | null {
+  const y = date ? Number(date.slice(0, 4)) : NaN;
+  return Number.isInteger(y) && y > 0 ? y : null;
+}
+
+/**
+ * A term as a range ("2024–2029"), from the API's `term`: "2024" (Assembly / Lok Sabha: election year, five years)
+ * or "2025-2030" (councils). `start_on` / `end_on`, when given, set the first / last year instead (a by-election
+ * winner stored as term "2021" from 2022-06-03 → "2022–2026"; a term ended early → its real end year).
+ * null when there is no term. No date is guessed beyond the five-year rule.
+ */
+export function officeTermRange(
+  term: string | null | undefined,
+  startOn?: Fact<string> | string | null,
+  endOn?: Fact<string> | string | null,
+): string | null {
+  const m = term?.trim().match(/^(\d{4})(?:\s*[-–]\s*(\d{4}))?$/);
+  if (!m) return null;
+  const termStart = Number(m[1]);
+  const termEnd = m[2] ? Number(m[2]) : termStart + 5;
+  const dateOf = (d: Fact<string> | string | null | undefined) => (typeof d === "string" ? d : d?.value);
+  return termRange(yearOf(dateOf(startOn)) ?? termStart, yearOf(dateOf(endOn)) ?? termEnd);
+}
 
 /** The value of a fact, or null when the fact is missing. */
 export function factValue<T>(fact: Fact<T> | null | undefined): T | null {

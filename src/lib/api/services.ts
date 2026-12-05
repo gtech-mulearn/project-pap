@@ -37,7 +37,16 @@ export const listChildPlaces = cache((parentId: string) => apiGetAll<PlaceListIt
 
 export const getPlace = cache((placeId: string) => apiGetOrNull<PlaceDetail>(`/places/${placeId}`));
 
-export const getRepresentatives = cache((placeId: string) => apiGet<Representative[]>(`/places/${placeId}/representatives`));
+/** People filters (docs "People filters"): `election_type` and `tenure` ("2019-2024"). Without them: holders today. */
+export type ElectionType = "assembly" | "lok_sabha" | "local_body";
+
+/**
+ * The people in office for a place. With `electionType` and `tenure`, everyone whose term overlaps the tenure,
+ * past terms included (rows carry `term` and `is_current`). Plain arguments, so React `cache` dedupes the call.
+ */
+export const getRepresentatives = cache((placeId: string, level?: Level, electionType?: ElectionType, tenure?: string) =>
+  apiGet<Representative[]>(`/places/${placeId}/representatives`, { level, election_type: electionType, tenure }),
+);
 
 export const getWards = cache((localBodyId: string) => apiGet<WardRow[]>(`/places/${localBodyId}/wards`));
 
@@ -45,8 +54,10 @@ export const getComposition = cache((localBodyId: string) => apiGetOrNull<Compos
 
 // ---- People (docs §8)
 
-/** Everyone currently in office at one level, in every place. */
-export const listPeople = cache((level: Level) => apiGetAll<PersonListItem>("/people", { level }));
+/** Everyone currently in office at one level, in every place; with `electionType` and `tenure`, every term overlapping it. */
+export const listPeople = cache((level: Level, electionType?: ElectionType, tenure?: string) =>
+  apiGetAll<PersonListItem>("/people", { level, election_type: electionType, tenure }),
+);
 
 export const getPerson = cache((personId: string) => apiGetOrNull<PersonDetail>(`/people/${id(personId)}`));
 

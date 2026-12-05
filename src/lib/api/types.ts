@@ -69,6 +69,10 @@ export type Representative = {
   portfolio: Fact<LangMap> | null;
   start_on: Fact<string> | null;
   term: string | null;
+  /** true for the person's term in office now (people filters; absent on older cached answers). */
+  is_current?: boolean;
+  /** End date when known (always null on dev for now). */
+  end_on?: Fact<string> | null;
 };
 
 /** GET /places/{id}. */
