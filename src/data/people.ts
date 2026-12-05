@@ -1,6 +1,6 @@
 import type { Localized } from "@/lib/i18n";
 import { routes, type QuestionStatus } from "@/lib/routes";
-import type { PartyId } from "@/data/parties";
+import type { PartyRef } from "@/data/parties";
 import { getPlace, getWard, type AssemblyConstituency, type LocalBodyPlace } from "@/data/places";
 import type { TileIconName } from "@/components/ui/TileIcon";
 
@@ -47,7 +47,7 @@ export type Person = {
   slug: string;
   /** Avatar text: the office ("ML"), as in the chain. */
   initials: string;
-  party: PartyId;
+  party: PartyRef;
   name: Localized;
   /** Label/Caps line above the name ("MLA · Kalamassery"). */
   eyebrow: Localized;
@@ -150,7 +150,7 @@ function getAssembly(slug: string): AssemblyConstituency {
 /** Reads a local body (municipality, corporation, grama panchayat) from places.ts. */
 function getLocalBody(slug: string): LocalBodyPlace {
   const entry = getPlace(slug);
-  if (!entry || entry.kind === "assembly") throw new Error(`people.ts: "${slug}" is not a local body in places.ts`);
+  if (!entry || entry.kind === "assembly" || entry.kind === "lok-sabha") throw new Error(`people.ts: "${slug}" is not a local body in places.ts`);
   return entry.place;
 }
 

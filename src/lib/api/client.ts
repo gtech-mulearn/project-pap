@@ -1,0 +1,116 @@
+import type { Envelope } from "./types";
+
+/**
+ * Server-side client for the PAP public API v1 (docs: pap-v1.md).
+ *
+ * Server only: the API sends no Access-Control-Allow-Origin header, so a browser request from this site is
+ * blocked by CORS. Pages are Server Components and call the API while rendering.
+ *
+ * Base URL: PAP_API_BASE_URL (runtime env), else the dev server.
+ */
+const DEFAULT_BASE_URL = "https://pap-api.devwithpranav.in/api/v1";
+const TIMEOUT_MS = 10_000;
+/** Matches the API's own Cache-Control (max-age=60). */
+const REVALIDATE_SECONDS = 60;
+
+export function apiBaseUrl(): string {
+  return (process.env.PAP_API_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
+}
+
+/**
+ * A failed API request. `code` is the API's error code (bad_request, not_found, …), or "network" when the server
+ * could not be reached, or "invalid_response" when the answer was not the documented JSON envelope.
+ */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly path: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+
+  get isNotFound() {
+    return this.status === 404;
+  }
+}
+
+type Query = Record<string, string | number | undefined | null>;
+
+/**
+ * Builds the request URL. Place IDs contain "/" and ":" and go into the path as they are (docs §4); query values are
+ * percent-encoded. `path` starts with "/".
+ */
+function buildUrl(path: string, query?: Query) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+  const s = qs.toString();
+  return `${apiBaseUrl()}${path}${s ? `?${s}` : ""}`;
+}
+
+/** GET one endpoint and return the whole envelope (data plus meta). Throws ApiError on any failure. */
+export async function apiGetEnvelope<T>(path: string, query?: Query): Promise<Envelope<T> & { data: T }> {
+  const url = buildUrl(path, query);
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
+  } catch (err) {
+    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    throw new ApiError(
+      0,
+      "network",
+      timedOut ? `The data service did not answer within ${TIMEOUT_MS / 1000} seconds.` : "The data service could not be reached.",
+      path,
+    );
+  }
+
+  let body: Envelope<T>;
+  try {
+    body = (await res.json()) as Envelope<T>;
+  } catch {
+    throw new ApiError(res.status, "invalid_response", `The data service answered ${res.status} without JSON.`, path);
+  }
+
+  if (!res.ok || body.has_error || body.data === null || body.data === undefined) {
+    throw new ApiError(
+      body.status ?? res.status,
+      body.error?.code ?? "invalid_response",
+      body.error?.message ?? `The data service answered ${res.status}.`,
+      path,
+    );
+  }
+  return body as Envelope<T> & { data: T };
+}
+
+/** GET one endpoint and return its `data`. */
+export async function apiGet<T>(path: string, query?: Query): Promise<T> {
+  return (await apiGetEnvelope<T>(path, query)).data;
+}
+
+/** Like apiGet, but a 404 is `null` (the record does not exist) instead of an error. */
+export async function apiGetOrNull<T>(path: string, query?: Query): Promise<T | null> {
+  try {
+    return await apiGet<T>(path, query);
+  } catch (err) {
+    if (err instanceof ApiError && err.isNotFound) return null;
+    throw err;
+  }
+}
+
+/** Every row of a paged list (limit 100 per page, the API maximum), following `meta.total`. */
+export async function apiGetAll<T>(path: string, query?: Query): Promise<T[]> {
+  const limit = 100;
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += limit) {
+    const page = await apiGetEnvelope<T[]>(path, { ...query, limit, offset });
+    rows.push(...page.data);
+    const total = page.meta.total ?? rows.length;
+    if (page.data.length === 0 || rows.length >= total) return rows;
+  }
+}

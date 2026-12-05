@@ -1,12 +1,14 @@
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import type { PartyId } from "@/data/parties";
+import type { PartyRef } from "@/data/parties";
 import type { TileIconName } from "@/components/ui/TileIcon";
 import { home } from "@/data/home";
+import { assemblyConstituencies, browseCopy, lokSabha } from "@/data/browse";
 
 /**
  * Places under /places/[slug]:
  * - 04 Assembly constituency (Figma 194:6369 / 194:6838 / 194:6613 / 194:7082): Kalamassery.
+ * - Lok Sabha constituency on the 04 template (Developer guide, T4 "Place"; not drawn in Figma): Ernakulam.
  * - 05 Municipality (Figma 194:7307 / 194:7586 / 194:7456 / 194:7735): Kalamassery Municipality.
  * - 06 Corporation (Figma 194:7865 / 194:8070 / 194:7978 / 194:8181): Kochi Corporation.
  * - 23 Grama panchayat (Figma 213:4454 / 213:4595 / 213:4736 / 213:4858): Kunnukara.
@@ -16,9 +18,27 @@ import { home } from "@/data/home";
  * Only the places drawn in Figma have data — other slugs return 404.
  */
 
-type ChainEntry = { avatar: string; party?: PartyId; label: Localized; name: Localized; href?: string; current?: boolean };
+type ChainEntry = {
+  avatar: string;
+  /** Portrait URL (API person.photo); the mock data has none, so its pills keep the avatar text. */
+  photo?: string | null;
+  party?: PartyRef;
+  label: Localized;
+  name: Localized;
+  href?: string;
+  current?: boolean;
+};
 
-type Person = { href: string; initials: string; party: PartyId; label: Localized; name: Localized; role: Localized };
+type Person = {
+  href: string;
+  initials: string;
+  /** Portrait URL (API person.photo); the mock data has none, so its rows keep the initials. */
+  photo?: string | null;
+  party: PartyRef;
+  label: Localized;
+  name: Localized;
+  role: Localized;
+};
 
 type LocalBody = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string };
 
@@ -58,6 +78,7 @@ export type LocalBodyPlace = {
 
 export type Place =
   | { kind: "assembly"; place: AssemblyConstituency }
+  | { kind: "lok-sabha"; place: AssemblyConstituency }
   | { kind: "municipality"; place: LocalBodyPlace }
   | { kind: "corporation"; place: LocalBodyPlace }
   | { kind: "panchayat"; place: LocalBodyPlace };
@@ -157,6 +178,47 @@ const kalamassery: AssemblyConstituency = {
     title: { en: "Projects in Kalamassery", ml: "കളമശ്ശേരിയിലെ പദ്ധതികൾ" },
     caption: { en: "MLA and MP works, by fund", ml: "എം.എൽ.എ, എം.പി പ്രവൃത്തികൾ, ഫണ്ട് തിരിച്ച്" },
     href: routes.projectsIn("kalamassery"), // go:16
+  },
+};
+
+/**
+ * Ernakulam Lok Sabha constituency, on the 04 template (Developer guide: T4 "Place" serves assembly constituency and
+ * Lok Sabha). Not drawn in Figma, so every value is read from existing data: the 03 Lok Sabha row (name, caption),
+ * 03's block titles, the MP from 04, and 03's assembly rows. Slug "ernakulam-lok-sabha": "ernakulam" is the
+ * Ernakulam assembly constituency on 03.
+ */
+const mlaCount = assemblyConstituencies.length;
+const ernakulamLokSabha: AssemblyConstituency = {
+  slug: "ernakulam-lok-sabha",
+  name: lokSabha.title,
+  hero: {
+    eyebrow: browseCopy.blocks.lokSabha,
+    summary: {
+      en: `${browseCopy.title.en} · ${mlaCount} assembly constituencies`,
+      ml: `${browseCopy.title.ml} · ${mlaCount} നിയമസഭാ മണ്ഡലങ്ങൾ`,
+    },
+    facts: [],
+  },
+  // Same pills as 09 MP's chain (people.ts imports this file, so it cannot be read from there)
+  chain: [
+    { ...kalamassery.chain[0], href: undefined }, // MP — "You are here", not a link
+    {
+      avatar: String(mlaCount),
+      label: kalamassery.people[0].label, // "Assembly"
+      name: { en: `${mlaCount} MLAs`, ml: `${mlaCount} എം.എൽ.എമാർ` },
+      href: `#${placeCopy.localBodiesAnchor}`, // this screen → the Assembly constituencies block
+    },
+  ],
+  peopleTitle: { en: "Who represents Ernakulam", ml: "എറണാകുളത്തെ ആര് പ്രതിനിധീകരിക്കുന്നു" },
+  people: [kalamassery.people[1]], // MP, go:09
+  localBodiesTitle: browseCopy.blocks.assembly,
+  localBodies: assemblyConstituencies, // the same rows and links as on 03
+  projects: {
+    icon: "rupee",
+    title: { en: "MP fund (MPLADS) and its projects", ml: "എം.പി ഫണ്ട് (എം.പി.ലാഡ്സ്), പദ്ധതികൾ" },
+    caption: kalamassery.people[1].role, // "MP, Ernakulam"
+    // Projects are stored once, against the assembly constituency: link the MP fund (24), not a repeated list
+    href: routes.personFunds("mp"),
   },
 };
 
@@ -381,6 +443,7 @@ const kunnukara: LocalBodyPlace = {
 
 const places: Record<string, Place> = {
   [kalamassery.slug]: { kind: "assembly", place: kalamassery },
+  [ernakulamLokSabha.slug]: { kind: "lok-sabha", place: ernakulamLokSabha },
   [kalamasseryMunicipality.slug]: { kind: "municipality", place: kalamasseryMunicipality },
   [kochiCorporation.slug]: { kind: "corporation", place: kochiCorporation },
   [kunnukara.slug]: { kind: "panchayat", place: kunnukara },

@@ -33,7 +33,7 @@ function count(n: number, noun: keyof typeof searchCopy.nouns, lang: Lang) {
 /** "6 results: 2 people, 3 places, 1 project" — empty kinds are left out. */
 export function summary(results: SearchRecord[], lang: Lang) {
   const total = count(results.length, "result", lang);
-  const parts = (["person", "place", "project"] as const)
+  const parts = (["person", "place", "project", "source"] as const)
     .map((kind) => [kind, results.filter((r) => r.kind === kind).length] as const)
     .filter(([, n]) => n > 0)
     .map(([kind, n]) => count(n, kind, lang));

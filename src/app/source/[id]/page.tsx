@@ -4,7 +4,12 @@ import { notFound } from "next/navigation";
 import { getLang } from "@/lib/get-lang";
 import { formatDate } from "@/lib/dates";
 import { site } from "@/data/site";
-import { getRecord, recordCopy as copy, usedOn } from "@/data/records";
+import { getRecord, recordCopy as copy, usedOn, type SourceRecord } from "@/data/records";
+import { liveCopy } from "@/data/live-copy";
+import { routes } from "@/lib/routes";
+import { isSourceHash } from "@/lib/api/slugs";
+import { loadSourceRecord } from "@/lib/api/adapters/source";
+import { ApiErrorState } from "@/components/api/ApiErrorState";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Breadcrumb } from "@/components/navigation/Breadcrumb";
 import { Block } from "@/components/ui/Block";
@@ -16,7 +21,7 @@ type SourcePageProps = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: SourcePageProps): Promise<Metadata> {
   const [{ id }, lang] = await Promise.all([params, getLang()]);
-  const record = getRecord(id);
+  const record = isSourceHash(id) ? await loadSourceRecord(id).catch(() => null) : getRecord(id);
   return record ? { title: `${copy.title[lang]} · ${site.name[lang]}` } : {};
 }
 
@@ -26,17 +31,34 @@ export async function generateMetadata({ params }: SourcePageProps): Promise<Met
  * Phone (<1024):   Figma 194:13912 (EN) / 194:14063 (ML) — Main px 16, pt 16, pb 32, gap 20.
  * No chain (opened from many pages); breadcrumb "Home › Source record". Owner decisions G-1 … G-10 (PROJECT_PROGRESS):
  * the card is not a link and has no "View" here; facts and the button render only when their data exists.
+ * A 12-character hash (/source/a1fb2bafad0a, as the API's facts cite) is read from GET /api/v1/records/{hash12};
+ * "Used on" then counts the records that cite it. Other IDs are the Figma sample records in data/records.ts.
  */
 export default async function SourcePage({ params }: SourcePageProps) {
   const [{ id }, lang] = await Promise.all([params, getLang()]);
-  const record = getRecord(id);
+  let record: SourceRecord | undefined;
+  let usedOnText: string | null = null;
+  if (isSourceHash(id)) {
+    try {
+      const live = await loadSourceRecord(id);
+      if (live) {
+        record = live;
+        if (live.citedBy > 0) usedOnText = liveCopy.source.records(live.citedBy, lang);
+      }
+    } catch (error) {
+      return <ApiErrorState lang={lang} error={error} retryHref={routes.record(id)} />;
+    }
+  } else {
+    record = getRecord(id);
+    const pages = record ? usedOn(record.id) : 0;
+    if (pages > 0) usedOnText = pages === 1 ? copy.page[lang] : copy.pages[lang].replace("{n}", String(pages));
+  }
   if (!record) notFound();
 
-  const pages = usedOn(record.id);
   const facts = [
     record.issued && { label: copy.issued[lang], value: formatDate(record.issued, lang) },
     record.added && { label: copy.added[lang], value: formatDate(record.added, lang) },
-    pages > 0 && { label: copy.usedOn[lang], value: pages === 1 ? copy.page[lang] : copy.pages[lang].replace("{n}", String(pages)) },
+    usedOnText && { label: isSourceHash(id) ? liveCopy.source.usedBy[lang] : copy.usedOn[lang], value: usedOnText },
   ].filter((f) => !!f);
 
   return (

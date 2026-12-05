@@ -1,5 +1,6 @@
 import type { Lang } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
+import { liveCopy } from "@/data/live-copy";
 import { placeCopy, type AssemblyConstituency } from "@/data/places";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Breadcrumb } from "@/components/navigation/Breadcrumb";
@@ -14,7 +15,16 @@ import { PersonRow } from "@/components/ui/PersonRow";
  * Desktop (≥1024): Figma 194:6369 (EN) / 194:6838 (ML) — Main px 160, pt 28, pb 64, gap 32.
  * Phone (<1024):   Figma 194:6613 (EN) / 194:7082 (ML) — Main px 16, pt 16, pb 32, gap 20.
  */
-export function AssemblyConstituencyView({ lang, place }: { lang: Lang; place: AssemblyConstituency }) {
+export function AssemblyConstituencyView({
+  lang,
+  place,
+  withPhoto = true,
+}: {
+  lang: Lang;
+  place: AssemblyConstituency;
+  /** Developer guide: "Place hero: photo only for an assembly constituency". false → PlaceHero's plain card. */
+  withPhoto?: boolean;
+}) {
   return (
     <>
       <SiteHeader lang={lang} variant="page" phoneTitle={place.name[lang]} />
@@ -39,17 +49,22 @@ export function AssemblyConstituencyView({ lang, place }: { lang: Lang; place: A
           title={place.name[lang]}
           summary={place.hero.summary[lang]}
           facts={place.hero.facts.map((f) => f[lang])}
-          photo={{ src: placeCopy.photo.src, alt: placeCopy.photo.alt[lang], credit: placeCopy.photo.credit[lang] }}
+          photo={
+            withPhoto
+              ? { src: placeCopy.photo.src, alt: placeCopy.photo.alt[lang], credit: placeCopy.photo.credit[lang] }
+              : undefined
+          }
         />
 
         {/* Slot · People in charge — side by side on desktop, stacked on phone */}
         <Block title={place.peopleTitle[lang]}>
           <div className="flex w-full flex-col items-start gap-3 desktop:flex-row">
-            {place.people.map((p) => (
+            {place.people.map((p, i) => (
               <PersonRow
-                key={p.href}
+                key={`${i}-${p.href}`}
                 href={p.href}
                 initials={p.initials}
+                photo={p.photo}
                 party={p.party}
                 label={p.label[lang]}
                 name={p.name[lang]}
@@ -57,6 +72,7 @@ export function AssemblyConstituencyView({ lang, place }: { lang: Lang; place: A
                 className="w-full desktop:w-auto desktop:min-w-px desktop:flex-1"
               />
             ))}
+            {place.people.length === 0 && <p className="t-body w-full text-body">{liveCopy.noPeople[lang]}</p>}
           </div>
         </Block>
 
@@ -67,6 +83,7 @@ export function AssemblyConstituencyView({ lang, place }: { lang: Lang; place: A
             {place.localBodies.map((b) => (
               <ListRow key={b.id} href={b.href} icon={b.icon} title={b.title[lang]} caption={b.caption[lang]} />
             ))}
+            {place.localBodies.length === 0 && <p className="t-body w-full text-body">{liveCopy.notAddedYet[lang]}</p>}
           </div>
         </Block>
 
