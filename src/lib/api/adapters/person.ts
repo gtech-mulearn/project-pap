@@ -1,11 +1,13 @@
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { partyFromApi, partyStyle, type PartyRef } from "@/data/parties";
-import { liveCopy } from "@/data/live-copy";
+import { liveCopy, roleLabel } from "@/data/live-copy";
+import { placeCopy } from "@/data/places";
 import type { TileIconName } from "@/components/ui/TileIcon";
 import { factValue, formatCount, localize } from "../format";
 import { getPerson, getPlace, getRepresentatives, placeIndex } from "../services";
 import type { Level, Office, PersonDetail } from "../types";
+import { isExecutiveLevel, isSeatOffice, officesInOrder, primaryOffice, SEAT_LEVELS } from "./offices";
 import {
   byLevel,
   chainEntry,
@@ -39,14 +41,42 @@ export type LivePerson = {
   nameSource?: string;
 };
 
-const levelOrder: Level[] = ["mp", "mla", "local_body_head", "ward_member"];
 const levelIcons: Record<Level, TileIconName> = { mp: "landmark", mla: "pin", local_body_head: "building", ward_member: "pin" };
 
-/** The office shown first: the highest current office, else the latest one. */
-function primaryOffice(offices: Office[]): Office | undefined {
-  const rank = (o: Office) => levelOrder.indexOf(o.level);
-  const current = offices.filter((o) => o.is_current).sort((a, b) => rank(a) - rank(b));
-  return current[0] ?? offices[0];
+/** Kerala's id in the API; the API has no Malayalam name for the state yet. */
+const KERALA_ID = "ocd-division/country:in/state:kl";
+
+/** Name of an office's place; Kerala gets its Malayalam name from the site copy. */
+function officePlaceName(o: Office): Localized {
+  const name = placeName(o.place, o.place.type);
+  return o.place.id === KERALA_ID && !o.place.name?.ml ? { en: name.en, ml: placeCopy.crumbs.kerala.ml } : name;
+}
+
+/** One row of the Offices block. Executive offices: "Chief Minister, Kerala", caption = portfolio · term · party. */
+function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeIndex>>, executivePortfolios: Set<string>) {
+  const seat = isSeatOffice(o) ? o : null;
+  const r = seat ? officeRole({ level: seat.level, role: o.role, for_place: o.place }) : roleLabel(o.role);
+  const at = officePlaceName(o);
+  const pf = factValue(o.portfolio);
+  const partyShort = o.party ? partyStyle(partyFromApi(o.party.value)).short : null;
+  const executive = !seat;
+  // A seat office repeats its holder's ministry (the API puts it on both); shown once, on the executive office.
+  const showPortfolio = pf && (executive || !executivePortfolios.has(localize(pf).en));
+  const caption = [
+    ...(seat ? [levelLabel(seat.level, o.place.id)] : []),
+    ...(showPortfolio ? [localize(pf)] : []),
+    ...(o.term ? [liveCopy.term(o.term)] : []),
+    ...(partyShort ? [{ en: partyShort, ml: partyShort }] : []),
+  ];
+  return {
+    id: `${o.place.id}#${o.role}#${i}`,
+    icon: seat ? levelIcons[seat.level] : ("landmark" as const),
+    label: o.is_current ? liveCopy.person.current : liveCopy.person.past,
+    title: { en: `${r.en}, ${at.en}`, ml: `${r.ml}, ${at.ml}` },
+    caption: { en: caption.map((c) => c.en).join(" · "), ml: caption.map((c) => c.ml).join(" · ") },
+    // The state has no place page: its office opens Home (the Kerala map), as the "Kerala" crumb does.
+    href: seat ? placeHref(o.place.id, o.place.type, index.byId) : routes.home,
+  };
 }
 
 function personName(p: PersonDetail): Localized {
@@ -69,7 +99,7 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
     const mlas = byLevel(reps, "mla");
     chain = reps
       .filter((r) => r.level !== "mla" || mlas.length === 1)
-      .filter((r) => levelOrder.indexOf(r.level) <= levelOrder.indexOf(office.level))
+      .filter((r) => SEAT_LEVELS.indexOf(r.level) <= SEAT_LEVELS.indexOf(office.level))
       .map((r) => chainEntry(r, r.person.id === person.id));
 
     // Breadcrumb: assembly seat (if one), local body, ward — the places above and at this office.
@@ -95,6 +125,9 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
   const where = office ? placeName(office.place, office.place.type) : null;
   // A past office's portfolio is not shown in the header (it would read as current)
   const portfolio = office?.is_current ? factValue(office.portfolio) : null;
+  const executivePortfolios = new Set(
+    person.offices.filter((o) => isExecutiveLevel(o.level) && o.portfolio?.value).map((o) => localize(factValue(o.portfolio)).en),
+  );
 
   return {
     id: person.id,
@@ -107,24 +140,7 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
     term: office?.term ? liveCopy.term(office.term) : liveCopy.person.notInOffice,
     chain,
     parents,
-    offices: [...person.offices]
-      .sort((a, b) => Number(b.is_current) - Number(a.is_current) || levelOrder.indexOf(a.level) - levelOrder.indexOf(b.level))
-      .map((o, i) => {
-        const r = officeRole({ level: o.level, role: o.role, for_place: o.place });
-        const at = placeName(o.place, o.place.type);
-        const level = levelLabel(o.level, o.place.id);
-        const pf = factValue(o.portfolio);
-        const partyShort = o.party ? partyStyle(partyFromApi(o.party.value)).short : null;
-        const caption = [level, ...(pf ? [localize(pf)] : []), ...(o.term ? [liveCopy.term(o.term)] : []), ...(partyShort ? [{ en: partyShort, ml: partyShort }] : [])];
-        return {
-          id: `${o.place.id}#${o.role}#${i}`,
-          icon: levelIcons[o.level],
-          label: o.is_current ? liveCopy.person.current : liveCopy.person.past,
-          title: { en: `${r.en}, ${at.en}`, ml: `${r.ml}, ${at.ml}` },
-          caption: { en: caption.map((c) => c.en).join(" · "), ml: caption.map((c) => c.ml).join(" · ") },
-          href: placeHref(o.place.id, o.place.type, index.byId),
-        };
-      }),
+    offices: officesInOrder(person.offices).map((o, i) => officeRow(o, i, index, executivePortfolios)),
     elections: [...person.elections]
       .sort((a, b) => b.election.year - a.election.year)
       .map((e) => {

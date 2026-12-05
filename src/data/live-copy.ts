@@ -45,6 +45,9 @@ export const liveCopy = {
     president: { en: "President", ml: "പ്രസിഡന്റ്" },
     councillor: { en: "Councillor", ml: "കൗൺസിലർ" },
     member: { en: "Member", ml: "അംഗം" },
+    /** State government offices ("Chief Minister, Kerala"). ML: needs a native check. */
+    chief_minister: { en: "Chief Minister", ml: "മുഖ്യമന്ത്രി" },
+    minister: { en: "Minister", ml: "മന്ത്രി" },
   } as Record<string, Localized>,
   placeTypes: {
     lok_sabha_constituency: { en: "Lok Sabha constituency", ml: "ലോക്സഭാ മണ്ഡലം" },
