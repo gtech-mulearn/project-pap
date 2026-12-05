@@ -33,8 +33,8 @@ export function QuestionsView({
   const page = personCopy.questionsPage;
   const { questionsPage } = activity;
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...person.parents.map((p) => ({ label: p.name, href: p.href })),
     { label: person.name, href: routes.person(person.slug) }, // go:08
     { label: page.name },

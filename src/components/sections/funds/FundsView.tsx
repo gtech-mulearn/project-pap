@@ -43,8 +43,8 @@ export function FundsView({
   const fallback = defaultYear(page);
   const data = year.data;
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...page.parents.map((p) => ({ label: p.name, href: p.href })),
     { label: page.owner.name, href: page.owner.href }, // 18: the MLA (go:08); 19: the municipality (go:05); 24: the MP (go:09)
     { label: page.eyebrow },

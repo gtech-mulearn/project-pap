@@ -1,47 +1,62 @@
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import { electionQuery, termRange, withElection, type ElectionOption, type GlanceStat, type PlaceLink } from "@/data/browse";
+import type { GlanceStat, PlaceLink } from "@/data/browse";
 import { liveCopy } from "@/data/live-copy";
 import { localize, localizeFact } from "../format";
 import { placeSlug } from "../slugs";
 import { getOverview, getRepresentatives, listChildPlaces, listPeople, placeIndex } from "../services";
-import { byLevel, countText, joinParts } from "./common";
-import type { Representative } from "../types";
-import { assemblyRow, mlaNamesBySeat } from "./places";
+import type { ElectionView, Representative } from "../types";
+import { assemblyRow, byLevel, countText, electionParam, joinParts, mlaNamesBySeat, mlaPart, ofTerm } from "./common";
 
 /**
  * 03 Browse by place from the API: the same four glance tiles and three row blocks as the Figma frame.
  * Tiles the API has no data for yet (works, funds) show "—" / "Not added yet", never a sample figure.
- * Election filter (`?election=`): a Lok Sabha option reads each seat's MPs of that term (same number of requests);
- * an Assembly option leaves the MPs as now. Either way the seat links pass the choice on to the Lok Sabha page.
+ * Election filter: a Lok Sabha election reads each seat's MPs of that term (same number of requests) and returns the
+ * notice for those rows; an Assembly election leaves the MPs as now (no notice). Either way the seat links pass the
+ * choice on to the Lok Sabha page.
  */
 export type BrowseData = {
   glance: GlanceStat[];
   lokSabha: PlaceLink[];
+  /** "Showing Lok Sabha election 2019 (2019–2024). Not the current representatives." — only when the rows are from it. */
+  lokSabhaNotice?: Localized;
   assembly: PlaceLink[];
   corporations: PlaceLink[];
 };
 
 const dash: Localized = { en: "—", ml: "—" };
 
-/** MP rows of a Lok Sabha seat for the chosen term: `term` equal to the election year, in the API's order. */
-function mpsOfTerm(reps: Representative[], term: string) {
-  return reps.filter((r) => r.level === "mp" && r.term === term);
+/** The MP part of a Lok Sabha row: "MP: Hibi Eden" now, "MP 2019–2024: Thomas Chazhikadan" for a Lok Sabha term. */
+function mpPart(reps: Representative[], view: ElectionView): Localized {
+  switch (view.kind) {
+    case "lok_sabha": {
+      const names = ofTerm(reps, "mp", view.query.term).map((r) => localize(r.person.name));
+      return liveCopy.memberOf(
+        liveCopy.election.roleInTerm(liveCopy.roles.mp, view.range),
+        names.length > 0 ? joinParts(names, ", ") : liveCopy.election.noOfficialRecord,
+      );
+    }
+    default: {
+      const mp = byLevel(reps, "mp")[0];
+      return liveCopy.memberOf(liveCopy.roles.mp, mp ? localize(mp.person.name) : liveCopy.notAddedYet);
+    }
+  }
 }
 
-export async function loadBrowse(election: ElectionOption | null = null): Promise<BrowseData> {
-  // Only a Lok Sabha election changes the MPs; an Assembly one keeps today's.
-  const lsQuery = election?.type === "pc_general" ? electionQuery(election) : null;
-  const [index, mlaNames] = await Promise.all([placeIndex(), mlaNamesBySeat()]);
+export async function loadBrowse(view: ElectionView = { kind: "now" }): Promise<BrowseData> {
+  const [index, mlaNames] = await Promise.all([placeIndex(), mlaNamesBySeat({ kind: "now" })]);
   const corporations = index.localBodies.filter((lb) => lb.local_body_type === "mcorp");
 
   const [mps, mlas, overviews, pcReps, pcSeats, corpReps] = await Promise.all([
     listPeople("mp"),
     listPeople("mla"),
     Promise.all(index.lokSabha.map((p) => getOverview(p.id))),
+    // Only a Lok Sabha election changes the MPs; an Assembly one keeps today's.
     Promise.all(
       index.lokSabha.map((p) =>
-        lsQuery ? getRepresentatives(p.id, "mp", lsQuery.electionType, lsQuery.tenure) : getRepresentatives(p.id),
+        view.kind === "lok_sabha"
+          ? getRepresentatives(p.id, "mp", view.query.electionType, view.query.tenure)
+          : getRepresentatives(p.id),
       ),
     ),
     Promise.all(index.lokSabha.map((p) => listChildPlaces(p.id))),
@@ -94,33 +109,21 @@ export async function loadBrowse(election: ElectionOption | null = null): Promis
 
   const lokSabha = index.lokSabha.map((p, i) => {
     const assemblyCount = pcSeats[i].filter((s) => s.type === "assembly_constituency").length;
-    let mpPart: Localized;
-    if (lsQuery && election) {
-      // "MP 2019–2024: Thomas Chazhikadan". More than one row for the term (e.g. a by-election): each, in API order.
-      const names = mpsOfTerm(pcReps[i], lsQuery.term).map((r) => localize(r.person.name));
-      mpPart = liveCopy.memberOf(
-        liveCopy.election.roleInTerm(liveCopy.roles.mp, termRange(election.year)),
-        names.length > 0
-          ? { en: names.map((n) => n.en).join(", "), ml: names.map((n) => n.ml).join(", ") }
-          : liveCopy.election.noOfficialRecord,
-      );
-    } else {
-      const mp = byLevel(pcReps[i], "mp")[0];
-      mpPart = liveCopy.memberOf(liveCopy.roles.mp, mp ? localize(mp.person.name) : liveCopy.notAddedYet);
-    }
     return {
       id: p.id,
       icon: "landmark" as const,
       title: localizeFact(p.name),
-      caption: joinParts([mpPart, countText(liveCopy.counts.assembly, assemblyCount)]),
-      href: withElection(routes.place(placeSlug(p)), election),
+      caption: joinParts([mpPart(pcReps[i], view), countText(liveCopy.counts.assembly, assemblyCount)]),
+      href: routes.place(placeSlug(p), electionParam(view)),
     };
   });
 
   return {
     glance,
     lokSabha,
-    assembly: index.assembly.map((ac) => assemblyRow(ac, mlaNames.get(ac.id) ?? null)),
+    lokSabhaNotice:
+      view.kind === "lok_sabha" ? liveCopy.election.showing(liveCopy.election.name(view.kind, view.year), view.range) : undefined,
+    assembly: index.assembly.map((ac) => assemblyRow(ac, mlaPart(mlaNames.get(ac.id) ?? null, { kind: "now" }))),
     corporations: corporations.map((c, i) => {
       const head = byLevel(corpReps[i], "local_body_head", c.id)[0];
       return {

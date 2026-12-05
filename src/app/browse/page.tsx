@@ -2,26 +2,13 @@ import type { Metadata } from "next";
 import { getLang } from "@/lib/get-lang";
 import { routes } from "@/lib/routes";
 import { site } from "@/data/site";
-import {
-  browseCopy,
-  electionFilterCopy,
-  electionLabel,
-  electionName,
-  electionOptions,
-  ELECTION_NOW,
-  findElection,
-  termRange,
-  withElection,
-} from "@/data/browse";
-import { liveCopy } from "@/data/live-copy";
-import { loadBrowse, type BrowseData } from "@/lib/api/adapters/browse";
+import { browseCopy, electionFilterCopy } from "@/data/browse";
+import { loadBrowse, type BrowseData } from "@/lib/api";
+import { ELECTION_NOW, ElectionFilter, electionFilterOptions, electionView, findElection } from "@/features/elections";
 import { ApiErrorState } from "@/components/api/ApiErrorState";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Breadcrumb } from "@/components/navigation/Breadcrumb";
-import { Block } from "@/components/ui/Block";
-import { ElectionFilter } from "@/components/ui/ElectionFilter";
-import { ListRow } from "@/components/ui/ListRow";
-import { StatTile } from "@/components/ui/StatTile";
+import { Block, ListRow, Notice, StatTile } from "@/components/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -29,25 +16,23 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * B – Places → 03 Browse by place, route /browse (Ernakulam district).
+ * B – Places → 03 Browse by place, route /browse (Ernakulam district); `?election=` picks the election filter.
  * Desktop (≥1024): Figma 194:5659 (EN) / 194:6014 (ML) — Main px 160, pt 28, pb 64, gap 32.
  * Phone (<1024):   Figma 194:5846 (EN) / 194:6201 (ML) — Main px 16, pt 16, pb 32, gap 20.
  * Rows and figures from the PAP API (lib/api/adapters/browse.ts); tiles without data yet show "—" / "Not added yet".
  */
-type SearchParams = Promise<{ election?: string | string[] }>;
-
-export default async function BrowsePage({ searchParams }: { searchParams: SearchParams }) {
-  const [lang, { election: electionParam }] = await Promise.all([getLang(), searchParams]);
+export default async function BrowsePage({ searchParams }: PageProps<"/browse">) {
+  const [lang, { election: electionValue }] = await Promise.all([getLang(), searchParams]);
   // No param, "none" or an unknown value is "Now"
-  const election = findElection(electionParam);
+  const election = findElection(electionValue);
   const selectedElection = election?.key ?? ELECTION_NOW;
   let data: BrowseData;
   try {
-    data = await loadBrowse(election);
+    data = await loadBrowse(electionView(election));
   } catch (error) {
-    return <ApiErrorState lang={lang} error={error} retryHref={withElection(routes.browse, election)} />;
+    return <ApiErrorState lang={lang} error={error} retryHref={routes.browse({ election: election?.key })} />;
   }
-  const { glance: glanceStats, lokSabha } = data;
+  const { glance: glanceStats, lokSabha, lokSabhaNotice } = data;
 
   return (
     <>
@@ -85,7 +70,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Searc
         </Block>
 
         {/* Election filter: not in Figma 03, awaiting owner approval. The choice is kept in ?election= and passed on in
-            the seat links; a Lok Sabha option shows that term's MPs (lib/api/adapters/browse.ts). */}
+            the seat links; a Lok Sabha election shows that term's MPs, with a notice (lib/api/adapters/browse.ts). */}
         <Block
           title={browseCopy.blocks.lokSabha[lang]}
           aside={
@@ -93,22 +78,11 @@ export default async function BrowsePage({ searchParams }: { searchParams: Searc
               key={selectedElection}
               label={electionFilterCopy.label[lang]}
               current={selectedElection}
-              options={[
-                { key: ELECTION_NOW, label: electionFilterCopy.now[lang], href: routes.browse },
-                ...electionOptions.map((o) => ({
-                  key: o.key,
-                  label: electionLabel(o)[lang],
-                  href: `${routes.browse}?election=${o.key}`,
-                })),
-              ]}
+              options={electionFilterOptions(lang)}
             />
           }
         >
-          {election && (
-            <p className="t-caption w-full text-right text-muted">
-              {liveCopy.election.showing(electionName(election), termRange(election.year))[lang]}
-            </p>
-          )}
+          {lokSabhaNotice && <Notice>{lokSabhaNotice[lang]}</Notice>}
           <div className="flex w-full flex-col items-start gap-3">
             {lokSabha.map((p) => (
               <ListRow key={p.id} href={p.href} icon={p.icon} title={p.title[lang]} caption={p.caption[lang]} />

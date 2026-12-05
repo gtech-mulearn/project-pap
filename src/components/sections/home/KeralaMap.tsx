@@ -19,7 +19,7 @@ export function KeralaMap({ lang }: { lang: Lang }) {
   return (
     <div role="group" aria-label={homeV3.mapAlt[lang]} className="relative h-[640px] w-[365px] shrink-0 overflow-hidden">
       <Link
-        href={routes.browse}
+        href={routes.browse()}
         aria-label={homeV3.card.name[lang]}
         className={`peer absolute z-10 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label ${hotspot[lang]}`}
       />

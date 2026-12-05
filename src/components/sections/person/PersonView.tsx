@@ -21,8 +21,8 @@ import { ActivityBlock } from "@/components/sections/person/ActivityBlock";
  */
 export function PersonView({ lang, person }: { lang: Lang; person: Person }) {
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...person.parents.map((p) => ({ label: p.name, href: p.href })),
     { label: person.name },
   ];

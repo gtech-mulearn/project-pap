@@ -95,7 +95,7 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
   const where = office ? placeName(office.place, office.place.type) : null;
   // A past office's portfolio is not shown in the header (it would read as current)
   const portfolio = office?.is_current ? factValue(office.portfolio) : null;
-  const termText = office ? officeTermRange(office.term, office.start_on, office.end_on) : null;
+  const termText = office ? officeTermRange(office.term, factValue(office.start_on), office.end_on) : null;
 
   return {
     id: person.id,
@@ -116,7 +116,7 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
         const level = levelLabel(o.level, o.place.id);
         const pf = factValue(o.portfolio);
         const partyShort = o.party ? partyStyle(partyFromApi(o.party.value)).short : null;
-        const range = officeTermRange(o.term, o.start_on, o.end_on); // "2024–2029"
+        const range = officeTermRange(o.term, factValue(o.start_on), o.end_on); // "2024–2029"
         const caption = [level, ...(pf ? [localize(pf)] : []), ...(range ? [liveCopy.term(range)] : []), ...(partyShort ? [{ en: partyShort, ml: partyShort }] : [])];
         return {
           id: `${o.place.id}#${o.role}#${i}`,

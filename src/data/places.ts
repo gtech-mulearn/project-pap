@@ -42,11 +42,10 @@ type Person = {
 
 type LocalBody = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string };
 
-export type AssemblyConstituency = {
+/** Fields shared by the 04 template's screens: assembly constituency and Lok Sabha constituency. */
+export type PlaceBase = {
   slug: string;
   name: Localized;
-  /** Lok Sabha page with a past election chosen (`?election=`): "Showing … Not the current representatives." */
-  notice?: Localized;
   hero: { eyebrow: Localized; summary: Localized; facts: Localized[] };
   chain: ChainEntry[];
   peopleTitle: Localized;
@@ -78,9 +77,21 @@ export type LocalBodyPlace = {
   };
 };
 
+/** 04 Assembly constituency. */
+export type AssemblyConstituency = PlaceBase;
+
+/** Lok Sabha constituency (04 template, plain hero). */
+export type LokSabhaPlace = PlaceBase & {
+  /**
+   * With a past election chosen (`?election=`): a note on each section whose data is from that election (`chain`,
+   * `localBodies`), and on "Who represents" (`people`) while it still shows today's MP.
+   */
+  notices?: { chain?: Localized; people?: Localized; localBodies?: Localized };
+};
+
 export type Place =
   | { kind: "assembly"; place: AssemblyConstituency }
-  | { kind: "lok-sabha"; place: AssemblyConstituency }
+  | { kind: "lok-sabha"; place: LokSabhaPlace }
   | { kind: "municipality"; place: LocalBodyPlace }
   | { kind: "corporation"; place: LocalBodyPlace }
   | { kind: "panchayat"; place: LocalBodyPlace };

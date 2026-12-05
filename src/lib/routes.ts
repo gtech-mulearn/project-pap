@@ -8,17 +8,31 @@
  * (declaration, manifesto, promises, questions, funds). This replaced the earlier /people/[slug] routes and
  * "-sample" slugs (e.g. /people/mla-sample → /candidate/mla). See PROJECT_PROGRESS.md › Routes.
  */
+import type { ElectionKey } from "@/lib/elections";
+
 /** Filter of 22 Niyamasabha questions (the "All" tab has no status). */
 export type QuestionStatus = "answered" | "awaiting";
 
 /** Financial year of the money pages (18, 19, 24). No ?year= means the newest year with data. */
 export type FundYear = "2024-25" | "2025-26" | "2026-27";
 
+/** The election filter in a URL (keys from lib/elections.ts); `election` undefined (= "Now") adds no query. */
+export type ElectionParam = { election?: ElectionKey };
+
+/** `path` with the defined values of `query` added as a query string (URLSearchParams; keeps a query `path` has). */
+function withQuery(path: string, query?: Record<string, string | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query ?? {})) if (value) params.set(key, value);
+  const qs = params.toString();
+  if (!qs) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}${qs}`;
+}
+
 export const routes = {
   home: "/", // 01 Home
   search: "/search", // 02 Search results
-  browse: "/browse", // 03 Browse by place
-  place: (slug: string) => `/places/${slug}`, // 04 Assembly / Lok Sabha constituency
+  browse: (q?: ElectionParam) => withQuery("/browse", q), // 03 Browse by place (?election= picks the filter)
+  place: (slug: string, q?: ElectionParam) => withQuery(`/places/${slug}`, q), // 04 Assembly / Lok Sabha constituency (?election= on Lok Sabha pages)
   placeFunds: (slug: string, year?: FundYear) =>
     year ? `/places/${slug}/funds?year=${year}` : `/places/${slug}/funds`, // 19 Local body funds and debt (?year= picks the tab)
   ward: (slug: string) => `/wards/${slug}`, // 07 Ward

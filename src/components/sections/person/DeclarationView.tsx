@@ -33,8 +33,8 @@ function Facts({ lang, facts }: { lang: Lang; facts: Declaration["personal"] }) 
 export function DeclarationView({ lang, person, declaration }: { lang: Lang; person: Person; declaration: Declaration }) {
   const page = personCopy.declarationPage;
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...person.parents.map((p) => ({ label: p.name, href: p.href })),
     { label: person.name, href: routes.person(person.slug) }, // go:08
     { label: page.title },

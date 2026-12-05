@@ -2,16 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-
-export type ElectionFilterOption = { key: string; label: string; href: string };
-
-type ElectionFilterProps = {
-  /** Accessible name ("Election"). */
-  label: string;
-  options: ElectionFilterOption[];
-  /** Key of the selected option. */
-  current: string;
-};
+import { cn } from "@/lib/utils";
+import type { ElectionFilterProps } from "../types";
 
 /**
  * 03 election filter (not in Figma; awaiting owner approval). The closed control is the header location pill's
@@ -46,7 +38,7 @@ export function ElectionFilter({ label, options, current }: ElectionFilterProps)
     <details ref={ref} className="relative">
       <summary
         aria-label={`${label}: ${selected.label}`}
-        className="flex shrink-0 cursor-pointer list-none items-center gap-2 overflow-hidden rounded-pill border border-cream-500 bg-surface py-2 pr-4 pl-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label [&::-webkit-details-marker]:hidden"
+        className="flex shrink-0 cursor-pointer list-none items-center gap-2 overflow-hidden rounded-pill border border-cream-500 bg-surface px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label [&::-webkit-details-marker]:hidden"
       >
         <span className="t-strong whitespace-nowrap text-ink">{selected.label}</span>
         {/* Same glyph and box as LocationPill (next/font's Latin subset lacks U+25BE) */}
@@ -67,9 +59,10 @@ export function ElectionFilter({ label, options, current }: ElectionFilterProps)
                 scroll={false}
                 aria-current={isCurrent ? "true" : undefined}
                 onClick={() => ref.current?.removeAttribute("open")}
-                className={`flex rounded-sm px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label ${
-                  isCurrent ? "t-strong bg-page text-ink" : "t-body text-body hover:bg-page"
-                }`}
+                className={cn(
+                  "flex rounded-sm px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label",
+                  isCurrent ? "t-strong bg-page text-ink" : "t-body text-body hover:bg-page",
+                )}
               >
                 {o.label}
               </Link>

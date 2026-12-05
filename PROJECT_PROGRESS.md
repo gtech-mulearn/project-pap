@@ -308,45 +308,6 @@ At the owner's request (24 Nov 2026) Home follows the **Kerala first (v3)** page
 
 **Change (4 Dec 2026) — awaiting owner review:** the "Assembly constituencies" and "Municipal corporation" blocks were removed from `/browse`, because those places are reached through the Lok Sabha pages (all 14 assembly constituencies are listed on the 4 Lok Sabha pages; Kochi Corporation is a local body of the Ernakulam, Kochi, Thripunithura and Thrikkakara seats). This differs from Figma 03. `/browse` keeps the glance block and the Lok Sabha block; `loadBrowse()` still fetches the removed blocks' data (unused for now).
 
-**Change (5 Dec 2026) — election filter, not in Figma, awaiting owner approval:** the Lok Sabha block's heading row has an election dropdown at its right end (phone <1024: on its own line under the title, aligned right). **Step 1 is UI only: it doesn't filter anything yet.** The block's rows are the same for every option.
-- Options: "Now (current representatives)" (default), Assembly election 2026 · 2026–2031, Assembly election 2021 · 2021–2026, Lok Sabha election 2024 · 2024–2029, Lok Sabha election 2019 · 2019–2024. The term range is computed (`termRange(year)`: year to year + 5). ML labels are drafts, marked for native review.
-- The options are one config list, `electionOptions` in `src/data/browse.ts` ("replace with /elections when integrated"). `GET /elections` is live and returns the same four elections, but the app doesn't call it yet.
-- The choice is kept in the URL: `?election=assembly-2026 | assembly-2021 | lok-sabha-2024 | lok-sabha-2019`. No param (or an unknown value) is "Now". It survives refresh and can be shared.
-- Components: new `ElectionFilter` (`src/components/ui/ElectionFilter.tsx`). The closed control has the `LocationPill` look ("Ernakulam ▾"); the open list has the `Block` card look; no new colours. Each option is a link, so it works without JavaScript; a small script closes it on an outside click, Escape or a choice. `Block` gets an optional `aside` slot in its heading row; a block with one doesn't clip its content, so the open list isn't cut off. Other blocks are unchanged.
-- Step 1 verified: EN and ML at 1440 and 390. Every option's link is right, the pill shows the choice after a pick and after a reload, and outside click and Escape close the list. No horizontal scroll and no console errors. Lint, typecheck and build are clean.
-
-**Step 2 (5 Dec 2026) — connected to the API's people filters** (`election_type`, `tenure`; API doc "People filters", PR #4 on the backend):
-
-| Option | /browse Lok Sabha rows | Lok Sabha page (`/places/<seat>-lok-sabha?election=…`) |
-|---|---|---|
-| Now (no param) | Unchanged: `/places/{pc}/representatives` | Unchanged |
-| Lok Sabha 2024 / 2019 | `/places/{pc}/representatives?level=mp&election_type=lok_sabha&tenure=2019-2024`, rows with `term` = election year. Caption "MP 2019–2024: Thomas Chazhikadan · 1 assembly constituency" | Chain MP pill: the same filtered call ("Lok Sabha 2019–2024 · Kottayam / Thomas Chazhikadan"). One request more than "Now", whose MP comes with `GET /places/{id}` |
-| Assembly 2026 / 2021 | MPs as now (an Assembly election doesn't change them) | Assembly list: `/people?level=mla&election_type=assembly&tenure=2021-2026`, rows with `term` = election year. Caption "MLA 2021–2026: P Rajeeve · 6 local bodies" (same number of requests) |
-
-- Both the Lok Sabha and the Assembly options pass `?election=` on in the seat links.
-- **"Showing <election> (<term>). Not the current representatives."** appears under the filter on /browse, and at the top of the Lok Sabha page, whenever an option other than "Now" is chosen.
-- Past terms are labelled with the term range ("MP 2019–2024"), not "Former". `is_current` and `end_on` were added to the `Representative` type but aren't used for labels here.
-- Tenure also returns overlapping terms (2 MP rows per seat, 28 MLA rows), so only rows whose `term` equals the election year are kept. Several rows for one term (e.g. a by-election) are listed in API order; none are hard-coded.
-- A seat with no row for the term shows "No official record yet". A 400, 404 or network error shows `ApiErrorState`, as before. Names are shown exactly as the API gives them; there are no votes or margins.
-- **Not filtered yet (a later step):** the "Who represents" block on the Lok Sabha page (it shows today's MP), the chain's MLA count, and the assembly seat pages (their links carry no `?election=`).
-- **Data notes for the backend:**
-  - Thrikkakara 2021–2026 lists only P.T. Thomas. There is no row for the 2022 by-election.
-  - Some names are inconsistently formatted: "T .J. Vinod", "K.j. Maxy", "P.T.THOMAS", "ELDOSE P KUNNAPILLIL", "K. BABU".
-  - Re-elected people now share one person ID across terms (e.g. Hibi Eden 2019 and 2024).
-- Files:
-  - `src/lib/api/services.ts`: `getRepresentatives` and `listPeople` take `electionType` and `tenure`.
-  - `src/lib/api/types.ts`: `is_current`, `end_on`.
-  - `src/data/browse.ts`: `findElection`, `withElection`, `electionQuery`, `electionName`.
-  - `src/data/live-copy.ts`: `election.noOfficialRecord`, `roleInTerm`, `showing`; ML drafts for review.
-  - `src/lib/api/adapters/browse.ts`, `src/lib/api/adapters/places.ts`.
-  - `src/data/places.ts`: `notice`.
-  - `src/components/sections/place/AssemblyConstituencyView.tsx`: the notice line.
-  - `src/app/browse/page.tsx`, `src/app/places/[slug]/page.tsx`.
-- Step 2 verified: all five options in EN and ML at 1440 and 390, on /browse and on the Kottayam Lok Sabha page reached through the /browse link.
-  - Lok Sabha 2019 shows Thomas Chazhikadan for Kottayam on both pages.
-  - Assembly 2021 shows the 14 MLAs of the 2021 term; on the Ernakulam Lok Sabha page, the 7 assembly seats from P Rajeeve to P.T.THOMAS.
-  - No horizontal scroll and no console errors. Lint, typecheck and build are clean.
-
 | | |
 |---|---|
 | Figma frames | `EN · Desktop · 03 Browse by place` 194:5659 (1440×1570), `ML · Desktop · 03 Browse by place` 194:6014 (1440×1642), `EN · Phone · 03 Browse by place` 194:5846 (390×1909), `ML · Phone · 03 Browse by place` 194:6201 (390×2023) |
@@ -956,37 +917,6 @@ So 2021 (`year2021` in `src/data/manifestos.ts`, `sample: true`) is invented for
 **Remaining issues (21)**
 1. **Phones have no link to About.** The only phone link was in the footer, removed on 24 Nov 2026; the phone header has Back, title and language pill, and 01 Home (v3) has only the language switch. Checked at 390 px on Home, Browse, 08 and 20: no visible `/about` link. Needs an owner decision (leave, add a link in a shared header or Home, or bring back the footer's About line on phone).
 2. **Not tested:** screen readers.
-
-## Terms shown as ranges (5 Dec 2026)
-
-Every term on the API pages is now shown as a range, in one format: `termRange(start, end = start + 5)` in `src/data/browse.ts`, the helper from the election filter, now taking an optional end year.
-
-| Where | Before | After |
-|---|---|---|
-| Person page header (term pill) | "Term 2024" | "Term 2024–2029" |
-| Person page Offices block | "Lok Sabha · Term 2024 · INC", "… Term 2019 …" | "Lok Sabha · Term 2024–2029 · INC", "Lok Sabha · Term 2019–2024 · INC" |
-| Local body summary (05 / 06 / 23) | "Council term 2025 to 2030", "Panchayat committee term 2025 to 2030" | "Council term 2025–2030", "Panchayat committee term 2025–2030". ML "കൗൺസിൽ കാലാവധി 2025–2030" / "ഭരണസമിതി കാലാവധി 2025–2030" (was "2025 മുതൽ 2030 വരെ"): needs a native check |
-
-- **Rule** (`officeTermRange` in `src/lib/api/format.ts`):
-  - The API's `term` is "2024" (Assembly / Lok Sabha: the election year, plus 5) or "2025-2030" (councils).
-  - The year of `start_on`, when given, replaces the first year; the year of `end_on`, when given, replaces the last.
-  - A by-election winner stored as term "2021" from 2022-06-03 shows "2022–2026". A term that ended early shows its real end year.
-  - No date is guessed beyond the five-year rule, and by-elections have no special case.
-  - Checked on 9 cases (2024 with `start_on`, 2019 without, councils, a by-election, an early end, a missing term, an invalid term).
-- **Unchanged:**
-  - the election filter's dropdown, notice and "MP 2019–2024:" / "MLA 2021–2026:" captions, which stay election ranges;
-  - the person page Elections block titles (the API's election names);
-  - the mock pages' "Term 2026 to 2031" / "Council term 2025 to 2030" (Figma sample text).
-- **Data note for the backend:** the Thrikkakara 2022 by-election row now exists (Uma Thomas, `term: "2021"`), but it has no `start_on`. Her 2021 office therefore shows "2021–2026" until `start_on` (2022-06-03) is added. P.T. Thomas's 2021 term likewise has no `end_on`. On the Ernakulam Lok Sabha page under Assembly 2021, Thrikkakara now reads "MLA 2021–2026: P.T.THOMAS, Uma Thomas" (both rows, in API order).
-- **Files:**
-  - `src/data/browse.ts` (`termRange` end year);
-  - `src/lib/api/format.ts` (`officeTermRange`);
-  - `src/data/live-copy.ts` (`councilTerm`, `panchayatTerm` and `term` take a range);
-  - `src/lib/api/adapters/person.ts` (header and Offices);
-  - `src/lib/api/adapters/places.ts` (local body summary).
-- **Verified:**
-  - Pages, in EN and ML at 1440 and 390: Hibi Eden (current 2024–2029, past 2019–2024), Kalamassery Municipality (Council term 2025–2030) and the Ernakulam Lok Sabha page under Assembly 2021.
-  - No horizontal scroll and no console errors. Lint, typecheck and build are clean.
 
 ## Footer removal (24 Nov 2026)
 

@@ -21,8 +21,8 @@ import { PersonRow } from "@/components/ui/PersonRow";
  */
 export function LocalBodyView({ lang, place }: { lang: Lang; place: LocalBodyPlace }) {
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...(place.parent ? [{ label: place.parent.name, href: place.parent.href }] : []),
     { label: place.name },
   ];

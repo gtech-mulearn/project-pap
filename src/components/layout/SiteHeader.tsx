@@ -52,7 +52,7 @@ export function SiteHeader({ lang, variant, current, phoneTitle }: SiteHeaderPro
           </>
         )}
         <nav className="contents" aria-label="Main">
-          <Link href={routes.browse} aria-current={current === "browse" ? "page" : undefined} className={navLink}>
+          <Link href={routes.browse()} aria-current={current === "browse" ? "page" : undefined} className={navLink}>
             {site.nav.browse[lang]}
           </Link>
           <Link href={routes.about} aria-current={current === "about" ? "page" : undefined} className={navLink}>

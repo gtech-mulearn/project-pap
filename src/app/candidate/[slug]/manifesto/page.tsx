@@ -43,8 +43,8 @@ export default async function ManifestoPage({ params }: ManifestoPageProps) {
         lang={lang}
         withHome={false}
         trail={[
-          { label: placeCopy.crumbs.kerala, href: routes.browse },
-          { label: placeCopy.crumbs.district, href: routes.browse },
+          { label: placeCopy.crumbs.kerala, href: routes.browse() },
+          { label: placeCopy.crumbs.district, href: routes.browse() },
           ...manifesto.parents.map((p) => ({ label: p.name, href: p.href })),
           { label: manifestoCopy.crumb },
         ]}

@@ -8,7 +8,7 @@ import { TileIcon } from "@/components/ui/TileIcon";
 export function LocationPill({ lang }: { lang: Lang }) {
   return (
     <Link
-      href={routes.browse}
+      href={routes.browse()}
       className="flex shrink-0 items-center gap-2 overflow-hidden rounded-pill border border-cream-500 bg-surface py-2 pr-4 pl-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
     >
       <TileIcon icon="pin" size={32} />

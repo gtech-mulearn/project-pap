@@ -1,13 +1,14 @@
 import type { Lang } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { liveCopy } from "@/data/live-copy";
-import { placeCopy, type AssemblyConstituency } from "@/data/places";
+import { placeCopy, type AssemblyConstituency, type LokSabhaPlace } from "@/data/places";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Breadcrumb } from "@/components/navigation/Breadcrumb";
 import { ChainOfRepresentation } from "@/components/sections/place/ChainOfRepresentation";
 import { PlaceHero } from "@/components/sections/place/PlaceHero";
 import { Block } from "@/components/ui/Block";
 import { ListRow } from "@/components/ui/ListRow";
+import { Notice } from "@/components/ui/Notice";
 import { PersonRow } from "@/components/ui/PersonRow";
 
 /**
@@ -21,10 +22,13 @@ export function AssemblyConstituencyView({
   withPhoto = true,
 }: {
   lang: Lang;
-  place: AssemblyConstituency;
+  /** An assembly constituency, or a Lok Sabha constituency (which may carry election `notices`). */
+  place: AssemblyConstituency | LokSabhaPlace;
   /** Developer guide: "Place hero: photo only for an assembly constituency". false → PlaceHero's plain card. */
   withPhoto?: boolean;
 }) {
+  // Election notes: Lok Sabha pages only, with a past election chosen on 03
+  const notices = "notices" in place ? place.notices : undefined;
   return (
     <>
       <SiteHeader lang={lang} variant="page" phoneTitle={place.name[lang]} />
@@ -37,15 +41,15 @@ export function AssemblyConstituencyView({
         lang={lang}
         withHome={false}
         trail={[
-          { label: placeCopy.crumbs.kerala, href: routes.browse },
-          { label: placeCopy.crumbs.district, href: routes.browse },
+          { label: placeCopy.crumbs.kerala, href: routes.browse() },
+          { label: placeCopy.crumbs.district, href: routes.browse() },
           { label: place.name },
         ]}
       />
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-5 overflow-hidden px-4 pt-4 pb-8 desktop:gap-8 desktop:px-40 desktop:pt-7 desktop:pb-16">
-        {/* Lok Sabha page with a past election chosen on 03 (not in Figma) */}
-        {place.notice && <p className="t-body w-full text-body">{place.notice[lang]}</p>}
+        {/* Lok Sabha page with a past election chosen on 03 (not in Figma): about the chain's MP, just above */}
+        {notices?.chain && <Notice>{notices.chain[lang]}</Notice>}
         <PlaceHero
           eyebrow={place.hero.eyebrow[lang]}
           title={place.name[lang]}
@@ -60,6 +64,7 @@ export function AssemblyConstituencyView({
 
         {/* Slot · People in charge — side by side on desktop, stacked on phone */}
         <Block title={place.peopleTitle[lang]}>
+          {notices?.people && <Notice>{notices.people[lang]}</Notice>}
           <div className="flex w-full flex-col items-start gap-3 desktop:flex-row">
             {place.people.map((p, i) => (
               <PersonRow
@@ -81,6 +86,7 @@ export function AssemblyConstituencyView({
         {/* Slot · Places inside — desktop: two 520 px columns (narrow below 1440), as on 03 */}
         {/* Anchor target of the chain's "6 local bodies" pill; lands 16 px below the viewport top */}
         <Block title={place.localBodiesTitle[lang]} id={placeCopy.localBodiesAnchor} className="scroll-mt-4">
+          {notices?.localBodies && <Notice>{notices.localBodies[lang]}</Notice>}
           <div className="grid w-full grid-cols-1 items-start gap-3 desktop:grid-cols-[repeat(2,minmax(0,520px))]">
             {place.localBodies.map((b) => (
               <ListRow key={b.id} href={b.href} icon={b.icon} title={b.title[lang]} caption={b.caption[lang]} />
