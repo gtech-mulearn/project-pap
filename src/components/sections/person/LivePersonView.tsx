@@ -52,7 +52,9 @@ export function LivePersonView({ lang, person }: { lang: Lang; person: LivePerso
 
         {person.offices.length > 0 && (
           <Block title={liveCopy.person.offices[lang]}>
-            <div className="grid w-full grid-cols-1 items-start gap-3 desktop:grid-cols-[repeat(2,minmax(0,520px))]">
+            {/* Desktop: two columns; rows share the tallest box's height (auto-rows-fr + stretch), so offices side by side
+                line up even when one caption wraps. Phone: one column, each box hugs its content. */}
+            <div className="grid w-full grid-cols-1 gap-3 desktop:auto-rows-fr desktop:grid-cols-[repeat(2,minmax(0,520px))]">
               {person.offices.map((o) =>
                 o.href ? (
                   <ListRow key={o.id} href={o.href} icon={o.icon} label={o.label[lang]} title={o.title[lang]} caption={o.caption[lang]} />
