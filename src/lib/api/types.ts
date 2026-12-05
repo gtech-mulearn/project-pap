@@ -36,7 +36,7 @@ export type Envelope<T> = {
 /** A party as embedded in other records. Independents have `id: null` and `independent: true`. */
 export type PartyRefApi = { id: string | null; short_name?: LangMap; independent?: boolean };
 
-export type PlaceType = "lok_sabha_constituency" | "assembly_constituency" | "local_body" | "ward";
+export type PlaceType = "lok_sabha_constituency" | "assembly_constituency" | "local_body" | "ward" | "state";
 /** Local body kinds seen on the server: grama panchayat, municipality, municipal corporation. */
 export type LocalBodyType = "gp" | "mty" | "mcorp" | (string & {});
 
@@ -59,6 +59,10 @@ export type PlaceListItem = {
 };
 
 export type Level = "mp" | "mla" | "local_body_head" | "ward_member";
+/** Offices of the state government, with no seat (place: the state): Chief Minister, Minister. */
+export type ExecutiveLevel = "chief_minister" | "minister";
+/** Level of an office in GET /people/{id}: a seat level, an executive level, or one the site does not know yet. */
+export type OfficeLevel = Level | ExecutiveLevel | (string & {});
 
 /** One person in office (GET /places/{id}/representatives, also inside place detail). */
 export type Representative = {
@@ -117,7 +121,7 @@ export type Composition = {
 
 /** One office of a person (GET /people, and `offices` in GET /people/{id}). */
 export type Office = {
-  level: Level;
+  level: OfficeLevel;
   role: string;
   place: PlaceRef & { type: PlaceType };
   party: Fact<PartyRefApi> | null;
@@ -127,6 +131,9 @@ export type Office = {
   is_current: boolean;
   term: string | null;
 };
+
+/** An office with a seat level (MP, MLA, local body head, ward member): it has a place page. */
+export type SeatOffice = Office & { level: Level };
 
 /** One row of GET /people. */
 export type PersonListItem = Office & { person: { id: string; name: LangMap; slug?: string; photo?: string | null } };
