@@ -20,7 +20,7 @@ export type FundYear = "2024-25" | "2025-26" | "2026-27";
 export type ElectionParam = { election?: ElectionKey };
 
 /** `path` with the defined values of `query` added as a query string (URLSearchParams; keeps a query `path` has). */
-function withQuery(path: string, query?: Record<string, string | undefined>): string {
+export function withQuery(path: string, query?: Record<string, string | undefined>): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query ?? {})) if (value) params.set(key, value);
   const qs = params.toString();

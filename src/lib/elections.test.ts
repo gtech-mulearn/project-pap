@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ELECTION_NOW, ELECTIONS, findElection } from "./elections";
-import { electionView, peopleQuery } from "./api/elections";
+import { electionKind, electionView, peopleQuery } from "./api/elections";
 
 describe("findElection", () => {
   it("finds an election by its ?election= key", () => {
@@ -31,5 +31,18 @@ describe("peopleQuery / electionView", () => {
     const view = electionView(findElection("assembly-2026"));
     expect(view.kind).toBe("assembly");
     if (view.kind !== "now") expect(view.range).toBe("2026–2031");
+  });
+});
+
+describe("electionKind", () => {
+  it("maps the election code to the API people filter", () => {
+    expect(electionKind(findElection("assembly-2026")!)).toBe("assembly");
+    expect(electionKind(findElection("assembly-2021")!)).toBe("assembly");
+    expect(electionKind(findElection("lok-sabha-2024")!)).toBe("lok_sabha");
+    expect(electionKind(findElection("lok-sabha-2019")!)).toBe("lok_sabha");
+  });
+
+  it("covers every election in the filter", () => {
+    for (const e of ELECTIONS) expect(["assembly", "lok_sabha"]).toContain(electionKind(e));
   });
 });

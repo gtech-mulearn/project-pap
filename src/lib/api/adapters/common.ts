@@ -117,9 +117,9 @@ export function personRow(rep: Representative): PersonRowData {
 /**
  * Rows of one level whose `term` is `term` (the election year), in the API's order. The people filters' `tenure`
  * also returns terms that only overlap by a year; this keeps the chosen election's term. Several rows for one term
- * (e.g. a by-election) are all kept.
+ * (e.g. a by-election) are all kept. Rows take any `level` string, so the API's wider office levels fit too.
  */
-export function ofTerm<T extends { level: Level; term: string | null }>(rows: T[], level: Level, term: string): T[] {
+export function ofTerm<T extends { level: string; term: string | null }>(rows: T[], level: Level, term: string): T[] {
   return rows.filter((r) => r.level === level && r.term === term);
 }
 
