@@ -15,7 +15,7 @@ export function LanguageToggle({ lang }: { lang: Lang }) {
       role="group"
       aria-label="Language"
       aria-busy={pending}
-      className="flex shrink-0 items-start gap-1 rounded-pill border border-cream-500 bg-surface p-1"
+      className="flex shrink-0 items-start gap-1 rounded-pill border border-border bg-surface p-1"
     >
       {options.map((option) => {
         const active = option === lang;

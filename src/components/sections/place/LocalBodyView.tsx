@@ -21,8 +21,8 @@ import { PersonRow } from "@/components/ui/PersonRow";
  */
 export function LocalBodyView({ lang, place }: { lang: Lang; place: LocalBodyPlace }) {
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...(place.parent ? [{ label: place.parent.name, href: place.parent.href }] : []),
     { label: place.name },
   ];
@@ -61,7 +61,7 @@ export function LocalBodyView({ lang, place }: { lang: Lang; place: LocalBodyPla
             ))}
             {place.people.length === 0 && <p className="t-body w-full text-body">{liveCopy.noPeople[lang]}</p>}
           </div>
-          <p className="t-caption w-full text-muted">{place.peopleNote[lang]}</p>
+          <p className="t-caption w-full text-muted-foreground">{place.peopleNote[lang]}</p>
         </Block>
 
         {/* Slot · Places inside (05) — desktop: two 520 px columns, as on 03/04. Anchor of the chain's wards pill. */}

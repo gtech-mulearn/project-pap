@@ -33,8 +33,8 @@ export function QuestionsView({
   const page = personCopy.questionsPage;
   const { questionsPage } = activity;
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...person.parents.map((p) => ({ label: p.name, href: p.href })),
     { label: person.name, href: routes.person(person.slug) }, // go:08
     { label: page.name },
@@ -77,7 +77,7 @@ export function QuestionsView({
               <ListRow key={q.id} href={q.href} icon="doc" label={q.label[lang]} title={q.title[lang]} caption={q.caption[lang]} />
             ))}
           </div>
-          <p className="t-caption w-full text-muted">{questionsPage.note[lang]}</p>
+          <p className="t-caption w-full text-muted-foreground">{questionsPage.note[lang]}</p>
         </Block>
       </main>
     </>

@@ -21,8 +21,8 @@ import { ActivityBlock } from "@/components/sections/person/ActivityBlock";
  */
 export function PersonView({ lang, person }: { lang: Lang; person: Person }) {
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...person.parents.map((p) => ({ label: p.name, href: p.href })),
     { label: person.name },
   ];
@@ -73,7 +73,7 @@ export function PersonView({ lang, person }: { lang: Lang; person: Person }) {
         )}
 
         {/* Slot · Role note — one caption line in the Main flow (same 32 / 20 px gaps) */}
-        {person.roleNote && <p className="t-caption w-full text-muted">{person.roleNote[lang]}</p>}
+        {person.roleNote && <p className="t-caption w-full text-muted-foreground">{person.roleNote[lang]}</p>}
 
         <ProfileBlock lang={lang} person={person} />
 

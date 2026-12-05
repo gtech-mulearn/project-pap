@@ -11,7 +11,7 @@ import { VerifyMark } from "@/components/ui/VerifyMark";
  */
 export function SiteFooter({ lang }: { lang: Lang }) {
   return (
-    <footer className="w-full border-t border-cream-500 bg-surface">
+    <footer className="w-full border-t border-border bg-surface">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col items-start gap-2 overflow-hidden px-4 py-5 desktop:px-40 desktop:py-6">
         <p className="t-caption w-full text-body">{site.footer.records[lang]}</p>
         <div className="flex w-full items-center gap-2">
@@ -25,7 +25,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
           >
             {site.nav.about[lang]}
           </Link>
-          <p className="t-caption w-full text-muted desktop:w-auto">{site.footer.prototype[lang]}</p>
+          <p className="t-caption w-full text-muted-foreground desktop:w-auto">{site.footer.prototype[lang]}</p>
         </div>
       </div>
     </footer>

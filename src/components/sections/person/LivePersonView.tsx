@@ -20,8 +20,8 @@ import { ListRow } from "@/components/ui/ListRow";
  */
 export function LivePersonView({ lang, person }: { lang: Lang; person: LivePerson }) {
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...person.parents.map((p) => ({ label: p.name, href: p.href })),
     { label: person.name },
   ];
@@ -87,7 +87,7 @@ export function LivePersonView({ lang, person }: { lang: Lang; person: LivePerso
           {person.nameSource && (
             <Link
               href={routes.record(person.nameSource)}
-              className="t-caption w-full text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
+              className="t-caption w-full text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
             >
               {liveCopy.person.nameSource[lang]}
             </Link>

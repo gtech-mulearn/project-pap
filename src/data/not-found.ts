@@ -21,7 +21,7 @@ const projects: PlaceLink = {
   caption: { en: "", ml: "" }, // title only, like the other suggestion cards
   href: routes.projectsIn("kalamassery"),
 };
-const browse = { label: browseCopy.pageName, href: routes.browse };
+const browse = { label: browseCopy.pageName, href: routes.browse() };
 
 export const notFoundCopy = {
   /** Page <title> and phone header title. */

@@ -12,11 +12,11 @@ type DeclarationTileProps = {
 export function DeclarationTile({ label, value, caption, className = "" }: DeclarationTileProps) {
   return (
     <div
-      className={`flex flex-col items-start gap-1 rounded-sm border border-cream-500 bg-note p-4 [overflow-wrap:break-word] ${className}`}
+      className={`flex flex-col items-start gap-1 rounded-sm border border-border bg-note p-4 [overflow-wrap:break-word] ${className}`}
     >
       <p className="t-label whitespace-nowrap text-label">{label}</p>
       <p className="t-title w-full text-ink">{value}</p>
-      <p className="t-caption w-full text-muted">{caption}</p>
+      <p className="t-caption w-full text-muted-foreground">{caption}</p>
     </div>
   );
 }

@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { joinParts, ofTerm } from "./common";
+
+describe("ofTerm", () => {
+  const rows = [
+    { id: "a", level: "mla", term: "2021" },
+    { id: "b", level: "mla", term: "2026" },
+    { id: "c", level: "mp", term: "2021" },
+    { id: "d", level: "mla", term: "2021" }, // a by-election in the same term
+    { id: "e", level: "mla", term: null },
+    { id: "f", level: "minister", term: "2021" }, // a level outside Level (the API's wider office levels)
+  ];
+
+  it("keeps the rows of one level and term, in the API's order (by-elections included)", () => {
+    expect(ofTerm(rows, "mla", "2021").map((r) => r.id)).toEqual(["a", "d"]);
+    expect(ofTerm(rows, "mp", "2021").map((r) => r.id)).toEqual(["c"]);
+  });
+
+  it("drops overlapping terms, rows without a term and other levels", () => {
+    expect(ofTerm(rows, "mla", "2026").map((r) => r.id)).toEqual(["b"]);
+    expect(ofTerm(rows, "ward_member", "2021")).toEqual([]);
+    expect(ofTerm([], "mla", "2021")).toEqual([]);
+  });
+});
+
+describe("joinParts", () => {
+  const parts = [
+    { en: "Assembly", ml: "നിയമസഭ" },
+    { en: "6 local bodies", ml: "6 തദ്ദേശ സ്ഥാപനങ്ങൾ" },
+  ];
+
+  it('joins each language with " · " by default', () => {
+    expect(joinParts(parts)).toEqual({ en: "Assembly · 6 local bodies", ml: "നിയമസഭ · 6 തദ്ദേശ സ്ഥാപനങ്ങൾ" });
+  });
+
+  it("takes a custom separator (a list of names)", () => {
+    const names = [
+      { en: "P.T. Thomas", ml: "പി.ടി. തോമസ്" },
+      { en: "Uma Thomas", ml: "ഉമ തോമസ്" },
+    ];
+    expect(joinParts(names, ", ")).toEqual({ en: "P.T. Thomas, Uma Thomas", ml: "പി.ടി. തോമസ്, ഉമ തോമസ്" });
+  });
+
+  it("returns one part as is and nothing as empty strings", () => {
+    expect(joinParts([parts[0]])).toEqual(parts[0]);
+    expect(joinParts([])).toEqual({ en: "", ml: "" });
+  });
+});

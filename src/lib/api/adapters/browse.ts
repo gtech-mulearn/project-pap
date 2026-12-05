@@ -5,31 +5,60 @@ import { liveCopy } from "@/data/live-copy";
 import { localize, localizeFact } from "../format";
 import { placeSlug } from "../slugs";
 import { getOverview, getRepresentatives, listChildPlaces, listPeople, placeIndex } from "../services";
-import { byLevel, countText, joinParts } from "./common";
-import { assemblyRow, mlaNamesBySeat } from "./places";
+import type { ElectionView, Representative } from "../types";
+import { assemblyRow, byLevel, countText, electionParam, joinParts, mlaNamesBySeat, mlaPart, ofTerm } from "./common";
 
 /**
  * 03 Browse by place from the API: the same four glance tiles and three row blocks as the Figma frame.
  * Tiles the API has no data for yet (works, funds) show "—" / "Not added yet", never a sample figure.
+ * Election filter: a Lok Sabha election reads each seat's MPs of that term (same number of requests) and returns the
+ * notice for those rows; an Assembly election leaves the MPs as now (no notice). Either way the seat links pass the
+ * choice on to the Lok Sabha page.
  */
 export type BrowseData = {
   glance: GlanceStat[];
   lokSabha: PlaceLink[];
+  /** "Showing Lok Sabha election 2019 (2019–2024). Not the current representatives." — only when the rows are from it. */
+  lokSabhaNotice?: Localized;
   assembly: PlaceLink[];
   corporations: PlaceLink[];
 };
 
 const dash: Localized = { en: "—", ml: "—" };
 
-export async function loadBrowse(): Promise<BrowseData> {
-  const [index, mlaNames] = await Promise.all([placeIndex(), mlaNamesBySeat()]);
+/** The MP part of a Lok Sabha row: "MP: Hibi Eden" now, "MP 2019–2024: Thomas Chazhikadan" for a Lok Sabha term. */
+function mpPart(reps: Representative[], view: ElectionView): Localized {
+  switch (view.kind) {
+    case "lok_sabha": {
+      const names = ofTerm(reps, "mp", view.query.term).map((r) => localize(r.person.name));
+      return liveCopy.memberOf(
+        liveCopy.election.roleInTerm(liveCopy.roles.mp, view.range),
+        names.length > 0 ? joinParts(names, ", ") : liveCopy.election.noOfficialRecord,
+      );
+    }
+    default: {
+      const mp = byLevel(reps, "mp")[0];
+      return liveCopy.memberOf(liveCopy.roles.mp, mp ? localize(mp.person.name) : liveCopy.notAddedYet);
+    }
+  }
+}
+
+export async function loadBrowse(view: ElectionView = { kind: "now" }): Promise<BrowseData> {
+  const [index, mlaNames] = await Promise.all([placeIndex(), mlaNamesBySeat({ kind: "now" })]);
   const corporations = index.localBodies.filter((lb) => lb.local_body_type === "mcorp");
 
   const [mps, mlas, overviews, pcReps, pcSeats, corpReps] = await Promise.all([
     listPeople("mp"),
     listPeople("mla"),
     Promise.all(index.lokSabha.map((p) => getOverview(p.id))),
-    Promise.all(index.lokSabha.map((p) => getRepresentatives(p.id))),
+    // Only a Lok Sabha election changes the MPs; an Assembly one keeps today's.
+    Promise.all(
+      index.lokSabha.map((p) =>
+        view.kind === "lok_sabha"
+          ? getRepresentatives(p.id, "mp", view.query.electionType, view.query.tenure)
+          : getRepresentatives(p.id),
+      ),
+    ),
     Promise.all(index.lokSabha.map((p) => listChildPlaces(p.id))),
     Promise.all(corporations.map((c) => getRepresentatives(c.id))),
   ]);
@@ -79,24 +108,22 @@ export async function loadBrowse(): Promise<BrowseData> {
   ];
 
   const lokSabha = index.lokSabha.map((p, i) => {
-    const mp = byLevel(pcReps[i], "mp")[0];
     const assemblyCount = pcSeats[i].filter((s) => s.type === "assembly_constituency").length;
     return {
       id: p.id,
       icon: "landmark" as const,
       title: localizeFact(p.name),
-      caption: joinParts([
-        liveCopy.memberOf(liveCopy.roles.mp, mp ? localize(mp.person.name) : liveCopy.notAddedYet),
-        countText(liveCopy.counts.assembly, assemblyCount),
-      ]),
-      href: routes.place(placeSlug(p)),
+      caption: joinParts([mpPart(pcReps[i], view), countText(liveCopy.counts.assembly, assemblyCount)]),
+      href: routes.place(placeSlug(p), electionParam(view)),
     };
   });
 
   return {
     glance,
     lokSabha,
-    assembly: index.assembly.map((ac) => assemblyRow(ac, mlaNames.get(ac.id) ?? null)),
+    lokSabhaNotice:
+      view.kind === "lok_sabha" ? liveCopy.election.showing(liveCopy.election.name(view.kind, view.year), view.range) : undefined,
+    assembly: index.assembly.map((ac) => assemblyRow(ac, mlaPart(mlaNames.get(ac.id) ?? null, { kind: "now" }))),
     corporations: corporations.map((c, i) => {
       const head = byLevel(corpReps[i], "local_body_head", c.id)[0];
       return {

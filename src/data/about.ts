@@ -31,7 +31,7 @@ export const about = {
         en: "Personal details, education, assets and criminal cases, from election affidavits",
         ml: "തിരഞ്ഞെടുപ്പ് സത്യവാങ്മൂലങ്ങളിൽ നിന്ന് വ്യക്തിവിവരം, വിദ്യാഭ്യാസം, സ്വത്ത്, ക്രിമിനൽ കേസുകൾ",
       },
-      href: routes.browse,
+      href: routes.browse(),
     },
     {
       id: "manifestos",
@@ -41,7 +41,7 @@ export const about = {
         en: "Current and past promises for MLAs, MPs and mayors",
         ml: "എം.എൽ.എ, എം.പി, മേയർ എന്നിവരുടെ നിലവിലെയും മുൻപത്തെയും വാഗ്ദാനങ്ങൾ",
       },
-      href: routes.browse,
+      href: routes.browse(),
     },
     {
       id: "projects",
@@ -51,7 +51,7 @@ export const about = {
         en: "MLA and MP works, by source: MLA fund, MP fund, state budget and CSR",
         ml: "എം.എൽ.എ, എം.പി പ്രവൃത്തികൾ, ഉറവിടം അനുസരിച്ച്: എം.എൽ.എ ഫണ്ട്, എം.പി ഫണ്ട്, സംസ്ഥാന ബജറ്റ്, സി.എസ്.ആർ",
       },
-      href: routes.browse,
+      href: routes.browse(),
     },
     {
       id: "funds",
@@ -59,7 +59,7 @@ export const about = {
       title: { en: "Funds and debt", ml: "ഫണ്ടും കടവും" },
       // "borrowed" kept as drawn (owner decision G-17: description, no figure)
       caption: { en: "What was allocated, sanctioned and borrowed", ml: "നീക്കിവച്ചതും അനുവദിച്ചതും കടമെടുത്തതും" },
-      href: routes.browse,
+      href: routes.browse(),
     },
   ] satisfies AboutRow[],
   sections: [
