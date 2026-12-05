@@ -33,8 +33,8 @@ function Facts({ lang, facts }: { lang: Lang; facts: Declaration["personal"] }) 
 export function DeclarationView({ lang, person, declaration }: { lang: Lang; person: Person; declaration: Declaration }) {
   const page = personCopy.declarationPage;
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...person.parents.map((p) => ({ label: p.name, href: p.href })),
     { label: person.name, href: routes.person(person.slug) }, // go:08
     { label: page.title },
@@ -76,7 +76,7 @@ export function DeclarationView({ lang, person, declaration }: { lang: Lang; per
 
         <Block title={personCopy.declarationPage.assetsTitle[lang]}>
           <Facts lang={lang} facts={declaration.assets.facts} />
-          <p className="t-caption w-full text-muted">{declaration.assets.note[lang]}</p>
+          <p className="t-caption w-full text-muted-foreground">{declaration.assets.note[lang]}</p>
         </Block>
 
         <Block title={personCopy.declarationPage.criminalCasesTitle[lang]}>
@@ -85,7 +85,7 @@ export function DeclarationView({ lang, person, declaration }: { lang: Lang; per
               <ListRow key={r.id} href={r.href} icon="scale" label={r.label[lang]} title={r.title[lang]} caption={r.caption[lang]} />
             ))}
           </div>
-          <p className="t-caption w-full text-muted">{criminalCases.note[lang]}</p>
+          <p className="t-caption w-full text-muted-foreground">{criminalCases.note[lang]}</p>
         </Block>
       </main>
     </>

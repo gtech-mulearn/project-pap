@@ -17,7 +17,7 @@ type BreadcrumbProps = {
   lastUpdated?: string;
 };
 
-const sep = "font-latin shrink-0 text-muted";
+const sep = "font-latin shrink-0 text-muted-foreground";
 
 /**
  * Figma "Breadcrumb" with "You are in" trail.
@@ -64,7 +64,7 @@ export function Breadcrumb({ lang, trail, withHome = true, lastUpdated }: Breadc
           );
         })}
       </nav>
-      <p className="t-caption shrink-0 text-muted">{lastUpdated ?? site.lastUpdated[lang]}</p>
+      <p className="t-caption shrink-0 text-muted-foreground">{lastUpdated ?? site.lastUpdated[lang]}</p>
     </div>
   );
 }

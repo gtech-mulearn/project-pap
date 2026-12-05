@@ -66,7 +66,7 @@ export function Tabs({ label, tabs, defaultIndex = 0, panelClassName = "" }: Tab
                 current ? "border-b-3 border-ink" : ""
               }`}
             >
-              <span className={`t-strong whitespace-nowrap ${current ? "text-ink" : "text-muted"}`}>{t.label}</span>
+              <span className={`t-strong whitespace-nowrap ${current ? "text-ink" : "text-muted-foreground"}`}>{t.label}</span>
             </button>
           );
         })}

@@ -1,3 +1,5 @@
+import type { ElectionKey } from "@/lib/elections";
+
 /**
  * Response shapes of the PAP public API v1 (docs: pap-v1.md). Only the fields the site reads are typed;
  * the API may send more. Every field the docs show as possibly null is typed as nullable.
@@ -69,6 +71,10 @@ export type Representative = {
   portfolio: Fact<LangMap> | null;
   start_on: Fact<string> | null;
   term: string | null;
+  /** true for the person's term in office now (people filters; absent on older cached answers). */
+  is_current?: boolean;
+  /** End date when known (always null on dev for now). */
+  end_on?: Fact<string> | null;
 };
 
 /** GET /places/{id}. */
@@ -224,3 +230,30 @@ export type Overview = {
   representation: Partial<Record<Level, { party: PartyRefApi; seat_count: number }[]>>;
   works_by_status: Partial<Record<WorkStatus, number>>;
 };
+
+// ---- People filters (docs "People filters")
+
+/** API filter `election_type` on /people and /places/{id}/representatives (not the /elections `type` code). */
+export type PeopleElectionFilter = "assembly" | "lok_sabha" | "local_body";
+
+/**
+ * People filters for one election's term: `tenure` "2019-2024". Tenure also matches terms that only overlap by a
+ * year, so rows are kept only when their `term` equals `term` here (the election year).
+ */
+/**
+ * People filters for one election's term (lib/api/elections.ts): `tenure` "2019-2024", `term` "2019". Only the two
+ * election kinds of the filter (no local body elections are loaded yet).
+ */
+export type PeopleQuery = { electionType: PastElectionKind; tenure: string; term: string };
+
+/** The kind of a past election in the 03 filter: Assembly or Lok Sabha (copy names are keyed by it). */
+export type PastElectionKind = Exclude<PeopleElectionFilter, "local_body">;
+
+/** A past election as the API adapters take it: key, year, term range ("2019–2024") and the people filters. */
+type PastElection = { key: ElectionKey; year: number; range: string; query: PeopleQuery };
+
+/** The election chosen in the 03 filter, as the adapters take it (lib/api/elections.ts electionView). */
+export type ElectionView =
+  | { kind: "now" }
+  | ({ kind: "assembly" } & PastElection)
+  | ({ kind: "lok_sabha" } & PastElection);

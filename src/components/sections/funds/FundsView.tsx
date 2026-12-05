@@ -43,8 +43,8 @@ export function FundsView({
   const fallback = defaultYear(page);
   const data = year.data;
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...page.parents.map((p) => ({ label: p.name, href: p.href })),
     { label: page.owner.name, href: page.owner.href }, // 18: the MLA (go:08); 19: the municipality (go:05); 24: the MP (go:09)
     { label: page.eyebrow },
@@ -93,7 +93,7 @@ export function FundsView({
                 verifyLabel={r.awaitingVerification ? placeCopy.awaitingVerification[lang] : undefined}
               />
             ))}
-            {data.note && <p className="t-caption w-full text-muted">{data.note[lang]}</p>}
+            {data.note && <p className="t-caption w-full text-muted-foreground">{data.note[lang]}</p>}
           </Block>
         )}
 
@@ -105,7 +105,7 @@ export function FundsView({
                 f.awaitingVerification ? (
                   // Fact with the "?" right after the value (Fact itself has no mark; E – Projects also edits Fact)
                   <div key={f.id} className="flex shrink-0 flex-col items-start gap-1 whitespace-nowrap">
-                    <p className="t-caption text-muted">{f.label[lang]}</p>
+                    <p className="t-caption text-muted-foreground">{f.label[lang]}</p>
                     <p className="t-strong flex items-center gap-2 text-ink">
                       {f.value[lang]}
                       <span className="sr-only"> ({placeCopy.awaitingVerification[lang]})</span>
@@ -133,7 +133,7 @@ export function FundsView({
           </Block>
         )}
 
-        {page.note && <p className="t-caption w-full text-muted">{page.note[lang]}</p>}
+        {page.note && <p className="t-caption w-full text-muted-foreground">{page.note[lang]}</p>}
 
         {page.projectsLink && (
           <Link
@@ -145,7 +145,7 @@ export function FundsView({
         )}
 
         {/* Sample-data notice: the footer's approved wording (EN/ML), shown here because no page renders the footer */}
-        <p className="t-caption w-full text-muted">{site.footer.prototype[lang]}</p>
+        <p className="t-caption w-full text-muted-foreground">{site.footer.prototype[lang]}</p>
       </main>
     </>
   );

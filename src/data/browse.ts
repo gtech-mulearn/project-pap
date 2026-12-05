@@ -36,6 +36,18 @@ export const browseCopy = {
   },
 } satisfies Record<string, Localized | Record<string, Localized>>;
 
+/**
+ * Copy of the 03 election filter (not in Figma 03; awaiting owner approval). The options, labels and links are built
+ * in features/elections; the election names are liveCopy.election.kinds. ML strings below are drafts — marked for
+ * native review.
+ */
+export const electionFilterCopy = {
+  /** Accessible name of the filter. ML: review */
+  label: { en: "Election", ml: "തിരഞ്ഞെടുപ്പ്" },
+  /** ML: review */
+  now: { en: "Now (current representatives)", ml: "ഇപ്പോൾ (നിലവിലെ പ്രതിനിധികൾ)" },
+};
+
 /** "Slot · At a glance" — four Glance tiles. */
 export const glanceStats: GlanceStat[] = [
   {

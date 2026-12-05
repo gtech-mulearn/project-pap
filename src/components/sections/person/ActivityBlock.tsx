@@ -15,7 +15,7 @@ type Activity = NonNullable<Person["activity"]>;
 export function ActivityBlock({ lang, activity }: { lang: Lang; activity: Activity }) {
   return (
     <Block title={activity.title[lang]} action={{ label: activity.link.label[lang], href: activity.link.href }}>
-      <p className="t-caption w-full text-muted">{activity.intro[lang]}</p>
+      <p className="t-caption w-full text-muted-foreground">{activity.intro[lang]}</p>
       <div className="flex w-full flex-wrap content-start items-start gap-3 xl:flex-nowrap">
         {activity.tiles.map((t) => (
           <StatTile
@@ -29,7 +29,7 @@ export function ActivityBlock({ lang, activity }: { lang: Lang; activity: Activi
           />
         ))}
       </div>
-      <p className="t-caption w-full text-muted">{activity.note[lang]}</p>
+      <p className="t-caption w-full text-muted-foreground">{activity.note[lang]}</p>
       <div className="flex w-full flex-col items-start gap-3">
         {activity.questions.slice(0, activity.latestCount).map((q) => (
           <ListRow

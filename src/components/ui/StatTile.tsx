@@ -28,7 +28,7 @@ export function StatTile({ icon, label, value, caption, href, className = "" }: 
         </p>
       </div>
       <p className="w-full text-[38px] leading-9 font-extrabold break-words text-ink">{value}</p>
-      <p className="w-full text-[13.5px] leading-[18px] break-words text-muted lang-ml:text-[14px]">{caption}</p>
+      <p className="w-full text-[13.5px] leading-[18px] break-words text-muted-foreground lang-ml:text-[14px]">{caption}</p>
     </>
   );
   const tile = "drop-shadow-tile flex flex-col items-start gap-3 rounded-lg border border-line-soft bg-surface p-5";

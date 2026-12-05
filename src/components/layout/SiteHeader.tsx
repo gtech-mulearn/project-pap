@@ -32,7 +32,7 @@ export function SiteHeader({ lang, variant, current, phoneTitle }: SiteHeaderPro
   return (
     <header>
       {/* Desktop — Top bar: px 40, py 16, gap 24 */}
-      <div className="hidden w-full items-center gap-6 border-b border-cream-500 bg-surface px-10 py-4 desktop:flex">
+      <div className="hidden w-full items-center gap-6 border-b border-border bg-surface px-10 py-4 desktop:flex">
         {/* Below ~1300 px (no Figma frame) the inner-page bar would overflow: the search field
             shrinks first (min 200 px), then the wordmark truncates. At 1440 nothing shrinks. */}
         <Link href={routes.home} className={`flex items-center gap-3 ${inner ? "min-w-0" : "shrink-0"}`}>
@@ -52,7 +52,7 @@ export function SiteHeader({ lang, variant, current, phoneTitle }: SiteHeaderPro
           </>
         )}
         <nav className="contents" aria-label="Main">
-          <Link href={routes.browse} aria-current={current === "browse" ? "page" : undefined} className={navLink}>
+          <Link href={routes.browse()} aria-current={current === "browse" ? "page" : undefined} className={navLink}>
             {site.nav.browse[lang]}
           </Link>
           <Link href={routes.about} aria-current={current === "about" ? "page" : undefined} className={navLink}>

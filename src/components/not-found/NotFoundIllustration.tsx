@@ -21,7 +21,7 @@ export function NotFoundIllustration({ className = "" }: { className?: string })
       {/* Paper records drifting up */}
       <g className="origin-center [transform-box:fill-box] motion-safe:animate-float">
         <path d="M30 150a3 3 0 0 1 3-3h16l8 8v26a3 3 0 0 1-3 3H33a3 3 0 0 1-3-3z" className="fill-surface stroke-ink" strokeWidth="2.5" transform="rotate(-8 43 166)" />
-        <path d="M36 160h12M36 167h14M36 174h9" className="stroke-cream-500" strokeWidth="2.5" transform="rotate(-8 43 166)" />
+        <path d="M36 160h12M36 167h14M36 174h9" className="stroke-border" strokeWidth="2.5" transform="rotate(-8 43 166)" />
       </g>
       <g className="origin-center [transform-box:fill-box] motion-safe:animate-float motion-safe:[animation-delay:-2s]">
         <path d="M420 104a3 3 0 0 1 3-3h20l9 9v32a3 3 0 0 1-3 3h-26a3 3 0 0 1-3-3z" className="fill-surface stroke-ink" strokeWidth="2.5" transform="rotate(7 436 123)" />
@@ -52,7 +52,7 @@ export function NotFoundIllustration({ className = "" }: { className?: string })
         <rect x="214" y="109" width="52" height="5" rx="1.5" className="fill-surface stroke-label" strokeWidth="2" />
         <path d="M220 114v16M233 114v16M247 114v16M260 114v16" className="stroke-label" strokeWidth="3" />
         <rect x="210" y="130" width="60" height="6" rx="2" className="fill-surface stroke-label" strokeWidth="2" />
-        <path d="M222 84a26 26 0 0 1 16-16" className="stroke-cream-500" strokeWidth="3" />
+        <path d="M222 84a26 26 0 0 1 16-16" className="stroke-border" strokeWidth="3" />
       </g>
 
       {/* Assembly building on its steps (the ground) */}
@@ -69,7 +69,7 @@ export function NotFoundIllustration({ className = "" }: { className?: string })
         <rect x="358" y="228" width="12" height="36" rx="2" />
       </g>
       <rect x="92" y="264" width="296" height="8" rx="3" className="fill-surface stroke-ink" strokeWidth="2.5" />
-      <rect x="76" y="272" width="328" height="8" rx="3" className="fill-cream-500 stroke-ink" strokeWidth="2.5" />
+      <rect x="76" y="272" width="328" height="8" rx="3" className="fill-border stroke-ink" strokeWidth="2.5" />
       <rect x="60" y="280" width="360" height="10" rx="3" className="fill-surface stroke-ink" strokeWidth="2.5" />
     </svg>
   );

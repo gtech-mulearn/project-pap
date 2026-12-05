@@ -25,7 +25,7 @@ export function TabLinks({ label, tabs }: { label: string; tabs: TabLink[] }) {
             t.current ? "border-b-3 border-ink" : ""
           }`}
         >
-          <span className={`t-strong whitespace-nowrap ${t.current ? "text-ink" : "text-muted"}`}>{t.label}</span>
+          <span className={`t-strong whitespace-nowrap ${t.current ? "text-ink" : "text-muted-foreground"}`}>{t.label}</span>
         </Link>
       ))}
     </nav>

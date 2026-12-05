@@ -28,7 +28,7 @@ export function PromiseRow({ href, topic, status, statusLabel, title, evidence, 
         <StatusBadge status={status} label={statusLabel} />
       </span>
       <span className="t-strong w-full text-ink">{title}</span>
-      <span className="t-caption w-full text-muted">
+      <span className="t-caption w-full text-muted-foreground">
         {evidence}
         {verifyLabel && <span className="sr-only"> ({verifyLabel})</span>}
       </span>

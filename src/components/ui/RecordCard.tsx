@@ -31,7 +31,7 @@ export function RecordCard({ href, kind, title, issuer, recordId, viewLabel }: R
           {kind}
         </span>
         <span className="t-strong w-full text-ink">{title}</span>
-        <span className="text-[13px] leading-[18px] whitespace-nowrap text-muted lang-ml:text-[14px]">{issuer}</span>
+        <span className="text-[13px] leading-[18px] whitespace-nowrap text-muted-foreground lang-ml:text-[14px]">{issuer}</span>
         {/* Only an official record ID is shown (none: no pill). lang="en" sits on the pill: the global [lang="en"] font
             rule would otherwise beat font-mono */}
         {recordId && (
