@@ -31,7 +31,7 @@ export function Block({ title, action, aside, children, id, className = "" }: Bl
     <section
       id={id}
       className={cn(
-        "flex w-full flex-col items-start gap-3 rounded-md border border-cream-500 bg-surface p-4 shadow-rest desktop:gap-4 desktop:p-6",
+        "flex w-full flex-col items-start gap-3 rounded-md border border-border bg-surface p-4 shadow-rest desktop:gap-4 desktop:p-6",
         hasAside ? "overflow-visible" : "overflow-hidden",
         className,
       )}

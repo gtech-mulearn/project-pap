@@ -87,7 +87,7 @@ export function LivePersonView({ lang, person }: { lang: Lang; person: LivePerso
           {person.nameSource && (
             <Link
               href={routes.record(person.nameSource)}
-              className="t-caption w-full text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
+              className="t-caption w-full text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
             >
               {liveCopy.person.nameSource[lang]}
             </Link>

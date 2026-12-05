@@ -14,7 +14,7 @@ import { ChainOfRepresentation } from "@/components/sections/place/ChainOfRepres
 import { Block } from "@/components/ui/Block";
 import { ListRow } from "@/components/ui/ListRow";
 import { ProjectRow } from "@/components/ui/ProjectRow";
-import { Tabs } from "@/components/ui/Tabs";
+import { Tabs } from "@/components/shared/Tabs";
 
 type ProjectsPageProps = { searchParams: Promise<{ place?: string | string[] }> };
 

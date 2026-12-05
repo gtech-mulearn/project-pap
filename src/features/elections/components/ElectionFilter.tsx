@@ -38,17 +38,17 @@ export function ElectionFilter({ label, options, current }: ElectionFilterProps)
     <details ref={ref} className="relative">
       <summary
         aria-label={`${label}: ${selected.label}`}
-        className="flex shrink-0 cursor-pointer list-none items-center gap-2 overflow-hidden rounded-pill border border-cream-500 bg-surface px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label [&::-webkit-details-marker]:hidden"
+        className="flex shrink-0 cursor-pointer list-none items-center gap-2 overflow-hidden rounded-pill border border-border bg-surface px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label [&::-webkit-details-marker]:hidden"
       >
         <span className="t-strong whitespace-nowrap text-ink">{selected.label}</span>
         {/* Same glyph and box as LocationPill (next/font's Latin subset lacks U+25BE) */}
-        <span aria-hidden className="font-latin t-strong flex w-[6px] justify-center whitespace-nowrap text-muted">
+        <span aria-hidden className="font-latin t-strong flex w-[6px] justify-center whitespace-nowrap text-muted-foreground">
           ▾
         </span>
       </summary>
       <ul
         aria-label={label}
-        className="absolute top-full right-0 z-10 mt-2 flex w-max max-w-[calc(100vw-32px)] flex-col gap-1 rounded-md border border-cream-500 bg-surface p-2 shadow-rest"
+        className="absolute top-full right-0 z-10 mt-2 flex w-max max-w-[calc(100vw-32px)] flex-col gap-1 rounded-md border border-border bg-surface p-2 shadow-rest"
       >
         {options.map((o) => {
           const isCurrent = o.key === selected.key;

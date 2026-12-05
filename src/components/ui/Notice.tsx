@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  */
 export function Notice({ children, className }: { children: string; className?: string }) {
   return (
-    <p role="status" className={cn("t-caption w-full text-muted", className)}>
+    <p role="status" className={cn("t-caption w-full text-muted-foreground", className)}>
       {children}
     </p>
   );

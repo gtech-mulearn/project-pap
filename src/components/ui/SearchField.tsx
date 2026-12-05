@@ -44,7 +44,7 @@ export function SearchField({ placeholder, label, className = "" }: SearchFieldP
           {label}
         </label>
         {query === "" && (
-          <span aria-hidden className="t-body pointer-events-none absolute inset-x-0 top-1/2 line-clamp-2 -translate-y-1/2 text-muted">
+          <span aria-hidden className="t-body pointer-events-none absolute inset-x-0 top-1/2 line-clamp-2 -translate-y-1/2 text-muted-foreground">
             {placeholder}
           </span>
         )}

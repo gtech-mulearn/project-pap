@@ -11,7 +11,7 @@ import { ChainOfRepresentation } from "@/components/sections/place/ChainOfRepres
 import { Block } from "@/components/ui/Block";
 import { PromiseRow } from "@/components/ui/PromiseRow";
 import { StatusSplit } from "@/components/ui/StatusSplit";
-import { Tabs } from "@/components/ui/Tabs";
+import { Tabs } from "@/components/shared/Tabs";
 
 type ManifestoPageProps = { params: Promise<{ slug: string }> };
 
@@ -72,7 +72,7 @@ export default async function ManifestoPage({ params }: ManifestoPageProps) {
                   <StatusSplit
                     segments={y.summary.counts.map((c) => ({ ...c, label: manifestoCopy.statusLabels[c.status][lang] }))}
                   />
-                  <p className="t-caption w-full text-muted">{y.summary.note[lang]}</p>
+                  <p className="t-caption w-full text-muted-foreground">{y.summary.note[lang]}</p>
                 </Block>
 
                 {/* Promises — "All 40 ›" has no target in Figma: plain text */}

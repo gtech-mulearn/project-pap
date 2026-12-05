@@ -23,7 +23,7 @@ export { StatTile } from "./StatTile";
 export { StatusBadge } from "./StatusBadge";
 export { StatusSplit } from "./StatusSplit";
 export { TabLinks } from "./TabLinks";
-export { Tabs } from "./Tabs";
+export { Tabs } from "../shared/Tabs";
 export { TileIcon } from "./TileIcon";
 export { VerifyMark } from "./VerifyMark";
 export { WorkCard } from "./WorkCard";

@@ -74,7 +74,7 @@ export default async function PromisePage({ params }: PromisePageProps) {
               viewLabel={manifestoCopy.viewRecord[lang]}
             />
           ))}
-          <p className="t-caption w-full text-muted">{promise.recordsNote[lang]}</p>
+          <p className="t-caption w-full text-muted-foreground">{promise.recordsNote[lang]}</p>
         </Block>
 
         <Block title={promise.projectTitle[lang]}>

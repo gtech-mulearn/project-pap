@@ -73,7 +73,7 @@ export function PersonView({ lang, person }: { lang: Lang; person: Person }) {
         )}
 
         {/* Slot · Role note — one caption line in the Main flow (same 32 / 20 px gaps) */}
-        {person.roleNote && <p className="t-caption w-full text-muted">{person.roleNote[lang]}</p>}
+        {person.roleNote && <p className="t-caption w-full text-muted-foreground">{person.roleNote[lang]}</p>}
 
         <ProfileBlock lang={lang} person={person} />
 
