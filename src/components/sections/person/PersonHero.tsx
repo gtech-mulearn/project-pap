@@ -28,7 +28,7 @@ type PersonHeroProps = {
  */
 export function PersonHero({ initials, party, eyebrow, name, role, term, photo, photoLabels, contact, contactNote }: PersonHeroProps) {
   return (
-    <section className="flex w-full flex-col items-start gap-4 overflow-hidden rounded-md border border-cream-500 bg-surface p-4 desktop:flex-row desktop:items-center desktop:gap-6 desktop:p-6">
+    <section className="flex w-full flex-col items-start gap-4 overflow-hidden rounded-md border border-border bg-surface p-4 desktop:flex-row desktop:items-center desktop:gap-6 desktop:p-6">
       {/* Only the initials are hidden from screen readers, so the photo's zoom button stays reachable */}
       <span
         className="font-latin relative flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-pill border-4 bg-inverse text-[30px] leading-9 font-extrabold tracking-[-0.6px] whitespace-nowrap text-on-inverse desktop:size-[104px] desktop:border-5"
@@ -53,13 +53,13 @@ export function PersonHero({ initials, party, eyebrow, name, role, term, photo, 
           <dl className="flex w-full flex-col content-start items-start gap-x-4 gap-y-1 whitespace-nowrap desktop:flex-row desktop:flex-wrap">
             {contact.map((c) => (
               <div key={c.label} className="flex shrink-0 items-start gap-2">
-                <dt className="t-caption text-muted">{c.label}</dt>
+                <dt className="t-caption text-muted-foreground">{c.label}</dt>
                 <dd className="t-strong text-label">{c.value}</dd>
               </div>
             ))}
           </dl>
         )}
-        {contactNote && <p className="t-caption w-full text-muted">{contactNote}</p>}
+        {contactNote && <p className="t-caption w-full text-muted-foreground">{contactNote}</p>}
       </div>
     </section>
   );

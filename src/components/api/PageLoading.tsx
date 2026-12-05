@@ -20,13 +20,13 @@ export async function PageLoading({ blocks = 3 }: { blocks?: number }) {
         <p role="status" className="sr-only">
           {liveCopy.loading[lang]}
         </p>
-        <div aria-hidden className="flex w-full flex-col gap-3 rounded-md border border-cream-500 bg-surface p-4 desktop:px-8 desktop:py-7">
+        <div aria-hidden className="flex w-full flex-col gap-3 rounded-md border border-border bg-surface p-4 desktop:px-8 desktop:py-7">
           <div className={`h-4 w-40 ${bar}`} />
           <div className={`h-10 w-2/3 max-w-[480px] ${bar}`} />
           <div className={`h-5 w-full max-w-[640px] ${bar}`} />
         </div>
         {Array.from({ length: blocks }, (_, i) => (
-          <div key={i} aria-hidden className="flex w-full flex-col gap-3 rounded-md border border-cream-500 bg-surface p-4 shadow-rest desktop:p-6">
+          <div key={i} aria-hidden className="flex w-full flex-col gap-3 rounded-md border border-border bg-surface p-4 shadow-rest desktop:p-6">
             <div className={`h-6 w-56 ${bar}`} />
             <div className="grid w-full grid-cols-1 gap-3 desktop:grid-cols-2">
               <div className={`h-[72px] ${bar}`} />

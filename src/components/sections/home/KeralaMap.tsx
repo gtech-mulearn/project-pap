@@ -43,7 +43,7 @@ export function KeralaMap({ lang }: { lang: Lang }) {
           aria-hidden
           className={`absolute text-center leading-normal font-bold whitespace-nowrap ${
             lang === "ml" ? "text-[9.49px]" : "text-[7.848px]"
-          } ${d.live ? "text-ink peer-hover:text-white" : "text-map-label"}`}
+          } ${d.live ? "text-ink peer-hover:text-on-inverse" : "text-map-label"}`}
           style={{ inset: d.inset[lang], fontFamily: "var(--font-ml)" }}
         >
           {d.name[lang]}

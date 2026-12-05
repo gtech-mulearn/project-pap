@@ -57,7 +57,7 @@ export function NotFoundState({ lang, variant = "page", title, description, prim
             <Link href={primary.href} className={`${pill} bg-inverse text-on-inverse`}>
               {primary.label}
             </Link>
-            <Link href={secondary.href} className={`${pill} border border-cream-500 bg-surface text-ink`}>
+            <Link href={secondary.href} className={`${pill} border border-border bg-surface text-ink`}>
               {secondary.label}
             </Link>
           </div>

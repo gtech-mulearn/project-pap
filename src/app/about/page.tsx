@@ -51,7 +51,7 @@ export default async function AboutPage() {
         {/* Sample-data notice (PR #9 review): the copy says "only official public records", but every name and figure
             here is sample data. Same approved sentence and style as the funds pages (18, 19, 24); the footer that
             carried it was removed on 24 Nov 2026. */}
-        <p className="t-caption w-full text-muted">{site.footer.prototype[lang]}</p>
+        <p className="t-caption w-full text-muted-foreground">{site.footer.prototype[lang]}</p>
       </main>
     </>
   );

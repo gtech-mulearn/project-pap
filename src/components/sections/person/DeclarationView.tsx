@@ -76,7 +76,7 @@ export function DeclarationView({ lang, person, declaration }: { lang: Lang; per
 
         <Block title={personCopy.declarationPage.assetsTitle[lang]}>
           <Facts lang={lang} facts={declaration.assets.facts} />
-          <p className="t-caption w-full text-muted">{declaration.assets.note[lang]}</p>
+          <p className="t-caption w-full text-muted-foreground">{declaration.assets.note[lang]}</p>
         </Block>
 
         <Block title={personCopy.declarationPage.criminalCasesTitle[lang]}>
@@ -85,7 +85,7 @@ export function DeclarationView({ lang, person, declaration }: { lang: Lang; per
               <ListRow key={r.id} href={r.href} icon="scale" label={r.label[lang]} title={r.title[lang]} caption={r.caption[lang]} />
             ))}
           </div>
-          <p className="t-caption w-full text-muted">{criminalCases.note[lang]}</p>
+          <p className="t-caption w-full text-muted-foreground">{criminalCases.note[lang]}</p>
         </Block>
       </main>
     </>

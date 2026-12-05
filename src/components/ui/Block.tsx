@@ -23,7 +23,7 @@ export function Block({ title, action, children, id, className = "" }: BlockProp
   return (
     <section
       id={id}
-      className={`flex w-full flex-col items-start gap-3 overflow-hidden rounded-md border border-cream-500 bg-surface p-4 shadow-rest desktop:gap-4 desktop:p-6 ${className}`}
+      className={`flex w-full flex-col items-start gap-3 overflow-hidden rounded-md border border-border bg-surface p-4 shadow-rest desktop:gap-4 desktop:p-6 ${className}`}
     >
       {title && (
         <div className="flex w-full items-center gap-3">

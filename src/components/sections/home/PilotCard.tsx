@@ -27,7 +27,7 @@ export function PilotCard({ lang }: { lang: Lang }) {
           className="pointer-events-none object-fill"
         />
         <span
-          className={`absolute top-[24.75px] left-[14.714px] flex items-start rounded-[13px] bg-[#1e6b3f] px-[12.3px] text-[12px] font-bold whitespace-nowrap text-white ${
+          className={`absolute top-[24.75px] left-[14.714px] flex items-start rounded-[13px] bg-[#1e6b3f] px-[12.3px] text-[12px] font-bold whitespace-nowrap text-on-inverse ${
             lang === "ml" ? "h-[31.2px] pt-[6.66px] leading-[17px]" : "h-[30.157px] min-w-[81.36px] pt-[7.76px] leading-[13px]"
           }`}
         >

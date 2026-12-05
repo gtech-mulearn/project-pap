@@ -77,7 +77,7 @@ export function QuestionsView({
               <ListRow key={q.id} href={q.href} icon="doc" label={q.label[lang]} title={q.title[lang]} caption={q.caption[lang]} />
             ))}
           </div>
-          <p className="t-caption w-full text-muted">{questionsPage.note[lang]}</p>
+          <p className="t-caption w-full text-muted-foreground">{questionsPage.note[lang]}</p>
         </Block>
       </main>
     </>
