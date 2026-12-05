@@ -10,6 +10,8 @@ const alertVariants = cva(
         default: "bg-card text-card-foreground",
         destructive:
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current",
+        /** A status note about the data next to it (03 election filter): card surface, border token, Figma r-sm. */
+        info: "rounded-sm border-border bg-card text-foreground",
       },
     },
     defaultVariants: {

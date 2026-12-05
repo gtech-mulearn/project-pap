@@ -8,7 +8,7 @@ import { ELECTION_NOW, ElectionFilter, electionFilterOptions, electionView, find
 import { ApiErrorState } from "@/components/api/ApiErrorState";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Breadcrumb } from "@/components/navigation/Breadcrumb";
-import { Block, ListRow, Notice, StatTile } from "@/components/ui";
+import { Alert, AlertDescription, Block, ListRow, StatTile } from "@/components/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -75,14 +75,17 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
           title={browseCopy.blocks.lokSabha[lang]}
           aside={
             <ElectionFilter
-              key={selectedElection}
               label={electionFilterCopy.label[lang]}
               current={selectedElection}
               options={electionFilterOptions(lang)}
             />
           }
         >
-          {lokSabhaNotice && <Notice>{lokSabhaNotice[lang]}</Notice>}
+          {lokSabhaNotice && (
+            <Alert variant="info" role="status">
+              <AlertDescription className="t-caption">{lokSabhaNotice[lang]}</AlertDescription>
+            </Alert>
+          )}
           <div className="flex w-full flex-col items-start gap-3">
             {lokSabha.map((p) => (
               <ListRow key={p.id} href={p.href} icon={p.icon} title={p.title[lang]} caption={p.caption[lang]} />

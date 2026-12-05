@@ -2,6 +2,7 @@
  * The ui components: generic primitives, one import path "@/components/ui".
  * Components inside src/components import each other by file path, never through this barrel (no circular imports).
  */
+export { Alert, AlertDescription, AlertTitle } from "./alert";
 export { AvatarPhoto } from "./AvatarPhoto";
 export { Block } from "./Block";
 export { ChevIcon } from "./ChevIcon";
@@ -11,7 +12,6 @@ export { Fact } from "./Fact";
 export { ListRow } from "./ListRow";
 export { LocationPill } from "./LocationPill";
 export { MoneyRow } from "./MoneyRow";
-export { Notice } from "./Notice";
 export { PartyChip } from "./PartyChip";
 export { PersonRow } from "./PersonRow";
 export { Pill } from "./Pill";

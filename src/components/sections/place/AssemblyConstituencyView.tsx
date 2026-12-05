@@ -8,7 +8,7 @@ import { ChainOfRepresentation } from "@/components/sections/place/ChainOfRepres
 import { PlaceHero } from "@/components/sections/place/PlaceHero";
 import { Block } from "@/components/ui/Block";
 import { ListRow } from "@/components/ui/ListRow";
-import { Notice } from "@/components/ui/Notice";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PersonRow } from "@/components/ui/PersonRow";
 
 /**
@@ -49,7 +49,7 @@ export function AssemblyConstituencyView({
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-5 overflow-hidden px-4 pt-4 pb-8 desktop:gap-8 desktop:px-40 desktop:pt-7 desktop:pb-16">
         {/* Lok Sabha page with a past election chosen on 03 (not in Figma): about the chain's MP, just above */}
-        {notices?.chain && <Notice>{notices.chain[lang]}</Notice>}
+        {notices?.chain && <ElectionNotice>{notices.chain[lang]}</ElectionNotice>}
         <PlaceHero
           eyebrow={place.hero.eyebrow[lang]}
           title={place.name[lang]}
@@ -64,7 +64,7 @@ export function AssemblyConstituencyView({
 
         {/* Slot · People in charge — side by side on desktop, stacked on phone */}
         <Block title={place.peopleTitle[lang]}>
-          {notices?.people && <Notice>{notices.people[lang]}</Notice>}
+          {notices?.people && <ElectionNotice>{notices.people[lang]}</ElectionNotice>}
           <div className="flex w-full flex-col items-start gap-3 desktop:flex-row">
             {place.people.map((p, i) => (
               <PersonRow
@@ -86,7 +86,7 @@ export function AssemblyConstituencyView({
         {/* Slot · Places inside — desktop: two 520 px columns (narrow below 1440), as on 03 */}
         {/* Anchor target of the chain's "6 local bodies" pill; lands 16 px below the viewport top */}
         <Block title={place.localBodiesTitle[lang]} id={placeCopy.localBodiesAnchor} className="scroll-mt-4">
-          {notices?.localBodies && <Notice>{notices.localBodies[lang]}</Notice>}
+          {notices?.localBodies && <ElectionNotice>{notices.localBodies[lang]}</ElectionNotice>}
           <div className="grid w-full grid-cols-1 items-start gap-3 desktop:grid-cols-[repeat(2,minmax(0,520px))]">
             {place.localBodies.map((b) => (
               <ListRow key={b.id} href={b.href} icon={b.icon} title={b.title[lang]} caption={b.caption[lang]} />
@@ -106,5 +106,14 @@ export function AssemblyConstituencyView({
         </Block>
       </main>
     </>
+  );
+}
+
+/** A note on a section whose data is from the election chosen on 03 (shadcn Alert, variant "info", as on /browse). */
+function ElectionNotice({ children }: { children: string }) {
+  return (
+    <Alert variant="info" role="status">
+      <AlertDescription className="t-caption">{children}</AlertDescription>
+    </Alert>
   );
 }
