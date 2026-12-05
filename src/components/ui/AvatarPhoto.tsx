@@ -80,7 +80,7 @@ export function AvatarPhoto({ src, zoom }: AvatarPhotoProps) {
               width={size.w}
               height={size.h}
               unoptimized
-              className="h-auto max-h-[80vh] w-auto max-w-[90vw] rounded-md border border-cream-500 bg-surface object-contain"
+              className="h-auto max-h-[80vh] w-auto max-w-[90vw] rounded-md border border-border bg-surface object-contain"
             />
           </div>
         )}

@@ -19,7 +19,7 @@ export function KeralaMap({ lang }: { lang: Lang }) {
   return (
     <div role="group" aria-label={homeV3.mapAlt[lang]} className="relative h-[640px] w-[365px] shrink-0 overflow-hidden">
       <Link
-        href={routes.browse}
+        href={routes.browse()}
         aria-label={homeV3.card.name[lang]}
         className={`peer absolute z-10 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label ${hotspot[lang]}`}
       />
@@ -43,7 +43,7 @@ export function KeralaMap({ lang }: { lang: Lang }) {
           aria-hidden
           className={`absolute text-center leading-normal font-bold whitespace-nowrap ${
             lang === "ml" ? "text-[9.49px]" : "text-[7.848px]"
-          } ${d.live ? "text-ink peer-hover:text-white" : "text-map-label"}`}
+          } ${d.live ? "text-ink peer-hover:text-on-inverse" : "text-map-label"}`}
           style={{ inset: d.inset[lang], fontFamily: "var(--font-ml)" }}
         >
           {d.name[lang]}

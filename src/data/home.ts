@@ -93,12 +93,12 @@ export const homeV3 = {
   },
   links: [
     // v3 go: M1 Browse by place → v5 03 Browse by place
-    { label: { en: "Browse by place ›", ml: "സ്ഥലം വഴി കാണൂ ›" }, href: routes.browse },
+    { label: { en: "Browse by place ›", ml: "സ്ഥലം വഴി കാണൂ ›" }, href: routes.browse() },
     // v3 go: B1 Ernakulam at a glance → v5 03, which is the Ernakulam district page and opens with "Ernakulam at a glance"
-    { label: { en: "Ernakulam at a glance ›", ml: "എറണാകുളം ഒറ്റനോട്ടത്തിൽ ›" }, href: routes.browse },
+    { label: { en: "Ernakulam at a glance ›", ml: "എറണാകുളം ഒറ്റനോട്ടത്തിൽ ›" }, href: routes.browse() },
   ] satisfies { label: Localized; href: string }[],
   card: {
-    href: routes.browse, // Ernakulam district page (v5 03)
+    href: routes.browse(), // Ernakulam district page (v5 03)
     badge: { en: "LIVE NOW", ml: "ഇപ്പോൾ ലഭ്യം" },
     name: { en: "Ernakulam", ml: "എറണാകുളം" },
     district: { en: "Ernakulam district", ml: "എറണാകുളം ജില്ല" },

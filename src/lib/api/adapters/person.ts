@@ -3,7 +3,7 @@ import { routes } from "@/lib/routes";
 import { partyFromApi, partyStyle, type PartyRef } from "@/data/parties";
 import { liveCopy } from "@/data/live-copy";
 import type { TileIconName } from "@/components/ui/TileIcon";
-import { factValue, formatCount, localize } from "../format";
+import { factValue, formatCount, localize, officeTermRange } from "../format";
 import { getPerson, getPlace, getRepresentatives, placeIndex } from "../services";
 import type { Level, Office, PersonDetail } from "../types";
 import {
@@ -95,6 +95,7 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
   const where = office ? placeName(office.place, office.place.type) : null;
   // A past office's portfolio is not shown in the header (it would read as current)
   const portfolio = office?.is_current ? factValue(office.portfolio) : null;
+  const termText = office ? officeTermRange(office.term, factValue(office.start_on), office.end_on) : null;
 
   return {
     id: person.id,
@@ -104,7 +105,7 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
     name,
     eyebrow: where ? { en: `${role.en} · ${where.en}`, ml: `${role.ml} · ${where.ml}` } : role,
     role: portfolio ? localize(portfolio) : where ? { en: `${role.en}, ${where.en}`, ml: `${role.ml}, ${where.ml}` } : liveCopy.person.notInOffice,
-    term: office?.term ? liveCopy.term(office.term) : liveCopy.person.notInOffice,
+    term: termText ? liveCopy.term(termText) : liveCopy.person.notInOffice,
     chain,
     parents,
     offices: [...person.offices]
@@ -115,7 +116,8 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
         const level = levelLabel(o.level, o.place.id);
         const pf = factValue(o.portfolio);
         const partyShort = o.party ? partyStyle(partyFromApi(o.party.value)).short : null;
-        const caption = [level, ...(pf ? [localize(pf)] : []), ...(o.term ? [liveCopy.term(o.term)] : []), ...(partyShort ? [{ en: partyShort, ml: partyShort }] : [])];
+        const range = officeTermRange(o.term, factValue(o.start_on), o.end_on); // "2024–2029"
+        const caption = [level, ...(pf ? [localize(pf)] : []), ...(range ? [liveCopy.term(range)] : []), ...(partyShort ? [{ en: partyShort, ml: partyShort }] : [])];
         return {
           id: `${o.place.id}#${o.role}#${i}`,
           icon: levelIcons[o.level],

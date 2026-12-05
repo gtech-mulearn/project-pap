@@ -31,7 +31,7 @@ export function ApiErrorState({ lang, error, retryHref }: { lang: Lang; error: u
             <Fact label="Error" value={code} />
             {api?.path && <Fact label="Endpoint" value={`/api/v1${api.path}`} />}
           </div>
-          <p className="t-caption w-full text-muted [overflow-wrap:anywhere]">{message}</p>
+          <p className="t-caption w-full text-muted-foreground [overflow-wrap:anywhere]">{message}</p>
         </Block>
 
         {/* A plain link: a full reload asks the server again */}

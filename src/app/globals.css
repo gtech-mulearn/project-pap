@@ -1,24 +1,89 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+/* dark: only inside a .dark ancestor (the site has no dark theme), not the OS setting: shadcn primitives use dark:. */
+@custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens — Figma "Kerala first (v5)" variables.
- * Names mirror the Figma variable names (bg/page → --color-page, etc.).
+ * Design tokens — Figma "Kerala first (v5)" variables, mapped to shadcn/ui semantic tokens (Phase 1 of #14).
+ * :root holds the values; @theme inline turns them into utilities (bg-background, text-muted-foreground,
+ * border-border, …). The Figma names page, surface, ink, label, line and track stay as aliases until Phase 2 moves
+ * their usages to the semantic names. Palette primitives (cream-500, zari-500) are raw values only, never classes.
+ * No dark theme: the site has none.
  */
+:root {
+  /* Figma palette primitives (values only; use the semantic tokens) */
+  --cream-500: #d9cfb2;
+  --zari-500: #d4a72c;
+
+  /* shadcn semantic tokens ← Figma variables */
+  --background: #fbf3dc; /* page */
+  --foreground: #14171a; /* ink */
+  --card: #ffffff; /* surface */
+  --card-foreground: #14171a; /* ink */
+  --popover: #ffffff; /* surface */
+  --popover-foreground: #14171a; /* ink */
+  --primary: #7c5b0e; /* label (links) */
+  --primary-foreground: #ffffff; /* on-inverse */
+  --secondary: #f1ecdf; /* track */
+  --secondary-foreground: #14171a; /* ink */
+  --muted: #f1ecdf; /* track (muted surface: skeleton, tab list) */
+  --muted-foreground: #5a636c; /* muted (secondary text) */
+  --accent: #fbf3dc; /* page (hover / selected item) */
+  --accent-foreground: #14171a; /* ink */
+  --destructive: #c9732e; /* status-stalled (no Figma red yet) */
+  --destructive-foreground: #ffffff; /* on-inverse */
+  --border: var(--cream-500); /* cream-500 */
+  --input: rgb(20 23 26 / 0.12); /* line (field border) */
+  --ring: #7c5b0e; /* label (focus ring) */
+  --radius: 16px; /* r-md; the Figma radius scale below is kept as is */
+
+  /* Stacking layers (z-dropdown, z-overlay, z-modal) */
+  --z-dropdown: 40;
+  --z-overlay: 50;
+  --z-modal: 50;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Figma names kept as aliases of the semantic tokens (Phase 2 moves usages) */
+  --color-page: var(--background);
+  --color-surface: var(--card);
+  --color-ink: var(--foreground);
+  --color-label: var(--primary);
+  --color-line: var(--input);
+  --color-track: var(--secondary);
+
+  /* Place hero eyebrow on the photo (zari-500) */
+  --color-hero-eyebrow: var(--zari-500);
+}
+
 @theme {
-  /* Colours */
-  --color-page: #fbf3dc; /* bg-page */
-  --color-surface: #ffffff; /* bg-surface */
+  /* Domain colours (semantic in Figma: inverse surfaces, status, parties) */
   --color-inverse: #14171a; /* bg-inverse */
-  --color-track: #f1ecdf; /* bg-track */
   --color-note: #fdf9ee; /* bg-note (declaration tile) */
-  --color-cream-500: #d9cfb2; /* cream-500 (borders) */
-  --color-line: rgb(20 23 26 / 0.12); /* search-field border */
   --color-line-soft: rgb(20 23 26 / 0.08); /* phone-header border */
 
-  --color-ink: #14171a; /* text-primary */
   --color-body: #2a3036; /* text-body */
-  --color-muted: #5a636c; /* text-muted */
-  --color-label: #7c5b0e; /* text-label (links) */
   --color-on-inverse: #ffffff; /* text-inverse */
   --color-done: #0f7a63; /* status-done */
   --color-map-label: #15502f; /* district label on the Kerala map */
@@ -44,8 +109,35 @@
   --color-status-stalled-tint: #fceee3; /* status-stalled-tint (Dot badge, E · Projects) */
   --color-status-stalled-ink: #8e3e08; /* status-stalled-ink */
   --color-subtle: #f5f1e6; /* bg-subtle (record ID pill) */
-  --color-zari-500: #d4a72c; /* zari-500 (place hero eyebrow) */
   --color-hero-overlay: rgb(13 15 13 / 0.55); /* place hero photo overlay */
+
+  /* Typography (Figma text styles). text-title / text-strong match t-title / t-strong exactly; display, h2 and caption
+     need t-* (or lang-ml:) for their Malayalam overrides. text-body / text-label size tokens come in Phase 2: today
+     those names are colours. The t-* utilities below stay until Phase 2 switches usages. */
+  --text-display: 52px;
+  --text-display--line-height: 56px;
+  --text-display--font-weight: 800;
+  --text-display--letter-spacing: -1.6px;
+  --text-h2: 30px;
+  --text-h2--line-height: 36px;
+  --text-h2--font-weight: 800;
+  --text-h2--letter-spacing: -0.6px;
+  --text-title: 17px;
+  --text-title--line-height: 22px;
+  --text-title--font-weight: 800;
+  --text-strong: 15px;
+  --text-strong--line-height: 20px;
+  --text-strong--font-weight: 700;
+  --text-caption: 12.5px;
+  --text-caption--line-height: 18px;
+  --text-caption--font-weight: 400;
+  /* Status badge label (Figma "Status badge": 13.5/20 bold) */
+  --text-badge: 13.5px;
+  --text-badge--line-height: 20px;
+  --text-badge--font-weight: 700;
+
+  /* Page container: max-w-page (1440 px frame) */
+  --container-page: 1440px;
 
   /* Radii */
   --radius-sm: 12px; /* r-sm */
@@ -164,6 +256,17 @@
   }
 }
 
+/* Stacking layers (values in :root) */
+@utility z-dropdown {
+  z-index: var(--z-dropdown);
+}
+@utility z-overlay {
+  z-index: var(--z-overlay);
+}
+@utility z-modal {
+  z-index: var(--z-modal);
+}
+
 /* lang-ml:… applies only inside Malayalam text (page language or inline lang="ml"). */
 @custom-variant lang-ml (&:lang(ml));
 
@@ -173,12 +276,12 @@
 }
 
 html {
-  background: var(--color-page);
+  background: var(--background);
 }
 
 body {
-  background: var(--color-page);
-  color: var(--color-ink);
+  background: var(--background);
+  color: var(--foreground);
   font-family: var(--font-latin);
   font-variation-settings: "wdth" 100;
   -webkit-font-smoothing: antialiased;

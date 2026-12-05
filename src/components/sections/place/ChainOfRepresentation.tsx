@@ -62,12 +62,12 @@ const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 export function ChainOfRepresentation({ label, items, rowFrom = "xl" }: ChainOfRepresentationProps) {
   const row = rowClasses[rowFrom];
   return (
-    <nav aria-label={label} className="w-full border-b border-cream-500 bg-surface">
+    <nav aria-label={label} className="w-full border-b border-border bg-surface">
       <div className={`mx-auto flex w-full max-w-[1440px] flex-col items-start gap-1.5 overflow-hidden px-4 py-3 desktop:px-40 ${row.box}`}>
         {/* ML row label: Figma breaks "ചുമതലയുള്ളവർ" (wider than the 120 px box) inside the word, giving 3 lines
             "ഇവിടെ / ചുമതലയു / ള്ളവർ". The browser draws Malayalam narrower than Figma, so the text gets an 80 px
             measure inside the same 120 px box (Chrome widths: "ചുമതലയു" 77 px, "ചുമതലയുള്" 88 px) and may break within the word. */}
-        <p className={`shrink-0 text-[11px] leading-[16px] font-extrabold tracking-[0.9px] whitespace-nowrap text-muted uppercase lang-ml:text-[14px] lang-ml:tracking-normal lang-ml:normal-case ${row.label}`}>
+        <p className={`shrink-0 text-[11px] leading-[16px] font-extrabold tracking-[0.9px] whitespace-nowrap text-muted-foreground uppercase lang-ml:text-[14px] lang-ml:tracking-normal lang-ml:normal-case ${row.label}`}>
           {label}
         </p>
         {items.map((item, i) => (
@@ -76,10 +76,10 @@ export function ChainOfRepresentation({ label, items, rowFrom = "xl" }: ChainOfR
             className={`flex shrink-0 items-center gap-1 pl-(--indent) ${row.item}`}
             style={{ "--indent": `${18 * Math.max(0, i - 1)}px` } as CSSProperties}
           >
-            {i > 0 && <span aria-hidden className={`hidden h-0.5 w-[18px] shrink-0 bg-muted opacity-50 ${row.line}`} />}
+            {i > 0 && <span aria-hidden className={`hidden h-0.5 w-[18px] shrink-0 bg-muted-foreground opacity-50 ${row.line}`} />}
             {i > 0 && (
               // "└" is outside the Anek subset; fix its box at Figma's 14 px so the fallback glyph can't shift the pill
-              <span aria-hidden className={`font-latin w-3.5 shrink-0 text-[16px] leading-[24px] whitespace-nowrap text-muted ${row.branch}`}>
+              <span aria-hidden className={`font-latin w-3.5 shrink-0 text-[16px] leading-[24px] whitespace-nowrap text-muted-foreground ${row.branch}`}>
                 └
               </span>
             )}
@@ -98,7 +98,7 @@ function ChainPill({ item }: { item: ChainItem }) {
       <span
         aria-hidden
         className={`font-latin relative flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-[15px] border-[2.5px] text-[11px] leading-[20px] font-bold whitespace-nowrap ${
-          item.party ? "bg-inverse text-on-inverse" : "border-cream-500 bg-track text-ink"
+          item.party ? "bg-inverse text-on-inverse" : "border-border bg-track text-ink"
         }`}
         style={item.party ? { borderColor: partyStyle(item.party).colour } : undefined}
       >
@@ -119,7 +119,7 @@ function ChainPill({ item }: { item: ChainItem }) {
       </span>
     </>
   );
-  const pill = `flex shrink-0 items-center gap-2 overflow-hidden rounded-pill border border-cream-500 py-[5px] pr-3.5 pl-[5px] ${
+  const pill = `flex shrink-0 items-center gap-2 overflow-hidden rounded-pill border border-border py-[5px] pr-3.5 pl-[5px] ${
     current ? "bg-inverse" : "bg-page"
   }`;
 
