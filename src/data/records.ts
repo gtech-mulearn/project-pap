@@ -19,7 +19,8 @@ export type SourceRecord = {
   kind: Localized;
   title: Localized;
   issuer: Localized;
-  recordId: string;
+  /** Official record ID as printed; absent when the record has none (the card then shows no ID pill). */
+  recordId?: string;
   /** Date the issuer issued it (Facts "Issued"). */
   issued?: string;
   /** Date it was added to the platform (Facts "Added here"; also the page's "Last updated"). */
