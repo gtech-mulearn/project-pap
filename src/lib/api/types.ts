@@ -126,6 +126,9 @@ export type Office = {
   term: string | null;
 };
 
+/** An office with a seat level (MP, MLA, local body head, ward member): it has a place page. */
+export type SeatOffice = Office & { level: Level };
+
 /** One row of GET /people. */
 export type PersonListItem = Office & { person: { id: string; name: LangMap; slug?: string; photo?: string | null } };
 

@@ -1,4 +1,4 @@
-import type { ExecutiveLevel, Level, Office } from "../types";
+import type { ExecutiveLevel, Level, Office, SeatOffice } from "../types";
 
 /**
  * Which of a person's offices the site shows, and which one leads the page. Pure (no API calls), so it is unit-tested.
@@ -22,9 +22,6 @@ export function isSeatLevel(level: string): level is Level {
 export function isExecutiveLevel(level: string): level is ExecutiveLevel {
   return (EXECUTIVE_LEVELS as readonly string[]).includes(level);
 }
-
-/** An office with a seat level (it has a place page). */
-export type SeatOffice = Office & { level: Level };
 
 export function isSeatOffice(o: Office): o is SeatOffice {
   return isSeatLevel(o.level);

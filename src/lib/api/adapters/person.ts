@@ -2,7 +2,6 @@ import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { partyFromApi, partyStyle, type PartyRef } from "@/data/parties";
 import { liveCopy, roleLabel } from "@/data/live-copy";
-import { placeCopy } from "@/data/places";
 import type { TileIconName } from "@/components/ui/TileIcon";
 import { factValue, formatCount, localize } from "../format";
 import { getPerson, getPlace, getRepresentatives, placeIndex } from "../services";
@@ -49,7 +48,7 @@ const KERALA_ID = "ocd-division/country:in/state:kl";
 /** Name of an office's place; Kerala gets its Malayalam name from the site copy. */
 function officePlaceName(o: Office): Localized {
   const name = placeName(o.place, o.place.type);
-  return o.place.id === KERALA_ID && !o.place.name?.ml ? { en: name.en, ml: placeCopy.crumbs.kerala.ml } : name;
+  return o.place.id === KERALA_ID && !o.place.name?.ml ? { en: name.en, ml: liveCopy.places.kerala.ml } : name;
 }
 
 /** One row of the Offices block. Executive offices: "Chief Minister, Kerala", caption = portfolio · term · party. */
