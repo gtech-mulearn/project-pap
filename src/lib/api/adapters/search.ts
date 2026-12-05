@@ -7,7 +7,6 @@ import { placeSlug } from "../slugs";
 import { getPerson, placeIndex, search } from "../services";
 import type { SearchHit } from "../types";
 import { levelLabel, officeAvatar, officeRole, placeHref, placeName, localBodyIdOf } from "./common";
-import { primaryOffice } from "./offices";
 
 /**
  * 02 Search results from GET /search. People, places and source records are shown; promises, works, parties and
@@ -53,8 +52,7 @@ export async function loadSearch(query: string): Promise<SearchRecord[]> {
   const details = await Promise.all(personHits.map((h) => getPerson(h.id)));
   const people: PersonRecord[] = personHits.map((h: SearchHit, i) => {
     const p = details[i];
-    // The same office as the person's page leads with (a seat office; a Minister's MLA seat, never an unknown level)
-    const office = p ? primaryOffice(p.offices) : undefined;
+    const office = p?.offices.find((o) => o.is_current) ?? p?.offices[0];
     const election = p?.elections[0];
     const officeName = office ? officeRole({ level: office.level, role: office.role, for_place: office.place }) : null;
     // No current office: the latest one is shown as past ("Former MLA"), never as if it were held now
