@@ -23,7 +23,7 @@ export function ListRow({ href, icon, label, title, caption, className = "w-full
       <div className="flex min-w-px flex-1 flex-col items-start gap-1 overflow-hidden text-left">
         {label && <p className="t-label w-full text-label">{label}</p>}
         <p className="t-strong w-full text-ink">{title}</p>
-        <p className="t-caption w-full text-muted">{caption}</p>
+        <p className="t-caption w-full text-muted-foreground">{caption}</p>
       </div>
       <ChevIcon direction="right" />
     </Link>

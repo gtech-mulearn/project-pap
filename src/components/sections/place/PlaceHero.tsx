@@ -21,7 +21,7 @@ type PlaceHeroProps = {
 export function PlaceHero({ eyebrow, title, summary, facts = [], photo }: PlaceHeroProps) {
   if (!photo) {
     return (
-      <section className="flex w-full flex-col items-start gap-3 overflow-hidden rounded-md border border-cream-500 bg-surface p-4 desktop:px-8 desktop:py-7">
+      <section className="flex w-full flex-col items-start gap-3 overflow-hidden rounded-md border border-border bg-surface p-4 desktop:px-8 desktop:py-7">
         <p className="t-label w-full text-label">{eyebrow}</p>
         <h1 className="t-h2 desktop:t-display w-full text-ink">{title}</h1>
         <p className="t-body w-full text-body">{summary}</p>
@@ -41,7 +41,7 @@ export function PlaceHero({ eyebrow, title, summary, facts = [], photo }: PlaceH
       />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-hero-overlay" />
 
-      <p className="t-label w-full text-zari-500">{eyebrow}</p>
+      <p className="t-label w-full text-hero-eyebrow">{eyebrow}</p>
       <h1 className="t-h2 desktop:t-display w-full text-on-inverse">{title}</h1>
       <p className="t-body w-full text-on-inverse">{summary}</p>
       <div className="flex w-full flex-wrap content-start items-start gap-2">

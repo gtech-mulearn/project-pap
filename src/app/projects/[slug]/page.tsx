@@ -45,8 +45,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         lang={lang}
         withHome={false}
         trail={[
-          { label: placeCopy.crumbs.kerala, href: routes.browse },
-          { label: placeCopy.crumbs.district, href: routes.browse },
+          { label: placeCopy.crumbs.kerala, href: routes.browse() },
+          { label: placeCopy.crumbs.district, href: routes.browse() },
           ...projectParents.map((p) => ({ label: p.name, href: p.href })),
           { label: projectCopy.crumb, href: routes.projectsIn(project.place) },
           { label: project.crumb },

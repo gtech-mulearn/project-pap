@@ -18,11 +18,11 @@ export function ProjectRow({ href, title, caption, status, statusLabel }: Projec
   return (
     <Link
       href={href}
-      className="flex w-full items-center gap-6 rounded-sm border border-cream-500 bg-surface p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
+      className="flex w-full items-center gap-6 rounded-sm border border-border bg-surface p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
     >
       <span className="flex min-w-px flex-1 flex-col items-start gap-1 overflow-hidden">
         <span className="t-strong w-full text-ink">{title}</span>
-        <span className="t-caption text-muted">{caption}</span>
+        <span className="t-caption text-muted-foreground">{caption}</span>
       </span>
       <span className="flex w-[200px] shrink-0 flex-col items-start">
         <StatusBadge kind="dot" status={status} label={statusLabel} />

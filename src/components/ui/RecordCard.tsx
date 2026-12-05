@@ -30,7 +30,7 @@ export function RecordCard({ href, kind, title, issuer, recordId, viewLabel }: R
           {kind}
         </span>
         <span className="t-strong w-full text-ink">{title}</span>
-        <span className="text-[13px] leading-[18px] whitespace-nowrap text-muted lang-ml:text-[14px]">{issuer}</span>
+        <span className="text-[13px] leading-[18px] whitespace-nowrap text-muted-foreground lang-ml:text-[14px]">{issuer}</span>
         {/* lang="en" sits on the pill: the global [lang="en"] font rule would otherwise beat font-mono */}
         <span lang="en" className="flex shrink-0 items-start overflow-hidden rounded-pill bg-subtle px-[9px] py-[3px]">
           <span className="font-mono text-[12px] leading-[16px] whitespace-nowrap text-label">

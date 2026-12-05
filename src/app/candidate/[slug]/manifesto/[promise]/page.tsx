@@ -45,8 +45,8 @@ export default async function PromisePage({ params }: PromisePageProps) {
         lang={lang}
         withHome={false}
         trail={[
-          { label: placeCopy.crumbs.kerala, href: routes.browse },
-          { label: placeCopy.crumbs.district, href: routes.browse },
+          { label: placeCopy.crumbs.kerala, href: routes.browse() },
+          { label: placeCopy.crumbs.district, href: routes.browse() },
           ...manifesto.parents.map((p) => ({ label: p.name, href: p.href })),
           { label: manifestoCopy.crumb, href: routes.manifesto(manifesto.person) },
           { label: promise.crumb },
@@ -74,7 +74,7 @@ export default async function PromisePage({ params }: PromisePageProps) {
               viewLabel={manifestoCopy.viewRecord[lang]}
             />
           ))}
-          <p className="t-caption w-full text-muted">{promise.recordsNote[lang]}</p>
+          <p className="t-caption w-full text-muted-foreground">{promise.recordsNote[lang]}</p>
         </Block>
 
         <Block title={promise.projectTitle[lang]}>

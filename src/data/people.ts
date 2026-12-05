@@ -463,7 +463,7 @@ const mp: Person = {
       avatar: "7",
       label: { en: "Assembly", ml: "നിയമസഭ" },
       name: { en: "7 MLAs", ml: "7 എം.എൽ.എമാർ" },
-      href: routes.browse, // go:03
+      href: routes.browse(), // go:03
     },
   ],
   parents: [], // Kerala › Ernakulam › [MP name]

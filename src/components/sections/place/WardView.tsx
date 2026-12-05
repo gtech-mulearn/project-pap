@@ -16,8 +16,8 @@ import { PersonRow } from "@/components/ui/PersonRow";
  */
 export function WardView({ lang, ward }: { lang: Lang; ward: Ward }) {
   const trail: Crumb[] = [
-    { label: placeCopy.crumbs.kerala, href: routes.browse },
-    { label: placeCopy.crumbs.district, href: routes.browse },
+    { label: placeCopy.crumbs.kerala, href: routes.browse() },
+    { label: placeCopy.crumbs.district, href: routes.browse() },
     ...ward.parents.map((p) => ({ label: p.name, href: p.href })),
     { label: ward.name },
   ];

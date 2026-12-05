@@ -39,7 +39,7 @@ export function PersonRow({ href, initials, party, label, name, role, photo, cla
       <div className="flex min-w-px flex-1 flex-col items-start gap-1 overflow-hidden text-left [overflow-wrap:break-word]">
         <p className="t-label w-full text-label">{label}</p>
         <p className="t-strong w-full text-ink">{name}</p>
-        <p className="t-caption w-full text-muted">{role}</p>
+        <p className="t-caption w-full text-muted-foreground">{role}</p>
         <PartyChip party={party} />
       </div>
       <ChevIcon direction="right" />

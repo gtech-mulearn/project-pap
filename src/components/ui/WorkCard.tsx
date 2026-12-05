@@ -19,7 +19,7 @@ export function WorkCard({ href, photo, status, statusLabel, title, caption }: W
   return (
     <Link
       href={href}
-      className="flex w-full flex-col items-start overflow-hidden rounded-md border border-cream-500 bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
+      className="flex w-full flex-col items-start overflow-hidden rounded-md border border-border bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
     >
       <span className="relative flex h-[120px] w-full items-start justify-end overflow-hidden pt-2.5 pr-2.5 desktop:h-[132px]">
         {/* unoptimized: the Figma export is only 720 px wide, and the Next image optimiser hung (90 s timeout) when
@@ -31,7 +31,7 @@ export function WorkCard({ href, photo, status, statusLabel, title, caption }: W
       </span>
       <span className="flex w-full flex-col items-start gap-2 p-4 text-left">
         <span className="t-strong w-full text-ink">{title}</span>
-        <span className="t-caption w-full text-muted">{caption}</span>
+        <span className="t-caption w-full text-muted-foreground">{caption}</span>
       </span>
     </Link>
   );
