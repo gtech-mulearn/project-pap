@@ -14,6 +14,10 @@ const MOTION: Record<ArtMotion, string> = {
   swing: "animate-art-swing",
   swingSlow: "animate-art-swing-slow",
   sparkle: "animate-art-sparkle",
+  spin: "animate-art-spin",
+  drift: "animate-art-drift",
+  crown: "animate-art-crown",
+  rock: "animate-art-rock",
 };
 
 const TONE: Record<ArtTextTone, string> = {
@@ -56,7 +60,15 @@ export function ArtLayers({ scene, lang = "en", values, face, classes }: ArtLaye
             className={cn(part.origin && "transform-view", part.name && classes?.[part.name])}
             style={pivot(part.origin)}
           >
-            {part.src && <image href={part.src} width={scene.width} height={scene.height} />}
+            {part.src && (
+              <image
+                href={part.src}
+                x={part.box?.[0]}
+                y={part.box?.[1]}
+                width={part.box?.[2] ?? scene.width}
+                height={part.box?.[3] ?? scene.height}
+              />
+            )}
             {part.texts?.map((text, i) => (
               <text
                 key={i}
