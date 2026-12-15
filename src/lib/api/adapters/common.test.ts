@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinParts, ofTerm } from "./common";
+import { joinParts, ofTerm, personHref } from "./common";
 
 describe("ofTerm", () => {
   const rows = [
@@ -44,5 +44,19 @@ describe("joinParts", () => {
   it("returns one part as is and nothing as empty strings", () => {
     expect(joinParts([parts[0]])).toEqual(parts[0]);
     expect(joinParts([])).toEqual({ en: "", ml: "" });
+  });
+});
+
+describe("personHref", () => {
+  const person = { id: "pap-person:01", slug: "v-e-abdul-gafoor" };
+  it("links a sitting MLA or MP to their page under the office", () => {
+    expect(personHref(person, { level: "mla", is_current: true })).toBe("/mla/v-e-abdul-gafoor");
+    expect(personHref({ ...person, slug: "hibi-eden" }, { level: "mp" })).toBe("/mp/hibi-eden");
+  });
+
+  it("keeps the person route for anyone else", () => {
+    expect(personHref(person, { level: "mla", is_current: false })).toBe("/candidate/pap-person:01");
+    expect(personHref(person, { level: "ward_member" })).toBe("/candidate/pap-person:01");
+    expect(personHref({ id: "pap-person:01" }, { level: "mla" })).toBe("/candidate/pap-person:01");
   });
 });

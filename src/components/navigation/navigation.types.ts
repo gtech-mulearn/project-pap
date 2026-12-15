@@ -1,4 +1,5 @@
 import type { Lang } from "@/lib/i18n";
+import type { Office } from "@/lib/routes";
 
 export type LanguageToggleProps = {
   lang: Lang;
@@ -16,6 +17,8 @@ export type PersonTabId = "overview" | "position" | "manifesto" | "projects" | "
 
 export type PersonTabsProps = {
   lang: Lang;
+  /** The person's office: their pages live under /mla/[slug] or /mp/[slug]. */
+  office: Office;
   slug: string;
   active: PersonTabId;
   /** Shown after the label when known ("Projects 29"); a tab with no count shows just its name. */

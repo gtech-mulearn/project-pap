@@ -6,7 +6,7 @@ import { factValue, localize } from "../format";
 import { placeSlug } from "../slugs";
 import { getPerson, placeIndex, search } from "../services";
 import type { SearchHit } from "../types";
-import { levelLabel, officeAvatar, officeRole, placeHref, placeName, localBodyIdOf } from "./common";
+import { levelLabel, officeAvatar, personHref, officeRole, placeHref, placeName, localBodyIdOf } from "./common";
 import { primaryOffice } from "./offices";
 
 /**
@@ -63,7 +63,7 @@ export async function loadSearch(query: string): Promise<SearchRecord[]> {
     return {
       kind: "person",
       id: h.id,
-      href: routes.person(h.id),
+      href: p && office ? personHref(p, office) : routes.person(h.id),
       initials: office ? officeAvatar(office.role) : "—",
       // Portrait from GET /people/{id} (already read for the office and party); null → initials
       photo: p?.photo ?? null,

@@ -16,7 +16,7 @@ describe("PositionSection", () => {
   it("links the MP, with their party, and the local bodies of the seat", () => {
     render(<PositionSection lang="en" person={person} />);
     const mp = screen.getByRole("link", { name: /Hibi Eden/ });
-    expect(mp.getAttribute("href")).toBe("/candidate/hibi-eden");
+    expect(mp.getAttribute("href")).toBe("/mp/hibi-eden");
     expect(mp.textContent).toContain("MP, Ernakulam");
     expect(mp.textContent).toContain("INC");
     const local = screen.getByRole("link", { name: /Heads of the 6 local bodies/ });

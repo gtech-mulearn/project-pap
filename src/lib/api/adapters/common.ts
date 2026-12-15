@@ -90,8 +90,18 @@ export function chainEntry(rep: Representative, current = false): ChainEntry {
         ? where
         : { en: `${label.en} · ${where.en}`, ml: `${label.ml} · ${where.ml}` },
     name: localize(rep.person.name),
-    ...(current ? {} : { href: routes.person(rep.person.id) }),
+    ...(current ? {} : { href: personHref(rep.person, rep) }),
   };
+}
+
+/**
+ * A person's page: a sitting MLA's or MP's v6 page by slug (/mla/…, /mp/…); anyone else keeps the person route by API
+ * id. Pages link through this, so the old /candidate/ redirect is never a hop.
+ */
+export function personHref(person: { id: string; slug?: string | null }, office: { level: string; is_current?: boolean }): string {
+  const { level } = office;
+  if ((level === "mla" || level === "mp") && person.slug && office.is_current !== false) return routes.office(level, person.slug);
+  return routes.person(person.id);
 }
 
 /** "You are here" pill when the place has no holder in the data. */
@@ -104,7 +114,7 @@ export function personRow(rep: Representative): PersonRowData {
   const role = officeRole(rep);
   const where = placeName(rep.for_place, rep.for_place.type);
   return {
-    href: routes.person(rep.person.id),
+    href: personHref(rep.person, rep),
     initials: officeAvatar(rep.role),
     photo: rep.person.photo ?? null,
     party: partyFromApi(factValue(rep.party)),

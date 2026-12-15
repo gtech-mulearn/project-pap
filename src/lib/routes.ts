@@ -7,6 +7,8 @@
  * with the person's short slug ("mla", "mp", "mayor", …). Everything about one person hangs off that URL
  * (declaration, manifesto, promises, questions, funds). This replaced the earlier /people/[slug] routes and
  * "-sample" slugs (e.g. /people/mla-sample → /candidate/mla). See PROJECT_PROGRESS.md › Routes.
+ * The v6 pages of a sitting MLA or MP live under /mla/[slug] and /mp/[slug] (`office`); the old /candidate/ addresses
+ * of those pages redirect there.
  */
 import type { ElectionKey } from "@/lib/elections";
 
@@ -17,6 +19,12 @@ export type QuestionStatus = "answered" | "awaiting";
 export type FundYear = "2024-25" | "2025-26" | "2026-27";
 
 /** The election filter in a URL (keys from lib/elections.ts); `election` undefined (= "Now") adds no query. */
+/** The offices with their own v6 person pages: /mla/[slug] and /mp/[slug]. */
+export type Office = "mla" | "mp";
+
+/** A v6 person page's tab, as its path after the person ("" is the overview). */
+export type PersonTabPath = "" | "/position" | "/manifesto" | "/projects" | "/funds" | "/sources" | "/questions";
+
 export type ElectionParam = { election?: ElectionKey };
 
 /** `path` with the defined values of `query` added as a query string (URLSearchParams; keeps a query `path` has). */
@@ -36,6 +44,7 @@ export const routes = {
   placeFunds: (slug: string, year?: FundYear) =>
     year ? `/places/${slug}/funds?year=${year}` : `/places/${slug}/funds`, // 19 Local body funds and debt (?year= picks the tab)
   ward: (slug: string) => `/wards/${slug}`, // 07 Ward
+  office: (office: Office, slug: string, tab: PersonTabPath = "") => `/${office}/${slug}${tab}`, // v6 13 MLA, 14 MP and their tabs
   // Candidate pages (C – Candidate profiles, D – Manifestos, F – Funds): /candidate/[slug]/…
   person: (slug: string) => `/candidate/${slug}`, // 08 MLA, 09 MP, 10 Mayor, 11 Chairperson, 12 Ward councillor
   personDeclaration: (slug: string) => `/candidate/${slug}/declaration`, // 13 Full declaration
