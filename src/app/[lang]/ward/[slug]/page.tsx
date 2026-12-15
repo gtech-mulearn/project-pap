@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PlaceError, WardPage as WardView } from "@/components/sections/places";
+import type { Ward } from "@/data/places";
+import { loadWard } from "@/lib/api";
+import { isLang, localePath, t } from "@/lib/i18n";
+
+type Params = Promise<{ lang: string; slug: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { lang, slug } = await params;
+  if (!isLang(lang)) return {};
+  const ward = await loadWard(slug).catch(() => null);
+  return ward ? { title: `${ward.name[lang]} · ${t(lang, "site.name")}` } : {};
+}
+
+/**
+ * Places → 10 Ward, route /ward/[slug] with slug "<local body slug>-ward-<number>"
+ * (e.g. /ward/kalamassery-municipality-ward-12), from the PAP API. Unknown ward → 404; API failure → ApiErrorState.
+ */
+export default async function WardPage({ params }: { params: Params }) {
+  const { lang, slug } = await params;
+  if (!isLang(lang)) notFound();
+
+  let ward: Ward | null;
+  try {
+    ward = await loadWard(slug);
+  } catch (error) {
+    return <PlaceError lang={lang} error={error} retryHref={localePath(lang, `/ward/${slug}`)} />;
+  }
+  if (!ward) notFound();
+
+  return (
+    <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
+      <WardView lang={lang} ward={ward} />
+    </main>
+  );
+}

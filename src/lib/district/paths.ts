@@ -1,12 +1,19 @@
+import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
+import { localePath, type Lang } from "@/lib/i18n";
 import type { PlaceKind, PlaceSummary } from "@/lib/mock-data.types";
 
-const PREFIX: Record<PlaceKind, string> = {
-  lokSabha: "/lok-sabha",
-  assembly: "/seat",
-  corporation: "/corporation",
-};
-
-/** The language-free path of a place's page: /lok-sabha/ernakulam, /seat/kalamassery, /corporation/kochi. */
+/** The language-free path of a place's page, by its API slug: /place/ernakulam-lok-sabha, /place/kalamassery. */
 export function placePath(place: Pick<PlaceSummary, "kind" | "slug">): string {
-  return `${PREFIX[place.kind]}/${place.slug}`;
+  const kind: PlaceKind = place.kind;
+  return `/place/${place.slug}${kind === "lokSabha" ? LOK_SABHA_SUFFIX : ""}`;
+}
+
+/**
+ * A link from the API view data, for a v6 page: place and ward pages open their v6 page in `lang`; people,
+ * projects and funds keep their v5 pages (not redesigned yet), and in-page anchors stay as they are.
+ */
+export function v6Href(lang: Lang, href: string): string {
+  const match = href.match(/^\/(places|wards)\/([^/?#]+)$/);
+  if (!match) return href;
+  return localePath(lang, `/${match[1] === "places" ? "place" : "ward"}/${match[2]}`);
 }

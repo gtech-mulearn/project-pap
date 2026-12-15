@@ -45,6 +45,18 @@
   --palette-trail-red: #d7263d;
   --palette-trail-green: #21653a;
   --palette-trail-sun: #ffd54a;
+  /* Place pages (05-12): office avatars, party chips and the sparks around the hero art */
+  --palette-avatar-ml: #ffd54f;
+  --palette-avatar-ch: #d8f0b0;
+  --palette-avatar-wc: #e6d4ff;
+  --palette-avatar-my: #ffc9b0;
+  --palette-avatar-pr: #ffe3a3;
+  --palette-party-blue: #1f63d6;
+  --palette-party-saffron: #f58220;
+  --palette-party-neutral: #ece7d8;
+  --palette-spark-red: #c8553d;
+  --palette-spark-green: #5fb84f;
+  --palette-coconut: #a5c43a;
   /* Person pages (Foundations lively/avatar, alliance/*) */
   --palette-avatar: #ffd54f;
   /* tokens.json color/status: promise and work states (badge fill and text, bar segment). */
@@ -110,6 +122,20 @@
   --art-bag: var(--palette-art-bag);
   --art-coin: var(--palette-art-coin);
   --art-fish: var(--palette-art-fish);
+  --avatar-mp: var(--palette-glance);
+  --avatar-ml: var(--palette-avatar-ml);
+  --avatar-ch: var(--palette-avatar-ch);
+  --avatar-wc: var(--palette-avatar-wc);
+  --avatar-my: var(--palette-avatar-my);
+  --avatar-pr: var(--palette-avatar-pr);
+  --party-blue: var(--palette-party-blue);
+  --party-saffron: var(--palette-party-saffron);
+  --party-red: var(--palette-trail-red);
+  --party-neutral: var(--palette-party-neutral);
+  --spark-gold: var(--palette-gold);
+  --spark-red: var(--palette-spark-red);
+  --spark-green: var(--palette-spark-green);
+  --art-coconut: var(--palette-coconut);
 
   /* Cursor trail stars (Foundations: alliance/ldf red, lively/gold, status/done-fg green, scene/sun) */
   --trail-red: var(--palette-trail-red);
@@ -165,6 +191,8 @@
   --fish-step: 120ms;
   --fish-leap-height: 70px;
   --fish-leap-x: 22px;
+  /* Palm art: how far the coconut falls, crown to sand, in art units */
+  --coconut-drop: 320px;
 
   /* Layers: the trail sits above the sticky header (z-40) */
   --z-trail: 60;
@@ -213,6 +241,21 @@
   --color-art-bag: var(--art-bag);
   --color-art-coin: var(--art-coin);
   --color-art-fish: var(--art-fish);
+  --color-avatar-mp: var(--avatar-mp);
+  --color-avatar-ml: var(--avatar-ml);
+  --color-avatar-ch: var(--avatar-ch);
+  --color-avatar-wc: var(--avatar-wc);
+  --color-avatar-my: var(--avatar-my);
+  --color-avatar-pr: var(--avatar-pr);
+  --color-party-blue: var(--party-blue);
+  --color-party-saffron: var(--party-saffron);
+  --color-party-red: var(--party-red);
+  --color-party-neutral: var(--party-neutral);
+  --color-spark-gold: var(--spark-gold);
+  --color-spark-red: var(--spark-red);
+  --color-spark-green: var(--spark-green);
+  --color-art-coconut: var(--art-coconut);
+  --color-kasavu-edge: var(--kasavu-edge);
   --color-trail-red: var(--trail-red);
   --color-trail-yellow: var(--trail-yellow);
   --color-trail-green: var(--trail-green);
@@ -365,6 +408,29 @@
   --text-menu-title: 17px;
   --text-menu-title--line-height: 1.2;
   --text-menu-title--font-weight: 700;
+  /* Place pages (05-12) */
+  --text-place-title: 96px;
+  --text-place-title--line-height: 1.05;
+  --text-place-title--letter-spacing: -0.03em;
+  --text-place-title--font-weight: 700;
+  --text-place-title-phone: 40px;
+  --text-place-title-phone--line-height: 1.05;
+  --text-place-title-phone--font-weight: 700;
+  --text-place-ml: 43.52px;
+  --text-place-ml--line-height: 1.2;
+  --text-place-ml--font-weight: 700;
+  --text-place-ml-phone: 22px;
+  --text-place-ml-phone--line-height: 1.2;
+  --text-place-ml-phone--font-weight: 700;
+  --text-section-title: 20px;
+  --text-section-title--line-height: 1.2;
+  --text-section-title--font-weight: 700;
+  --text-ripening-title: 22px;
+  --text-ripening-title--line-height: 1.25;
+  --text-ripening-title--font-weight: 700;
+  --text-stat: 34px;
+  --text-stat--line-height: 1.1;
+  --text-stat--font-weight: 700;
   --text-glance-label: 14px;
   --text-glance-label--line-height: 1.25;
   --text-glance-label--font-weight: 700;
@@ -384,6 +450,78 @@
   --animate-art-swing: art-swing 3.2s ease-in-out infinite;
   --animate-art-swing-slow: art-swing 3.6s ease-in-out infinite;
   --animate-art-sparkle: art-sparkle 1.8s ease-in-out infinite;
+  /* Place art (Figma motion on 05 and 04c) */
+  --animate-art-spin: art-spin 30s linear infinite;
+  --animate-art-drift: art-drift 16s linear infinite;
+  --animate-art-crown: art-crown 5.6s ease-in-out infinite;
+  --animate-art-rock: art-rock 3s ease-in-out infinite;
+  --animate-art-coconut-fall: art-coconut-fall 1.4s ease-in both;
+  --animate-art-slice: art-slice 1.4s ease-in-out;
+
+  @keyframes art-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes art-drift {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    50% {
+      transform: translateX(54px);
+    }
+  }
+  @keyframes art-crown {
+    0%,
+    100% {
+      transform: rotate(-2.5deg);
+    }
+    50% {
+      transform: rotate(2.5deg);
+    }
+  }
+  @keyframes art-rock {
+    0%,
+    100% {
+      transform: rotate(-4deg);
+    }
+    50% {
+      transform: rotate(4deg);
+    }
+  }
+  /* "Tap the palm to drop a coconut": it falls to the sand, bounces once and fades. */
+  @keyframes art-coconut-fall {
+    0% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    55% {
+      transform: translateY(var(--coconut-drop));
+    }
+    70% {
+      transform: translateY(calc(var(--coconut-drop) - 28px));
+    }
+    85% {
+      opacity: 1;
+      transform: translateY(var(--coconut-drop));
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(var(--coconut-drop));
+    }
+  }
+  /* "Tap the picture to cut a slice": the orange block lifts out of the tray and settles back. */
+  @keyframes art-slice {
+    0%,
+    100% {
+      transform: translate(0, 0) rotate(0);
+    }
+    40%,
+    60% {
+      transform: translate(14px, -46px) rotate(10deg);
+    }
+  }
 
   @keyframes art-birds {
     0%,

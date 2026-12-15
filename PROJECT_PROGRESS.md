@@ -40,6 +40,26 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
 
 Docker: `docker compose up --build`. Setup, progress and usage are in [`docs/DOCKER.md`](docs/DOCKER.md).
 
+## V6 Places (15 Dec 2026) — 🟡 built, awaiting review (not committed)
+
+Desktop 1440 · Places frames after 04 Ernakulam, from the PAP API (`loadPlace`, `loadWard`), EN and ML, phone layouts from "Phone 390 · Places".
+
+| Frame | Route | State |
+|---|---|---|
+| 04c District not live (Kozhikode, 595:51598) | `/district/[slug]` for the 13 non-live districts | Halwa hero for Kozhikode (slice cut on tap); others no art yet |
+| 05 Assembly seat (595:52691) | `/place/<ac slug>` | Palm hero (sun turns, cloud drifts, crowns sway, coconut drops on tap) |
+| 11 Seat, still ripening (595:66283) | same | Shown when a seat has no local bodies loaded |
+| 06 Lok Sabha (595:54712) | `/place/<pc slug>-lok-sabha` | Title "<name> Lok Sabha" as in Figma |
+| 07 / 08 / 09 Municipality, Corporation, Panchayat | `/place/<lb slug>` | Ward grid with search; funds cards with "?" mark; 08 also lists its wards (target of the chain's wards rung) |
+| 12 Local body, still ripening (595:67839) | same | Missing funds / wards show the "Still ripening" card |
+| 10 / 10a Ward (595:64015) | `/ward/<lb slug>-ward-<n>` | Level rows ward → MP |
+
+- Code: `src/components/sections/places/`, `src/components/art/{PalmArt,HalwaArt,place-art.geometry}`, `src/app/[lang]/{place,ward}/[slug]`, `DistrictLater`; district rows now link to `/place/…` (mock slugs aligned with the API: `thripunithura`, `kochi-corporation`).
+- v5 `/places` and `/wards` pages are untouched; person, project and funds links still open them.
+- **Missing backend data (shown as "Not added yet", never invented):** Kalamassery, Kochi and Eloor funds and loans; Kochi mayor and Eloor chairperson; works counts are 0; the API has no Malayalam name for most places and no district on a place (the crumb uses the pilot, Ernakulam).
+- **Not built:** the term menus (05t/06t/07t, States section) — the term pill shows the current term only; glyph tap animations; prototype-only copy ("Sample records…", "Last updated 12 Oct 2026") replaced by honest copy.
+- **Verification:** Playwright (installed Chrome) screenshots at 1440 and 390, EN and ML, compared to the Figma frames; `npm run lint` (0 errors), `npm run typecheck`, `npm test` (85 passed), `npm run build`.
+
 ## PAP API integration (4 Dec 2026) — 🟡 built, awaiting review
 
 Pages read the PAP public API v1 (`https://pap-api.devwithpranav.in/api/v1`, override with `PAP_API_BASE_URL`). **Server-side only:** the API sends no CORS headers, so browser requests would be blocked.
