@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mpFixture, personFixture } from "./person.fixture";
+import { headFixture, mpFixture, personFixture } from "./person.fixture";
 
 const prefetch = vi.hoisted(() => vi.fn());
 vi.mock("./queries", () => ({ prefetchPersonOverview: prefetch }));
@@ -17,10 +17,26 @@ const { isOffice, loadOfficePage } = await import("./page");
 describe("loadOfficePage", () => {
   beforeEach(() => prefetch.mockReset());
 
-  it("knows only the mla and mp offices", () => {
+  it("knows the mla, mp and local body head offices", () => {
     expect(isOffice("mla")).toBe(true);
     expect(isOffice("mp")).toBe(true);
+    expect(["mayor", "chairperson", "president", "councillor", "member"].every(isOffice)).toBe(true);
     expect(isOffice("candidate")).toBe(false);
+    expect(isOffice("vice_president")).toBe(false);
+  });
+
+  it("moves a local body head to their role, and has no tabs for them", async () => {
+    prefetch.mockResolvedValue({ queryClient: {}, person: headFixture });
+    await expect(loadOfficePage({ lang: "en", office: "mayor", slug: headFixture.slug }, "")).rejects.toThrow(
+      "REDIRECT /chairperson/jamal-manakkadan",
+    );
+    await expect(loadOfficePage({ lang: "en", office: "mla", slug: headFixture.slug }, "/position")).rejects.toThrow(
+      "NOT_FOUND",
+    );
+    prefetch.mockClear();
+    await expect(loadOfficePage({ lang: "en", office: "mayor", slug: "x" }, "/funds")).rejects.toThrow("NOT_FOUND");
+    await expect(loadOfficePage({ lang: "en", office: "councillor", slug: "x" }, "/sources")).rejects.toThrow("NOT_FOUND");
+    expect(prefetch).not.toHaveBeenCalled();
   });
 
   it("returns the person under their own office", async () => {

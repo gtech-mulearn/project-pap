@@ -1,4 +1,5 @@
 import { mapLocalized, type Localized } from "@/lib/i18n";
+import { officeOf } from "@/lib/person/office";
 import { routes, type ElectionParam } from "@/lib/routes";
 import { partyFromApi } from "@/data/parties";
 import type { AssemblyConstituency } from "@/data/places";
@@ -95,12 +96,16 @@ export function chainEntry(rep: Representative, current = false): ChainEntry {
 }
 
 /**
- * A person's page: a sitting MLA's or MP's v6 page by slug (/mla/…, /mp/…); anyone else keeps the person route by API
- * id. Pages link through this, so the old /candidate/ redirect is never a hop.
+ * A person's page: a sitting MLA's, MP's, local body head's or ward member's v6 page by slug (/mla/…, /mp/…, /mayor/…,
+ * /chairperson/…, /president/…, /councillor/…, /member/…); anyone else keeps the person route by API id. Pages link through this, so the old
+ * /candidate/ redirect is never a hop.
  */
-export function personHref(person: { id: string; slug?: string | null }, office: { level: string; is_current?: boolean }): string {
-  const { level } = office;
-  if ((level === "mla" || level === "mp") && person.slug && office.is_current !== false) return routes.office(level, person.slug);
+export function personHref(
+  person: { id: string; slug?: string | null },
+  office: { level: string; role?: string; is_current?: boolean },
+): string {
+  const v6 = officeOf({ level: office.level, role: office.role ?? "" });
+  if (v6 && person.slug && office.is_current !== false) return routes.office(v6, person.slug);
   return routes.person(person.id);
 }
 

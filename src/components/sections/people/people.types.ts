@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { PersonTabId } from "@/components/navigation";
 import type { Lang } from "@/lib/i18n";
+import type { GlyphName } from "@/components/art";
 import type { PromiseStatus } from "@/lib/api/types";
 import type { PersonFund, PersonOverview, PersonProject, PersonPromise, PersonSource } from "@/lib/person";
 
@@ -38,7 +39,7 @@ export type PromiseStatusBarProps = {
   filter: PromiseStatus | null;
   onFilter: (status: PromiseStatus | null) => void;
   /** Whose promises: an MP's bar carries the appam glyph (14b), an MLA's the sadya (13b). */
-  level: "mla" | "mp";
+  level: PersonOverview["level"];
 };
 
 export type ProjectsSectionProps = {
@@ -71,4 +72,16 @@ export type SourcesSectionProps = {
 
 export type NiyamasabhaSectionProps = {
   lang: Lang;
+};
+
+export type OfficeCardProps = {
+  lang: Lang;
+  /** The card heading's id, for aria-labelledby. */
+  id: string;
+  title: string;
+  /** How the office is filled ("Corporation council · elected by the councillors, 2025"); null leaves it out. */
+  body?: string | null;
+  duties?: string[];
+  glyph: GlyphName;
+  className?: string;
 };

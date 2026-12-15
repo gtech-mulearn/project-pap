@@ -5,6 +5,8 @@ export { PersonFundsView } from "./PersonFundsView";
 export { PersonManifestoView } from "./PersonManifestoView";
 export { NiyamasabhaSection } from "./NiyamasabhaSection";
 export { PersonNiyamasabhaView } from "./PersonNiyamasabhaView";
+export { LocalOfficeView } from "./LocalOfficeView";
+export { OfficeCard } from "./OfficeCard";
 export { PersonOverviewView } from "./PersonOverviewView";
 export { PersonPositionView } from "./PersonPositionView";
 export { PersonProjectsView } from "./PersonProjectsView";

@@ -15,6 +15,18 @@ describe("fillPlaceNamesMl", () => {
     expect(answer.representatives[0].for_place.name).toEqual({ en: "Ernakulam", ml: "എറണാകുളം" });
   });
 
+  it("names Kalamassery Municipality as Figma 15a spells it", () => {
+    const office = { place: { id: "ocd-division/country:in/state:kl/mty:252224", name: { en: "Kalamassery Municipality" } } };
+    fillPlaceNamesMl(office);
+    expect(office.place.name).toEqual({ en: "Kalamassery Municipality", ml: "കളമശ്ശേരി നഗരസഭ" });
+    const gp = { id: "ocd-division/country:in/state:kl/gp:221041", name: { en: "Alangad Grama Panchayat" } };
+    fillPlaceNamesMl(gp);
+    expect(gp.name).toEqual({ en: "Alangad Grama Panchayat", ml: "ആലങ്ങാട് ഗ്രാമപഞ്ചായത്ത്" });
+    const kunnukara = { id: "ocd-division/country:in/state:kl/gp:221096", name: { en: "Kunnukara Grama Panchayat" } };
+    fillPlaceNamesMl(kunnukara);
+    expect(kunnukara.name).toEqual({ en: "Kunnukara Grama Panchayat", ml: "കുന്നുകര ഗ്രാമപഞ്ചായത്ത്" });
+  });
+
   it("keeps a Malayalam name the API sent, and leaves unknown places and people alone", () => {
     const own = { id: PC12, name: { en: "Ernakulam", ml: "API name" } };
     const other = { id: "ocd-division/country:in/state:kl/delimitation:2008/ac:1", name: { en: "Manjeshwar" } };
