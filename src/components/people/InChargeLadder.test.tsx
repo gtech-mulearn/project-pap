@@ -11,7 +11,7 @@ const person = personFixture;
 describe("InChargeLadder", () => {
   it("climbs from the MP to this MLA to the local bodies", () => {
     render(<InChargeLadder lang="en" person={person} />);
-    expect(screen.getByRole("link", { name: /Hibi Eden/ }).getAttribute("href")).toBe("/candidate/hibi-eden");
+    expect(screen.getByRole("link", { name: /Hibi Eden/ }).getAttribute("href")).toBe("/mp/hibi-eden");
     expect(screen.getByText("V.E Abdul Gafoor").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: /6 local bodies/ }).getAttribute("href")).toBe("/places/kalamassery");
   });

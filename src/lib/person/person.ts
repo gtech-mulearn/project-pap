@@ -28,13 +28,22 @@ function splitTerm(range: string | null) {
 /** The person pages built so far: sitting MLAs (13) and MPs (14). */
 const LEVELS = ["mla", "mp"] as const;
 
-/** A sitting MLA's or MP's office row, found by the slug the API gives the person. */
-export async function findOffice(slug: string) {
+async function findOfficeWhere(match: (person: { id: string; slug?: string }) => boolean) {
   for (const level of LEVELS) {
-    const office = (await listPeople(level)).find((item) => item.person.slug === slug);
+    const office = (await listPeople(level)).find((item) => match(item.person));
     if (office) return office;
   }
   return null;
+}
+
+/** A sitting MLA's or MP's office row, found by the slug the API gives the person. */
+export function findOffice(slug: string) {
+  return findOfficeWhere((person) => person.slug === slug);
+}
+
+/** The same, by slug or API id ("pap-person:…"): the old /candidate/ addresses used either. */
+export function findOfficeByKey(key: string) {
+  return findOfficeWhere((person) => person.slug === key || person.id === key);
 }
 
 /**

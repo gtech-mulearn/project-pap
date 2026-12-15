@@ -6,6 +6,7 @@ import { OfficeRow } from "@/components/rows";
 import { Card } from "@/components/ui";
 import { pick } from "@/lib/api/format";
 import { localePath, t } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
 import type { PositionSectionProps } from "./people.types";
 
@@ -89,7 +90,7 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
                 title={pick(mp.name, lang) ?? ""}
                 meta={lokSabha ? t(lang, "person.office_mp", { seat: pick(lokSabha.name, lang) ?? "" }) : undefined}
                 end={mp.party ? <PartyChip party={mp.party} /> : undefined}
-                href={mp.slug ? localePath(lang, `/candidate/${mp.slug}`) : undefined}
+                href={mp.slug ? localePath(lang, routes.office("mp", mp.slug)) : undefined}
               />
             )}
             {localBodyCount !== null && (

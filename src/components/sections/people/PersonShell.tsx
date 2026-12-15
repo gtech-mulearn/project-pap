@@ -52,6 +52,7 @@ export function PersonShell({ lang, person, active, children }: PersonShellProps
       </div>
       <PersonTabs
         lang={lang}
+        office={person.level}
         slug={person.slug}
         active={active}
         counts={{

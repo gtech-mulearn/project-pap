@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { v6Href } from "@/lib/district";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./Avatar";
 import { PartyTag } from "./PartyTag";
@@ -11,7 +12,7 @@ export function LevelRows({ lang, people, className }: LevelRowsProps) {
       {people.map((person) => (
         <li key={person.href}>
           <Link
-            href={person.href}
+            href={v6Href(lang, person.href)}
             className="grid min-h-17.25 grid-cols-[auto_1fr_auto] items-center gap-x-3 rounded-[18px] border-2 border-border bg-card px-3.5 py-2.5 hover:bg-accent desk:grid-cols-[7.75rem_auto_1fr_auto]"
           >
             <span className="col-span-3 text-xs font-bold text-emphasis desk:col-span-1">{person.label[lang]}</span>

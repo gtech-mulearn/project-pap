@@ -38,3 +38,10 @@ describe("routes with ?election=", () => {
     );
   });
 });
+
+describe("routes.office", () => {
+  it("puts an MLA's and an MP's v6 pages under their office", () => {
+    expect(routes.office("mla", "v-e-abdul-gafoor")).toBe("/mla/v-e-abdul-gafoor");
+    expect(routes.office("mp", "hibi-eden", "/position")).toBe("/mp/hibi-eden/position");
+  });
+});
