@@ -25,6 +25,8 @@ WORKDIR /app
 # `npm ci` re-runs only when package.json / package-lock.json change,
 # not every time you edit source code.
 COPY package.json package-lock.json ./
+# patch-package runs after `npm ci` (postinstall) and needs the patches folder.
+COPY patches ./patches
 # `npm ci` installs the exact versions from the lockfile (fails if out of sync).
 # The cache mount keeps npm's download cache between builds to speed them up.
 RUN --mount=type=cache,target=/root/.npm npm ci
