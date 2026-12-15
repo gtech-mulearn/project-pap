@@ -257,5 +257,10 @@
   "person.councillor_count_one": "1 കൗൺസിലർ",
   "person.member_count": "{count} അംഗങ്ങൾ",
   "person.member_count_one": "1 അംഗം",
-  "person.sec_declaration_not_added": "സംസ്ഥാന തിരഞ്ഞെടുപ്പ് കമ്മീഷന് നൽകിയ പ്രഖ്യാപനം ഇതുവരെ ചേർത്തിട്ടില്ല."
+  "person.sec_declaration_not_added": "സംസ്ഥാന തിരഞ്ഞെടുപ്പ് കമ്മീഷന് നൽകിയ പ്രഖ്യാപനം ഇതുവരെ ചേർത്തിട്ടില്ല.",
+  "place.kalamasseryMunicipality.name": "കളമശ്ശേരി നഗരസഭ",
+  "person.local_body_rung": "{kind} · {place}",
+  "person.kind_mayor": "കോർപ്പറേഷൻ",
+  "person.kind_chairperson": "നഗരസഭ",
+  "person.kind_president": "ഗ്രാമപഞ്ചായത്ത്"
 }

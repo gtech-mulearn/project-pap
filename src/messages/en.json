@@ -313,5 +313,10 @@
   "person.councillor_count_one": "1 councillor",
   "person.member_count": "{count} members",
   "person.member_count_one": "1 member",
-  "person.sec_declaration_not_added": "The declaration filed with the State Election Commission has not been added yet."
+  "person.sec_declaration_not_added": "The declaration filed with the State Election Commission has not been added yet.",
+  "place.kalamasseryMunicipality.name": "Kalamassery Municipality",
+  "person.local_body_rung": "{kind} · {place}",
+  "person.kind_mayor": "Corporation",
+  "person.kind_chairperson": "Municipality",
+  "person.kind_president": "Grama Panchayat"
 }

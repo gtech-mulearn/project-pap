@@ -34,6 +34,7 @@ describe("InChargeLadder", () => {
     expect(screen.getByRole("link", { name: /Hibi Eden/ }).getAttribute("href")).toBe("/mp/hibi-eden");
     expect(screen.getByRole("link", { name: /V.E Abdul Gafoor/ }).getAttribute("href")).toBe("/mla/v-e-abdul-gafoor");
     expect(screen.getByText("Jamal Manakkadan").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByText("Municipality · Kalamassery")).toBeTruthy();
     expect(screen.getByRole("link", { name: /46 councillors/ }).getAttribute("href")).toBe("/place/kalamassery-municipality");
   });
 
@@ -41,6 +42,8 @@ describe("InChargeLadder", () => {
     render(<InChargeLadder lang="ml" person={{ ...headFixture, level: "president", mla: null, wardCount: 15 }} />);
     expect(screen.getByRole("link", { name: /15 അംഗങ്ങൾ/ }).getAttribute("href")).toBe("/ml/place/kalamassery-municipality");
     expect(screen.queryByText("V.E Abdul Gafoor")).toBeNull();
+    // A name that does not end in its kind ("Kalamassery Municipality" for a panchayat) is shown whole.
+    expect(screen.getByText("Kalamassery Municipality")).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 });
