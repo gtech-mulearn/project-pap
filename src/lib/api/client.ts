@@ -1,3 +1,4 @@
+import { fillPlaceNamesMl } from "./place-names";
 import type { Envelope } from "./types";
 
 /**
@@ -85,6 +86,8 @@ export async function apiGetEnvelope<T>(path: string, query?: Query): Promise<En
       path,
     );
   }
+  // The API names most places in English only; the pilot's Malayalam names come from the catalogue.
+  fillPlaceNamesMl(body.data);
   return body as Envelope<T> & { data: T };
 }
 
