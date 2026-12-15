@@ -29,8 +29,10 @@ describe("PersonHeader", () => {
     render(<PersonHeader lang="en" person={{ ...headFixture, level: "mayor", ward: null }} />);
     expect(screen.getByText("Councillor, elected mayor by the corporation council")).toBeTruthy();
     cleanup();
-    render(<PersonHeader lang="en" person={{ ...headFixture, level: "president" }} />);
-    expect(screen.getByText("President, Kalamassery Municipality")).toBeTruthy();
+    const kunnukara = { name: { en: "Kunnukara Grama Panchayat", ml: "കുന്നുകര ഗ്രാമപഞ്ചായത്ത്" }, slug: "kunnukara" };
+    render(<PersonHeader lang="ml" person={{ ...headFixture, level: "president", seat: kunnukara }} />);
+    expect(screen.getByText("ഗ്രാമപഞ്ചായത്ത് · കുന്നുകര")).toBeTruthy();
+    expect(screen.getByText("പ്രസിഡന്റ്, കുന്നുകര ഗ്രാമപഞ്ചായത്ത്")).toBeTruthy();
   });
 
   it("names a ward councillor's office by their ward", () => {

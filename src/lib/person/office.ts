@@ -1,3 +1,4 @@
+import { t, type Lang } from "@/lib/i18n";
 import type { LocalHead, Office, WardOffice } from "@/lib/routes";
 
 export const LOCAL_HEADS: readonly LocalHead[] = ["mayor", "chairperson", "president"];
@@ -29,4 +30,14 @@ export function officeOf(row: { level: string; role: string }): Office | null {
   if (row.level === "local_body_head") return isLocalHead(row.role) ? row.role : null;
   if (row.level === "ward_member") return row.role === "councillor" ? "councillor" : row.role === "ward_member" ? "member" : null;
   return null;
+}
+
+/**
+ * A local body as its head's rung and a president's eyebrow name it, "GRAMA PANCHAYAT · KUNNUKARA" (Figma 15 to
+ * 15c): the kind, then the name without it. A name that does not end in its kind is shown whole.
+ */
+export function localBodyCaption(lang: Lang, level: LocalHead, body: string) {
+  const kind = t(lang, `person.kind_${level}`);
+  if (!body.endsWith(` ${kind}`)) return body;
+  return t(lang, "person.local_body_rung", { kind, place: body.slice(0, -kind.length - 1) });
 }

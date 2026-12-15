@@ -293,7 +293,6 @@
   "records.project.list": "Projects",
   "person.mayor_eyebrow": "Mayor · {body}",
   "person.chairperson_eyebrow": "Chairperson · {body}",
-  "person.president_eyebrow": "President · {body}",
   "person.mayor_role": "Councillor, elected mayor by the corporation council",
   "person.mayor_role_ward": "Councillor, Ward {ward} · elected mayor by the corporation council",
   "person.chairperson_role": "Councillor, elected chairperson by the council",
@@ -331,5 +330,6 @@
   "person.duty_represents_ward_gp": "Represents Ward {ward} in the grama panchayat",
   "person.votes_on_the_council_s_plans": "Votes on the council’s plans and budget",
   "person.ward_rung": "Ward {ward}",
-  "place.alangad.name": "Alangad Grama Panchayat"
+  "place.alangad.name": "Alangad Grama Panchayat",
+  "place.kunnukara.name": "Kunnukara Grama Panchayat"
 }

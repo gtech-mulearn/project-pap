@@ -55,7 +55,8 @@ export function LocalOfficeView({ lang, slug }: PersonViewProps) {
     <PersonShell lang={lang} person={person} active="overview">
       <div className="flex flex-col desk:flex-row desk:items-start desk:gap-7">
         <div className="min-w-0 desk:flex-1">
-          <ProfileSection lang={lang} person={person} />
+          {/* Figma 15c gives a president no Profile; the other offices have one. */}
+          {person.level !== "president" && <ProfileSection lang={lang} person={person} />}
         </div>
         <aside aria-labelledby="position" className="mt-10 flex flex-col desk:mt-12 desk:w-95 desk:shrink-0">
           <h2 id="position" className="text-section-heading">

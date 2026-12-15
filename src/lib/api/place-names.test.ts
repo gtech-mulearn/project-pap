@@ -22,6 +22,9 @@ describe("fillPlaceNamesMl", () => {
     const gp = { id: "ocd-division/country:in/state:kl/gp:221041", name: { en: "Alangad Grama Panchayat" } };
     fillPlaceNamesMl(gp);
     expect(gp.name).toEqual({ en: "Alangad Grama Panchayat", ml: "ആലങ്ങാട് ഗ്രാമപഞ്ചായത്ത്" });
+    const kunnukara = { id: "ocd-division/country:in/state:kl/gp:221096", name: { en: "Kunnukara Grama Panchayat" } };
+    fillPlaceNamesMl(kunnukara);
+    expect(kunnukara.name).toEqual({ en: "Kunnukara Grama Panchayat", ml: "കുന്നുകര ഗ്രാമപഞ്ചായത്ത്" });
   });
 
   it("keeps a Malayalam name the API sent, and leaves unknown places and people alone", () => {

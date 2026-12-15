@@ -4,8 +4,8 @@ import { pick } from "@/lib/api/format";
 import type { LangMap } from "@/lib/api/types";
 import { localePath, t, type Lang } from "@/lib/i18n";
 import type { PersonLink } from "@/lib/person";
-import { isLocalHead } from "@/lib/person/office";
-import { routes, type LocalHead } from "@/lib/routes";
+import { isLocalHead, localBodyCaption } from "@/lib/person/office";
+import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { OFFICE_TONE } from "./avatar.variants";
@@ -29,16 +29,6 @@ function mpRung(lang: Lang, mp: PersonLink, lokSabha: LangMap) {
       avatar={<PersonAvatar tone="alt" photo={mp.photo} name={name} fallback={initials(pick(mp.name, "en") ?? "")} />}
     />
   );
-}
-
-/**
- * A local body head's own rung caption, "MUNICIPALITY · KALAMASSERY" (Figma 15, 15a, 15c): the kind, then the name
- * without it. A name that does not end in its kind is shown whole.
- */
-function headCaption(lang: Lang, level: LocalHead, body: string) {
-  const kind = t(lang, `person.kind_${level}`);
-  if (!body.endsWith(` ${kind}`)) return body;
-  return t(lang, "person.local_body_rung", { kind, place: body.slice(0, -kind.length - 1) });
 }
 
 /**
@@ -108,7 +98,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
     head && (
       <LadderRung
         key="head"
-        caption={headCaption(lang, head.level, seat)}
+        caption={localBodyCaption(lang, head.level, seat)}
         name={pick(head.name, lang) ?? ""}
         href={head.slug ? localePath(lang, routes.office(head.level, head.slug)) : undefined}
         avatar={
@@ -125,7 +115,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
       key="self"
       current
       caption={
-        isLocalHead(person.level) ? headCaption(lang, person.level, seat) : t(lang, "person.ward_rung", { ward: person.ward ?? "" })
+        isLocalHead(person.level) ? localBodyCaption(lang, person.level, seat) : t(lang, "person.ward_rung", { ward: person.ward ?? "" })
       }
       name={name}
       avatar={self}

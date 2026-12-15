@@ -2,6 +2,7 @@ import { PartyChip } from "@/components/badges";
 import { pick } from "@/lib/api/format";
 import { t, type Lang } from "@/lib/i18n";
 import type { PersonOverview } from "@/lib/person";
+import { localBodyCaption } from "@/lib/person/office";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { OFFICE_TONE } from "./avatar.variants";
@@ -11,7 +12,8 @@ import type { PersonHeaderProps } from "./people.types";
 /** The eyebrow and role lines under the name, by office (Figma 13, 14, 15, 15a, 15b, 15c). */
 function officeLines(lang: Lang, { level, ward, seat }: PersonOverview) {
   const vars = { seat: pick(seat.name, lang) ?? "", body: pick(seat.name, lang) ?? "", ward: ward ?? "" };
-  if (level === "president") return [t(lang, "person.president_eyebrow", vars), t(lang, "person.president_role", vars)];
+  // Figma 15c names a president's panchayat by kind first: "GRAMA PANCHAYAT · KUNNUKARA".
+  if (level === "president") return [localBodyCaption(lang, level, vars.body), t(lang, "person.president_role", vars)];
   if (level === "mayor" || level === "chairperson") {
     const role = ward === null ? (`person.${level}_role` as const) : (`person.${level}_role_ward` as const);
     return [t(lang, `person.${level}_eyebrow`, vars), t(lang, role, vars)];

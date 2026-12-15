@@ -31,11 +31,12 @@ describe("LocalOfficeView", () => {
     expect(screen.getByText("Heads the Kochi Corporation council and chairs its meetings")).toBeTruthy();
   });
 
-  it("gives a president's card only its title, as Figma 15c does", () => {
+  it("gives a president no Profile and a card with only its title, as Figma 15c does", () => {
     overview.data = { ...headFixture, level: "president" };
     render(<LocalOfficeView lang="ml" slug="x" />);
     expect(screen.getByRole("heading", { name: "പ്രസിഡന്റ്, Kalamassery Municipality" })).toBeTruthy();
     expect(screen.queryByText("ഈ പദവിയുടെ ചുമതലകൾ")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "പ്രൊഫൈൽ" })).toBeNull();
   });
 
   it("shows a ward councillor's ward in the crumbs and their duties by kind of local body", () => {

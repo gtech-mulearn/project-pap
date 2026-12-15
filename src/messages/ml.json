@@ -237,7 +237,6 @@
   "records.project.list": "പദ്ധതികൾ",
   "person.mayor_eyebrow": "മേയർ · {body}",
   "person.chairperson_eyebrow": "ചെയർപേഴ്സൺ · {body}",
-  "person.president_eyebrow": "പ്രസിഡന്റ് · {body}",
   "person.mayor_role": "കോർപ്പറേഷൻ കൗൺസിൽ മേയറായി തിരഞ്ഞെടുത്ത കൗൺസിലർ",
   "person.mayor_role_ward": "കൗൺസിലർ, വാർഡ് {ward} · കോർപ്പറേഷൻ കൗൺസിൽ മേയറായി തിരഞ്ഞെടുത്തു",
   "person.chairperson_role": "കൗൺസിൽ ചെയർപേഴ്സണായി തിരഞ്ഞെടുത്ത കൗൺസിലർ",
@@ -275,5 +274,6 @@
   "person.duty_represents_ward_gp": "ഗ്രാമപഞ്ചായത്തിൽ വാർഡ് {ward}-നെ പ്രതിനിധീകരിക്കുന്നു",
   "person.votes_on_the_council_s_plans": "കൗൺസിലിന്റെ പദ്ധതികളിലും ബജറ്റിലും വോട്ട് ചെയ്യുന്നു",
   "person.ward_rung": "വാർഡ് {ward}",
-  "place.alangad.name": "ആലങ്ങാട് ഗ്രാമപഞ്ചായത്ത്"
+  "place.alangad.name": "ആലങ്ങാട് ഗ്രാമപഞ്ചായത്ത്",
+  "place.kunnukara.name": "കുന്നുകര ഗ്രാമപഞ്ചായത്ത്"
 }
