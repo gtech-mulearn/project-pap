@@ -4,33 +4,13 @@ import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full border-2 border-border text-badge [&>svg]:pointer-events-none",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
-        secondary:
-          "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-        destructive:
-          "bg-destructive text-destructive-foreground focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive/90",
-        outline:
-          "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 [a&]:hover:underline",
-        /** Figma "Status badge" (34:47): status tint and ink from `tone`, pl 10 / pr 12, gap 7, 13.5/20 bold. */
-        status: "gap-1.75 rounded-pill pr-3 pl-2.5 text-badge font-bold",
-      },
-      /** Status of a promise or work (with variant "status"). */
-      tone: {
-        done: "bg-status-done-tint text-status-done-ink",
-        progress: "bg-status-progress-tint text-status-progress-ink",
-        stalled: "bg-status-stalled-tint text-status-stalled-ink",
-        idle: "bg-status-idle-tint text-status-idle-ink",
-      },
-      /** Badge kind (with variant "status"): Dot (lists, 28 px) or Icon (detail pages, 30 px). */
-      kind: {
-        dot: "h-7",
-        icon: "h-7.5",
+        default: "bg-secondary px-3 py-0.5 text-secondary-foreground",
+        // V6 live tag: "PILOT · LIVE NOW"
+        live: "h-11 bg-live px-4 text-live-foreground shadow-hard-xs",
       },
     },
     defaultVariants: {
@@ -42,8 +22,6 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant = "default",
-  tone,
-  kind,
   asChild = false,
   ...props
 }: React.ComponentProps<"span"> &
@@ -54,7 +32,7 @@ function Badge({
     <Comp
       data-slot="badge"
       data-variant={variant}
-      className={cn(badgeVariants({ variant, tone, kind }), className)}
+      className={cn(badgeVariants({ variant }), className)}
       {...props}
     />
   )

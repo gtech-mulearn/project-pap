@@ -1,39 +1,42 @@
 "use client";
 
-import { useLanguage } from "@/hooks/useLanguage";
-import type { Lang } from "@/lib/i18n";
-import { site } from "@/data/site";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Button } from "@/components/ui";
+import { LANGS, basePath, localePath, t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import type { LanguageToggleProps } from "./navigation.types";
 
-const options: Lang[] = ["en", "ml"];
-
-/** Figma component "v5/Language toggle" (145:47): desktop segmented English | മലയാളം switch. */
-export function LanguageToggle({ lang }: { lang: Lang }) {
-  const { setLanguage, pending } = useLanguage();
+/**
+ * Figma V6/Language toggle (564:8339). Custom composition of shadcn Button links:
+ * each language is its own URL, so these are links, not a toggle group.
+ */
+export function LanguageToggle({ lang, className }: LanguageToggleProps) {
+  const path = basePath(usePathname());
 
   return (
-    <div
-      role="group"
-      aria-label="Language"
-      aria-busy={pending}
-      className="flex shrink-0 items-start gap-1 rounded-pill border border-border bg-surface p-1"
+    <nav
+      aria-label={t(lang, "lang.label")}
+      className={cn("flex h-11 overflow-hidden rounded-full border-2 border-border bg-card", className)}
     >
-      {options.map((option) => {
-        const active = option === lang;
-        return (
-          <button
-            key={option}
-            type="button"
+      {LANGS.map((option) => (
+        <Button
+          key={option}
+          asChild
+          variant="segment"
+          size="segment"
+          data-active={option === lang ? "" : undefined}
+        >
+          <Link
+            href={localePath(option, path)}
+            hrefLang={option}
             lang={option}
-            aria-pressed={active}
-            onClick={() => !active && setLanguage(option)}
-            className={`cursor-pointer overflow-hidden rounded-pill px-3 py-1 text-[12.5px] leading-[18px] font-normal whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label ${
-              active ? "bg-inverse text-on-inverse" : "text-ink"
-            }`}
+            aria-current={option === lang ? "page" : undefined}
           >
-            {site.languageNames[option]}
-          </button>
-        );
-      })}
-    </div>
+            {t(option, `lang.${option}`)}
+          </Link>
+        </Button>
+      ))}
+    </nav>
   );
 }

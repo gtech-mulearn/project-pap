@@ -1,0 +1,136 @@
+import type { DistrictSlug } from "@/data";
+import type { GlanceField, GlanceValues } from "@/lib/district";
+import type { Lang, MessageKey } from "@/lib/i18n";
+
+export type MapShape = {
+  /** The district outline, in map units (viewBox 0 0 242 433). */
+  d: string;
+  /** Where the selected-district pin points. */
+  x: number;
+  y: number;
+};
+
+export type KasavuBorderProps = {
+  className?: string;
+};
+
+export type KeralaMapProps = {
+  /** Accessible name of the whole map. */
+  label: string;
+  /** Accessible name of one district. */
+  districtLabel: (slug: DistrictSlug) => string;
+  selected: DistrictSlug | null;
+  onSelect: (slug: DistrictSlug) => void;
+  className?: string;
+};
+
+export type LandmarkProps = {
+  slug: DistrictSlug;
+  className?: string;
+};
+
+/** A Figma motion on one layer of the district art; the class for each is in ArtLayers. */
+export type ArtMotion =
+  | "birds"
+  | "waveLeft"
+  | "waveRight"
+  | "net"
+  | "bobSign"
+  | "bobCoins"
+  | "bobPalm"
+  | "sway"
+  | "swing"
+  | "swingSlow"
+  | "sparkle";
+
+export type ArtTextTone = "ink" | "emphasis" | "note" | "bag" | "coin";
+
+/** Text drawn inside an illustration: a catalogue message whose placeholders come from glance figures. */
+export type ArtText = {
+  key: MessageKey;
+  vars?: Partial<Record<string, GlanceField>>;
+  /** SVG matrix(a b c d e f) of the text box, in scene units. */
+  matrix: readonly number[];
+  width: number;
+  height: number;
+  size: number;
+  center: boolean;
+  tone: ArtTextTone;
+};
+
+/** One run of the scene, in Figma drawing order. Named parts move on their own; "front" and "back" belong to one card face. */
+export type ArtPart = {
+  name?: string;
+  face?: ArtFace;
+  /** Pivot the part turns around (a shoulder, a sheet's centre), in scene units. */
+  origin?: readonly number[];
+  src?: string;
+  texts?: readonly ArtText[];
+};
+
+export type ArtGroup = {
+  name?: string;
+  motion?: ArtMotion;
+  /** Pivot the group turns, bobs or scales around, in scene units. */
+  origin?: readonly number[];
+  parts: readonly ArtPart[];
+};
+
+export type ArtFace = "front" | "back";
+
+export type ArtScene = {
+  width: number;
+  height: number;
+  groups: readonly ArtGroup[];
+};
+
+export type GlanceKind = "people" | "papers" | "bag" | "hand";
+
+/** A glance illustration and where it sits inside its card. */
+export type GlanceCardScene = ArtScene & {
+  x: number;
+  y: number;
+  /** The group that turns over in 3D (04 → 04b) and its box [x, y, width, height], in scene units. */
+  flip: { group: string; box: readonly number[] };
+};
+
+export type ArtLayersProps = {
+  scene: ArtScene;
+  lang?: Lang;
+  values?: GlanceValues;
+  /** Draw only this face's texts and images; parts with no face are drawn on both. */
+  face?: ArtFace;
+  /** Extra classes by group or part name, e.g. a click animation; they replace that layer's idle motion. */
+  classes?: Partial<Record<string, string>>;
+};
+
+export type DistrictArtProps = {
+  /** Play the one-off "bring in the catch" dip. */
+  hauling: boolean;
+  onHaulEnd: () => void;
+  className?: string;
+};
+
+export type GlanceArtProps = {
+  kind: GlanceKind;
+  lang: Lang;
+  values: GlanceValues;
+  /** The sign or tag shows its back (04b). */
+  flipped: boolean;
+  classes?: Partial<Record<string, string>>;
+  className?: string;
+};
+
+/** One glance illustration; its sign or tag turns over when the card is pressed. */
+export type GlanceIllustrationProps = {
+  lang: Lang;
+  values: GlanceValues;
+  flipped: boolean;
+  /** The click animation is playing. */
+  playing: boolean;
+  className?: string;
+};
+
+export type CoinsIllustrationProps = GlanceIllustrationProps & {
+  kind: "bag" | "hand";
+};
