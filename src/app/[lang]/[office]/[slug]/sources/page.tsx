@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: `${t(lang, "person.tab_sources")} · ${pick(person.name, lang)} · ${t(lang, "site.name")}` };
 }
 
-/** Desktop and Phone · 13e · MLA · Sources (Figma 595:78356, 595:78761), from the live PAP API. */
+/** Desktop and Phone · 13e · MLA and 14e · MP · Sources (Figma 595:78356, 595:78761; 595:90551, 595:90978), from the live PAP API. */
 export default async function PersonSourcesPage({ params }: { params: Params }) {
   const { lang, queryClient, person } = await loadOfficePage(await params, "/sources");
   // Records are only asked for when the person cites any, like the client hook.
