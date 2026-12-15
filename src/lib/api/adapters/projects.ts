@@ -3,14 +3,13 @@ import { routes } from "@/lib/routes";
 import { liveCopy } from "@/data/live-copy";
 import type { DotBadgeStatus } from "@/components/ui/StatusBadge";
 import { factValue, formatPaise, localize, localizeFact } from "../format";
-import { placeSlug } from "../slugs";
 import { findPlaceBySlug, getOverview, getPlace, listWorks } from "../services";
 import type { WorkStatus } from "../types";
 import { byLevel, chainEntry, type ChainEntry } from "./common";
 
 /**
  * 16 Projects (/projects?place=…) from GET /works?place=. Status and money are the API's computed values (docs §18).
- * Rows open the work's official order (its title's source record): the project page (17) is not on the API yet.
+ * Rows open the work's V6 project page (19, /projects/[work ID], GET /works/{id}).
  * An empty list with `coverage.works = not_added_yet` says the works are not added, never "nothing was built".
  */
 export type LiveProjectRow = { id: string; href: string; title: Localized; caption: Localized; status: DotBadgeStatus; statusLabel: Localized };
@@ -58,7 +57,7 @@ export async function loadProjects(slug: string | undefined): Promise<LiveProjec
     const parts = [fund, money].filter((p): p is Localized => !!p);
     return {
       id: w.id,
-      href: w.title ? routes.record(w.title.source) : routes.place(placeSlug(item)),
+      href: routes.project(w.id),
       title: factValue(w.title) ? localize(factValue(w.title)) : liveCopy.notAddedYet,
       caption: { en: parts.map((p) => p.en).join(" · "), ml: parts.map((p) => p.ml).join(" · ") },
       status: dotOf[w.status] ?? "idle",

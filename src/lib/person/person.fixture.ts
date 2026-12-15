@@ -2,6 +2,7 @@ import type { PersonOverview } from "./person.types";
 
 /** A sitting MLA as the loader returns them, for component tests (live API values, no sample data). */
 export const personFixture: PersonOverview = {
+  id: "pap-person:01a241c1-bfa8-7edc-b6b4-37f3823324d6",
   slug: "v-e-abdul-gafoor",
   level: "mla",
   name: { en: "V.E Abdul Gafoor", ml: "വി. ഇ. അബ്ദുൽ ഗഫൂർ" },

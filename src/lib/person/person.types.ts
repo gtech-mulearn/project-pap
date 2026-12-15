@@ -4,6 +4,8 @@ export type PersonLink = { name: LangMap; slug: string | null; photo: string | n
 
 /** Everything the person overview (Figma 13) shows, in both languages; a missing value stays null and is not drawn. */
 export type PersonOverview = {
+  /** The API ID (pap-person:…): the Records pages (promise, declaration) are addressed by it. */
+  id: string;
   slug: string;
   /** Which office the page is for: decides the header wording, the ladder and the tabs. */
   level: "mla" | "mp";

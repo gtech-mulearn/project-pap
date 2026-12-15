@@ -40,6 +40,31 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
 
 Docker: `docker compose up --build`. Setup, progress and usage are in [`docs/DOCKER.md`](docs/DOCKER.md).
 
+## V6 Records (15 Dec 2026) — 🟡 built, awaiting review (not committed)
+
+Figma "Desktop 1440 · Records" (16-21) and the phone frames, in `src/components/sections/records/`, routes in `src/app/[lang]`.
+Same URLs as before: the middleware sends API records to V6 (IDs with a colon, 12-character source hashes, every
+`/places/[slug]/funds`); the Figma sample records (`/candidate/mla/…`, sample projects and sources) stay on v5.
+
+| Frame | Route | API |
+|---|---|---|
+| 16 / 16a Full declaration | /candidate/[pap-person:…]/declaration | GET /people/{id} (affidavits not loaded: "Still ripening") |
+| 17 Manifesto | /candidate/[pap-person:…]/manifesto | GET /promises?person= (status bar, tap-to-filter) |
+| 18 / 18a Promise | /candidate/[pap-person:…]/manifesto/[id] | GET /promises/{id}; records = the facts' source records |
+| 19 / 19a Project | /projects/[work ID] | GET /works/{id} |
+| 20 / 20a Funds and debt | /places/[slug]/funds?year= | GET /funds, GET /loans (local bodies only) |
+| 21 / 21a / 21b Source record | /source/[hash12] | GET /records/{hash12} |
+
+Missing on the API (shown as "Not added yet", never filled in): affidavits, promises, works, funds and loans for every
+place; promise year and page, promise → project link, a work's place, recommender, approver and agency; repayments and
+lender. The promise row shape is assumed to mirror /works (see `PromiseApi`).
+Not built: manifesto year chips, declaration panels (no affidavit fields on the API).
+
+Dev preview (npm run dev only, `src/data/records-preview.ts`): the Figma sample manifesto, promises and projects render the V6
+17 / 18 / 18a / 19 / 19a pages, labelled "Preview data": /candidate/mla/manifesto (?year=2021), /candidate/mla/manifesto/piped-drinking-water,
+/candidate/mla/manifesto/clean-up-periyar-at-eloor, /projects/drinking-water-pipeline-phase-1,
+/projects/four-lane-hmt-edappally-road. In production these URLs keep their v5 pages.
+
 ## V6 Places (15 Dec 2026) — 🟡 built, awaiting review (not committed)
 
 Desktop 1440 · Places frames after 04 Ernakulam, from the PAP API (`loadPlace`, `loadWard`), EN and ML, phone layouts from "Phone 390 · Places".
