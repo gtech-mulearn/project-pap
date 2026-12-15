@@ -149,7 +149,7 @@ export type CoinsIllustrationProps = GlanceIllustrationProps & {
 };
 
 /** Glyph names in public/glyphs (from needed/svg). */
-export type GlyphName = "kathakali" | "thullal1" | "sadya" | "chenda" | "jackfruit" | "kannadi";
+export type GlyphName = "kathakali" | "thullal1" | "sadya" | "chenda" | "jackfruit" | "kannadi" | "appam";
 
 export type GlyphProps = {
   name: GlyphName;

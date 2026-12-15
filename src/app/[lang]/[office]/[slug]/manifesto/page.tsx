@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: `${t(lang, "person.tab_manifesto")} · ${pick(person.name, lang)} · ${t(lang, "site.name")}` };
 }
 
-/** Desktop and Phone · 13b · MLA · Manifesto and promises (Figma 595:73196, 595:73684), from the live PAP API. */
+/** Desktop and Phone · 13b · MLA and 14b · MP · Manifesto and promises (Figma 595:73196, 595:73684; 595:85786, 595:84977), from the live PAP API. */
 export default async function PersonManifestoPage({ params }: { params: Params }) {
   const { lang, queryClient, person } = await loadOfficePage(await params, "/manifesto");
   // Promises are only asked for once the API has added them (coverage), like the client hook.

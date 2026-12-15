@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PersonPromise } from "@/lib/person";
-import { personFixture } from "@/lib/person/person.fixture";
+import { mpFixture, personFixture } from "@/lib/person/person.fixture";
 import { ManifestoSection } from "./ManifestoSection";
 
 afterEach(cleanup);
@@ -55,5 +55,24 @@ describe("ManifestoSection", () => {
     render(<ManifestoSection lang="en" person={person} promises={promises} />);
     await user.click(screen.getByRole("radio", { name: "2021 · past" }));
     expect(screen.getByRole("heading", { name: "1 promise, 1 completed" })).toBeTruthy();
+  });
+
+  it("names the seat in an MP's summary and perches the appam on the bar (14b)", () => {
+    const { container } = render(
+      <ManifestoSection lang="en" person={{ ...mpFixture, promisesAdded: true }} promises={promises} />,
+    );
+    expect(screen.getByRole("heading", { name: "3 promises for Ernakulam" })).toBeTruthy();
+    expect(container.querySelector('img[src="/glyphs/appam.svg"]')).toBeTruthy();
+    expect(container.querySelector('img[src="/glyphs/sadya.svg"]')).toBeNull();
+  });
+
+  it("uses the appam in an MP's not-added card too", () => {
+    const { container } = render(<ManifestoSection lang="en" person={mpFixture} promises={[]} />);
+    expect(container.querySelector('img[src="/glyphs/appam.svg"]')).toBeTruthy();
+  });
+
+  it("keeps the MLA's sadya and completed count", () => {
+    const { container } = render(<ManifestoSection lang="en" person={person} promises={promises} />);
+    expect(container.querySelector('img[src="/glyphs/sadya.svg"]')).toBeTruthy();
   });
 });

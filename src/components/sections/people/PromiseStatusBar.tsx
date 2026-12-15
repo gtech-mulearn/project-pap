@@ -8,18 +8,30 @@ import { cn } from "@/lib/utils";
 import type { PromiseStatusBarProps } from "./people.types";
 
 /**
- * Figma div.sbarw and div.legend (13b): one bar split by status, and its legend. Tapping a colour, in the bar or the
+ * The glyph perched on the bar (placement "perch-bar", top -50): the sadya fills its 96x58 slot (right 8); the square
+ * appam is 58x58, 26px in from the bar's end (Figma 14b, 599:9380).
+ */
+export function PromiseGlyph({ level }: { level: "mla" | "mp" }) {
+  return level === "mp" ? (
+    <Glyph name="appam" size={58} className="absolute -top-12.5 right-6.5 size-14.5" />
+  ) : (
+    <Glyph name="sadya" size={96} height={58} className="absolute -top-12.5 right-2 h-14.5 w-24" />
+  );
+}
+
+/**
+ * Figma div.sbarw and div.legend (13b, 14b): one bar split by status, and its legend. Tapping a colour, in the bar or the
  * legend, shows only those promises; tapping it again shows all. The legend is the keyboard and screen reader control;
  * the bar repeats it for pointer users.
  */
-export function PromiseStatusBar({ lang, counts, filter, onFilter }: PromiseStatusBarProps) {
+export function PromiseStatusBar({ lang, counts, filter, onFilter, level }: PromiseStatusBarProps) {
   const shown = RECORD_STATUS_ORDER.filter((status) => counts[status]);
   const toggle = (status: string) => onFilter(filter === status ? null : (status as typeof filter));
 
   return (
     <div className="flex flex-col gap-3.5">
       <div className="relative">
-        <Glyph name="sadya" size={96} height={58} className="absolute -top-12.5 right-2 h-14.5 w-24" />
+        <PromiseGlyph level={level} />
         <div aria-hidden="true" className="relative flex h-13.5 overflow-hidden rounded-md border-2 border-border shadow-hard-m">
           {shown.map((status) => (
             <button

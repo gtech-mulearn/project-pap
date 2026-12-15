@@ -176,6 +176,8 @@
   "person.promises_not_added": "The manifesto and its promises have not been added yet.",
   "person.no_promises_match": "No promises with this status.",
   "person.promises_summary_one": "1 promise, {done} completed",
+  "person.promises_for_seat": "{count} promises for {seat}",
+  "person.promises_for_seat_one": "1 promise for {seat}",
   "person.projects_all": "All {count}",
   "person.fund_chip": "{fund} {count}",
   "person.amount_sanctioned": "{amount} sanctioned",
