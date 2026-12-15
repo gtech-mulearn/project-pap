@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { V5_ROUTES } from "./middleware";
 
 describe("V5_ROUTES", () => {
-  it("leaves the person overview and its v6 tabs to v6", () => {
+  it("leaves the MLA and MP pages to v6", () => {
+    expect(V5_ROUTES.test("/mla/v-e-abdul-gafoor")).toBe(false);
+    expect(V5_ROUTES.test("/mla/v-e-abdul-gafoor/funds")).toBe(false);
+    expect(V5_ROUTES.test("/mp/hibi-eden/position")).toBe(false);
+  });
+
+  it("leaves the old person overview and its v6 tabs to v6, which redirects them", () => {
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor")).toBe(false);
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/position")).toBe(false);
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/manifesto")).toBe(false);

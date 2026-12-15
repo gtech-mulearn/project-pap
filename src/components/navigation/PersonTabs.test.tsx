@@ -7,21 +7,21 @@ afterEach(cleanup);
 
 describe("PersonTabs", () => {
   it("marks the open tab and links the rest", () => {
-    render(<PersonTabs lang="en" slug="v-e-abdul-gafoor" active="overview" counts={{ sources: 3 }} />);
+    render(<PersonTabs lang="en" office="mla" slug="v-e-abdul-gafoor" active="overview" counts={{ sources: 3 }} />);
     expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Sources 3" }).getAttribute("href")).toBe(
-      "/candidate/v-e-abdul-gafoor/sources",
+      "/mla/v-e-abdul-gafoor/sources",
     );
     expect(screen.getByRole("link", { name: "Projects" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("links to the Malayalam pages in Malayalam", () => {
-    render(<PersonTabs lang="ml" slug="x" active="overview" />);
-    expect(screen.getByRole("link", { name: "അവലോകനം" }).getAttribute("href")).toBe("/ml/candidate/x");
+    render(<PersonTabs lang="ml" office="mla" slug="x" active="overview" />);
+    expect(screen.getByRole("link", { name: "അവലോകനം" }).getAttribute("href")).toBe("/ml/mla/x");
   });
 
   it("leaves out the tabs a person's page does not have", () => {
-    render(<PersonTabs lang="en" slug="hibi-eden" active="overview" omit={["questions"]} />);
+    render(<PersonTabs lang="en" office="mp" slug="hibi-eden" active="overview" omit={["questions"]} />);
     expect(screen.queryByRole("link", { name: /Niyamasabha/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Sources" })).toBeTruthy();
   });

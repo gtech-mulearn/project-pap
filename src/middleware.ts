@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { LANG_COOKIE, type Lang } from "@/lib/i18n";
 
-// v6 now serves /candidate/[slug] and its /position, /manifesto and /projects tabs; the other sub-pages are still v5.
+// v6 serves /mla/[slug] and /mp/[slug] with their tabs. The old /candidate/[slug] address and its v6 tabs still reach
+// v6, which redirects them there; a person's other /candidate/ sub-pages are still v5.
 const V5_ROUTES_ALL = /^\/(about|browse|places|projects|search|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
 
 /**

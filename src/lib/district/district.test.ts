@@ -62,6 +62,8 @@ describe("v6Href", () => {
     expect(v6Href("en", "/places/kalamassery")).toBe("/place/kalamassery");
     expect(v6Href("ml", "/wards/eloor-municipality-ward-3")).toBe("/ml/ward/eloor-municipality-ward-3");
     expect(v6Href("ml", "/candidate/pap-person:01")).toBe("/candidate/pap-person:01");
+    expect(v6Href("ml", "/mla/v-e-abdul-gafoor")).toBe("/ml/mla/v-e-abdul-gafoor");
+    expect(v6Href("en", "/mp/hibi-eden")).toBe("/mp/hibi-eden");
     expect(v6Href("en", "/places/kochi-corporation/funds")).toBe("/places/kochi-corporation/funds");
     expect(v6Href("en", "#wards")).toBe("#wards");
   });

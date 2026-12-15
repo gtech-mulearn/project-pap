@@ -59,7 +59,7 @@ describe("FundsSection", () => {
       <FundsSection lang="en" person={personFixture} funds={funds} projects={[work("a", "mla"), work("b", "mla"), work("c", "mp")]} />,
     );
     const link = screen.getByRole("link", { name: /See the 2 projects from these funds/ });
-    expect(link.getAttribute("href")).toBe(`/candidate/${personFixture.slug}/projects`);
+    expect(link.getAttribute("href")).toBe(`/mla/${personFixture.slug}/projects`);
     rerender(<FundsSection lang="en" person={personFixture} funds={funds} projects={[work("c", "mp")]} />);
     expect(screen.queryByRole("link")).toBeNull();
   });

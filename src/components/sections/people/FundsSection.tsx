@@ -7,6 +7,7 @@ import { OfficeRow } from "@/components/rows";
 import { Card, ToggleGroup, ToggleGroupItem } from "@/components/ui";
 import { pick } from "@/lib/api/format";
 import { localePath, t } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
 import { fundYearLabel, fundYears } from "@/lib/person/fund-summary";
 import { FundMeter } from "./FundMeter";
 import type { FundsSectionProps } from "./people.types";
@@ -70,7 +71,7 @@ export function FundsSection({ lang, person, funds, projects }: FundsSectionProp
               ? t(lang, "person.funds_projects_link_one")
               : t(lang, "person.funds_projects_link", { count: projectCount })
           }
-          href={localePath(lang, `/candidate/${person.slug}/projects`)}
+          href={localePath(lang, routes.office(person.level, person.slug, "/projects"))}
           className="mt-4"
         />
       )}

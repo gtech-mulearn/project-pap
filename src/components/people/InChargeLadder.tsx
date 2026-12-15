@@ -2,6 +2,7 @@ import { Glyph } from "@/components/art";
 import { LadderRung } from "@/components/rows";
 import { pick } from "@/lib/api/format";
 import { localePath, t } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { PersonAvatar } from "./PersonAvatar";
@@ -50,7 +51,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
         key="mp"
         caption={t(lang, "person.lok_sabha_seat", { seat: pick(person.lokSabha.name, lang) ?? "" })}
         name={pick(person.mp.name, lang) ?? ""}
-        href={person.mp.slug ? localePath(lang, `/candidate/${person.mp.slug}`) : undefined}
+        href={person.mp.slug ? localePath(lang, routes.office("mp", person.mp.slug)) : undefined}
         avatar={
           <PersonAvatar
             tone="alt"

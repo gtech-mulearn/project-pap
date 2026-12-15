@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { localePath, t } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { PersonTabsProps } from "./navigation.types";
 
@@ -7,7 +8,7 @@ import type { PersonTabsProps } from "./navigation.types";
  * Figma V6/Tab (564:8266) row on a person page. Each tab is its own page, so this is a nav of links with
  * aria-current, not an in-page tablist. Scrolls sideways on a phone.
  */
-export function PersonTabs({ lang, slug, active, counts = {}, omit = [], className }: PersonTabsProps) {
+export function PersonTabs({ lang, office, slug, active, counts = {}, omit = [], className }: PersonTabsProps) {
   const tabs = [
     { id: "overview", label: t(lang, "mla.overview"), path: "" },
     { id: "position", label: t(lang, "mla.political_position"), path: "/position" },
@@ -27,7 +28,7 @@ export function PersonTabs({ lang, slug, active, counts = {}, omit = [], classNa
           return (
             <li key={tab.id}>
               <Link
-                href={localePath(lang, `/candidate/${slug}${tab.path}`)}
+                href={localePath(lang, routes.office(office, slug, tab.path))}
                 aria-current={current ? "page" : undefined}
                 className={cn(
                   "relative flex h-11 items-center px-3 text-button whitespace-nowrap",

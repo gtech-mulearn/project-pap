@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui";
+import { v6Href } from "@/lib/district";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./Avatar";
 import { PartyTag } from "./PartyTag";
@@ -9,7 +10,7 @@ import type { PersonRowProps } from "./places.types";
 export function PersonRow({ lang, person, className }: PersonRowProps) {
   return (
     <Item asChild variant="row" size="row" className={cn("rounded-tile", className)}>
-      <Link href={person.href}>
+      <Link href={v6Href(lang, person.href)}>
         <Avatar text={person.initials} photo={person.photo} />
         <ItemContent>
           <ItemTitle>{person.name[lang]}</ItemTitle>
