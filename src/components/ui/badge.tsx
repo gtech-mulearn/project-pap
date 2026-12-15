@@ -11,6 +11,14 @@ const badgeVariants = cva(
         default: "bg-secondary px-3 py-0.5 text-secondary-foreground",
         // V6 live tag: "PILOT · LIVE NOW"
         live: "h-11 bg-live px-4 text-live-foreground shadow-hard-xs",
+        // V6 party chip (Figma span.party): short name on the alliance fill; the fill comes from the caller.
+        party: "border-0 px-2 py-0.5 text-xs font-bold",
+        // V6 status badge (Figma span.badge, 13b): status fill and text from the caller, with a dot.
+        status: "gap-1.5 border-0 px-2.5 py-0.5",
+        // V6 category tag (Figma span.cat, 13b): cream, 8px corners, small caps.
+        category: "rounded-xs border-0 bg-secondary px-2 py-1 text-caption font-bold text-foreground uppercase",
+        // V6 source type tag (Figma span.stype, 13e): ink pill, white bold text.
+        ola: "border-0 bg-foreground px-2.5 py-1 text-xs font-bold text-background",
       },
     },
     defaultVariants: {

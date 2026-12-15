@@ -3,8 +3,10 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 // The theme's text styles (globals.css --text-*) are font sizes; without this, tailwind-merge
 // reads "text-button" as a colour and drops "text-primary-foreground" next to it.
+// The custom radii (globals.css --radius-*) are listed too, so "rounded-none" can replace "rounded-panel".
 const twMerge = extendTailwindMerge({
   extend: {
+    theme: { radius: ["panel", "tile", "art", "bar"] },
     classGroups: {
       "font-size": [
         {
@@ -32,6 +34,13 @@ const twMerge = extendTailwindMerge({
             "panel-title",
             "menu-title",
             "glance-label",
+            "person-name",
+            "person-name-phone",
+            "eyebrow",
+            "section-heading",
+            "office-title",
+            "caps-label",
+            "row-name",
           ],
         },
       ],

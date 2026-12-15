@@ -13,10 +13,13 @@ const itemVariants = cva("group/item flex items-center transition-colors", {
       default: "bg-transparent",
       // V6 row (Figma a.row): white, 1px line border, 16px corners.
       row: "rounded-md border border-line bg-card hover:bg-accent",
+      // V6 ladder rung (Figma a.rung): white, 2px ink border, 64px tall.
+      rung: "h-16 shrink-0 rounded-md border-2 border-border bg-card",
     },
     size: {
       default: "gap-4 p-4",
       row: "gap-3 py-3.25 pr-3.75 pl-3.75",
+      rung: "gap-2.5 pr-4 pl-2.5",
     },
   },
   defaultVariants: {

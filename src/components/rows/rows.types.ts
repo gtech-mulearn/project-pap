@@ -1,0 +1,29 @@
+import type { ReactNode } from "react";
+import type { Lang } from "@/lib/i18n";
+import type { PersonPromise } from "@/lib/person";
+
+export type LadderRungProps = {
+  /** The office or place, in caps (LOK SABHA · ERNAKULAM). */
+  caption: string;
+  name: string;
+  avatar: ReactNode;
+  /** No link for the page you are on, or when the place has no page yet. */
+  href?: string;
+  current?: boolean;
+};
+
+export type OfficeRowProps = {
+  media: ReactNode;
+  title: string;
+  /** The office, or what the row covers. */
+  meta?: string;
+  /** Right-hand end: a party chip, or nothing (a link row then shows "›"). */
+  end?: ReactNode;
+  href?: string;
+  className?: string;
+};
+
+export type PromiseRowProps = {
+  lang: Lang;
+  promise: PersonPromise;
+};

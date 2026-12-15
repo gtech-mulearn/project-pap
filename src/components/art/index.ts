@@ -1,16 +1,18 @@
 export { ArtLayers } from "./ArtLayers";
 export { CoinsIllustration } from "./CoinsIllustration";
 export { CoupleIllustration } from "./CoupleIllustration";
+export { COIN_SPRITE } from "./district-art.geometry";
 export { DistrictArt } from "./DistrictArt";
 export { FilesIllustration } from "./FilesIllustration";
 export { GlanceArt } from "./GlanceArt";
+export { Glyph } from "./Glyph";
 export { HalwaArt } from "./HalwaArt";
 export { JumpingFish } from "./JumpingFish";
-export { COIN_SPRITE } from "./district-art.geometry";
 export { KasavuBorder } from "./KasavuBorder";
 export { KeralaMap } from "./KeralaMap";
 export { Landmark } from "./Landmark";
 export { PalmArt } from "./PalmArt";
+export { PersonSky } from "./PersonSky";
 export type {
   ArtFace,
   ArtGroup,
@@ -26,9 +28,12 @@ export type {
   GlanceCardScene,
   GlanceIllustrationProps,
   GlanceKind,
+  GlyphName,
+  GlyphProps,
   KasavuBorderProps,
   KeralaMapProps,
   LandmarkProps,
   MapShape,
+  PersonSkyProps,
   PlaceArtProps,
 } from "./art.types";

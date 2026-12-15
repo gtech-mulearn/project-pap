@@ -1,0 +1,91 @@
+"use client";
+
+import { useState } from "react";
+import { Glyph } from "@/components/art";
+import { PromiseRow } from "@/components/rows";
+import { Button, Card, ToggleGroup, ToggleGroupItem } from "@/components/ui";
+import type { PromiseStatus } from "@/lib/api/types";
+import { t } from "@/lib/i18n";
+import { countByStatus, promiseYears } from "@/lib/person/promise-summary";
+import { PromiseStatusBar } from "./PromiseStatusBar";
+import type { ManifestoSectionProps } from "./people.types";
+
+/**
+ * Figma 13b div#tabp: the promises of one election term, split by status, then the list.
+ * The term and status choices are this tab's own state, so they stay in the component (not a store or the URL).
+ */
+export function ManifestoSection({ lang, person, promises }: ManifestoSectionProps) {
+  const years = promiseYears(promises);
+  const [year, setYear] = useState<number | null>(years[0] ?? null);
+  const [filter, setFilter] = useState<PromiseStatus | null>(null);
+
+  if (!person.promisesAdded || promises.length === 0) {
+    return (
+      <Card tone="line" className="relative mt-16 px-4 py-3.5">
+        <Glyph name="sadya" size={96} height={58} className="absolute -top-12.5 right-2 h-14.5 w-24" />
+        <p className="text-note text-muted-foreground">{t(lang, "person.promises_not_added")}</p>
+      </Card>
+    );
+  }
+
+  const inTerm = year === null ? promises : promises.filter((item) => item.year === year);
+  const counts = countByStatus(inTerm);
+  const listed = filter ? inTerm.filter((item) => item.status === filter) : inTerm;
+
+  return (
+    <div className="mt-5 flex flex-col">
+      {years.length > 0 && (
+        <ToggleGroup
+          type="single"
+          variant="chip"
+          size="chip"
+          value={String(year)}
+          onValueChange={(value) => {
+            if (!value) return;
+            setYear(Number(value));
+            setFilter(null);
+          }}
+          aria-label={t(lang, "person.promise_terms_label")}
+          className="gap-2.5"
+        >
+          {years.map((item) => (
+            <ToggleGroupItem key={item} value={String(item)}>
+              {t(lang, String(item) === person.term?.start ? "person.term_current" : "person.term_past", { year: item })}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      )}
+
+      <h2 className="mt-6 text-section-heading">
+        {t(lang, inTerm.length === 1 ? "person.promises_summary_one" : "person.promises_summary", {
+          count: inTerm.length,
+          done: counts.completed ?? 0,
+        })}
+      </h2>
+      <div className="mt-12.5">
+        <PromiseStatusBar lang={lang} counts={counts} filter={filter} onFilter={setFilter} />
+      </div>
+      <p className="mt-4 text-note text-muted-foreground">{t(lang, "mla.a_status_changes_only_when_an")}</p>
+
+      <section aria-labelledby="promises" className="mt-8 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-4">
+          <h3 id="promises" className="text-section-heading">
+            {t(lang, "why.promises")}
+          </h3>
+          {filter && (
+            <Button variant="link" className="h-auto p-0 text-row-title text-emphasis" onClick={() => setFilter(null)}>
+              {t(lang, "person.all_count", { count: inTerm.length })}
+            </Button>
+          )}
+        </div>
+        <ul className="flex flex-col gap-2.5">
+          {listed.map((item) => (
+            <li key={item.id}>
+              <PromiseRow lang={lang} promise={item} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}

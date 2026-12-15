@@ -1,0 +1,78 @@
+import type { LangMap, LocalBodyType, PromiseStatus, WorkStatus } from "@/lib/api/types";
+
+export type PersonLink = { name: LangMap; slug: string | null; photo: string | null; party: string | null };
+
+/** Everything the person overview (Figma 13) shows, in both languages; a missing value stays null and is not drawn. */
+export type PersonOverview = {
+  slug: string;
+  /** Which office the page is for: decides the header wording, the ladder and the tabs. */
+  level: "mla" | "mp";
+  name: LangMap;
+  photo: string | null;
+  party: string | null;
+  seat: { name: LangMap; slug: string | null };
+  term: { start: string; end: string } | null;
+  lokSabha: { name: LangMap } | null;
+  mp: PersonLink | null;
+  localBodyCount: number | null;
+  /** Local bodies in the seat by kind (gp, mty, mcorp). */
+  localBodyCounts: Partial<Record<LocalBodyType, number>>;
+  /** MP only: assembly seats inside the Lok Sabha seat (the ladder's "7 MLAs"); null for an MLA or when unknown. */
+  assemblyCount: number | null;
+  /** false while the API says the affidavit is "not_added_yet". */
+  declarationAdded: boolean;
+  /** false while the API says promises are "not_added_yet"; the Manifesto tab then says so. */
+  promisesAdded: boolean;
+  /** Promises recorded for the seat (the Manifesto tab count); null until added. */
+  promiseCount: number | null;
+  /** Distinct source records behind the facts shown (the Sources tab count). */
+  sourceCount: number;
+  /** Works recorded for the seat; null until the API has added them. */
+  projectCount: number | null;
+};
+
+/** One manifesto promise as the Manifesto tab (Figma 13b) shows it. */
+export type PersonPromise = {
+  id: string;
+  title: LangMap;
+  /** Shown in caps on the row (WATER, ROADS); null when the API gives none. */
+  category: LangMap | null;
+  status: PromiseStatus;
+  /** The official document behind the status; null shows "No official record yet". */
+  evidence: LangMap | null;
+  /** Election year the promise was made for (the term chips); null when unknown. */
+  year: number | null;
+};
+
+/** One work in the MLA's seat as the Projects tab (Figma 13c) shows it. */
+export type PersonProject = {
+  id: string;
+  title: LangMap | null;
+  status: WorkStatus;
+  /** The fund it is paid from; `group` keys the fund chips (MLA fund, MP fund, State budget, CSR). */
+  fund: { group: string | null; name: LangMap } | null;
+  sanctionedPaise: number | null;
+  /** Source record of the official order behind the title; the row opens it. */
+  sourceId: string | null;
+};
+
+/** One fund's money for one financial year in the MLA's seat, as the Funds tab (Figma 13d) shows it. */
+export type PersonFund = {
+  id: string;
+  /** Start year of the financial year: 2026 is 2026-27. */
+  year: number;
+  fund: { id: string; group: string | null; name: LangMap };
+  allocatedPaise: number | null;
+  sanctionedPaise: number | null;
+  releasedPaise: number | null;
+};
+
+/** One official record behind a person's facts, as the Sources tab (Figma 13e) shows it. */
+export type PersonSource = {
+  /** The record's hash12; the card opens /source/{id}. */
+  id: string;
+  type: string;
+  title: LangMap | null;
+  issuedBy: LangMap | null;
+  officialReference: string | null;
+};

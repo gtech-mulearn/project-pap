@@ -21,19 +21,26 @@ test.describe("district page (desktop)", () => {
     }
   });
 
-  test("a district without records is not built yet", async ({ page }) => {
+  test("a district without records shows its not-live-yet page (04c)", async ({ page }) => {
     const response = await page.goto("/district/kollam");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: "Kollam" })).toBeVisible();
+    await expect(page.getByText("Kollam comes after the pilot")).toBeVisible();
+  });
+
+  test("an unknown district is not found", async ({ page }) => {
+    const response = await page.goto("/district/atlantis");
     expect(response?.status()).toBe(404);
   });
 
   test("lists the places and links each to its page", async ({ page }) => {
     await page.goto(PATH);
-    await expect(page.getByRole("link", { name: /Kalamassery.*6 local bodies/ })).toHaveAttribute("href", "/seat/kalamassery");
+    await expect(page.getByRole("link", { name: /Kalamassery.*6 local bodies/ })).toHaveAttribute("href", "/place/kalamassery");
     await expect(page.getByRole("link", { name: /Ernakulam.*7 assembly constituencies/ })).toHaveAttribute(
       "href",
-      "/lok-sabha/ernakulam",
+      "/place/ernakulam-lok-sabha",
     );
-    await expect(page.getByRole("link", { name: /Kochi Corporation/ })).toHaveAttribute("href", "/corporation/kochi");
+    await expect(page.getByRole("link", { name: /Kochi Corporation/ })).toHaveAttribute("href", "/place/kochi-corporation");
   });
 
   test("the terms menu changes the chosen term (04a)", async ({ page }) => {

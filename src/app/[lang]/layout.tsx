@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Anek_Latin, Anek_Malayalam } from "next/font/google";
+import { Anek_Latin, Anek_Malayalam, Roboto_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { CursorTrail } from "@/components/effects";
 import { SiteFooter, SiteHeader, SkipLink } from "@/components/layout";
 import { QueryProvider } from "@/components/providers";
+import { Toaster } from "@/components/ui";
 import { LANGS, isLang, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import "../globals.css";
@@ -21,6 +22,15 @@ const anekMalayalam = Anek_Malayalam({
   weight: ["400", "700", "800"],
   variable: "--font-anek-malayalam",
   display: "swap",
+});
+
+// Only the source reference codes use it, so it is not preloaded on every page.
+const robotoMono = Roboto_Mono({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-roboto-mono",
+  display: "swap",
+  preload: false,
 });
 
 export const dynamicParams = false;
@@ -46,13 +56,14 @@ export default async function LangLayout({
   if (!isLang(lang)) notFound();
 
   return (
-    <html lang={lang} className={cn(anekLatin.variable, anekMalayalam.variable)}>
+    <html lang={lang} className={cn(anekLatin.variable, anekMalayalam.variable, robotoMono.variable)}>
       <body className="flex min-h-dvh flex-col">
         <SkipLink lang={lang} targetId="main" />
         <SiteHeader lang={lang} />
         <QueryProvider>{children}</QueryProvider>
         <SiteFooter lang={lang} />
         <CursorTrail />
+        <Toaster position="bottom-center" />
       </body>
     </html>
   );

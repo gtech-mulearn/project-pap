@@ -1,2 +1,3 @@
 export { FlipCard } from "./FlipCard";
-export type { FlipCardProps } from "./cards.types";
+export { OlaCard } from "./OlaCard";
+export type { FlipCardProps, OlaCardProps } from "./cards.types";

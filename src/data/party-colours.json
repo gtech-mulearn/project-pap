@@ -1,0 +1,70 @@
+{
+ "version": 1,
+ "note": "One place to set party colours. A party is coloured by its alliance. Add a party to parties with its alliance and it takes that colour automatically. A party missing from parties (or with alliance null) gets a stable automatic colour generated from its short name, kept away from the alliance hues. Chip text is white or ink, whichever has the better contrast on the fill.",
+ "alliances": {
+  "LDF": {
+   "label": "Left Democratic Front",
+   "colour": "#d7263d"
+  },
+  "UDF": {
+   "label": "United Democratic Front",
+   "colour": "#1f63d6"
+  },
+  "NDA": {
+   "label": "National Democratic Alliance",
+   "colour": "#f58220"
+  },
+  "NONE": {
+   "label": "Independent or no alliance",
+   "colour": "#ece7d8"
+  }
+ },
+ "parties": {
+  "CPI(M)": {
+   "alliance": "LDF"
+  },
+  "CPI": {
+   "alliance": "LDF"
+  },
+  "KC(M)": {
+   "alliance": "LDF"
+  },
+  "JD(S)": {
+   "alliance": "LDF"
+  },
+  "NCP": {
+   "alliance": "LDF"
+  },
+  "INC": {
+   "alliance": "UDF"
+  },
+  "IUML": {
+   "alliance": "UDF"
+  },
+  "KC": {
+   "alliance": "UDF"
+  },
+  "RSP": {
+   "alliance": "UDF"
+  },
+  "BJP": {
+   "alliance": "NDA"
+  },
+  "BDJS": {
+   "alliance": "NDA"
+  },
+  "IND": {
+   "alliance": "NONE"
+  }
+ },
+ "auto": {
+  "rule": "FNV-1a hash of the uppercase short name gives the hue (0 to 359); hues within 20 degrees of an alliance colour are stepped by 15 degrees; lightness 36, 44 or 52 and saturation 52, 62 or 72 are picked from further hash bits.",
+  "examples": {
+   "AAP": "#2cddb1",
+   "SDPI": "#237495",
+   "LJD": "#7e36ab",
+   "CMP": "#a3b62b"
+  }
+ },
+ "figma": "Design System v4 page: Party chip component set and the alliance/* colour variables."
+}

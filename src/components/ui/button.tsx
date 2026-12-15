@@ -25,6 +25,8 @@ const buttonVariants = cva(
         // V6 term pill (Figma button.tbtn): wraps to two lines on a phone.
         pill: "min-h-11 gap-1.5 whitespace-normal rounded-full py-2 pr-4.75 pl-4 text-left text-button shadow-hard-xs",
         fill: "size-full",
+        // V6 back pill (Figma button.back, 14): small, beside the breadcrumb.
+        back: "h-8 rounded-full px-3 text-row-meta",
       },
     },
     defaultVariants: {
