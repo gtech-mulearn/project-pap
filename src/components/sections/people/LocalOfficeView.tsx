@@ -9,9 +9,21 @@ import { PersonShell } from "./PersonShell";
 import { ProfileSection } from "./ProfileSection";
 import type { PersonViewProps } from "./people.types";
 
-/** The office card of a local body head (Figma 15, 15a, 15c). Figma gives a president's card no body or duties. */
-function headOffice(lang: Lang, { level, seat, term }: PersonOverview) {
+/**
+ * The office card of a local body office (Figma 15 to 15c). Figma gives a president's card no body or duties.
+ * shortcut: a panchayat member's card reuses the councillor's wording ("the council's plans"); Figma has no 15b for a
+ * panchayat.
+ */
+function localOffice(lang: Lang, { level, seat, term, ward, localBodyType }: PersonOverview) {
   const body = pick(seat.name, lang) ?? "";
+  if (level === "councillor" || level === "member") {
+    const kind = localBodyType === "mcorp" ? "mcorp" : localBodyType === "gp" ? "gp" : "mty";
+    return {
+      title: t(lang, `person.office_${level}`, { ward: ward ?? "" }),
+      body: term && t(lang, "person.office_ward_body", { body, year: term.start }),
+      duties: [t(lang, `person.duty_represents_ward_${kind}`, { ward: ward ?? "" }), t(lang, "person.votes_on_the_council_s_plans")],
+    };
+  }
   if (level === "mayor") {
     return {
       title: t(lang, "person.office_mayor", { body }),
@@ -30,14 +42,15 @@ function headOffice(lang: Lang, { level, seat, term }: PersonOverview) {
 }
 
 /**
- * Desktop and Phone · 15 · Mayor · Kochi (Figma 595:92269, 595:92839), also a municipality's chairperson (15a) and a
- * panchayat's president (15c): one page, the profile beside the political position.
+ * Desktop and Phone · 15 · Mayor · Kochi (Figma 595:92269, 595:92839), also a municipality's chairperson (15a), a
+ * ward councillor or member (15b) and a panchayat's president (15c): one page, the profile beside the political
+ * position.
  * Left out while the API has no data for them: contact details, and "Explore the record" (manifesto, funds and debt).
  */
-export function LocalHeadView({ lang, slug }: PersonViewProps) {
+export function LocalOfficeView({ lang, slug }: PersonViewProps) {
   const { data: person } = usePersonOverview(slug);
   if (!person) return null;
-  const office = headOffice(lang, person);
+  const office = localOffice(lang, person);
   return (
     <PersonShell lang={lang} person={person} active="overview">
       <div className="flex flex-col desk:flex-row desk:items-start desk:gap-7">

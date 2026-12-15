@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { headFixture, mpFixture, personFixture } from "@/lib/person/person.fixture";
+import { councillorFixture, headFixture, mpFixture, personFixture } from "@/lib/person/person.fixture";
 import { InChargeLadder } from "./InChargeLadder";
 
 afterEach(cleanup);
@@ -45,5 +45,14 @@ describe("InChargeLadder", () => {
     // A name that does not end in its kind ("Kalamassery Municipality" for a panchayat) is shown whole.
     expect(screen.getByText("Kalamassery Municipality")).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("on a ward councillor's page, climbs through the head of the local body to them", () => {
+    render(<InChargeLadder lang="en" person={councillorFixture} />);
+    expect(screen.getByRole("link", { name: /Jamal Manakkadan/ }).getAttribute("href")).toBe("/chairperson/jamal-manakkadan");
+    expect(screen.getByText("Municipality · Kalamassery")).toBeTruthy();
+    expect(screen.getByText("Ansar Thoreth").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByText("Ward 12")).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
   });
 });

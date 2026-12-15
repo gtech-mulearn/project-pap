@@ -8,7 +8,7 @@ import { OFFICE_TONE } from "./avatar.variants";
 import { PersonAvatar } from "./PersonAvatar";
 import type { PersonHeaderProps } from "./people.types";
 
-/** The eyebrow and role lines under the name, by office (Figma 13, 14, 15, 15a, 15c). */
+/** The eyebrow and role lines under the name, by office (Figma 13, 14, 15, 15a, 15b, 15c). */
 function officeLines(lang: Lang, { level, ward, seat }: PersonOverview) {
   const vars = { seat: pick(seat.name, lang) ?? "", body: pick(seat.name, lang) ?? "", ward: ward ?? "" };
   if (level === "president") return [t(lang, "person.president_eyebrow", vars), t(lang, "person.president_role", vars)];

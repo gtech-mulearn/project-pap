@@ -318,5 +318,18 @@
   "person.local_body_rung": "{kind} · {place}",
   "person.kind_mayor": "Corporation",
   "person.kind_chairperson": "Municipality",
-  "person.kind_president": "Grama Panchayat"
+  "person.kind_president": "Grama Panchayat",
+  "person.councillor_eyebrow": "Councillor · Ward {ward}",
+  "person.member_eyebrow": "Member · Ward {ward}",
+  "person.councillor_role": "Ward {ward}, {body}",
+  "person.member_role": "Ward {ward}, {body}",
+  "person.office_councillor": "Councillor, Ward {ward}",
+  "person.office_member": "Member, Ward {ward}",
+  "person.office_ward_body": "{body} · local body election {year}",
+  "person.duty_represents_ward_mty": "Represents Ward {ward} in the municipal council",
+  "person.duty_represents_ward_mcorp": "Represents Ward {ward} in the corporation council",
+  "person.duty_represents_ward_gp": "Represents Ward {ward} in the grama panchayat",
+  "person.votes_on_the_council_s_plans": "Votes on the council’s plans and budget",
+  "person.ward_rung": "Ward {ward}",
+  "place.alangad.name": "Alangad Grama Panchayat"
 }

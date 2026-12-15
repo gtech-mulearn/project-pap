@@ -1,11 +1,11 @@
 import type { LangMap, LocalBodyType, PromiseStatus, WorkStatus } from "@/lib/api/types";
-import type { Office } from "@/lib/routes";
+import type { LocalHead, Office } from "@/lib/routes";
 
 export type PersonLink = { name: LangMap; slug: string | null; photo: string | null; party: string | null };
 
 /**
  * Everything the person overview (Figma 13, 14, 15) shows, in both languages; a missing value stays null and is not
- * drawn. For a local body head, `seat` is their local body.
+ * drawn. For a local body head or ward member, `seat` is their local body.
  */
 export type PersonOverview = {
   /** The API ID (pap-person:…): the Records pages (promise, declaration) are addressed by it. */
@@ -20,11 +20,15 @@ export type PersonOverview = {
   term: { start: string; end: string } | null;
   lokSabha: { name: LangMap } | null;
   mp: PersonLink | null;
-  /** Local body head only: the MLA of the one assembly seat the local body lies in; null when it spans several. */
+  /** Local body offices only: the head of the local body (a ward member's ladder); null on the head's own page. */
+  head: (PersonLink & { level: LocalHead }) | null;
+  /** Local body offices only: the kind of local body (gp, mty, mcorp). */
+  localBodyType: LocalBodyType | null;
+  /** Local body offices only: the MLA of the one assembly seat the local body lies in; null when it spans several. */
   mla: (PersonLink & { seat: { name: LangMap; slug: string | null } }) | null;
   /** Local body head only: the wards of their local body (the ladder's "76 councillors"). */
   wardCount: number | null;
-  /** Local body head only: the ward they were elected councillor from, when known. */
+  /** Local body offices only: the ward they were elected from (a head is a councillor first), when known. */
   ward: number | null;
   localBodyCount: number | null;
   /** Local bodies in the seat by kind (gp, mty, mcorp). */

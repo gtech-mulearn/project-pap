@@ -262,5 +262,18 @@
   "person.local_body_rung": "{kind} · {place}",
   "person.kind_mayor": "കോർപ്പറേഷൻ",
   "person.kind_chairperson": "നഗരസഭ",
-  "person.kind_president": "ഗ്രാമപഞ്ചായത്ത്"
+  "person.kind_president": "ഗ്രാമപഞ്ചായത്ത്",
+  "person.councillor_eyebrow": "കൗൺസിലർ · വാർഡ് {ward}",
+  "person.member_eyebrow": "അംഗം · വാർഡ് {ward}",
+  "person.councillor_role": "വാർഡ് {ward}, {body}",
+  "person.member_role": "വാർഡ് {ward}, {body}",
+  "person.office_councillor": "കൗൺസിലർ, വാർഡ് {ward}",
+  "person.office_member": "അംഗം, വാർഡ് {ward}",
+  "person.office_ward_body": "{body} · തദ്ദേശ തിരഞ്ഞെടുപ്പ് {year}",
+  "person.duty_represents_ward_mty": "നഗരസഭാ കൗൺസിലിൽ വാർഡ് {ward}-നെ പ്രതിനിധീകരിക്കുന്നു",
+  "person.duty_represents_ward_mcorp": "കോർപ്പറേഷൻ കൗൺസിലിൽ വാർഡ് {ward}-നെ പ്രതിനിധീകരിക്കുന്നു",
+  "person.duty_represents_ward_gp": "ഗ്രാമപഞ്ചായത്തിൽ വാർഡ് {ward}-നെ പ്രതിനിധീകരിക്കുന്നു",
+  "person.votes_on_the_council_s_plans": "കൗൺസിലിന്റെ പദ്ധതികളിലും ബജറ്റിലും വോട്ട് ചെയ്യുന്നു",
+  "person.ward_rung": "വാർഡ് {ward}",
+  "place.alangad.name": "ആലങ്ങാട് ഗ്രാമപഞ്ചായത്ത്"
 }

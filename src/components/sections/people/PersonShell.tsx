@@ -4,22 +4,28 @@ import type { PersonTabId } from "@/components/navigation";
 import { InChargeLadder, PersonHeader } from "@/components/people";
 import { localize, pick } from "@/lib/api/format";
 import { localePath, t } from "@/lib/i18n";
-import { isLocalHead } from "@/lib/person/office";
+import { isLocalOffice, isWardOffice } from "@/lib/person/office";
+import { wardSlug } from "@/lib/api/slugs";
 import { placeTrail } from "../places/trail";
 import type { PersonShellProps } from "./people.types";
 
 /** An MP has no Niyamasabha tab. */
+
+/** "Ward 12" in both languages, for the crumbs. */
+function wardName(ward: number) {
+  return { en: t("en", "person.ward_rung", { ward }), ml: t("ml", "person.ward_rung", { ward }) };
+}
 const MP_HIDDEN_TABS: PersonTabId[] = ["questions"];
 
 /**
  * What every tab of a person's record shares (Figma 13 to 14e, and 15's one page): the In charge here ladder, the
- * header with the sky and Share, and the tabs (none for a local body head). The tab's own content goes below and
+ * header with the sky and Share, and the tabs (none for a local body office). The tab's own content goes below and
  * sets its own distance from the tabs.
  * Contact details are left out while the API has none (Figma read-me: an empty slot is never rendered).
  */
 export function PersonShell({ lang, person, active, children }: PersonShellProps) {
   const isMp = person.level === "mp";
-  const isHead = isLocalHead(person.level);
+  const isLocal = isLocalOffice(person.level);
   const name = pick(person.name, lang) ?? "";
   return (
     <div className="mx-auto flex max-w-page flex-col px-5 pt-6 desk:box-content desk:px-25 desk:pt-15">
@@ -39,14 +45,18 @@ export function PersonShell({ lang, person, active, children }: PersonShellProps
           ]}
         />
       )}
-      {isHead && (
-        // Figma 15, 15a, 15c: Kerala › Ernakulam › the assembly seat (when the local body lies in one) › the local body.
+      {isLocal && (
+        // Figma 15 to 15c: Kerala › Ernakulam › the assembly seat (when the local body lies in one) › the local body ›
+        // a ward member's ward.
         <PageCrumbs
           lang={lang}
           className="mb-6"
           crumbs={placeTrail(lang, name, [
             ...(person.mla?.seat.slug ? [{ name: localize(person.mla.seat.name), href: `/places/${person.mla.seat.slug}` }] : []),
             ...(person.seat.slug ? [{ name: localize(person.seat.name), href: `/places/${person.seat.slug}` }] : []),
+            ...(isWardOffice(person.level) && person.seat.slug && person.ward !== null
+              ? [{ name: wardName(person.ward), href: `/wards/${wardSlug(person.seat.slug, person.ward)}` }]
+              : []),
           ])}
         />
       )}
@@ -62,8 +72,8 @@ export function PersonShell({ lang, person, active, children }: PersonShellProps
           />
         </div>
       </div>
-      {/* A local body head's page is one page (Figma 15): no tabs. */}
-      {!isHead && (
+      {/* A local body office's page is one page (Figma 15 to 15c): no tabs. */}
+      {!isLocal && (
         <PersonTabs
           lang={lang}
           office={person.level}

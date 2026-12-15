@@ -20,7 +20,7 @@ describe("loadOfficePage", () => {
   it("knows the mla, mp and local body head offices", () => {
     expect(isOffice("mla")).toBe(true);
     expect(isOffice("mp")).toBe(true);
-    expect(["mayor", "chairperson", "president"].every(isOffice)).toBe(true);
+    expect(["mayor", "chairperson", "president", "councillor", "member"].every(isOffice)).toBe(true);
     expect(isOffice("candidate")).toBe(false);
     expect(isOffice("vice_president")).toBe(false);
   });
@@ -35,6 +35,7 @@ describe("loadOfficePage", () => {
     );
     prefetch.mockClear();
     await expect(loadOfficePage({ lang: "en", office: "mayor", slug: "x" }, "/funds")).rejects.toThrow("NOT_FOUND");
+    await expect(loadOfficePage({ lang: "en", office: "councillor", slug: "x" }, "/sources")).rejects.toThrow("NOT_FOUND");
     expect(prefetch).not.toHaveBeenCalled();
   });
 

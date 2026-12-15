@@ -2,8 +2,10 @@ import { factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
 import { getPerson, getPlace, listPeople, placeIndex } from "@/lib/api/services";
 import type { LangMap, Level, PlaceDetail, Representative } from "@/lib/api/types";
-import type { Office } from "@/lib/routes";
-import { isLocalHead } from "./office";
+import { localBodyIdOf, localBodyTypeOf, wardNumberOf } from "@/lib/api/adapters/common";
+import { isLocalHead, isWardOffice, officeOf } from "./office";
+
+export { officeOf } from "./office";
 import type { PersonLink, PersonOverview } from "./person.types";
 
 /** Every distinct `source` id on the facts inside a value (a fact is any object with a claim_id), first seen first. */
@@ -27,9 +29,12 @@ function splitTerm(range: string | null) {
   return start && end ? { start, end } : null;
 }
 
-/** The seat levels with v6 person pages: sitting MLAs (13) and MPs (14); local body heads (15) come last. */
+/**
+ * The seat levels with v6 person pages: sitting MLAs (13) and MPs (14), then local body heads (15) and ward members
+ * (15b). A head is also a ward member: the head page comes first.
+ */
 const SEAT_LEVELS = ["mla", "mp"] as const;
-const ALL_LEVELS = [...SEAT_LEVELS, "local_body_head"] as const;
+const ALL_LEVELS = [...SEAT_LEVELS, "local_body_head", "ward_member"] as const;
 
 async function findOfficeWhere(
   match: (person: { id: string; slug?: string }) => boolean,
@@ -47,15 +52,21 @@ export function findOffice(slug: string) {
   return findOfficeWhere((person) => person.slug === slug);
 }
 
-/** The same, by slug or API id ("pap-person:…"), local body heads too: the old /candidate/ addresses used either. */
+/** The same, by slug or API id ("pap-person:…"), local body offices too: the old /candidate/ addresses used either. */
 export function findOfficeByKey(key: string) {
   return findOfficeWhere((person) => person.slug === key || person.id === key, ALL_LEVELS);
 }
 
-/** The v6 page office of an office row: mla, mp, or a local body head's role; null for anyone else. */
-export function officeOf(row: { level: string; role: string }): Office | null {
-  if (row.level === "mla" || row.level === "mp") return row.level;
-  return row.level === "local_body_head" && isLocalHead(row.role) ? row.role : null;
+/**
+ * True when two different people have this slug (the API repeats a few common ward member names: "sindhu"). Their
+ * page is not found rather than showing one of them under the other's link.
+ */
+async function slugIsShared(slug: string): Promise<boolean> {
+  const ids = new Set<string>();
+  for (const level of ALL_LEVELS) {
+    for (const row of await listPeople(level)) if (row.person.slug === slug) ids.add(row.person.id);
+  }
+  return ids.size > 1;
 }
 
 /**
@@ -90,28 +101,37 @@ async function localBodyMla(body: PlaceDetail): Promise<PersonOverview["mla"]> {
 }
 
 /**
- * The overview of a sitting MLA, MP or local body head, found by the slug the API gives them.
+ * The overview of a sitting MLA, MP, local body head or ward member, found by the slug the API gives them.
  * shortcut: current office holders only.
  */
 export async function loadPersonOverview(slug: string): Promise<PersonOverview | null> {
   const office = await findOfficeWhere((person) => person.slug === slug, ALL_LEVELS);
   const level = office && officeOf(office);
-  if (!office || !level) return null;
+  if (!office || !level || (await slugIsShared(slug))) return null;
   const isMp = level === "mp";
   const isHead = isLocalHead(level);
+  const isWard = isWardOffice(level);
+  const isLocal = isHead || isWard;
+  // A ward member's page reads their local body, as a head's does.
+  const placeId = isWard ? localBodyIdOf(office.place.id) : office.place.id;
 
   const [person, seat, assemblyCount] = await Promise.all([
     getPerson(office.person.id),
-    getPlace(office.place.id),
+    getPlace(placeId),
     isMp ? countAssemblySeats(office.place.id) : null,
   ]);
   if (!person) return null;
-  const mla = isHead && seat ? await localBodyMla(seat) : null;
+  const mla = isLocal && seat ? await localBodyMla(seat) : null;
   // A head is a councillor first: their own ward in the same local body.
-  const ward = isHead
-    ? (person.offices.find((o) => o.level === "ward_member" && o.is_current && o.place.id.startsWith(`${office.place.id}/`))
-        ?.place.number ?? null)
-    : null;
+  const ward = isWard
+    ? wardNumberOf(office.place.id)
+    : isHead
+      ? (person.offices.find((o) => o.level === "ward_member" && o.is_current && o.place.id.startsWith(`${placeId}/`))
+          ?.place.number ?? null)
+      : null;
+  const headRep = isWard
+    ? seat?.representatives.find((rep) => rep.level === "local_body_head" && rep.is_current !== false && isLocalHead(rep.role))
+    : undefined;
 
   const name: LangMap = Object.fromEntries(
     Object.entries(person.name).map(([lang, fact]) => [lang, factValue(fact) ?? undefined]),
@@ -128,16 +148,18 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     name: pick(name, "en") ? name : office.person.name,
     photo: person.photo ?? office.person.photo ?? null,
     party: pick(factValue(office.party)?.short_name, "en"),
-    seat: { name: office.place.name ?? {}, slug: seatSlug },
+    seat: { name: office.place.name ?? factValue(seat?.name) ?? {}, slug: seatSlug },
     term: splitTerm(officeTermRange(office.term, factValue(office.start_on), office.end_on)),
     lokSabha: isMp ? { name: office.place.name ?? {} } : seat?.lok_sabha_seat?.name ? { name: seat.lok_sabha_seat.name } : null,
     mp: mp ? personLink(mp) : null,
     mla,
+    head: headRep && isLocalHead(headRep.role) ? { ...personLink(headRep), level: headRep.role } : null,
+    localBodyType: isLocal ? localBodyTypeOf(placeId) : null,
     wardCount: isHead ? (seat?.summary.ward_count ?? null) : null,
     ward,
-    // The MP ladder shows assembly seats instead of local bodies; a head's shows wards.
-    localBodyCount: isMp || isHead ? null : (seat?.summary.local_body_count ?? null),
-    localBodyCounts: isMp || isHead ? {} : (seat?.summary.local_body_counts ?? {}),
+    // The MP ladder shows assembly seats instead of local bodies; a local body office's shows its own ladder.
+    localBodyCount: isMp || isLocal ? null : (seat?.summary.local_body_count ?? null),
+    localBodyCounts: isMp || isLocal ? {} : (seat?.summary.local_body_counts ?? {}),
     assemblyCount,
     declarationAdded: person.coverage.affidavits === "available" && person.affidavits.length > 0,
     promisesAdded: person.coverage.promises === "available",

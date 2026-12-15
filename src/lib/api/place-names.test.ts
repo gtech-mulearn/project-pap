@@ -19,6 +19,9 @@ describe("fillPlaceNamesMl", () => {
     const office = { place: { id: "ocd-division/country:in/state:kl/mty:252224", name: { en: "Kalamassery Municipality" } } };
     fillPlaceNamesMl(office);
     expect(office.place.name).toEqual({ en: "Kalamassery Municipality", ml: "കളമശ്ശേരി നഗരസഭ" });
+    const gp = { id: "ocd-division/country:in/state:kl/gp:221041", name: { en: "Alangad Grama Panchayat" } };
+    fillPlaceNamesMl(gp);
+    expect(gp.name).toEqual({ en: "Alangad Grama Panchayat", ml: "ആലങ്ങാട് ഗ്രാമപഞ്ചായത്ത്" });
   });
 
   it("keeps a Malayalam name the API sent, and leaves unknown places and people alone", () => {

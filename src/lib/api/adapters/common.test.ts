@@ -59,6 +59,8 @@ describe("personHref", () => {
     expect(personHref(head, { level: "local_body_head", role: "chairperson" })).toBe("/chairperson/jamal-manakkadan");
     expect(personHref(head, { level: "local_body_head", role: "mayor" })).toBe("/mayor/jamal-manakkadan");
     expect(personHref(head, { level: "local_body_head", role: "vice_president" })).toBe("/candidate/pap-person:02");
+    expect(personHref(head, { level: "ward_member", role: "councillor" })).toBe("/councillor/jamal-manakkadan");
+    expect(personHref(head, { level: "ward_member", role: "ward_member" })).toBe("/member/jamal-manakkadan");
   });
 
   it("keeps the person route for anyone else", () => {

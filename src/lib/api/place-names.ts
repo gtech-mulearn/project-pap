@@ -2,8 +2,8 @@ import { t, type MessageKey } from "@/lib/i18n";
 
 /**
  * Places whose Malayalam name the API does not give yet: API id → catalogue key (names as the design spells them).
- * shortcut: the pilot's Lok Sabha seat, its 7 assembly seats, Kochi Corporation and Kalamassery Municipality only;
- * the other places stay in English until the API (or the catalogue) has their Malayalam names.
+ * shortcut: the pilot's Lok Sabha seat, its 7 assembly seats, Kochi Corporation, Kalamassery Municipality and Alangad
+ * only; the other places stay in English until the API (or the catalogue) has their Malayalam names.
  */
 const ML_NAMES: Record<string, MessageKey> = {
   "ocd-division/country:in/state:kl/delimitation:2008/pc:12": "place.ernakulam.name",
@@ -16,6 +16,7 @@ const ML_NAMES: Record<string, MessageKey> = {
   "ocd-division/country:in/state:kl/delimitation:2008/ac:83": "place.thrikkakara.name",
   "ocd-division/country:in/state:kl/mcorp:252220": "place.kochiCorporation.name",
   "ocd-division/country:in/state:kl/mty:252224": "place.kalamasseryMunicipality.name",
+  "ocd-division/country:in/state:kl/gp:221041": "place.alangad.name",
 };
 
 type Json = Record<string, unknown>;

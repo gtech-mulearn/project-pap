@@ -13,6 +13,8 @@ export const personFixture: PersonOverview = {
   lokSabha: { name: { en: "Ernakulam" } },
   mp: { name: { en: "Hibi Eden" }, slug: "hibi-eden", photo: null, party: "INC" },
   mla: null,
+  head: null,
+  localBodyType: null,
   wardCount: null,
   ward: null,
   localBodyCount: 6,
@@ -52,9 +54,22 @@ export const headFixture: PersonOverview = {
   seat: { name: { en: "Kalamassery Municipality" }, slug: "kalamassery-municipality" },
   term: { start: "2025", end: "2030" },
   mla: { name: personFixture.name, slug: personFixture.slug, photo: null, party: "IUML", seat: personFixture.seat },
+  localBodyType: "mty",
   wardCount: 46,
   ward: 40,
   localBodyCount: null,
   localBodyCounts: {},
   sourceCount: 2,
+};
+
+/** A municipal councillor as the loader returns them (live API values for Kalamassery ward 12). */
+export const councillorFixture: PersonOverview = {
+  ...headFixture,
+  id: "pap-person:01a241c1-d51a-7fdd-bce0-87eb3bd86a8e",
+  slug: "ansar-thoreth",
+  level: "councillor",
+  name: { en: "Ansar Thoreth", ml: "അൻസാർ തോരേത്ത്" },
+  head: { name: headFixture.name, slug: headFixture.slug, photo: null, party: "INC", level: "chairperson" },
+  wardCount: null,
+  ward: 12,
 };

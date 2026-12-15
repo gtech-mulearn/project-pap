@@ -2,17 +2,17 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PersonOverview } from "@/lib/person";
-import { headFixture } from "@/lib/person/person.fixture";
+import { councillorFixture, headFixture } from "@/lib/person/person.fixture";
 
 const overview = vi.hoisted(() => ({ data: null as PersonOverview | null }));
 vi.mock("@/hooks", () => ({ usePersonOverview: () => overview }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }) }));
 
-const { LocalHeadView } = await import("./LocalHeadView");
+const { LocalOfficeView } = await import("./LocalOfficeView");
 
 afterEach(cleanup);
 
-describe("LocalHeadView", () => {
+describe("LocalOfficeView", () => {
   it("shows a mayor's one page: crumbs, no tabs, the SEC declaration note and the office card", () => {
     overview.data = {
       ...headFixture,
@@ -20,7 +20,7 @@ describe("LocalHeadView", () => {
       seat: { name: { en: "Kochi Corporation", ml: "കൊച്ചി കോർപ്പറേഷൻ" }, slug: "kochi-corporation" },
       mla: null,
     };
-    render(<LocalHeadView lang="en" slug="x" />);
+    render(<LocalOfficeView lang="en" slug="x" />);
     expect(screen.getByRole("heading", { level: 1, name: "Jamal Manakkadan" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Kochi Corporation" }).getAttribute("href")).toBe("/place/kochi-corporation");
     expect(screen.queryByRole("tablist")).toBeNull();
@@ -33,8 +33,23 @@ describe("LocalHeadView", () => {
 
   it("gives a president's card only its title, as Figma 15c does", () => {
     overview.data = { ...headFixture, level: "president" };
-    render(<LocalHeadView lang="ml" slug="x" />);
+    render(<LocalOfficeView lang="ml" slug="x" />);
     expect(screen.getByRole("heading", { name: "പ്രസിഡന്റ്, Kalamassery Municipality" })).toBeTruthy();
     expect(screen.queryByText("ഈ പദവിയുടെ ചുമതലകൾ")).toBeNull();
   });
+
+  it("shows a ward councillor's ward in the crumbs and their duties by kind of local body", () => {
+    overview.data = councillorFixture;
+    render(<LocalOfficeView lang="en" slug="x" />);
+    expect(screen.getByRole("link", { name: "Ward 12" }).getAttribute("href")).toBe("/ward/kalamassery-municipality-ward-12");
+    expect(screen.getByRole("heading", { name: "Councillor, Ward 12" })).toBeTruthy();
+    expect(screen.getByText("Kalamassery Municipality · local body election 2025")).toBeTruthy();
+    expect(screen.getByText("Represents Ward 12 in the municipal council")).toBeTruthy();
+    cleanup();
+    overview.data = { ...councillorFixture, level: "member", localBodyType: "gp" };
+    render(<LocalOfficeView lang="en" slug="x" />);
+    expect(screen.getByRole("heading", { name: "Member, Ward 12" })).toBeTruthy();
+    expect(screen.getByText("Represents Ward 12 in the grama panchayat")).toBeTruthy();
+  });
 });
+

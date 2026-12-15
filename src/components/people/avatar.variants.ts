@@ -16,17 +16,20 @@ export const avatarVariants = cva(
         mayor: "bg-avatar-my",
         chairperson: "bg-avatar-ch",
         president: "bg-avatar-pr",
+        ward: "bg-avatar-wc",
       },
     },
     defaultVariants: { size: "m", tone: "person" },
   },
 );
 
-/** Each office's avatar fill (Figma 13 to 15c): an MLA yellow, an MP cyan, local body heads their place-page colours. */
+/** Each office's avatar fill (Figma 13 to 15c): an MLA yellow, an MP cyan, local body offices their place-page colours. */
 export const OFFICE_TONE = {
   mla: "person",
   mp: "alt",
   mayor: "mayor",
   chairperson: "chairperson",
   president: "president",
+  councillor: "ward",
+  member: "ward",
 } as const;

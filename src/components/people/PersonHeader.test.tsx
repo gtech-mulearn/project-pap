@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { headFixture, mpFixture, personFixture } from "@/lib/person/person.fixture";
+import { councillorFixture, headFixture, mpFixture, personFixture } from "@/lib/person/person.fixture";
 import { PersonHeader } from "./PersonHeader";
 
 afterEach(cleanup);
@@ -31,5 +31,11 @@ describe("PersonHeader", () => {
     cleanup();
     render(<PersonHeader lang="en" person={{ ...headFixture, level: "president" }} />);
     expect(screen.getByText("President, Kalamassery Municipality")).toBeTruthy();
+  });
+
+  it("names a ward councillor's office by their ward", () => {
+    render(<PersonHeader lang="ml" person={councillorFixture} />);
+    expect(screen.getByText("കൗൺസിലർ · വാർഡ് 12")).toBeTruthy();
+    expect(screen.getByText("വാർഡ് 12, Kalamassery Municipality")).toBeTruthy();
   });
 });
