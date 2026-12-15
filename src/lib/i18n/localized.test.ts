@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapLocalized } from "./i18n";
+import { mapLocalized } from ".";
 
 describe("mapLocalized", () => {
   it("builds { en, ml } by calling the function once per language", () => {
