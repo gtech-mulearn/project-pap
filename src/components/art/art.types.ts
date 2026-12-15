@@ -41,7 +41,11 @@ export type ArtMotion =
   | "sway"
   | "swing"
   | "swingSlow"
-  | "sparkle";
+  | "sparkle"
+  | "spin"
+  | "drift"
+  | "crown"
+  | "rock";
 
 export type ArtTextTone = "ink" | "emphasis" | "note" | "bag" | "coin";
 
@@ -65,6 +69,8 @@ export type ArtPart = {
   /** Pivot the part turns around (a shoulder, a sheet's centre), in scene units. */
   origin?: readonly number[];
   src?: string;
+  /** Where a part smaller than the scene sits: [x, y, width, height] in scene units. Omitted: the image fills the scene. */
+  box?: readonly number[];
   texts?: readonly ArtText[];
 };
 
@@ -108,6 +114,13 @@ export type DistrictArtProps = {
   /** Play the one-off "bring in the catch" dip. */
   hauling: boolean;
   onHaulEnd: () => void;
+  className?: string;
+};
+
+/** A place hero's art (05 palm, 04c halwa): plays its one-off tap motion while `playing`. */
+export type PlaceArtProps = {
+  playing: boolean;
+  onPlayEnd: () => void;
   className?: string;
 };
 

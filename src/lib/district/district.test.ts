@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CURRENT_TERMS, TERMS, fetchDistrict } from "@/lib/mock-data";
-import { placeMeta, placePath, toGlanceValues } from ".";
+import { placeMeta, placePath, toGlanceValues, v6Href } from ".";
 
 describe("fetchDistrict (mock adapter)", () => {
   it("returns Ernakulam's places as Figma 04 lists them", async () => {
@@ -11,7 +11,7 @@ describe("fetchDistrict (mock adapter)", () => {
       "paravur",
       "vypeen",
       "kochi",
-      "thrippunithura",
+      "thripunithura",
       "ernakulam",
       "thrikkakara",
     ]);
@@ -50,10 +50,20 @@ describe("placeMeta", () => {
 });
 
 describe("placePath", () => {
-  it("links each kind of place to its own route", () => {
-    expect(placePath({ kind: "lokSabha", slug: "ernakulam" })).toBe("/lok-sabha/ernakulam");
-    expect(placePath({ kind: "assembly", slug: "kalamassery" })).toBe("/seat/kalamassery");
-    expect(placePath({ kind: "corporation", slug: "kochi" })).toBe("/corporation/kochi");
+  it("links each place to its page by API slug", () => {
+    expect(placePath({ kind: "lokSabha", slug: "ernakulam" })).toBe("/place/ernakulam-lok-sabha");
+    expect(placePath({ kind: "assembly", slug: "kalamassery" })).toBe("/place/kalamassery");
+    expect(placePath({ kind: "corporation", slug: "kochi-corporation" })).toBe("/place/kochi-corporation");
+  });
+});
+
+describe("v6Href", () => {
+  it("maps place and ward links to the v6 pages and keeps the rest", () => {
+    expect(v6Href("en", "/places/kalamassery")).toBe("/place/kalamassery");
+    expect(v6Href("ml", "/wards/eloor-municipality-ward-3")).toBe("/ml/ward/eloor-municipality-ward-3");
+    expect(v6Href("ml", "/candidate/pap-person:01")).toBe("/candidate/pap-person:01");
+    expect(v6Href("en", "/places/kochi-corporation/funds")).toBe("/places/kochi-corporation/funds");
+    expect(v6Href("en", "#wards")).toBe("#wards");
   });
 });
 

@@ -1,0 +1,103 @@
+import { CURRENT_TERMS } from "@/lib/mock-data";
+import { otherLang, t } from "@/lib/i18n";
+import { placeCopy } from "@/data/places";
+import { InCharge } from "./InCharge";
+import { LinkRow, LinkRows } from "./LinkRows";
+import { MiniHero } from "./MiniHero";
+import { PersonRow } from "./PersonRow";
+import { PlaceCrumbs } from "./PlaceCrumbs";
+import { PlaceFootnote } from "./PlaceFootnote";
+import { PlaceSection } from "./PlaceSection";
+import { PlaceTitle } from "./PlaceTitle";
+import { RipeningCard } from "./RipeningCard";
+import { SceneHero } from "./SceneHero";
+import { TermPill } from "./TermPill";
+import type { AssemblyPageProps } from "./places.types";
+import { PILOT_DISTRICT, pilotLink, placeTrail } from "./trail";
+
+const wrap = "mx-auto box-content px-5 desk:px-4";
+
+/**
+ * Desktop and Phone · 05 · Assembly seat (Figma 595:52691, 595:53195): the palm hero, the seat's chain, its local
+ * bodies and who represents it. A seat whose local bodies are not loaded yet shows 11 (Paravur, 595:66283):
+ * the boxed hero and a "Still ripening" card where the local bodies would be.
+ */
+export function AssemblyPage({ lang, place }: AssemblyPageProps) {
+  const name = place.name[lang];
+  const term = t(lang, `term.${CURRENT_TERMS.assembly}.long`);
+  const people = (className?: string) => (
+    <PlaceSection tone="panel" title={place.peopleTitle[lang]} className={className}>
+      <div className="flex flex-col gap-2.5">
+        {place.people.map((person) => (
+          <PersonRow key={person.href} lang={lang} person={person} />
+        ))}
+      </div>
+    </PlaceSection>
+  );
+
+  if (place.localBodies.length === 0) {
+    return (
+      <div className={`${wrap} max-w-page pt-6 desk:pt-12`}>
+        <MiniHero lang={lang} />
+        <PlaceCrumbs lang={lang} trail={placeTrail(lang, name)} className="mt-4.75" />
+        <PlaceTitle lang={lang} eyebrow={place.hero.eyebrow[lang]} title={name} summary={place.hero.summary[lang]} />
+        <TermPill lang={lang} term={term} className="mt-5" />
+        <div className="mt-6 flex flex-col gap-6 desk:flex-row desk:items-start desk:justify-between">
+          <RipeningCard
+            lang={lang}
+            body={t(lang, "placePage.notAdded", { what: place.localBodiesTitle[lang] })}
+            link={pilotLink(lang)}
+            className="min-w-0 flex-1"
+          />
+          {people("shrink-0 desk:w-95")}
+        </div>
+        <PlaceFootnote lang={lang} />
+      </div>
+    );
+  }
+
+  const lead = place.hero.facts.length > 0 ? place.hero.facts.map((fact) => fact[lang]).join(" · ") : place.hero.summary[lang];
+
+  return (
+    <>
+      <SceneHero art="palm" label={t(lang, "placePage.palm.label")} />
+      <section aria-labelledby="place-name" className={`${wrap} max-w-band pt-5 desk:pt-6.5`}>
+        <p className="text-chip text-emphasis">
+          {t(lang, `district.${PILOT_DISTRICT}.name`)} › {place.hero.eyebrow[lang]}
+        </p>
+        <h1 id="place-name" className="text-district-title-phone desk:-mt-3 desk:text-district-title">
+          {name}
+        </h1>
+        {/* The name in the other language; the API sometimes has only one, then it is not repeated. */}
+        {place.name[otherLang(lang)] !== name && (
+          <p lang={otherLang(lang)} className="text-place-ml-phone text-emphasis desk:-mt-2 desk:text-place-ml">
+            {place.name[otherLang(lang)]}
+          </p>
+        )}
+        <p className="mt-2 text-district-caption text-muted-foreground">
+          {t(lang, "placePage.palm.caption")} · <b className="font-bold text-foreground">{t(lang, "placePage.palm.hint")}</b>
+        </p>
+        <p className="mt-5 text-lead text-copy">{lead}</p>
+        <InCharge lang={lang} rungs={place.chain} className="mt-2" />
+      </section>
+      <div className={`${wrap} mt-10 max-w-page desk:mt-18`}>
+        <TermPill lang={lang} term={term} />
+        <div className="mt-6 flex flex-col gap-6 desk:mt-8 desk:flex-row desk:items-start">
+          <PlaceSection
+            tone="panel"
+            id={placeCopy.localBodiesAnchor}
+            title={place.localBodiesTitle[lang]}
+            glyph={{ name: "pookalam", size: 50 }}
+            className="flex-1"
+          >
+            <LinkRows lang={lang} rows={place.localBodies} />
+          </PlaceSection>
+          <div className="flex shrink-0 flex-col gap-4 desk:w-95">
+            {people()}
+            <LinkRow lang={lang} row={place.projects} />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
