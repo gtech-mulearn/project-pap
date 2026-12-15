@@ -37,6 +37,8 @@ export type PromiseStatusBarProps = {
   counts: Partial<Record<PromiseStatus, number>>;
   filter: PromiseStatus | null;
   onFilter: (status: PromiseStatus | null) => void;
+  /** Whose promises: an MP's bar carries the appam glyph (14b), an MLA's the sadya (13b). */
+  level: "mla" | "mp";
 };
 
 export type ProjectsSectionProps = {

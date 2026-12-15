@@ -14,7 +14,7 @@ export function toPersonSource(record: SourceRecordApi): PersonSource {
   };
 }
 
-/** The official records cited by a sitting MLA's facts, in the order the facts cite them. Records that 404 are left out. */
+/** The official records cited by a sitting MLA's or MP's facts, in the order the facts cite them. Records that 404 are left out. */
 export async function loadPersonSources(slug: string): Promise<PersonSource[]> {
   const office = await findOffice(slug);
   if (!office) return [];

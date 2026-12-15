@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Glyph } from "@/components/art";
 import { PromiseRow } from "@/components/rows";
 import { Button, Card, ToggleGroup, ToggleGroupItem } from "@/components/ui";
+import { pick } from "@/lib/api/format";
 import type { PromiseStatus } from "@/lib/api/types";
 import { localePath, t } from "@/lib/i18n";
 import { countByStatus, promiseYears } from "@/lib/person/promise-summary";
 import { routes } from "@/lib/routes";
-import { PromiseStatusBar } from "./PromiseStatusBar";
+import { PromiseGlyph, PromiseStatusBar } from "./PromiseStatusBar";
 import type { ManifestoSectionProps } from "./people.types";
 
 /**
- * Figma 13b div#tabp: the promises of one election term, split by status, then the list.
+ * Figma 13b and 14b div#tabp: the promises of one election term, split by status, then the list. An MP's summary
+ * names the seat ("18 promises for Ernakulam"); an MLA's counts the completed ones.
  * The term and status choices are this tab's own state, so they stay in the component (not a store or the URL).
  */
 export function ManifestoSection({ lang, person, promises }: ManifestoSectionProps) {
@@ -23,7 +24,7 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
   if (!person.promisesAdded || promises.length === 0) {
     return (
       <Card tone="line" className="relative mt-16 px-4 py-3.5">
-        <Glyph name="sadya" size={96} height={58} className="absolute -top-12.5 right-2 h-14.5 w-24" />
+        <PromiseGlyph level={person.level} />
         <p className="text-note text-muted-foreground">{t(lang, "person.promises_not_added")}</p>
       </Card>
     );
@@ -58,13 +59,18 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
       )}
 
       <h2 className="mt-6 text-section-heading">
-        {t(lang, inTerm.length === 1 ? "person.promises_summary_one" : "person.promises_summary", {
-          count: inTerm.length,
-          done: counts.completed ?? 0,
-        })}
+        {person.level === "mp"
+          ? t(lang, inTerm.length === 1 ? "person.promises_for_seat_one" : "person.promises_for_seat", {
+              count: inTerm.length,
+              seat: pick(person.seat.name, lang) ?? "",
+            })
+          : t(lang, inTerm.length === 1 ? "person.promises_summary_one" : "person.promises_summary", {
+              count: inTerm.length,
+              done: counts.completed ?? 0,
+            })}
       </h2>
       <div className="mt-12.5">
-        <PromiseStatusBar lang={lang} counts={counts} filter={filter} onFilter={setFilter} />
+        <PromiseStatusBar lang={lang} counts={counts} filter={filter} onFilter={setFilter} level={person.level} />
       </div>
       <p className="mt-4 text-note text-muted-foreground">{t(lang, "mla.a_status_changes_only_when_an")}</p>
 

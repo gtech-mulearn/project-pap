@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PersonProject } from "@/lib/person";
-import { personFixture } from "@/lib/person/person.fixture";
+import { mpFixture, personFixture } from "@/lib/person/person.fixture";
 import { ProjectsSection } from "./ProjectsSection";
 
 afterEach(cleanup);
@@ -45,5 +45,25 @@ describe("ProjectsSection", () => {
     expect(screen.getByRole("radio", { name: "All 3" }).getAttribute("aria-checked")).toBe("true");
     await user.click(screen.getByRole("radio", { name: "MLA fund 2" }));
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("lists only an MP's MP fund works, under one heading and with no chips (14c)", () => {
+    const mp = { ...mpFixture, projectCount: 3 };
+    const works = [
+      project("m1", "mp_fund", "Members of Parliament Local Area Development Scheme", "completed", 48_00_000_00),
+      project("m2", "state", "State budget", "in_progress", null),
+    ];
+    const { container } = render(<ProjectsSection lang="en" person={mp} projects={works} />);
+    expect(screen.getByRole("heading", { name: "MP fund works · 1" })).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Work m2/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Work m1/ }).textContent).toContain("MP fund · ₹48 L sanctioned");
+    expect(container.querySelector('img[src="/glyphs/chenda.svg"]')).toBeTruthy();
+  });
+
+  it("says an MP's works are not added when the seat has none from the MP fund", () => {
+    const mp = { ...mpFixture, projectCount: 1 };
+    render(<ProjectsSection lang="en" person={mp} projects={[project("s", "state", "State budget", "completed", null)]} />);
+    expect(screen.getByText("The projects for Ernakulam have not been added yet.")).toBeTruthy();
   });
 });

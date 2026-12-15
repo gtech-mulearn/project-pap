@@ -16,7 +16,7 @@ export function toPersonFund(position: Funds["positions"][number]): PersonFund {
   };
 }
 
-/** The fund positions of a sitting MLA's seat, or null while the API says funds are not added yet. */
+/** The fund positions of a sitting MLA's or MP's seat, or null while the API says funds are not added yet. */
 export async function loadPersonFunds(slug: string): Promise<PersonFund[] | null> {
   const office = await findOffice(slug);
   if (!office) return null;

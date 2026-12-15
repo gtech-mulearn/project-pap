@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: `${t(lang, "person.tab_projects")} · ${pick(person.name, lang)} · ${t(lang, "site.name")}` };
 }
 
-/** Desktop and Phone · 13c · MLA · Projects (Figma 595:75156, 595:75527), from the live PAP API. */
+/** Desktop and Phone · 13c · MLA and 14c · MP · Projects (Figma 595:75156, 595:75527; 595:87508, 595:87827), from the live PAP API. */
 export default async function PersonProjectsPage({ params }: { params: Params }) {
   const { lang, queryClient, person } = await loadOfficePage(await params, "/projects");
   // Works are only asked for once the API has added them (coverage), like the client hook.

@@ -8,7 +8,7 @@ import { SOURCE_TYPE_LABEL } from "./source-type";
 import type { SourcesSectionProps } from "./people.types";
 
 /**
- * Figma 13e div#tabp: every official record behind the person's facts, one palm-leaf card each. A card opens the
+ * Figma 13e and 14e div#tabp (the same for an MLA and an MP): every official record behind the person's facts, one palm-leaf card each. A card opens the
  * record's page (the v5 source page for now, which has no /ml path: it reads the language cookie).
  */
 export function SourcesSection({ lang, person, sources }: SourcesSectionProps) {

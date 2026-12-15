@@ -17,7 +17,8 @@ export function toPersonProject(work: Work): PersonProject {
 }
 
 /**
- * The works in a sitting MLA's seat, from every fund (MLA fund, MP fund, State budget, CSR), as Figma 13c lists them.
+ * The works in a sitting MLA's or MP's seat, from every fund (MLA fund, MP fund, State budget, CSR), as Figma 13c lists
+ * them; the MP's tab (14c) shows only the MP fund's.
  * shortcut: the first 100 works only (listWorks reads one page); page through when a seat has more.
  */
 export async function loadPersonProjects(slug: string): Promise<PersonProject[]> {
