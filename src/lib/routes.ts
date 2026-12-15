@@ -1,0 +1,56 @@
+/**
+ * App routes — the only place URLs are built; pages and data always link through these helpers.
+ * Figma prototype links are named "go:NN" after the screen they open (e.g. go:03 → 03 Browse by place).
+ * Screens that are not built yet still get a helper, so their links already point at the final URL (404 until built).
+ *
+ * Candidate pages (people: MLA, MP, mayor, chairperson, councillor, president) all live under /candidate/[slug],
+ * with the person's short slug ("mla", "mp", "mayor", …). Everything about one person hangs off that URL
+ * (declaration, manifesto, promises, questions, funds). This replaced the earlier /people/[slug] routes and
+ * "-sample" slugs (e.g. /people/mla-sample → /candidate/mla). See PROJECT_PROGRESS.md › Routes.
+ */
+import type { ElectionKey } from "@/lib/elections";
+
+/** Filter of 22 Niyamasabha questions (the "All" tab has no status). */
+export type QuestionStatus = "answered" | "awaiting";
+
+/** Financial year of the money pages (18, 19, 24). No ?year= means the newest year with data. */
+export type FundYear = "2024-25" | "2025-26" | "2026-27";
+
+/** The election filter in a URL (keys from lib/elections.ts); `election` undefined (= "Now") adds no query. */
+export type ElectionParam = { election?: ElectionKey };
+
+/** `path` with the defined values of `query` added as a query string (URLSearchParams; keeps a query `path` has). */
+export function withQuery(path: string, query?: Record<string, string | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query ?? {})) if (value) params.set(key, value);
+  const qs = params.toString();
+  if (!qs) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}${qs}`;
+}
+
+export const routes = {
+  home: "/", // 01 Home
+  search: "/search", // 02 Search results
+  browse: (q?: ElectionParam) => withQuery("/browse", q), // 03 Browse by place (?election= picks the filter)
+  place: (slug: string, q?: ElectionParam) => withQuery(`/places/${slug}`, q), // 04 Assembly / Lok Sabha constituency (?election= on Lok Sabha pages)
+  placeFunds: (slug: string, year?: FundYear) =>
+    year ? `/places/${slug}/funds?year=${year}` : `/places/${slug}/funds`, // 19 Local body funds and debt (?year= picks the tab)
+  ward: (slug: string) => `/wards/${slug}`, // 07 Ward
+  // Candidate pages (C – Candidate profiles, D – Manifestos, F – Funds): /candidate/[slug]/…
+  person: (slug: string) => `/candidate/${slug}`, // 08 MLA, 09 MP, 10 Mayor, 11 Chairperson, 12 Ward councillor
+  personDeclaration: (slug: string) => `/candidate/${slug}/declaration`, // 13 Full declaration
+  personQuestions: (slug: string, status?: QuestionStatus) =>
+    status ? `/candidate/${slug}/questions?status=${status}` : `/candidate/${slug}/questions`, // 22 Niyamasabha questions (?status= filters)
+  manifesto: (person: string) => `/candidate/${person}/manifesto`, // 14 Manifesto
+  promise: (person: string, slug: string) => `/candidate/${person}/manifesto/${slug}`, // 15 Promise
+  personFunds: (slug: string, year?: FundYear) =>
+    year ? `/candidate/${slug}/funds?year=${year}` : `/candidate/${slug}/funds`, // 18 MLA funds, 24 MP fund (?year= picks the tab)
+  record: (id: string) => `/source/${id}`, // 20 Source record (Developer guide: /source/:id; id is URL-safe, see data/records.ts)
+  project: (slug: string) => `/projects/${slug}`, // 17 Project
+  projectsIn: (place: string) => `/projects?place=${encodeURIComponent(place)}`, // 16 Projects list for a place
+  about: "/about", // 21 About
+} as const;
+
+export function searchHref(query: string) {
+  return `${routes.search}?q=${encodeURIComponent(query)}`;
+}

@@ -37,3 +37,17 @@ export function basePath(pathname: string): string {
   const rest = pathname.replace(/^\/(en|ml)(?=\/|$)/, "");
   return rest === "" ? "/" : rest;
 }
+
+/** Cookie the old pages use to remember the visitor's language. */
+export const LANG_COOKIE = "lang";
+
+/** Safe conversion of any cookie value to a Lang (English by default). */
+export function toLang(value: string | undefined | null): Lang {
+  return value && isLang(value) ? value : "en";
+}
+
+/** A string available in both English and Malayalam (old pages' data files). */
+export type Localized = Record<Lang, string>;
+
+/** A Localized built from one function of the language: mapLocalized((lang) => `${role[lang]} ${range}`). */
+export const mapLocalized = (f: (lang: Lang) => string): Localized => ({ en: f("en"), ml: f("ml") });
