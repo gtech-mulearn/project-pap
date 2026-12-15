@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { LANG_COOKIE, type Lang } from "@/lib/i18n";
 
-const V5_ROUTES = /^\/(about|browse|candidate|places|projects|search|source|wards)(\/|$)/;
+// v6 now serves /candidate/[slug] and its /position, /manifesto and /projects tabs; the other sub-pages are still v5.
+export const V5_ROUTES = /^\/(about|browse|places|projects|search|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
 
 /** The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. */
 function withLang(response: NextResponse, lang: Lang) {

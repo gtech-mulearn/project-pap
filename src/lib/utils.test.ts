@@ -9,4 +9,9 @@ describe("cn", () => {
   it("lets a later theme text size replace an earlier one", () => {
     expect(cn("text-body", "text-lead")).toBe("text-lead");
   });
+
+  it("lets a later radius replace a custom theme radius", () => {
+    expect(cn("rounded-panel", "rounded-none")).toBe("rounded-none");
+    expect(cn("rounded-panel", "rounded-sm")).toBe("rounded-sm");
+  });
 });

@@ -58,5 +58,6 @@ export {
   SelectValue,
 } from "./select";
 export { Separator } from "./separator";
+export { Toaster } from "./sonner";
 export { Toggle, toggleVariants } from "./toggle";
 export { ToggleGroup, ToggleGroupItem } from "./toggle-group";

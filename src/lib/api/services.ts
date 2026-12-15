@@ -13,6 +13,7 @@ import type {
   PlaceDetail,
   PlaceListItem,
   PlaceType,
+  PromiseApi,
   Representative,
   SearchHit,
   SourceRecordApi,
@@ -67,6 +68,9 @@ export const listWorks = cache(async (placeId: string) => {
   const totals = page.meta.totals as { sanctioned_paise?: number | null } | undefined;
   return { works: page.data, total: page.meta.total ?? page.data.length, sanctionedPaise: totals?.sanctioned_paise ?? null };
 });
+
+/** GET /promises?place=: every promise recorded for a seat (all terms). */
+export const listPromises = cache((placeId: string) => apiGetAll<PromiseApi>("/promises", { place: placeId }));
 
 export const getFunds = cache((placeId: string) => apiGet<Funds>("/funds", { place: placeId }));
 

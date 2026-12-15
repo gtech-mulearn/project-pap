@@ -1,0 +1,38 @@
+import type { PersonOverview } from "./person.types";
+
+/** A sitting MLA as the loader returns them, for component tests (live API values, no sample data). */
+export const personFixture: PersonOverview = {
+  slug: "v-e-abdul-gafoor",
+  level: "mla",
+  name: { en: "V.E Abdul Gafoor", ml: "വി. ഇ. അബ്ദുൽ ഗഫൂർ" },
+  photo: null,
+  party: "IUML",
+  seat: { name: { en: "Kalamassery" }, slug: "kalamassery" },
+  term: { start: "2026", end: "2031" },
+  lokSabha: { name: { en: "Ernakulam" } },
+  mp: { name: { en: "Hibi Eden" }, slug: "hibi-eden", photo: null, party: "INC" },
+  localBodyCount: 6,
+  localBodyCounts: { gp: 4, mty: 2 },
+  assemblyCount: null,
+  declarationAdded: false,
+  promisesAdded: false,
+  promiseCount: null,
+  sourceCount: 3,
+  projectCount: null,
+};
+
+/** A sitting MP as the loader returns them (live API values for Ernakulam). */
+export const mpFixture: PersonOverview = {
+  ...personFixture,
+  slug: "hibi-eden",
+  level: "mp",
+  name: { en: "Hibi Eden", ml: "ഹൈബി ഈഡൻ" },
+  party: "INC",
+  seat: { name: { en: "Ernakulam" }, slug: "ernakulam-lok-sabha" },
+  term: { start: "2024", end: "2029" },
+  lokSabha: { name: { en: "Ernakulam" } },
+  mp: null,
+  localBodyCount: null,
+  localBodyCounts: {},
+  assemblyCount: 7,
+};

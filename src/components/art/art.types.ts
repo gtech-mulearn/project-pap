@@ -134,3 +134,19 @@ export type GlanceIllustrationProps = {
 export type CoinsIllustrationProps = GlanceIllustrationProps & {
   kind: "bag" | "hand";
 };
+
+/** Glyph names in public/glyphs (from needed/svg). */
+export type GlyphName = "kathakali" | "thullal1" | "sadya" | "chenda" | "jackfruit" | "kannadi";
+
+export type GlyphProps = {
+  name: GlyphName;
+  /** Width and height in px (the placement spec gives each glyph's size per screen). */
+  size: number;
+  /** For a glyph that is not square (sadya is 96x58); defaults to size. */
+  height?: number;
+  className?: string;
+};
+
+export type PersonSkyProps = {
+  className?: string;
+};

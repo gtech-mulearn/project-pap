@@ -163,6 +163,25 @@ export type PersonDetail = {
   updated_at: string;
 };
 
+/** Promise statuses GET /promises accepts (its `status` filter error lists them). */
+export type PromiseStatus = "completed" | "in_progress" | "no_record" | "stalled" | "modified" | "dropped";
+
+/**
+ * One row of GET /promises?place=.
+ * shortcut: the server has no promises yet and publishes no schema, so only status is confirmed; the other fields
+ * follow the Figma 13b row (title, category, evidence, election). Check them against the first real answer.
+ */
+export type PromiseApi = {
+  id: string;
+  slug?: string | null;
+  title: Fact<LangMap> | LangMap;
+  category?: LangMap | null;
+  status: PromiseStatus;
+  person?: { id: string } | null;
+  election?: { id: string; year: number } | null;
+  evidence?: { title: LangMap | null } | null;
+};
+
 /** "available" when data is loaded; "not_added_yet" when none is. Not the same as "nothing exists". */
 export type Coverage = "available" | "not_added_yet" | (string & {});
 

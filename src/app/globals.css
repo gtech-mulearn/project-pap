@@ -35,10 +35,35 @@
   --palette-art-bag: #b5733c;
   --palette-art-coin: #7a4a12;
   --palette-art-fish: #f2994a; /* not in Figma: the jumping fish (user request) */
+  /* tokens.json ola/*: the palm-leaf source cards (13e); ola-ink is the Figma code text on the leaf. */
+  --palette-ola-card: #f3e1b4;
+  --palette-ola-leaf: #f9ecc8;
+  --palette-ola-board: #8a5a32;
+  --palette-ola-cord: #c8553d;
+  --palette-ola-ink: #5a3a18;
   /* Cursor trail (Foundations alliance/ldf, status/done-fg, scene/sun) */
   --palette-trail-red: #d7263d;
   --palette-trail-green: #21653a;
   --palette-trail-sun: #ffd54a;
+  /* Person pages (Foundations lively/avatar, alliance/*) */
+  --palette-avatar: #ffd54f;
+  /* tokens.json color/status: promise and work states (badge fill and text, bar segment). */
+  --palette-status-done-bg: #e2f4e6;
+  --palette-status-done-fg: #21653a;
+  --palette-status-progress-bg: #e3f0ff;
+  --palette-status-progress-fg: #1d4f91;
+  --palette-status-notstarted-bg: #f1ecdd;
+  --palette-status-notstarted-fg: #6b6553;
+  --palette-status-stalled-bg: #fde6d9;
+  --palette-status-stalled-fg: #9a3d12;
+  --palette-status-bar-done: #7fd05a;
+  --palette-status-bar-progress: #7fb8ff;
+  --palette-status-bar-notstarted: #efe8d4;
+  --palette-status-bar-stalled: #ff9c6e;
+  --palette-alliance-ldf: #d7263d;
+  --palette-alliance-udf: #1f63d6;
+  --palette-alliance-nda: #f58220;
+  --palette-alliance-none: #ece7d8;
 
   /* shadcn semantic tokens */
   --background: var(--palette-bg);
@@ -92,6 +117,41 @@
   --trail-green: var(--palette-trail-green);
   --trail-yellow-light: var(--palette-trail-sun);
 
+  /* Person pages: avatar fills (lively/avatar, lively/cyan, lively/chip) */
+  --avatar: var(--palette-avatar);
+  --status-done-bg: var(--palette-status-done-bg);
+  --status-done-fg: var(--palette-status-done-fg);
+  --status-progress-bg: var(--palette-status-progress-bg);
+  --status-progress-fg: var(--palette-status-progress-fg);
+  --status-notstarted-bg: var(--palette-status-notstarted-bg);
+  --status-notstarted-fg: var(--palette-status-notstarted-fg);
+  --status-stalled-bg: var(--palette-status-stalled-bg);
+  --status-stalled-fg: var(--palette-status-stalled-fg);
+  --status-bar-done: var(--palette-status-bar-done);
+  --status-bar-progress: var(--palette-status-bar-progress);
+  --status-bar-notstarted: var(--palette-status-bar-notstarted);
+  --status-bar-stalled: var(--palette-status-bar-stalled);
+  /* Figma div.mbarw (13d fund meter): gold fill for the sanctioned share, on the not-started track. */
+  --meter-fill: var(--palette-gold);
+  --meter-track: var(--palette-status-bar-notstarted);
+  --ola-card: var(--palette-ola-card);
+  --ola-leaf: var(--palette-ola-leaf);
+  --ola-board: var(--palette-ola-board);
+  --ola-cord: var(--palette-ola-cord);
+  --ola-bead: var(--palette-gold);
+  --ola-ink: var(--palette-ola-ink);
+  --avatar-alt: var(--palette-glance);
+  --avatar-muted: var(--palette-chip);
+  /* Party chips: the alliance fill, with white or ink text, whichever passes contrast (accessibility README 9) */
+  --party-ldf: var(--palette-alliance-ldf);
+  --party-ldf-foreground: var(--palette-surface);
+  --party-udf: var(--palette-alliance-udf);
+  --party-udf-foreground: var(--palette-surface);
+  --party-nda: var(--palette-alliance-nda);
+  --party-nda-foreground: var(--palette-ink);
+  --party-none: var(--palette-alliance-none);
+  --party-none-foreground: var(--palette-ink);
+
   /* Glance card motion: distances and timing */
   --flip-duration: 600ms;
   --hover-duration: 200ms;
@@ -112,6 +172,7 @@
 
 @theme inline {
   --font-sans: var(--font-anek-latin), var(--font-anek-malayalam), system-ui, sans-serif;
+  --font-mono: var(--font-roboto-mono), ui-monospace, monospace; /* Figma: source reference codes */
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -156,10 +217,42 @@
   --color-trail-yellow: var(--trail-yellow);
   --color-trail-green: var(--trail-green);
   --color-trail-yellow-light: var(--trail-yellow-light);
+  --color-avatar: var(--avatar);
+  --color-status-done-bg: var(--status-done-bg);
+  --color-status-done-fg: var(--status-done-fg);
+  --color-status-progress-bg: var(--status-progress-bg);
+  --color-status-progress-fg: var(--status-progress-fg);
+  --color-status-notstarted-bg: var(--status-notstarted-bg);
+  --color-status-notstarted-fg: var(--status-notstarted-fg);
+  --color-status-stalled-bg: var(--status-stalled-bg);
+  --color-status-stalled-fg: var(--status-stalled-fg);
+  --color-status-bar-done: var(--status-bar-done);
+  --color-status-bar-progress: var(--status-bar-progress);
+  --color-status-bar-notstarted: var(--status-bar-notstarted);
+  --color-status-bar-stalled: var(--status-bar-stalled);
+  --color-meter-fill: var(--meter-fill);
+  --color-meter-track: var(--meter-track);
+  --color-ola-card: var(--ola-card);
+  --color-ola-leaf: var(--ola-leaf);
+  --color-ola-board: var(--ola-board);
+  --color-ola-cord: var(--ola-cord);
+  --color-ola-bead: var(--ola-bead);
+  --color-ola-ink: var(--ola-ink);
+  --color-avatar-alt: var(--avatar-alt);
+  --color-avatar-muted: var(--avatar-muted);
+  --color-party-ldf: var(--party-ldf);
+  --color-party-ldf-foreground: var(--party-ldf-foreground);
+  --color-party-udf: var(--party-udf);
+  --color-party-udf-foreground: var(--party-udf-foreground);
+  --color-party-nda: var(--party-nda);
+  --color-party-nda-foreground: var(--party-nda-foreground);
+  --color-party-none: var(--party-none);
+  --color-party-none-foreground: var(--party-none-foreground);
 
   --shadow-hard-xs: 2px 3px 0 0 var(--foreground);
   --shadow-hard-m: 4px 5px 0 0 var(--foreground);
   --shadow-hard-l: 6px 7px 0 0 var(--foreground);
+  --shadow-ola-leaf: 0 2px 0 rgb(90 60 25 / 0.35); /* tokens.json shadow ola-leaf */
   --shadow-badge-inset: inset 0 2px 3px rgb(0 0 0 / 0.6);
   /* Glance card hover and keyboard focus: the dark edge shadow, drawn in the ring colour. */
   --shadow-card-hover: 4px 5px 0 0 var(--ring);
@@ -174,6 +267,8 @@
   --radius-xl: 28px;
   --radius-panel: 22px;
   --radius-tile: 20px;
+  --radius-art: 14px; /* Foundations radius/art: the person page sky */
+  --radius-bar: 3px; /* tokens.json radius/bar: status legend swatches */
 
   /* Layout: container 1240 (hero grid), band 1096 (header and footer rows), breakpoint 900 */
   --container-page: 1240px;
@@ -228,6 +323,32 @@
   --text-mark: 18px;
   --text-mark--line-height: 1.2;
   --text-mark--font-weight: 700;
+
+  /* Person page text styles (Foundations V6/Desktop|Phone/Person name, Eyebrow, Section heading, Caps label) */
+  --text-person-name: 60px;
+  --text-person-name--line-height: 1.02;
+  --text-person-name--letter-spacing: -0.025em;
+  --text-person-name--font-weight: 800;
+  --text-person-name-phone: 34px;
+  --text-person-name-phone--line-height: 1.02;
+  --text-person-name-phone--letter-spacing: -0.025em;
+  --text-person-name-phone--font-weight: 800;
+  --text-eyebrow: 14px;
+  --text-eyebrow--line-height: 1.55;
+  --text-eyebrow--font-weight: 800;
+  --text-section-heading: 20px;
+  --text-section-heading--line-height: 1.55;
+  --text-section-heading--font-weight: 800;
+  --text-office-title: 22px; /* Figma h3 on the Political position card */
+  --text-office-title--line-height: 1.3;
+  --text-office-title--font-weight: 800;
+  --text-caps-label: 12px;
+  --text-caps-label--line-height: 1.55;
+  --text-caps-label--font-weight: 800;
+  /* Ladder rung name (Figma a.rung b) */
+  --text-row-name: 15px;
+  --text-row-name--line-height: 1.2;
+  --text-row-name--font-weight: 700;
 
   /* District page text styles (Figma 04: h1#dName.giant, span.ml, h3, p#dCap, div.tmenu b, .gl small) */
   --text-district-title: 128px;

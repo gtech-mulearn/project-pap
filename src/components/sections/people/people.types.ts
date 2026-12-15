@@ -1,0 +1,72 @@
+import type { ReactNode } from "react";
+import type { PersonTabId } from "@/components/navigation";
+import type { Lang } from "@/lib/i18n";
+import type { PromiseStatus } from "@/lib/api/types";
+import type { PersonFund, PersonOverview, PersonProject, PersonPromise, PersonSource } from "@/lib/person";
+
+export type PersonViewProps = {
+  lang: Lang;
+  slug: string;
+};
+
+export type PersonShellProps = {
+  lang: Lang;
+  person: PersonOverview;
+  active: PersonTabId;
+  children: ReactNode;
+};
+
+export type ProfileSectionProps = {
+  lang: Lang;
+  person: PersonOverview;
+};
+
+export type PositionSectionProps = {
+  lang: Lang;
+  person: PersonOverview;
+};
+
+export type ManifestoSectionProps = {
+  lang: Lang;
+  person: PersonOverview;
+  promises: PersonPromise[];
+};
+
+export type PromiseStatusBarProps = {
+  lang: Lang;
+  counts: Partial<Record<PromiseStatus, number>>;
+  filter: PromiseStatus | null;
+  onFilter: (status: PromiseStatus | null) => void;
+};
+
+export type ProjectsSectionProps = {
+  lang: Lang;
+  person: PersonOverview;
+  projects: PersonProject[];
+};
+
+export type FundsSectionProps = {
+  lang: Lang;
+  person: PersonOverview;
+  /** null while the API says funds are not added yet. */
+  funds: PersonFund[] | null;
+  /** The seat's works, to count the ones paid from these funds. */
+  projects: PersonProject[];
+};
+
+export type FundMeterProps = {
+  lang: Lang;
+  fund: PersonFund;
+  /** Puts the jackfruit on the end of the fill (Figma: one per page, on the first filled meter). */
+  glyph?: boolean;
+};
+
+export type SourcesSectionProps = {
+  lang: Lang;
+  person: PersonOverview;
+  sources: PersonSource[];
+};
+
+export type NiyamasabhaSectionProps = {
+  lang: Lang;
+};
