@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PersonFund, PersonProject } from "@/lib/person";
-import { personFixture } from "@/lib/person/person.fixture";
+import { mpFixture, personFixture } from "@/lib/person/person.fixture";
 import { FundsSection } from "./FundsSection";
 
 afterEach(cleanup);
@@ -62,5 +62,28 @@ describe("FundsSection", () => {
     expect(link.getAttribute("href")).toBe(`/mla/${personFixture.slug}/projects`);
     rerender(<FundsSection lang="en" person={personFixture} funds={funds} projects={[work("c", "mp")]} />);
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("shows an MP's MPLADS with the MP heading and note, filled by the share released (14d)", () => {
+    const mplads: PersonFund = {
+      id: "mplads-26",
+      year: 2026,
+      fund: { id: "pap-scheme:in/mplads", group: "mp_fund", name: { en: "Members of Parliament Local Area Development Scheme" } },
+      allocatedPaise: 5_00_00_000_00,
+      sanctionedPaise: null,
+      releasedPaise: 2_50_00_000_00,
+    };
+    const { container } = render(<FundsSection lang="en" person={mpFixture} funds={[mplads]} projects={[work("w", "mp_fund")]} />);
+    expect(screen.getByRole("heading", { name: "MP fund, 2026-27" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "MPLADS" })).toBeTruthy();
+    expect(screen.getByText("₹5 Cr allocated · ₹2.5 Cr released")).toBeTruthy();
+    expect(screen.getByText(/MPLADS is ₹5 Cr a year for each MP/)).toBeTruthy();
+    expect(container.querySelector('[style="width: 50%;"]')).toBeTruthy();
+    expect(screen.getByRole("link", { name: /See the 1 project/ }).getAttribute("href")).toBe("/mp/hibi-eden/projects");
+  });
+
+  it("says an MP's funds are not added while the API has none", () => {
+    render(<FundsSection lang="en" person={mpFixture} funds={null} projects={[]} />);
+    expect(screen.getByText("The MP funds for Ernakulam have not been added yet.")).toBeTruthy();
   });
 });

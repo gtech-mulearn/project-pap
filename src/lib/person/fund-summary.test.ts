@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fundYearLabel, fundYears, sanctionedShare } from "./fund-summary";
+import { fundYearLabel, fundYears, meterShare, sanctionedShare } from "./fund-summary";
 import type { PersonFund } from "./person.types";
 
 const fund = (year: number, allocatedPaise: number | null, sanctionedPaise: number | null): PersonFund => ({
@@ -27,5 +27,16 @@ describe("fund summary", () => {
     expect(sanctionedShare(fund(2026, null, 420))).toBeNull();
     expect(sanctionedShare(fund(2026, 0, 0))).toBeNull();
     expect(sanctionedShare(fund(2026, 500, null))).toBeNull();
+  });
+
+  it("fills an MPLADS meter by the share released and any other fund by the share sanctioned", () => {
+    const mplads: PersonFund = {
+      ...fund(2026, 500, 100),
+      fund: { id: "pap-scheme:in/mplads", group: "mp_fund", name: { en: "MPLADS" } },
+      releasedPaise: 250,
+    };
+    expect(meterShare(mplads)).toBe(50);
+    expect(meterShare({ ...mplads, releasedPaise: null })).toBeNull();
+    expect(meterShare(fund(2026, 500, 420))).toBe(84);
   });
 });

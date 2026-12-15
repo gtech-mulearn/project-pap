@@ -10,7 +10,7 @@ import type { PersonShellProps } from "./people.types";
  * An MP has no Niyamasabha tab. Funds is hidden too until its MP page (14d) is built: today's version describes MLA
  * funds.
  */
-const MP_HIDDEN_TABS: PersonTabId[] = ["funds", "questions"];
+const MP_HIDDEN_TABS: PersonTabId[] = ["questions"];
 
 /**
  * What every tab of a person's record shares (Figma 13 to 13f): the In charge here ladder, the header with the sky
