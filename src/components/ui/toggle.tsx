@@ -2,22 +2,27 @@
 
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "@/lib/utils"
 import { Toggle as TogglePrimitive } from "radix-ui"
+import { cn } from "@/lib/utils"
 
 const toggleVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[color,box-shadow] outline-none hover:bg-muted hover:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-bold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-transparent",
-        outline:
-          "border border-input bg-transparent shadow-xs hover:bg-accent hover:text-accent-foreground",
+        default: "rounded-md hover:bg-accent aria-pressed:bg-accent",
+        outline: "rounded-md border-2 border-border bg-card hover:bg-accent aria-pressed:bg-accent",
+        // V6 term menu option (Figma div.tmenu button): the chosen one is an ink pill.
+        option:
+          "w-full justify-start rounded-full text-left hover:bg-accent aria-checked:bg-primary aria-checked:text-primary-foreground",
+        // V6 glance card (Figma button.gl): lifts on hover and focus; GlanceCard adds the tilt.
+        glance:
+          "group relative block w-full cursor-pointer whitespace-normal rounded-tile text-left font-normal transition duration-hover hover:-translate-y-1 focus-visible:-translate-y-1 motion-reduce:translate-none motion-reduce:rotate-none",
       },
       size: {
-        default: "h-9 min-w-9 px-2",
-        sm: "h-8 min-w-8 px-1.5",
-        lg: "h-10 min-w-10 px-2.5",
+        default: "h-9 min-w-9 px-2 text-chip",
+        option: "h-11 px-3 text-row-title",
+        tile: "h-44 desk:h-48",
       },
     },
     defaultVariants: {
@@ -32,8 +37,7 @@ function Toggle({
   variant,
   size,
   ...props
-}: React.ComponentProps<typeof TogglePrimitive.Root> &
-  VariantProps<typeof toggleVariants>) {
+}: React.ComponentProps<typeof TogglePrimitive.Root> & VariantProps<typeof toggleVariants>) {
   return (
     <TogglePrimitive.Root
       data-slot="toggle"

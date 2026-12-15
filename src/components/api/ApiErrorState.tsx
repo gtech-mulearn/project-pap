@@ -1,7 +1,7 @@
 import type { Lang } from "@/lib/i18n";
 import { ApiError } from "@/lib/api/client";
 import { liveCopy } from "@/data/live-copy";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader.v5";
 import { Block } from "@/components/ui/Block";
 import { Fact } from "@/components/ui/Fact";
 

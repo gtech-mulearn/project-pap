@@ -3,7 +3,7 @@ import { routes } from "@/lib/routes";
 import { placeCopy } from "@/data/places";
 import { personCopy, type Person } from "@/data/people";
 import type { Crumb } from "@/components/navigation/Breadcrumb";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader.v5";
 import { Breadcrumb } from "@/components/navigation/Breadcrumb";
 import { ChainOfRepresentation } from "@/components/sections/place/ChainOfRepresentation";
 import { StatTile } from "@/components/ui/StatTile";

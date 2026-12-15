@@ -1,50 +1,118 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* dark: only inside a .dark ancestor (the site has no dark theme), not the OS setting: shadcn primitives use dark:. */
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens — Figma "Kerala first (v5)" variables, mapped to shadcn/ui semantic tokens (Phase 1 of #14).
- * :root holds the values; @theme inline turns them into utilities (bg-background, text-muted-foreground,
- * border-border, …). The Figma names page, surface, ink, label, line and track stay as aliases until Phase 2 moves
- * their usages to the semantic names. Palette primitives (cream-500, zari-500) are raw values only, never classes.
- * No dark theme: the site has none.
+ * v6 design tokens, from Figma "Foundations" (582:163) and the V6 masters.
+ * :root holds the palette (private, never used in class names) and the semantic tokens.
+ * @theme inline turns the semantic tokens into utilities (bg-background, text-emphasis, shadow-hard-l, ...).
  */
 :root {
-  /* Figma palette primitives (values only; use the semantic tokens) */
-  --cream-500: #d9cfb2;
-  --zari-500: #d4a72c;
+  /* Palette primitives: lively/* and brand/* variables. Values only. */
+  --palette-bg: #fbf6e8;
+  --palette-surface: #ffffff;
+  --palette-ink: #1b1a14;
+  --palette-muted: #6b6553;
+  --palette-line: #e8dfc4;
+  --palette-gold: #e0b12a;
+  --palette-gold-dark: #8a6a00;
+  --palette-chip: #fff3cf;
+  --palette-pink: #e8336d;
+  --palette-pink-text: #c8245a; /* accessibility README: pink with white 13px text fails (4.1:1) */
+  --palette-body: #3d3828;
+  --palette-kasavu-edge: #b8860b;
+  --palette-badge-bg: #24231b;
+  --palette-badge-caption: #a39d84;
+  --palette-badge-mark: #e2cf8e;
+  /* Map illustration (from the map export, no Figma variable) */
+  --palette-map-land: #8cc5a0;
+  --palette-map-label: #15502f;
+  /* District page: the "at a glance" panel and the ink colours inside its illustrations */
+  --palette-glance: #a6e9f0;
+  --palette-glance-ink: #1d4f5a;
+  --palette-art-note: #2f6b22;
+  --palette-art-bag: #b5733c;
+  --palette-art-coin: #7a4a12;
+  --palette-art-fish: #f2994a; /* not in Figma: the jumping fish (user request) */
+  /* Cursor trail (Foundations alliance/ldf, status/done-fg, scene/sun) */
+  --palette-trail-red: #d7263d;
+  --palette-trail-green: #21653a;
+  --palette-trail-sun: #ffd54a;
 
-  /* shadcn semantic tokens ← Figma variables */
-  --background: #fbf3dc; /* page */
-  --foreground: #14171a; /* ink */
-  --card: #ffffff; /* surface */
-  --card-foreground: #14171a; /* ink */
-  --popover: #ffffff; /* surface */
-  --popover-foreground: #14171a; /* ink */
-  --primary: #7c5b0e; /* label (links) */
-  --primary-foreground: #ffffff; /* on-inverse */
-  --secondary: #f1ecdf; /* track */
-  --secondary-foreground: #14171a; /* ink */
-  --muted: #f1ecdf; /* track (muted surface: skeleton, tab list) */
-  --muted-foreground: #5a636c; /* muted (secondary text) */
-  --accent: #fbf3dc; /* page (hover / selected item) */
-  --accent-foreground: #14171a; /* ink */
-  --destructive: #c9732e; /* status-stalled (no Figma red yet) */
-  --destructive-foreground: #ffffff; /* on-inverse */
-  --border: var(--cream-500); /* cream-500 */
-  --input: rgb(20 23 26 / 0.12); /* line (field border) */
-  --ring: #7c5b0e; /* label (focus ring) */
-  --radius: 16px; /* r-md; the Figma radius scale below is kept as is */
+  /* shadcn semantic tokens */
+  --background: var(--palette-bg);
+  --foreground: var(--palette-ink);
+  --card: var(--palette-surface);
+  --card-foreground: var(--palette-ink);
+  --popover: var(--palette-surface);
+  --popover-foreground: var(--palette-ink);
+  --primary: var(--palette-ink);
+  --primary-foreground: var(--palette-surface);
+  --secondary: var(--palette-chip);
+  --secondary-foreground: var(--palette-ink);
+  --muted: var(--palette-line);
+  --muted-foreground: var(--palette-muted);
+  --accent: var(--palette-chip);
+  --accent-foreground: var(--palette-ink);
+  --destructive: var(--palette-pink-text);
+  --border: var(--palette-ink);
+  --input: var(--palette-ink);
+  --ring: var(--palette-ink);
 
-  /* Stacking layers (z-dropdown, z-overlay, z-modal) */
-  --z-dropdown: 40;
-  --z-overlay: 50;
-  --z-modal: 50;
+  /* v6 semantic tokens */
+  --copy: var(--palette-body);
+  --emphasis: var(--palette-gold-dark);
+  --live: var(--palette-pink-text);
+  --live-foreground: var(--palette-surface);
+  --selected: var(--palette-pink);
+  --footer: var(--palette-ink);
+  --footer-foreground: var(--palette-chip);
+  --footer-accent: var(--palette-gold);
+  --badge-surface: var(--palette-badge-bg);
+  --badge-caption: var(--palette-badge-caption);
+  --badge-mark: var(--palette-badge-mark);
+  --kasavu-dark: var(--palette-ink);
+  --kasavu-edge: var(--palette-kasavu-edge);
+  --kasavu-gold: var(--palette-gold);
+  --icon-accent: var(--palette-gold);
+  --map-land: var(--palette-map-land);
+  --map-label: var(--palette-map-label);
+  --line: var(--palette-line);
+  --glance: var(--palette-glance);
+  --glance-foreground: var(--palette-glance-ink);
+  --art-note: var(--palette-art-note);
+  --art-bag: var(--palette-art-bag);
+  --art-coin: var(--palette-art-coin);
+  --art-fish: var(--palette-art-fish);
+
+  /* Cursor trail stars (Foundations: alliance/ldf red, lively/gold, status/done-fg green, scene/sun) */
+  --trail-red: var(--palette-trail-red);
+  --trail-yellow: var(--palette-gold);
+  --trail-green: var(--palette-trail-green);
+  --trail-yellow-light: var(--palette-trail-sun);
+
+  /* Glance card motion: distances and timing */
+  --flip-duration: 600ms;
+  --hover-duration: 200ms;
+  --bounce-height: 6px;
+  --art-bounce-height: 4px; /* in illustration units */
+  --swing-angle: 10deg;
+  --wobble-angle: 4deg;
+  --stagger-step: 40ms;
+  /* Jumping fish, in hero art units: they start once the nets are back up (1.6s haul + a short pause). */
+  --fish-delay: 1.8s;
+  --fish-step: 120ms;
+  --fish-leap-height: 70px;
+  --fish-leap-x: 22px;
+
+  /* Layers: the trail sits above the sticky header (z-40) */
+  --z-trail: 60;
 }
 
 @theme inline {
+  --font-sans: var(--font-anek-latin), var(--font-anek-malayalam), system-ui, sans-serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -60,244 +128,439 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-copy: var(--copy);
+  --color-emphasis: var(--emphasis);
+  --color-live: var(--live);
+  --color-live-foreground: var(--live-foreground);
+  --color-selected: var(--selected);
+  --color-footer: var(--footer);
+  --color-footer-foreground: var(--footer-foreground);
+  --color-footer-accent: var(--footer-accent);
+  --color-badge-surface: var(--badge-surface);
+  --color-badge-caption: var(--badge-caption);
+  --color-badge-mark: var(--badge-mark);
+  --color-icon-accent: var(--icon-accent);
+  --color-map-land: var(--map-land);
+  --color-map-label: var(--map-label);
+  --color-line: var(--line);
+  --color-glance: var(--glance);
+  --color-glance-foreground: var(--glance-foreground);
+  --color-art-note: var(--art-note);
+  --color-art-bag: var(--art-bag);
+  --color-art-coin: var(--art-coin);
+  --color-art-fish: var(--art-fish);
+  --color-trail-red: var(--trail-red);
+  --color-trail-yellow: var(--trail-yellow);
+  --color-trail-green: var(--trail-green);
+  --color-trail-yellow-light: var(--trail-yellow-light);
 
-  /* Figma names kept as aliases of the semantic tokens (Phase 2 moves usages) */
-  --color-page: var(--background);
-  --color-surface: var(--card);
-  --color-ink: var(--foreground);
-  --color-label: var(--primary);
-  --color-line: var(--input);
-  --color-track: var(--secondary);
-
-  /* Place hero eyebrow on the photo (zari-500) */
-  --color-hero-eyebrow: var(--zari-500);
+  --shadow-hard-xs: 2px 3px 0 0 var(--foreground);
+  --shadow-hard-m: 4px 5px 0 0 var(--foreground);
+  --shadow-hard-l: 6px 7px 0 0 var(--foreground);
+  --shadow-badge-inset: inset 0 2px 3px rgb(0 0 0 / 0.6);
+  /* Glance card hover and keyboard focus: the dark edge shadow, drawn in the ring colour. */
+  --shadow-card-hover: 4px 5px 0 0 var(--ring);
 }
 
 @theme {
-  /* Domain colours (semantic in Figma: inverse surfaces, status, parties) */
-  --color-inverse: #14171a; /* bg-inverse */
-  --color-note: #fdf9ee; /* bg-note (declaration tile) */
-  --color-line-soft: rgb(20 23 26 / 0.08); /* phone-header border */
+  /* Radius (Foundations radius/*) */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-panel: 22px;
+  --radius-tile: 20px;
 
-  --color-body: #2a3036; /* text-body */
-  --color-on-inverse: #ffffff; /* text-inverse */
-  --color-done: #0f7a63; /* status-done */
-  --color-map-label: #15502f; /* district label on the Kerala map */
-  --color-highlight: #f2c230; /* bg-highlight (avatar fill) */
-  --color-line-mid: rgb(20 23 26 / 0.1); /* party-chip border */
-  --color-party-iuml: #1b8a3a; /* party-iuml */
-  --color-party-bjp: #ff9933; /* party-bjp */
-  --color-party-inc: #19aaed; /* party-inc */
-  --color-party-cpim: #de0000; /* party-cpim */
-  --color-party-ind: #85919a; /* party-ind (independent) */
+  /* Layout: container 1240 (hero grid), band 1096 (header and footer rows), breakpoint 900 */
+  --container-page: 1240px;
+  --container-band: 1096px;
+  --breakpoint-desk: 900px;
 
-  /* Status of a promise or work (Figma status-* variables; D · Manifestos) */
-  --color-status-done: #0f7a63; /* status-done */
-  --color-status-progress: #2f5bd3; /* status-progress */
-  --color-status-idle: #b5bec4; /* status-idle (not started) */
-  --color-status-stalled: #c9732e; /* status-stalled */
-  --color-status-done-tint: #e2f3ec; /* status-done-tint (badge background) */
-  --color-status-progress-tint: #e8eefc; /* status-progress-tint */
-  --color-status-idle-tint: #eef1f3; /* status-idle-tint */
-  --color-status-done-ink: #0b5e4c; /* status-done-ink (badge text) */
-  --color-status-progress-ink: #1f44a8; /* status-progress-ink */
-  --color-status-idle-ink: #4b5560; /* status-idle-ink */
-  --color-status-stalled-tint: #fceee3; /* status-stalled-tint (Dot badge, E · Projects) */
-  --color-status-stalled-ink: #8e3e08; /* status-stalled-ink */
-  --color-subtle: #f5f1e6; /* bg-subtle (record ID pill) */
-  --color-hero-overlay: rgb(13 15 13 / 0.55); /* place hero photo overlay */
-
-  /* Typography (Figma text styles). text-title / text-strong match t-title / t-strong exactly; display, h2 and caption
-     need t-* (or lang-ml:) for their Malayalam overrides. text-body / text-label size tokens come in Phase 2: today
-     those names are colours. The t-* utilities below stay until Phase 2 switches usages. */
-  --text-display: 52px;
-  --text-display--line-height: 56px;
-  --text-display--font-weight: 800;
-  --text-display--letter-spacing: -1.6px;
-  --text-h2: 30px;
-  --text-h2--line-height: 36px;
-  --text-h2--font-weight: 800;
-  --text-h2--letter-spacing: -0.6px;
-  --text-title: 17px;
-  --text-title--line-height: 22px;
-  --text-title--font-weight: 800;
-  --text-strong: 15px;
-  --text-strong--line-height: 20px;
-  --text-strong--font-weight: 700;
-  --text-caption: 12.5px;
-  --text-caption--line-height: 18px;
-  --text-caption--font-weight: 400;
-  /* Status badge label (Figma "Status badge": 13.5/20 bold) */
-  --text-badge: 13.5px;
-  --text-badge--line-height: 20px;
+  /* Text styles (Foundations V6/*) */
+  --text-home-title: 110px;
+  --text-home-title--line-height: 0.88;
+  --text-home-title--letter-spacing: -0.045em;
+  --text-home-title--font-weight: 800;
+  --text-home-title-phone: 52px;
+  --text-home-title-phone--line-height: 0.88;
+  --text-home-title-phone--letter-spacing: -0.045em;
+  --text-home-title-phone--font-weight: 800;
+  --text-ml-title: 96px;
+  --text-ml-title--line-height: 1.05;
+  --text-ml-title--font-weight: 700;
+  --text-district-name: 26px;
+  --text-district-name--line-height: 1.2;
+  --text-district-name--font-weight: 700;
+  --text-lead: 18px;
+  --text-lead--line-height: 1.55;
+  --text-brand: 17px;
+  --text-brand--line-height: 1.2;
+  --text-brand--font-weight: 700;
+  --text-body: 16px;
+  --text-body--line-height: 1.55;
+  --text-ml-body: 17px;
+  --text-ml-body--line-height: 1.65;
+  --text-row-title: 16px;
+  --text-row-title--line-height: 1.2;
+  --text-row-title--font-weight: 700;
+  --text-button: 16px;
+  --text-button--line-height: 1.55;
+  --text-button--font-weight: 700;
+  --text-ml-name: 15px;
+  --text-ml-name--line-height: 1.55;
+  --text-ml-name--font-weight: 700;
+  --text-chip: 14px;
+  --text-chip--line-height: 1.55;
+  --text-chip--font-weight: 700;
+  --text-note: 14px;
+  --text-note--line-height: 1.55;
+  --text-badge: 13px;
+  --text-badge--line-height: 1.55;
   --text-badge--font-weight: 700;
+  --text-row-meta: 13px;
+  --text-row-meta--line-height: 1.55;
+  --text-caption: 11px;
+  --text-caption--line-height: 1.2;
+  --text-mark: 18px;
+  --text-mark--line-height: 1.2;
+  --text-mark--font-weight: 700;
 
-  /* Page container: max-w-page (1440 px frame) */
-  --container-page: 1440px;
+  /* District page text styles (Figma 04: h1#dName.giant, span.ml, h3, p#dCap, div.tmenu b, .gl small) */
+  --text-district-title: 128px;
+  --text-district-title--line-height: 1.1;
+  --text-district-title--font-weight: 700;
+  --text-district-title-phone: 55px;
+  --text-district-title-phone--line-height: 1.1;
+  --text-district-title-phone--font-weight: 700;
+  --text-district-caption: 15px;
+  --text-district-caption--line-height: 1.55;
+  --text-panel-title: 18px;
+  --text-panel-title--line-height: 1.2;
+  --text-panel-title--font-weight: 700;
+  --text-menu-title: 17px;
+  --text-menu-title--line-height: 1.2;
+  --text-menu-title--font-weight: 700;
+  --text-glance-label: 14px;
+  --text-glance-label--line-height: 1.25;
+  --text-glance-label--font-weight: 700;
 
-  /* Radii */
-  --radius-sm: 12px; /* r-sm */
-  --radius-md: 16px; /* r-md */
-  --radius-lg: 24px; /* r-lg */
-  --radius-pill: 999px; /* r-pill */
+  /* District art motion (Figma motion on 04). Distances are in the illustration's own units. */
+  --animate-art-birds: art-birds 14s linear infinite;
+  --animate-art-wave-left: art-wave-left 4s linear infinite;
+  --animate-art-wave-right: art-wave-right 6s linear infinite;
+  --animate-art-net: art-net 14s ease-in-out infinite;
+  --animate-art-net-haul: art-net-haul 1.6s ease-in-out;
+  /* After the haul: each fish leaps out of the water and dives back. */
+  --animate-art-fish-jump: art-fish-jump 900ms ease-in-out calc(var(--fish-delay) + var(--fish-step) * var(--fish-index, 0)) both;
+  --animate-art-bob-sign: art-bob 2.6s ease-in-out infinite;
+  --animate-art-bob-coins: art-bob 2.2s ease-in-out infinite;
+  --animate-art-bob-palm: art-bob 2.8s ease-in-out infinite;
+  --animate-art-sway: art-sway 3.4s ease-in-out infinite;
+  --animate-art-swing: art-swing 3.2s ease-in-out infinite;
+  --animate-art-swing-slow: art-swing 3.6s ease-in-out infinite;
+  --animate-art-sparkle: art-sparkle 1.8s ease-in-out infinite;
 
-  /* Effects */
-  --shadow-rest: 0px 6px 20px 0px rgb(20 23 26 / 0.05), 0px 1px 2px 0px rgb(20 23 26 / 0.05); /* Shadow/1 Rest */
-
-  /* Fonts (set by next/font in layout.tsx) */
-  --font-latin: var(--font-anek-latin), var(--font-anek-malayalam), system-ui, sans-serif;
-  --font-ml: var(--font-anek-malayalam), var(--font-anek-latin), system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace; /* Mono/ID: record IDs */
-
-  /* Breakpoints: Figma provides 390 (Phone) and 1440 (Desktop) frames */
-  --breakpoint-desktop: 1024px;
-
-  /* 404 illustration and text (no Figma frame). Always used behind motion-safe:, so reduced motion shows the still state. */
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-scan: scan 8s ease-in-out infinite;
-  --animate-shadow: shadow 6s ease-in-out infinite;
-  --animate-fade-up: fade-up 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-
-  @keyframes float {
+  @keyframes art-birds {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(-62.308px, -12.462px);
+    }
+  }
+  @keyframes art-wave-left {
+    to {
+      transform: translateX(-124.615px);
+    }
+  }
+  @keyframes art-wave-right {
+    to {
+      transform: translateX(145.384px);
+    }
+  }
+  /* The nets dip, rest, lift and dip again; Figma's loop ends dipped and restarts level. */
+  @keyframes art-net {
+    0% {
+      transform: rotate(0);
+    }
+    17.86%,
+    32.14% {
+      transform: rotate(20deg);
+    }
+    46.43%,
+    71.43% {
+      transform: rotate(0);
+    }
+    89.29%,
+    100% {
+      transform: rotate(20deg);
+    }
+  }
+  /* "Tap the picture to bring in the catch": one dip and lift. */
+  @keyframes art-net-haul {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    50% {
+      transform: rotate(20deg);
+    }
+  }
+  @keyframes art-fish-jump {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0) rotate(-50deg);
+    }
+    12% {
+      opacity: 1;
+    }
+    50% {
+      transform: translate(var(--fish-leap-x), calc(var(--fish-leap-height) * -1)) rotate(0);
+    }
+    88% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(var(--fish-leap-x) * 2), 0) rotate(50deg);
+    }
+  }
+  @keyframes art-bob {
     0%,
     100% {
       transform: translateY(0);
     }
     50% {
-      transform: translateY(-6px);
+      transform: translateY(-1.7px);
     }
   }
-  /* The lens is the "0" between the two 4s: it glides only within that gap */
-  @keyframes scan {
+  @keyframes art-sway {
     0%,
     100% {
-      transform: translateX(-8px);
+      transform: rotate(0);
     }
     50% {
-      transform: translateX(8px);
+      transform: rotate(-1.6deg);
     }
   }
-  @keyframes shadow {
+  @keyframes art-swing {
     0%,
     100% {
-      transform: scaleX(1);
-      opacity: 1;
+      transform: rotate(-5deg);
     }
     50% {
-      transform: scaleX(0.94);
-      opacity: 0.6;
+      transform: rotate(5deg);
     }
   }
-  @keyframes fade-up {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
+  @keyframes art-sparkle {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(0.6);
+    }
+  }
+
+  /* Glance cards: flip, card bounce, and the illustrations' click and hover motion */
+  --ease-flip: cubic-bezier(0.4, 0.2, 0.2, 1);
+  --animate-card-bounce: card-bounce 500ms ease-out;
+  --animate-art-body-bounce: art-body-bounce 700ms ease-in-out;
+  --animate-art-arm-swing: art-arm-swing 700ms ease-in-out;
+  --animate-art-arm-swing-hover: art-arm-swing 900ms ease-in-out infinite;
+  --animate-art-wobble: art-wobble 700ms ease-in-out both;
+
+  @keyframes card-bounce {
+    0%,
+    55%,
+    100% {
+      transform: translateY(0);
+    }
+    30% {
+      transform: translateY(calc(var(--bounce-height) * -1));
+    }
+    78% {
+      transform: translateY(calc(var(--bounce-height) * -0.35));
+    }
+  }
+  @keyframes art-body-bounce {
+    0%,
+    45%,
+    100% {
+      transform: translateY(0);
+    }
+    25% {
+      transform: translateY(calc(var(--art-bounce-height) * -1));
+    }
+    70% {
+      transform: translateY(calc(var(--art-bounce-height) * -0.5));
+    }
+  }
+  @keyframes art-arm-swing {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    30% {
+      transform: rotate(calc(var(--swing-angle) * -1));
+    }
+    65% {
+      transform: rotate(calc(var(--swing-angle) * 0.6));
+    }
+  }
+  @keyframes art-wobble {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    20% {
+      transform: rotate(calc(var(--wobble-angle) * -1));
+    }
+    45% {
+      transform: rotate(calc(var(--wobble-angle) * 0.75));
+    }
+    70% {
+      transform: rotate(calc(var(--wobble-angle) * -0.35));
+    }
+  }
+
+  /* Motion: title letters bounce, with a small tilt, on hover */
+  --animate-letter-bounce: letter-bounce 700ms ease-in-out;
+
+  /* A dropped-ball bounce: each hop lower than the last, tilting side to side, then rest. */
+  @keyframes letter-bounce {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0);
+    }
+    25% {
+      transform: translateY(-0.22em) rotate(-8deg);
+    }
+    45% {
+      transform: translateY(0) rotate(0);
+    }
+    62% {
+      transform: translateY(-0.1em) rotate(5deg);
+    }
+    78% {
+      transform: translateY(0) rotate(0);
+    }
+    90% {
+      transform: translateY(-0.03em) rotate(-2deg);
     }
   }
 }
 
-/* Typography styles from the Figma text styles (utilities so they accept variants, e.g. desktop:t-display).
-   Malayalam frames use no negative tracking and set captions at 14px; :lang() follows the inherited language. */
-@utility t-display {
-  font-size: 52px;
-  line-height: 56px;
-  font-weight: 800;
-  letter-spacing: -1.6px;
-  &:lang(ml) {
+/* The kasavu border: Figma V6/Kasavu border (558:8124), a vertical stripe gradient. */
+@utility bg-kasavu {
+  background-image: linear-gradient(
+    to bottom,
+    var(--kasavu-dark) 0% 8%,
+    var(--kasavu-edge) 17% 25%,
+    var(--kasavu-dark) 33% 42%,
+    var(--kasavu-gold) 50% 58%,
+    var(--kasavu-dark) 67% 75%,
+    var(--kasavu-edge) 83% 92%,
+    var(--kasavu-dark) 100%
+  );
+}
+
+/* The one focus ring (accessibility README): 3px ink outline, 2px offset; gold on the ink footer. */
+@utility focus-ring {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@utility ring-on-dark {
+  --ring: var(--footer-accent);
+}
+
+/* The gold rule under the district hero (Figma span, 10px): gold, kasavu edge, gold. */
+@utility bg-gold-rule {
+  background-image: linear-gradient(
+    to bottom,
+    var(--kasavu-gold),
+    var(--kasavu-edge),
+    var(--kasavu-gold)
+  );
+}
+
+/* Radix sizes for select and popover menus. */
+@utility w-select-trigger {
+  width: var(--radix-select-trigger-width);
+}
+
+@utility max-h-select-available {
+  max-height: var(--radix-select-content-available-height);
+}
+
+@utility max-w-popover-available {
+  max-width: var(--radix-popover-content-available-width);
+}
+
+/* Glance card flip and hover timing. */
+@utility duration-flip {
+  transition-duration: var(--flip-duration);
+}
+
+@utility duration-hover {
+  transition-duration: var(--hover-duration);
+}
+
+/* Glance illustration box: the card's Figma box (164 × 192.27), fitted and centred like SVG "meet",
+   so the HTML flip piece lines up with the SVG drawing under it. */
+@utility glance-art-frame {
+  container-type: size;
+}
+
+@utility glance-art-box {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100cqw, 100cqh * 164 / 192.27);
+  height: min(100cqh, 100cqw * 192.27 / 164);
+}
+
+/* Click swing, stronger than the hover swing. */
+@utility swing-strong {
+  --swing-angle: 14deg;
+}
+
+/* Staggered start for the files' wobble: stagger-1 waits one step, stagger-2 two, and so on. */
+@utility stagger-* {
+  animation-delay: calc(var(--stagger-step) * --value(integer));
+}
+
+/* The cursor trail canvas layer. */
+@utility z-trail {
+  z-index: var(--z-trail);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  :focus-visible {
+    @apply focus-ring;
+  }
+  /* Malayalam: no letter spacing (accessibility README). */
+  :lang(ml) {
     letter-spacing: 0;
   }
-}
-@utility t-h2 {
-  font-size: 30px;
-  line-height: 36px;
-  font-weight: 800;
-  letter-spacing: -0.6px;
-  &:lang(ml) {
-    letter-spacing: 0;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
   }
-}
-@utility t-title {
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 800;
-}
-@utility t-body {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 400;
-}
-@utility t-strong {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 700;
-}
-/* Label/Caps. Malayalam frames: Anek Malayalam ExtraBold 14/16, no tracking (no case). */
-@utility t-label {
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 800;
-  letter-spacing: 0.9px;
-  text-transform: uppercase;
-  &:lang(ml) {
-    font-size: 14px;
-    letter-spacing: 0;
-  }
-}
-@utility t-caption {
-  font-size: 12.5px;
-  line-height: 18px;
-  font-weight: 400;
-  &:lang(ml) {
-    font-size: 14px;
-  }
-}
-
-/* Stacking layers (values in :root) */
-@utility z-dropdown {
-  z-index: var(--z-dropdown);
-}
-@utility z-overlay {
-  z-index: var(--z-overlay);
-}
-@utility z-modal {
-  z-index: var(--z-modal);
-}
-
-/* lang-ml:… applies only inside Malayalam text (page language or inline lang="ml"). */
-@custom-variant lang-ml (&:lang(ml));
-
-/* Stat tile / Glance tile drop shadow (a filter, not box-shadow, as in Figma). */
-@utility drop-shadow-tile {
-  filter: drop-shadow(0px 6px 10px rgb(20 23 26 / 0.05)) drop-shadow(0px 1px 1px rgb(20 23 26 / 0.05));
-}
-
-html {
-  background: var(--background);
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-latin);
-  font-variation-settings: "wdth" 100;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Malayalam text (page language or inline lang="ml") uses Anek Malayalam */
-[lang="ml"] {
-  font-family: var(--font-ml);
-}
-[lang="en"] {
-  font-family: var(--font-latin);
-}
-
-.font-latin {
-  font-family: var(--font-latin);
-}
-.font-ml {
-  font-family: var(--font-ml);
 }

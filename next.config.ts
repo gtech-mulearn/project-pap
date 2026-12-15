@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
     // shadcn/ui imports from the "radix-ui" umbrella package; without this, every page that renders one primitive
     // (e.g. Button's Slot in the header pill) ships the whole Radix library to the browser (+80 kB).
     optimizePackageImports: ["radix-ui"],
+    // Styled 404 for unknown URLs (src/app/global-not-found.tsx); the app has two root layouts.
+    globalNotFound: true,
   },
 };
 

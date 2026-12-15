@@ -1,29 +1,62 @@
-/**
- * The ui components: generic primitives, one import path "@/components/ui".
- * Components inside src/components import each other by file path, never through this barrel (no circular imports).
- */
-export { Alert, AlertDescription, AlertTitle } from "./alert";
-export { AvatarPhoto } from "./AvatarPhoto";
-export { Block } from "./Block";
-export { ChevIcon } from "./ChevIcon";
-export { Chip } from "./Chip";
-export { DeclarationTile } from "./DeclarationTile";
-export { Fact } from "./Fact";
-export { ListRow } from "./ListRow";
-export { LocationPill } from "./LocationPill";
-export { MoneyRow } from "./MoneyRow";
-export { PartyChip } from "./PartyChip";
-export { PersonRow } from "./PersonRow";
-export { Pill } from "./Pill";
-export { ProjectRow } from "./ProjectRow";
-export { PromiseRow } from "./PromiseRow";
-export { RecordCard } from "./RecordCard";
-export { SearchField } from "./SearchField";
-export { StatTile } from "./StatTile";
-export { StatusBadge } from "./StatusBadge";
-export { StatusSplit } from "./StatusSplit";
-export { TabLinks } from "./TabLinks";
-export { Tabs } from "../shared/Tabs";
-export { TileIcon } from "./TileIcon";
-export { VerifyMark } from "./VerifyMark";
-export { WorkCard } from "./WorkCard";
+export { Badge, badgeVariants } from "./badge";
+export {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "./breadcrumb";
+export { Button, buttonVariants } from "./button";
+export {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  cardVariants,
+} from "./card";
+export {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  useFormField,
+} from "./form";
+export { Input, inputVariants } from "./input";
+export {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "./item";
+export { Label } from "./label";
+export {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "./popover";
+export { ScrollArea, ScrollBar } from "./scroll-area";
+export {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "./select";
+export { Separator } from "./separator";
+export { Toggle, toggleVariants } from "./toggle";
+export { ToggleGroup, ToggleGroupItem } from "./toggle-group";

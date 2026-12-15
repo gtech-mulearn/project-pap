@@ -6,7 +6,7 @@ import { site } from "@/data/site";
 import { defaultYear, fundsCopy, fundYears, type FundsPage, type FundsYear } from "@/data/funds";
 import { manifestoCopy } from "@/data/manifestos";
 import type { Crumb } from "@/components/navigation/Breadcrumb";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader.v5";
 import { Breadcrumb } from "@/components/navigation/Breadcrumb";
 import { ChainOfRepresentation } from "@/components/sections/place/ChainOfRepresentation";
 import { Block } from "@/components/ui/Block";

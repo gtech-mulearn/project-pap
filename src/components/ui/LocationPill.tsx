@@ -2,7 +2,7 @@ import Link from "next/link";
 import { site } from "@/data/site";
 import type { Lang } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button.v5";
 import { TileIcon } from "@/components/ui/TileIcon";
 
 /**

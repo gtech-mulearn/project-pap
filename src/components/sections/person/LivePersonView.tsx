@@ -5,7 +5,7 @@ import { placeCopy } from "@/data/places";
 import { liveCopy } from "@/data/live-copy";
 import type { LivePerson } from "@/lib/api/adapters/person";
 import type { Crumb } from "@/components/navigation/Breadcrumb";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader.v5";
 import { Breadcrumb } from "@/components/navigation/Breadcrumb";
 import { ChainOfRepresentation } from "@/components/sections/place/ChainOfRepresentation";
 import { PersonHero } from "@/components/sections/person/PersonHero";

@@ -1,6 +1,6 @@
 import { getLang } from "@/lib/get-lang";
 import { liveCopy } from "@/data/live-copy";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader.v5";
 
 /**
  * Loading state of pages that read the PAP API (used by their loading.tsx): the real header, then the page's

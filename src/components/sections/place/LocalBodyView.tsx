@@ -3,7 +3,7 @@ import { routes } from "@/lib/routes";
 import { liveCopy } from "@/data/live-copy";
 import { placeCopy, type LocalBodyPlace } from "@/data/places";
 import type { Crumb } from "@/components/navigation/Breadcrumb";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader.v5";
 import { Breadcrumb } from "@/components/navigation/Breadcrumb";
 import { ChainOfRepresentation } from "@/components/sections/place/ChainOfRepresentation";
 import { PlaceHero } from "@/components/sections/place/PlaceHero";

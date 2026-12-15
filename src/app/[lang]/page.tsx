@@ -1,0 +1,20 @@
+import { notFound } from "next/navigation";
+import { HomeHero, HomeMap } from "@/components/sections/home";
+import { isLang } from "@/lib/i18n";
+
+/** Desktop · 01 · Home · search first (Figma 595:20290). Static: one page per language at build time. */
+export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!isLang(lang)) notFound();
+
+  return (
+    <main id="main" tabIndex={-1} className="flex-1 px-4 pt-10 pb-16 desk:pt-24">
+      <div className="mx-auto box-content flex max-w-page flex-col items-center gap-12 desk:flex-row desk:items-center desk:justify-between desk:gap-0">
+        <div className="w-full desk:w-151.5">
+          <HomeHero lang={lang} />
+        </div>
+        <HomeMap lang={lang} className="desk:relative desk:-top-9" />
+      </div>
+    </main>
+  );
+}

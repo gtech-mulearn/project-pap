@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cva } from "class-variance-authority";
-import { cn } from "@/lib/utils";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "./card";
+import { cn } from "@/lib/utils.v5";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "./card.v5";
 
 type BlockProps = {
   /** Heading/Title in the "Head". Omit when the Figma Head is hidden (04 "Slot · Projects link"). */

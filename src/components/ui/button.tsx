@@ -4,36 +4,27 @@ import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-bold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
-        outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline",
-        /** Figma white pill (Pill, Chip, LocationPill, election filter): card surface, border token, Body/Strong ink. */
-        pill: "overflow-hidden rounded-pill border border-border bg-card text-strong font-bold text-foreground",
+        outline: "border-2 border-border bg-card text-foreground hover:bg-accent",
+        ghost: "hover:bg-accent hover:text-accent-foreground",
+        link: "text-foreground underline-offset-4 hover:underline",
+        segment:
+          "bg-transparent text-muted-foreground hover:text-foreground data-active:bg-primary data-active:text-primary-foreground",
+        // A picture that is itself the control (Figma 04: "tap the picture").
+        plain: "bg-transparent",
       },
       size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-        icon: "size-9",
-        "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-8",
-        "icon-lg": "size-10",
-        /** White pill, px 16 / py 8 (LocationPill with pl-2.5 for its tile icon, election filter). */
-        pill: "h-auto gap-2 px-4 py-2",
-        /** Small white pill, px 12 / py 6 (Pill, Chip). */
-        "pill-sm": "h-auto gap-2 px-3 py-1.5",
+        default: "h-11 rounded-full px-6 text-button",
+        wide: "h-11 w-full rounded-full px-6 text-button",
+        icon: "size-12 rounded-full",
+        segment: "h-full px-3 text-chip",
+        // V6 term pill (Figma button.tbtn): wraps to two lines on a phone.
+        pill: "min-h-11 gap-1.5 whitespace-normal rounded-full py-2 pr-4.75 pl-4 text-left text-button shadow-hard-xs",
+        fill: "size-full",
       },
     },
     defaultVariants: {
