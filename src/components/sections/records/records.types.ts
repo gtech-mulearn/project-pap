@@ -1,0 +1,72 @@
+import type { ReactNode } from "react";
+import type { ChainRung, Crumb, GlyphName } from "@/components/sections/places/places.types";
+import type {
+  FundBar,
+  LiveFunds,
+  LiveManifesto,
+  LiveProject,
+  LivePromise,
+  LiveSourceRecord,
+  ManifestoRow,
+  RecordStatus,
+} from "@/lib/api";
+import type { LivePerson } from "@/lib/api/adapters/person";
+import type { Lang } from "@/lib/i18n";
+
+export type RecordShellProps = {
+  lang: Lang;
+  trail: Crumb[];
+  chain?: ChainRung[];
+  eyebrow: string;
+  title: string;
+  /** Perched on the title (16: the kathakali, 150 px). */
+  glyph?: GlyphName;
+  /** The line under the title: text, a status badge, a glyph. */
+  summary?: ReactNode;
+  /** Figma sample data (dev preview): a label above the page says so. */
+  preview?: boolean;
+  children: ReactNode;
+};
+
+export type RecordBadgeProps = { status: RecordStatus; label: string; className?: string };
+
+export type SourceCardProps = { lang: Lang; record: LiveSourceRecord; className?: string };
+
+export type OlaBoardProps = { children: ReactNode; className?: string };
+
+export type StatCard = { id: string; label: string; value: string; awaitingVerification?: boolean };
+
+export type StatCardsProps = { lang: Lang; cards: StatCard[]; className?: string };
+
+export type ManifestoPromisesProps = {
+  lang: Lang;
+  title: string;
+  total: number;
+  counts: LiveManifesto["counts"];
+  rows: ManifestoRow[];
+  /** Promise URL by promise ID. */
+  hrefs: Record<string, string>;
+  /** Replaces the note under the bar. */
+  note?: string;
+  /** "All 40 ›" beside "Promises"; replaces the count. */
+  all?: string;
+  /** Dev preview: "Sample records shown…" under the list. */
+  sample?: boolean;
+};
+
+export type PromiseRowProps = { lang: Lang; row: ManifestoRow; href: string };
+
+export type RecordTimelineProps = { lang: Lang; records: LiveSourceRecord[] };
+
+export type ChainStepsProps = { steps: { label: string; value: string }[] };
+
+export type FundBarsProps = { lang: Lang; bars: FundBar[] };
+
+export type WhatMarkProps = { lang: Lang; className?: string };
+
+export type DeclarationViewProps = { lang: Lang; person: LivePerson };
+export type ManifestoViewProps = { lang: Lang; manifesto: LiveManifesto };
+export type PromiseViewProps = { lang: Lang; entry: LivePromise };
+export type ProjectViewProps = { lang: Lang; project: LiveProject };
+export type FundsViewProps = { lang: Lang; funds: LiveFunds; year: string | undefined };
+export type SourceViewProps = { lang: Lang; record: LiveSourceRecord; usedOn: string | null };

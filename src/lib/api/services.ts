@@ -14,6 +14,7 @@ import type {
   PlaceListItem,
   PlaceType,
   PromiseApi,
+  PromiseRecordApi,
   Representative,
   SearchHit,
   SourceRecordApi,
@@ -71,6 +72,26 @@ export const listWorks = cache(async (placeId: string) => {
 
 /** GET /promises?place=: every promise recorded for a seat (all terms). */
 export const listPromises = cache((placeId: string) => apiGetAll<PromiseApi>("/promises", { place: placeId }));
+
+/** One work (project). null = 404. */
+export const getWork = cache((workId: string) => apiGetOrNull<Work>(`/works/${id(workId)}`));
+
+/**
+ * A person's promises. The API accepts `person` but may ignore it (it filters by place only, see listPromises), so
+ * only rows that name this person are kept, and the counts are taken from those rows, not from meta.
+ * shortcut: one page of 100, and a row without `person` is dropped as unattributable; page through and revisit once
+ * promises are loaded on the API.
+ */
+export const listPersonPromises = cache(async (personId: string) => {
+  const page = await apiGetEnvelope<PromiseRecordApi[]>("/promises", { person: personId, limit: 100 });
+  const promises = page.data.filter((row) => row.person?.id === personId);
+  const statusCounts: Record<string, number> = {};
+  for (const row of promises) statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1;
+  return { promises, total: promises.length, statusCounts };
+});
+
+/** One promise. null = 404. */
+export const getPromise = cache((promiseId: string) => apiGetOrNull<PromiseRecordApi>(`/promises/${id(promiseId)}`));
 
 export const getFunds = cache((placeId: string) => apiGet<Funds>("/funds", { place: placeId }));
 

@@ -5,8 +5,9 @@ import { Glyph } from "@/components/art";
 import { PromiseRow } from "@/components/rows";
 import { Button, Card, ToggleGroup, ToggleGroupItem } from "@/components/ui";
 import type { PromiseStatus } from "@/lib/api/types";
-import { t } from "@/lib/i18n";
+import { localePath, t } from "@/lib/i18n";
 import { countByStatus, promiseYears } from "@/lib/person/promise-summary";
+import { routes } from "@/lib/routes";
 import { PromiseStatusBar } from "./PromiseStatusBar";
 import type { ManifestoSectionProps } from "./people.types";
 
@@ -81,7 +82,7 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
         <ul className="flex flex-col gap-2.5">
           {listed.map((item) => (
             <li key={item.id}>
-              <PromiseRow lang={lang} promise={item} />
+              <PromiseRow lang={lang} promise={item} href={localePath(lang, routes.promise(person.id, item.id))} />
             </li>
           ))}
         </ul>

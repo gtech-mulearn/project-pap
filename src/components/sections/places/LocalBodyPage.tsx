@@ -1,6 +1,6 @@
 import { liveCopy } from "@/data/live-copy";
 import { placeCopy } from "@/data/places";
-import { t } from "@/lib/i18n";
+import { localePath, t } from "@/lib/i18n";
 import { CURRENT_TERMS } from "@/lib/mock-data";
 import { routes } from "@/lib/routes";
 import { v6Href } from "@/lib/district";
@@ -33,7 +33,7 @@ export function LocalBodyPage({ lang, kind, place }: LocalBodyPageProps) {
   const fundsBlock = (
     <PlaceSection
       title={place.funds.title[lang]}
-      more={{ label: t(lang, "placePage.fundsLink"), href: routes.placeFunds(place.slug) }}
+      more={{ label: t(lang, "placePage.fundsLink"), href: localePath(lang, routes.placeFunds(place.slug)) }}
       className={corporation ? undefined : "mt-4"}
     >
       {funds.length > 0 ? (

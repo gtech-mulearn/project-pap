@@ -1,10 +1,16 @@
 import { notFound, permanentRedirect } from "next/navigation";
+import { PlaceError } from "@/components/sections/places";
+import { ManifestoView } from "@/components/sections/records";
+import { previewManifesto } from "@/data/records-preview";
+import { loadManifesto, type LiveManifesto } from "@/lib/api";
+import { isApiPersonId } from "@/lib/api/slugs";
 import { isLang, localePath } from "@/lib/i18n";
 import { isOffice } from "@/lib/person/page";
 import { findOfficeByKey } from "@/lib/person/person";
 import { routes, type PersonTabPath } from "@/lib/routes";
 
 type Params = Promise<{ lang: string; slug: string; tab?: string[] }>;
+type Search = Promise<{ year?: string }>;
 
 const TABS: readonly PersonTabPath[] = ["", "/position", "/manifesto", "/projects", "/funds", "/sources", "/questions"];
 
@@ -17,13 +23,35 @@ export function generateStaticParams() {
 
 /**
  * The old address of a sitting MLA's or MP's v6 page, /candidate/[slug or API id]/[tab], moved for good to
- * /mla/[slug]/[tab] or /mp/[slug]/[tab]. Anyone else is not found (their v5 sub-pages never reach here: middleware).
+ * /mla/[slug]/[tab] or /mp/[slug]/[tab]. Anyone else is not found (their v5 sub-pages never reach here: middleware),
+ * except at /manifesto: V6 Records · 17 Manifesto for anyone else with an API ID (GET /promises?person=), and in
+ * `npm run dev` only the Figma sample manifesto (/candidate/mla/manifesto, ?year=2021): data/records-preview.ts.
  */
-export default async function CandidateRedirect({ params }: { params: Params }) {
+export default async function CandidateRedirect({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { lang, slug, tab = [] } = await params;
   const path = tab.map((part) => `/${part}`).join("") as PersonTabPath;
   if (!isLang(lang) || !TABS.includes(path)) notFound();
-  const office = await findOfficeByKey(decodeURIComponent(slug));
-  if (!office?.person.slug || !isOffice(office.level)) notFound();
-  permanentRedirect(localePath(lang, routes.office(office.level, office.person.slug, path)));
+  const id = decodeURIComponent(slug);
+  const office = await findOfficeByKey(id);
+  if (office?.person.slug && isOffice(office.level)) {
+    permanentRedirect(localePath(lang, routes.office(office.level, office.person.slug, path)));
+  }
+  if (path !== "/manifesto") notFound();
+
+  // searchParams is read in development only, so production pages stay ISR.
+  let manifesto: LiveManifesto | null =
+    process.env.NODE_ENV === "development" ? previewManifesto(id, (await searchParams).year) : null;
+  if (!manifesto && isApiPersonId(id)) {
+    try {
+      manifesto = await loadManifesto(id);
+    } catch (error) {
+      return <PlaceError lang={lang} error={error} retryHref={localePath(lang, routes.manifesto(id))} />;
+    }
+  }
+  if (!manifesto) notFound();
+  return (
+    <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
+      <ManifestoView lang={lang} manifesto={manifesto} />
+    </main>
+  );
 }

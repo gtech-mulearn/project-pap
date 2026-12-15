@@ -9,9 +9,19 @@ export type ChainRung = AssemblyConstituency["chain"][number];
 export type PersonData = AssemblyConstituency["people"][number];
 export type LinkRowData = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string };
 
-export type GlyphName = "kathakali" | "pookalam" | "jackfruit" | "maveli-walk" | "elathalam";
+export type GlyphName =
+  | "kathakali"
+  | "pookalam"
+  | "jackfruit"
+  | "maveli-walk"
+  | "elathalam"
+  | "sadya"
+  | "puttu-steam"
+  | "chenda"
+  | "kannadi";
 
-export type GlyphProps = { name: GlyphName; size: number; className?: string };
+/** `height` for glyphs that are not square (sadya is 220 × 132); defaults to `size`. */
+export type GlyphProps = { name: GlyphName; size: number; height?: number; className?: string };
 
 export type Crumb = { label: string; href?: string };
 
