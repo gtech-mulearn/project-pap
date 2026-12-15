@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { mpFixture, personFixture } from "@/lib/person/person.fixture";
+import { headFixture, mpFixture, personFixture } from "@/lib/person/person.fixture";
 import { InChargeLadder } from "./InChargeLadder";
 
 afterEach(cleanup);
@@ -27,5 +27,20 @@ describe("InChargeLadder", () => {
     expect(screen.getByText("Hibi Eden").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: /7 MLAs/ }).getAttribute("href")).toBe("/places/ernakulam-lok-sabha");
     expect(screen.queryByText(/local bodies/)).toBeNull();
+  });
+
+  it("on a local body head's page, climbs from the MP and MLA to this head to the wards", () => {
+    render(<InChargeLadder lang="en" person={headFixture} />);
+    expect(screen.getByRole("link", { name: /Hibi Eden/ }).getAttribute("href")).toBe("/mp/hibi-eden");
+    expect(screen.getByRole("link", { name: /V.E Abdul Gafoor/ }).getAttribute("href")).toBe("/mla/v-e-abdul-gafoor");
+    expect(screen.getByText("Jamal Manakkadan").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: /46 councillors/ }).getAttribute("href")).toBe("/place/kalamassery-municipality");
+  });
+
+  it("calls a panchayat's ward members members, and leaves out the MLA of a local body across several seats", () => {
+    render(<InChargeLadder lang="ml" person={{ ...headFixture, level: "president", mla: null, wardCount: 15 }} />);
+    expect(screen.getByRole("link", { name: /15 അംഗങ്ങൾ/ }).getAttribute("href")).toBe("/ml/place/kalamassery-municipality");
+    expect(screen.queryByText("V.E Abdul Gafoor")).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 });

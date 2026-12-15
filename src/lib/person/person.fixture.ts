@@ -12,6 +12,9 @@ export const personFixture: PersonOverview = {
   term: { start: "2026", end: "2031" },
   lokSabha: { name: { en: "Ernakulam" } },
   mp: { name: { en: "Hibi Eden" }, slug: "hibi-eden", photo: null, party: "INC" },
+  mla: null,
+  wardCount: null,
+  ward: null,
   localBodyCount: 6,
   localBodyCounts: { gp: 4, mty: 2 },
   assemblyCount: null,
@@ -36,4 +39,22 @@ export const mpFixture: PersonOverview = {
   localBodyCount: null,
   localBodyCounts: {},
   assemblyCount: 7,
+};
+
+/** A municipality's chairperson as the loader returns them (live API values for Kalamassery; no declaration yet). */
+export const headFixture: PersonOverview = {
+  ...personFixture,
+  id: "pap-person:01a241c1-d642-7262-9912-7a292be55fbb",
+  slug: "jamal-manakkadan",
+  level: "chairperson",
+  name: { en: "Jamal Manakkadan", ml: "ജമാൽ മണക്കാടൻ" },
+  party: "INC",
+  seat: { name: { en: "Kalamassery Municipality" }, slug: "kalamassery-municipality" },
+  term: { start: "2025", end: "2030" },
+  mla: { name: personFixture.name, slug: personFixture.slug, photo: null, party: "IUML", seat: personFixture.seat },
+  wardCount: 46,
+  ward: 40,
+  localBodyCount: null,
+  localBodyCounts: {},
+  sourceCount: 2,
 };

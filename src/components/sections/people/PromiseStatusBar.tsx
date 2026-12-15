@@ -11,7 +11,7 @@ import type { PromiseStatusBarProps } from "./people.types";
  * The glyph perched on the bar (placement "perch-bar", top -50): the sadya fills its 96x58 slot (right 8); the square
  * appam is 58x58, 26px in from the bar's end (Figma 14b, 599:9380).
  */
-export function PromiseGlyph({ level }: { level: "mla" | "mp" }) {
+export function PromiseGlyph({ level }: Pick<PromiseStatusBarProps, "level">) {
   return level === "mp" ? (
     <Glyph name="appam" size={58} className="absolute -top-12.5 right-6.5 size-14.5" />
   ) : (

@@ -9,12 +9,12 @@ export function placePath(place: Pick<PlaceSummary, "kind" | "slug">): string {
 }
 
 /**
- * A link from the API view data, for a v6 page: place and ward pages open their v6 page in `lang`, and so do MLA and
- * MP pages (/mla/…, /mp/…); other people, projects and funds keep their v5 pages (not redesigned yet), and in-page
- * anchors stay as they are.
+ * A link from the API view data, for a v6 page: place and ward pages open their v6 page in `lang`, and so do the person
+ * pages (/mla/…, /mp/…, /mayor/…, /chairperson/…, /president/…); other people, projects and funds keep their v5
+ * pages (not redesigned yet), and in-page anchors stay as they are.
  */
 export function v6Href(lang: Lang, href: string): string {
-  if (/^\/(mla|mp)\//.test(href)) return localePath(lang, href);
+  if (/^\/(mla|mp|mayor|chairperson|president)\//.test(href)) return localePath(lang, href);
   const match = href.match(/^\/(places|wards)\/([^/?#]+)$/);
   if (!match) return href;
   return localePath(lang, `/${match[1] === "places" ? "place" : "ward"}/${match[2]}`);

@@ -54,6 +54,13 @@ describe("personHref", () => {
     expect(personHref({ ...person, slug: "hibi-eden" }, { level: "mp" })).toBe("/mp/hibi-eden");
   });
 
+  it("links a sitting local body head to their page under their role", () => {
+    const head = { id: "pap-person:02", slug: "jamal-manakkadan" };
+    expect(personHref(head, { level: "local_body_head", role: "chairperson" })).toBe("/chairperson/jamal-manakkadan");
+    expect(personHref(head, { level: "local_body_head", role: "mayor" })).toBe("/mayor/jamal-manakkadan");
+    expect(personHref(head, { level: "local_body_head", role: "vice_president" })).toBe("/candidate/pap-person:02");
+  });
+
   it("keeps the person route for anyone else", () => {
     expect(personHref(person, { level: "mla", is_current: false })).toBe("/candidate/pap-person:01");
     expect(personHref(person, { level: "ward_member" })).toBe("/candidate/pap-person:01");

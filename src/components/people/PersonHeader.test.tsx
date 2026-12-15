@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { mpFixture, personFixture } from "@/lib/person/person.fixture";
+import { headFixture, mpFixture, personFixture } from "@/lib/person/person.fixture";
 import { PersonHeader } from "./PersonHeader";
 
 afterEach(cleanup);
@@ -19,5 +19,17 @@ describe("PersonHeader", () => {
     expect(screen.getByText("MP · Ernakulam")).toBeTruthy();
     expect(screen.getByText("Member of Parliament, Lok Sabha, Ernakulam")).toBeTruthy();
     expect(screen.getByText("Term 2024 to 2029")).toBeTruthy();
+  });
+
+  it("names a local body head's office, with their own ward when known", () => {
+    render(<PersonHeader lang="en" person={headFixture} />);
+    expect(screen.getByText("Chairperson · Kalamassery Municipality")).toBeTruthy();
+    expect(screen.getByText("Councillor, Ward 40 · elected chairperson by the council")).toBeTruthy();
+    cleanup();
+    render(<PersonHeader lang="en" person={{ ...headFixture, level: "mayor", ward: null }} />);
+    expect(screen.getByText("Councillor, elected mayor by the corporation council")).toBeTruthy();
+    cleanup();
+    render(<PersonHeader lang="en" person={{ ...headFixture, level: "president" }} />);
+    expect(screen.getByText("President, Kalamassery Municipality")).toBeTruthy();
   });
 });

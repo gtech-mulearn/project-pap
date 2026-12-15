@@ -1,10 +1,13 @@
 import { Glyph } from "@/components/art";
 import { LadderRung } from "@/components/rows";
 import { pick } from "@/lib/api/format";
-import { localePath, t } from "@/lib/i18n";
+import type { LangMap } from "@/lib/api/types";
+import { localePath, t, type Lang } from "@/lib/i18n";
+import type { PersonLink } from "@/lib/person";
 import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
+import { OFFICE_TONE } from "./avatar.variants";
 import { PersonAvatar } from "./PersonAvatar";
 import type { InChargeLadderProps } from "./people.types";
 
@@ -13,9 +16,24 @@ function Thread() {
   return <span aria-hidden="true" className="h-1 w-6.5 shrink-0 bg-icon-accent" />;
 }
 
+/** The ladder's MP rung, above an MLA or a local body head. */
+function mpRung(lang: Lang, mp: PersonLink, lokSabha: LangMap) {
+  const name = pick(mp.name, lang) ?? "";
+  return (
+    <LadderRung
+      key="mp"
+      caption={t(lang, "person.lok_sabha_seat", { seat: pick(lokSabha, lang) ?? "" })}
+      name={name}
+      href={mp.slug ? localePath(lang, routes.office("mp", mp.slug)) : undefined}
+      avatar={<PersonAvatar tone="alt" photo={mp.photo} name={name} fallback={initials(pick(mp.name, "en") ?? "")} />}
+    />
+  );
+}
+
 /**
  * Figma V6/In charge here ladder (558:8248): MP, this MLA, then the local bodies in the seat. On an MP's page (14):
- * this MP, then the assembly seats inside the Lok Sabha seat.
+ * this MP, then the assembly seats inside the Lok Sabha seat. On a local body head's (15, 15a, 15c): the MP, the MLA
+ * when the local body lies in one assembly seat, this head, then the wards.
  * Scrolls sideways on a phone; every rung is reachable with Tab (accessibility README 4).
  */
 export function InChargeLadder({ lang, person, className }: InChargeLadderProps) {
@@ -25,7 +43,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
   const seatHref = person.seat.slug ? `/places/${person.seat.slug}` : undefined;
   const self = (
     <PersonAvatar
-      tone={person.level === "mp" ? "alt" : undefined}
+      tone={OFFICE_TONE[person.level]}
       photo={person.photo}
       name={name}
       fallback={initials(pick(person.name, "en") ?? "")}
@@ -46,22 +64,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
     ),
   ];
   const mlaRungs = [
-    person.mp && person.lokSabha && (
-      <LadderRung
-        key="mp"
-        caption={t(lang, "person.lok_sabha_seat", { seat: pick(person.lokSabha.name, lang) ?? "" })}
-        name={pick(person.mp.name, lang) ?? ""}
-        href={person.mp.slug ? localePath(lang, routes.office("mp", person.mp.slug)) : undefined}
-        avatar={
-          <PersonAvatar
-            tone="alt"
-            photo={person.mp.photo}
-            name={pick(person.mp.name, lang) ?? ""}
-            fallback={initials(pick(person.mp.name, "en") ?? "")}
-          />
-        }
-      />
-    ),
+    person.mp && person.lokSabha && mpRung(lang, person.mp, person.lokSabha.name),
     <LadderRung key="mla" current caption={t(lang, "person.assembly_seat", { seat })} name={name} avatar={self} />,
     person.localBodyCount !== null && (
       <LadderRung
@@ -73,7 +76,34 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
       />
     ),
   ];
-  const shown = (person.level === "mp" ? mpRungs : mlaRungs).filter(Boolean);
+  const { mla, wardCount } = person;
+  // A panchayat's ward members are "members"; a corporation's or municipality's, "councillors".
+  const wardKey = person.level === "president" ? "person.member_count" : "person.councillor_count";
+  const headRungs = [
+    person.mp && person.lokSabha && mpRung(lang, person.mp, person.lokSabha.name),
+    mla && (
+      <LadderRung
+        key="mla"
+        caption={t(lang, "person.assembly_seat", { seat: pick(mla.seat.name, lang) ?? "" })}
+        name={pick(mla.name, lang) ?? ""}
+        href={mla.slug ? localePath(lang, routes.office("mla", mla.slug)) : undefined}
+        avatar={
+          <PersonAvatar photo={mla.photo} name={pick(mla.name, lang) ?? ""} fallback={initials(pick(mla.name, "en") ?? "")} />
+        }
+      />
+    ),
+    <LadderRung key="head" current caption={seat} name={name} avatar={self} />,
+    wardCount !== null && (
+      <LadderRung
+        key="wards"
+        caption={t(lang, "place.wards")}
+        name={t(lang, wardCount === 1 ? `${wardKey}_one` : wardKey, { count: wardCount })}
+        href={person.seat.slug ? localePath(lang, `/place/${person.seat.slug}`) : undefined}
+        avatar={<PersonAvatar tone="muted" fallback={String(wardCount)} />}
+      />
+    ),
+  ];
+  const shown = (person.level === "mp" ? mpRungs : person.level === "mla" ? mlaRungs : headRungs).filter(Boolean);
 
   return (
     <section aria-labelledby="in-charge" className={cn("flex flex-col gap-2.5", className)}>

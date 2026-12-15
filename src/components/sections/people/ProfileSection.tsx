@@ -1,10 +1,12 @@
 import { Glyph } from "@/components/art";
 import { Card } from "@/components/ui";
 import { t } from "@/lib/i18n";
+import { isLocalHead } from "@/lib/person/office";
 import type { ProfileSectionProps } from "./people.types";
 
 /**
- * Figma 13 div#tabp "Profile" (595:69760): the declaration summary from the ECI Form 26 affidavit.
+ * Figma 13 div#tabp "Profile" (595:69760): the declaration summary from the ECI Form 26 affidavit; for a local body
+ * head (15), from the declaration filed with the State Election Commission.
  * The API has no affidavit for anyone yet (coverage "not_added_yet"), so it says so instead of drawing empty cards.
  * shortcut: the education, assets, cases, age and occupation cards come with the affidavit data (page 16).
  */
@@ -22,7 +24,9 @@ export function ProfileSection({ lang, person }: ProfileSectionProps) {
       {!person.declarationAdded && (
         // The card covers the glyph's lower half, like Figma's declaration cards do.
         <Card tone="line" className="relative px-4 py-3.5">
-          <p className="text-note text-muted-foreground">{t(lang, "person.declaration_not_added")}</p>
+          <p className="text-note text-muted-foreground">
+            {t(lang, isLocalHead(person.level) ? "person.sec_declaration_not_added" : "person.declaration_not_added")}
+          </p>
         </Card>
       )}
     </section>

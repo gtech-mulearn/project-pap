@@ -1,13 +1,12 @@
-import { Glyph } from "@/components/art";
 import { PartyChip } from "@/components/badges";
 import { CorporationIcon, PinIcon } from "@/components/icons";
 import { PersonAvatar } from "@/components/people";
 import { OfficeRow } from "@/components/rows";
-import { Card } from "@/components/ui";
 import { pick } from "@/lib/api/format";
 import { localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
+import { OfficeCard } from "./OfficeCard";
 import type { PositionSectionProps } from "./people.types";
 
 /**
@@ -44,21 +43,14 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
 
   return (
     <div className="mt-10 flex flex-col pt-8 desk:mt-12 desk:pt-6">
-      <Card asChild className="relative bg-glance p-5.5">
-        <section aria-labelledby="office">
-          <Glyph name="thullal1" size={78} className="absolute -top-14 right-2 size-19.5" />
-          <h2 id="office" className="text-office-title">
-            {office.title}
-          </h2>
-          {office.body && <p className="mt-4 text-note text-muted-foreground">{office.body}</p>}
-          <h3 className="mt-4 text-caps-label">{t(lang, "mla.what_this_office_does")}</h3>
-          <ul className="mt-1.5 list-disc pl-5 text-body">
-            {office.duties.map((duty) => (
-              <li key={duty}>{duty}</li>
-            ))}
-          </ul>
-        </section>
-      </Card>
+      <OfficeCard
+        lang={lang}
+        id="office"
+        title={office.title}
+        body={office.body || null}
+        duties={office.duties}
+        glyph="thullal1"
+      />
 
       {hasOthers && (
         <section aria-labelledby="others" className="mt-6 flex flex-col gap-2">

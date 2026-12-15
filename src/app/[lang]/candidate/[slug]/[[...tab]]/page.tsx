@@ -5,8 +5,8 @@ import { previewManifesto } from "@/data/records-preview";
 import { loadManifesto, type LiveManifesto } from "@/lib/api";
 import { isApiPersonId } from "@/lib/api/slugs";
 import { isLang, localePath } from "@/lib/i18n";
-import { isOffice } from "@/lib/person/page";
-import { findOfficeByKey } from "@/lib/person/person";
+import { isLocalHead } from "@/lib/person/office";
+import { findOfficeByKey, officeOf } from "@/lib/person/person";
 import { routes, type PersonTabPath } from "@/lib/routes";
 
 type Params = Promise<{ lang: string; slug: string; tab?: string[] }>;
@@ -23,7 +23,8 @@ export function generateStaticParams() {
 
 /**
  * The old address of a sitting MLA's or MP's v6 page, /candidate/[slug or API id]/[tab], moved for good to
- * /mla/[slug]/[tab] or /mp/[slug]/[tab]. Anyone else is not found (their v5 sub-pages never reach here: middleware),
+ * /mla/[slug]/[tab] or /mp/[slug]/[tab]; a local body head's /candidate/[slug or API id] to /mayor, /chairperson or
+ * /president/[slug]. Anyone else is not found (their v5 sub-pages never reach here: middleware),
  * except at /manifesto: V6 Records · 17 Manifesto for anyone else with an API ID (GET /promises?person=), and in
  * `npm run dev` only the Figma sample manifesto (/candidate/mla/manifesto, ?year=2021): data/records-preview.ts.
  */
@@ -33,8 +34,10 @@ export default async function CandidateRedirect({ params, searchParams }: { para
   if (!isLang(lang) || !TABS.includes(path)) notFound();
   const id = decodeURIComponent(slug);
   const office = await findOfficeByKey(id);
-  if (office?.person.slug && isOffice(office.level)) {
-    permanentRedirect(localePath(lang, routes.office(office.level, office.person.slug, path)));
+  const level = office && officeOf(office);
+  // A local body head's page has no tabs: their old tab addresses fall through to not found (or the manifesto).
+  if (office?.person.slug && level && !(isLocalHead(level) && path !== "")) {
+    permanentRedirect(localePath(lang, routes.office(level, office.person.slug, path)));
   }
   if (path !== "/manifesto") notFound();
 

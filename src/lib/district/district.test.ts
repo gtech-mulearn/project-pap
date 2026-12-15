@@ -64,6 +64,7 @@ describe("v6Href", () => {
     expect(v6Href("ml", "/candidate/pap-person:01")).toBe("/candidate/pap-person:01");
     expect(v6Href("ml", "/mla/v-e-abdul-gafoor")).toBe("/ml/mla/v-e-abdul-gafoor");
     expect(v6Href("en", "/mp/hibi-eden")).toBe("/mp/hibi-eden");
+    expect(v6Href("ml", "/chairperson/jamal-manakkadan")).toBe("/ml/chairperson/jamal-manakkadan");
     expect(v6Href("en", "/places/kochi-corporation/funds")).toBe("/places/kochi-corporation/funds");
     expect(v6Href("en", "#wards")).toBe("#wards");
   });

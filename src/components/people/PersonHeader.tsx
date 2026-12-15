@@ -1,29 +1,41 @@
 import { PartyChip } from "@/components/badges";
 import { pick } from "@/lib/api/format";
-import { t } from "@/lib/i18n";
+import { t, type Lang } from "@/lib/i18n";
+import type { PersonOverview } from "@/lib/person";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
+import { OFFICE_TONE } from "./avatar.variants";
 import { PersonAvatar } from "./PersonAvatar";
 import type { PersonHeaderProps } from "./people.types";
+
+/** The eyebrow and role lines under the name, by office (Figma 13, 14, 15, 15a, 15c). */
+function officeLines(lang: Lang, { level, ward, seat }: PersonOverview) {
+  const vars = { seat: pick(seat.name, lang) ?? "", body: pick(seat.name, lang) ?? "", ward: ward ?? "" };
+  if (level === "president") return [t(lang, "person.president_eyebrow", vars), t(lang, "person.president_role", vars)];
+  if (level === "mayor" || level === "chairperson") {
+    const role = ward === null ? (`person.${level}_role` as const) : (`person.${level}_role_ward` as const);
+    return [t(lang, `person.${level}_eyebrow`, vars), t(lang, role, vars)];
+  }
+  return [t(lang, `person.${level}_eyebrow`, vars), t(lang, `person.${level}_role`, vars)];
+}
 
 /** Figma V6/Person header (558:8352), left part: avatar, office, the page's one h1, role, term and party. */
 export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
   const name = pick(person.name, lang) ?? "";
-  const seat = pick(person.seat.name, lang) ?? "";
-  const isMp = person.level === "mp";
+  const [eyebrow, role] = officeLines(lang, person);
   return (
     <div className={cn("flex items-center gap-4 desk:gap-6", className)}>
       <PersonAvatar
         size="xl"
-        tone={isMp ? "alt" : undefined}
+        tone={OFFICE_TONE[person.level]}
         photo={person.photo}
         name={name}
         fallback={initials(pick(person.name, "en") ?? "")}
       />
       <div className="flex min-w-0 flex-col">
-        <p className="text-eyebrow text-emphasis uppercase">{t(lang, isMp ? "person.mp_eyebrow" : "person.mla_eyebrow", { seat })}</p>
+        <p className="text-eyebrow text-emphasis uppercase">{eyebrow}</p>
         <h1 className="text-person-name-phone desk:text-person-name">{name}</h1>
-        <p className="mt-2 text-body font-bold text-copy">{t(lang, isMp ? "person.mp_role" : "person.mla_role", { seat })}</p>
+        <p className="mt-2 text-body font-bold text-copy">{role}</p>
         {(person.term || person.party) && (
           <p className="mt-1 flex flex-wrap items-center gap-2.5 text-body font-bold text-copy">
             {person.term && <span>{t(lang, "person.term", person.term)}</span>}
