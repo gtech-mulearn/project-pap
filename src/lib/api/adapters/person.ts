@@ -22,6 +22,8 @@ import {
 /** View data of a person read from the API (/candidate/pap-person:…), rendered by LivePersonView. */
 export type LivePerson = {
   id: string;
+  /** The person page (v6 overview) is found by it. */
+  slug: string;
   initials: string;
   /** Portrait URL from GET /people/{id}, or null (initials show). */
   photo: string | null;
@@ -132,6 +134,7 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
 
   return {
     id: person.id,
+    slug: person.slug,
     initials: office ? officeAvatar(office.role) : "—",
     photo: person.photo ?? null,
     party,

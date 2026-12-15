@@ -76,6 +76,23 @@
   --palette-alliance-udf: #1f63d6;
   --palette-alliance-nda: #f58220;
   --palette-alliance-none: #ece7d8;
+  /* Records (Design System V6 · 09): promise status fills, their badges, and the ola (palm-leaf) source board */
+  --palette-status-done: #7fd05a;
+  --palette-status-going: #7fb8ff;
+  --palette-status-idle: #efe8d4;
+  --palette-status-stalled: #ff9c6e;
+  --palette-badge-done-bg: #e2f4e6;
+  --palette-badge-going-bg: #e3f0ff;
+  --palette-badge-going-fg: #1d4f91;
+  --palette-badge-idle-bg: #f1ecdd;
+  --palette-badge-stalled-bg: #fde6d9;
+  --palette-badge-stalled-fg: #9a3d12;
+  --palette-ola: #f3e1b4;
+  --palette-ola-wood: #8a5a32;
+  --palette-ola-pin: #2b1d14;
+  --palette-ola-tag: #f9ecc8;
+  --palette-paper: #fffdf6;
+  --palette-code: #f3eedd;
 
   /* shadcn semantic tokens */
   --background: var(--palette-bg);
@@ -136,6 +153,24 @@
   --spark-red: var(--palette-spark-red);
   --spark-green: var(--palette-spark-green);
   --art-coconut: var(--palette-coconut);
+  --status-done: var(--palette-status-done);
+  --status-going: var(--palette-status-going);
+  --status-idle: var(--palette-status-idle);
+  --status-stalled: var(--palette-status-stalled);
+  --badge-done-bg: var(--palette-badge-done-bg);
+  --badge-done-fg: var(--palette-trail-green);
+  --badge-going-bg: var(--palette-badge-going-bg);
+  --badge-going-fg: var(--palette-badge-going-fg);
+  --badge-idle-bg: var(--palette-badge-idle-bg);
+  --badge-idle-fg: var(--palette-muted);
+  --badge-stalled-bg: var(--palette-badge-stalled-bg);
+  --badge-stalled-fg: var(--palette-badge-stalled-fg);
+  --ola: var(--palette-ola);
+  --ola-wood: var(--palette-ola-wood);
+  --ola-pin: var(--palette-ola-pin);
+  --ola-tag: var(--palette-ola-tag);
+  --paper: var(--palette-paper);
+  --code: var(--palette-code);
 
   /* Cursor trail stars (Foundations: alliance/ldf red, lively/gold, status/done-fg green, scene/sun) */
   --trail-red: var(--palette-trail-red);
@@ -255,6 +290,24 @@
   --color-spark-red: var(--spark-red);
   --color-spark-green: var(--spark-green);
   --color-art-coconut: var(--art-coconut);
+  --color-status-done: var(--status-done);
+  --color-status-going: var(--status-going);
+  --color-status-idle: var(--status-idle);
+  --color-status-stalled: var(--status-stalled);
+  --color-badge-done-bg: var(--badge-done-bg);
+  --color-badge-done-fg: var(--badge-done-fg);
+  --color-badge-going-bg: var(--badge-going-bg);
+  --color-badge-going-fg: var(--badge-going-fg);
+  --color-badge-idle-bg: var(--badge-idle-bg);
+  --color-badge-idle-fg: var(--badge-idle-fg);
+  --color-badge-stalled-bg: var(--badge-stalled-bg);
+  --color-badge-stalled-fg: var(--badge-stalled-fg);
+  --color-ola: var(--ola);
+  --color-ola-wood: var(--ola-wood);
+  --color-ola-pin: var(--ola-pin);
+  --color-ola-tag: var(--ola-tag);
+  --color-paper: var(--paper);
+  --color-code: var(--code);
   --color-kasavu-edge: var(--kasavu-edge);
   --color-trail-red: var(--trail-red);
   --color-trail-yellow: var(--trail-yellow);
@@ -431,6 +484,9 @@
   --text-stat: 34px;
   --text-stat--line-height: 1.1;
   --text-stat--font-weight: 700;
+  --text-record-title: 32px;
+  --text-record-title--line-height: 1.1;
+  --text-record-title--font-weight: 700;
   --text-glance-label: 14px;
   --text-glance-label--line-height: 1.25;
   --text-glance-label--font-weight: 700;

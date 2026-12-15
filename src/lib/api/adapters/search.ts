@@ -63,7 +63,7 @@ export async function loadSearch(query: string): Promise<SearchRecord[]> {
     return {
       kind: "person",
       id: h.id,
-      href: routes.person(h.id),
+      href: routes.person(h.slug ?? h.id),
       initials: office ? officeAvatar(office.role) : "—",
       // Portrait from GET /people/{id} (already read for the office and party); null → initials
       photo: p?.photo ?? null,

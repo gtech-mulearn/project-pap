@@ -26,4 +26,6 @@ export type OfficeRowProps = {
 export type PromiseRowProps = {
   lang: Lang;
   promise: PersonPromise;
+  /** The promise page (Records · 18). */
+  href?: string;
 };

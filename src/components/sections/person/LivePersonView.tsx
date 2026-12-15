@@ -86,6 +86,19 @@ export function LivePersonView({ lang, person }: { lang: Lang; person: LivePerso
 
         <Block title={liveCopy.person.profile[lang]}>
           <p className="t-body w-full text-body">{person.declaration[lang]}</p>
+          {/* The person's V6 record pages (16 Full declaration, 17 Manifesto) */}
+          {[
+            { href: routes.personDeclaration(person.id), label: liveCopy.person.declarationLink },
+            { href: routes.manifesto(person.id), label: liveCopy.person.manifestoLink },
+          ].map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className="t-strong w-full text-label focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label"
+            >
+              {l.label[lang]}
+            </Link>
+          ))}
           {person.nameSource && (
             <Link
               href={routes.record(person.nameSource)}

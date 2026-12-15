@@ -90,7 +90,7 @@ export function chainEntry(rep: Representative, current = false): ChainEntry {
         ? where
         : { en: `${label.en} · ${where.en}`, ml: `${label.ml} · ${where.ml}` },
     name: localize(rep.person.name),
-    ...(current ? {} : { href: routes.person(rep.person.id) }),
+    ...(current ? {} : { href: routes.person(rep.person.slug ?? rep.person.id) }),
   };
 }
 
@@ -104,7 +104,7 @@ export function personRow(rep: Representative): PersonRowData {
   const role = officeRole(rep);
   const where = placeName(rep.for_place, rep.for_place.type);
   return {
-    href: routes.person(rep.person.id),
+    href: routes.person(rep.person.slug ?? rep.person.id),
     initials: officeAvatar(rep.role),
     photo: rep.person.photo ?? null,
     party: partyFromApi(factValue(rep.party)),

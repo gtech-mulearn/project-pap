@@ -228,6 +228,19 @@ export type Work = {
   is_multi_seat: boolean;
 };
 
+/**
+ * One promise (GET /promises?person=, GET /promises/{id}). shortcut: no promise is loaded on the server yet, so only
+ * these fields are read and their shape follows /works (title fact, status, category); check it once promises exist.
+ */
+export type PromiseRecordApi = {
+  id: string;
+  title: Fact<LangMap> | null;
+  status: string;
+  category: string | null;
+  /** Whose promise it is (as on GET /promises?place= rows). */
+  person?: { id: string } | null;
+};
+
 /** GET /funds?place=. */
 export type Funds = {
   coverage: { funds: Coverage };

@@ -2,7 +2,29 @@ import { NextResponse, type NextRequest } from "next/server";
 import { LANG_COOKIE, type Lang } from "@/lib/i18n";
 
 // v6 now serves /candidate/[slug] and its /position, /manifesto and /projects tabs; the other sub-pages are still v5.
-export const V5_ROUTES = /^\/(about|browse|places|projects|search|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
+const V5_ROUTES_ALL = /^\/(about|browse|places|projects|search|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
+
+/**
+ * V6 Records pages (src/app/[lang]) under the old URLs, for API records: an API ID has a colon (pap-person:…), a
+ * source a 12-character hash, and every local body's funds page is read from the API. The Figma sample records
+ * (/candidate/mla/declaration, /projects/drinking-water-pipeline-phase-1, /source/kwa-alv-wo-2026-88) stay on v5.
+ */
+const API_ID = String.raw`[^/]*(?::|%3A)[^/]*`;
+const V6_RECORDS = new RegExp(
+  String.raw`^\/(candidate\/${API_ID}\/(declaration|manifesto(\/[^/]+)?)|projects\/${API_ID}|places\/[^/]+\/funds|source\/[0-9a-f]{12})\/?$`,
+  "i",
+);
+
+/** `npm run dev` only: the Figma sample promises and projects that preview the V6 pages (data/records-preview.ts). */
+const DEV_PREVIEWS =
+  process.env.NODE_ENV === "development"
+    ? /^\/(candidate\/mla\/manifesto(\/(piped-drinking-water|clean-up-periyar-at-eloor))?|projects\/(drinking-water-pipeline-phase-1|four-lane-hmt-edappally-road))\/?$/
+    : null;
+
+/** An old (v5) page: the v5 sections, less the V6 record pages. */
+export const V5_ROUTES = {
+  test: (pathname: string) => V5_ROUTES_ALL.test(pathname) && !V6_RECORDS.test(pathname) && !DEV_PREVIEWS?.test(pathname),
+};
 
 /** The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. */
 function withLang(response: NextResponse, lang: Lang) {

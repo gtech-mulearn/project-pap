@@ -73,6 +73,7 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
   const seatSlug = seat?.slug ? (isMp ? `${seat.slug}${LOK_SABHA_SUFFIX}` : seat.slug) : null;
 
   return {
+    id: office.person.id,
     slug,
     level: isMp ? "mp" : "mla",
     name: pick(name, "en") ? name : office.person.name,

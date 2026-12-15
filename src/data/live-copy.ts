@@ -170,6 +170,10 @@ export const liveCopy = {
       no_record: noOfficialRecord,
     } as Record<string, Localized>,
   },
+  records: {
+    notStarted: { en: "Not started", ml: "തുടങ്ങിയിട്ടില്ല" },
+    received: { en: "received", ml: "ലഭിച്ചു" },
+  },
   glance: {
     representativesCaption: (mp: number, mla: number): Localized => ({
       en: `${mp} ${mp === 1 ? "MP" : "MPs"} and ${mla} ${mla === 1 ? "MLA" : "MLAs"}`,
@@ -197,6 +201,8 @@ export const liveCopy = {
       ml: "സത്യവാങ്മൂലം ഇതുവരെ ചേർത്തിട്ടില്ല.",
     },
     declarationsAdded: (n: number): Localized => ({ en: `${n} declarations added.`, ml: `${n} സത്യവാങ്മൂലങ്ങൾ ചേർത്തു.` }),
+    declarationLink: { en: "Full declaration ›", ml: "പൂർണ്ണ സത്യവാങ്മൂലം ›" },
+    manifestoLink: { en: "Manifesto ›", ml: "പ്രകടനപത്രിക ›" },
     nameSource: { en: "Name from the official record ›", ml: "പേര് ഔദ്യോഗിക രേഖയിൽ നിന്ന് ›" },
     /** Person header photo: zoom button and its dialog's close button. */
     viewPhoto: (name: Localized): Localized => ({ en: `View photo of ${name.en}`, ml: `${name.ml}-ന്റെ ഫോട്ടോ കാണുക` }),

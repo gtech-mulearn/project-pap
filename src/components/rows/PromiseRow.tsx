@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { RecordStatusBadge } from "@/components/badges";
 import { Badge, Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui";
 import { pick } from "@/lib/api/format";
@@ -7,12 +8,12 @@ import type { PromiseRowProps } from "./rows.types";
 /**
  * Figma a.row.tilt in the 13b promise list: category, promise, the document behind its status, and the status.
  * On a phone the badge drops under the text when the row is narrow (Figma phone 13b).
- * shortcut: not a link yet; it opens the promise page once that page is built.
+ * With `href` the row opens the promise page (Records · 18).
  */
-export function PromiseRow({ lang, promise }: PromiseRowProps) {
+export function PromiseRow({ lang, promise, href }: PromiseRowProps) {
   const evidence = pick(promise.evidence, lang);
-  return (
-    <Item variant="row" size="row" className="flex-wrap hover:bg-card">
+  const body = (
+    <>
       {promise.category && (
         <ItemMedia>
           <Badge variant="category">{pick(promise.category, lang)}</Badge>
@@ -27,6 +28,15 @@ export function PromiseRow({ lang, promise }: PromiseRowProps) {
       <ItemActions className="ml-auto">
         <RecordStatusBadge lang={lang} status={promise.status} />
       </ItemActions>
+    </>
+  );
+  return href ? (
+    <Item variant="row" size="row" className="flex-wrap hover:bg-accent" asChild>
+      <Link href={href}>{body}</Link>
+    </Item>
+  ) : (
+    <Item variant="row" size="row" className="flex-wrap hover:bg-card">
+      {body}
     </Item>
   );
 }
