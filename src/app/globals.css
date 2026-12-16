@@ -47,6 +47,7 @@
   --palette-trail-sun: #ffd54a;
   /* Place pages (05-12): office avatars, party chips and the sparks around the hero art */
   --palette-avatar-ml: #ffd54f;
+  --palette-verify: #ffe27a; /* tokens.json lively/verify: the ? mark */
   --palette-avatar-ch: #d8f0b0;
   --palette-avatar-wc: #e6d4ff;
   --palette-avatar-my: #ffc9b0;
@@ -57,6 +58,7 @@
   --palette-spark-red: #c8553d;
   --palette-spark-green: #5fb84f;
   --palette-coconut: #a5c43a;
+  --palette-maveli-dust: #efe3c6;
   /* Person pages (Foundations lively/avatar, alliance/*) */
   --palette-avatar: #ffd54f;
   /* tokens.json color/status: promise and work states (badge fill and text, bar segment). */
@@ -141,6 +143,7 @@
   --art-fish: var(--palette-art-fish);
   --avatar-mp: var(--palette-glance);
   --avatar-ml: var(--palette-avatar-ml);
+  --verify: var(--palette-verify);
   --avatar-ch: var(--palette-avatar-ch);
   --avatar-wc: var(--palette-avatar-wc);
   --avatar-my: var(--palette-avatar-my);
@@ -177,6 +180,7 @@
   --trail-yellow: var(--palette-gold);
   --trail-green: var(--palette-trail-green);
   --trail-yellow-light: var(--palette-trail-sun);
+  --maveli-dust: var(--palette-maveli-dust);
 
   /* Person pages: avatar fills (lively/avatar, lively/cyan, lively/chip) */
   --avatar: var(--palette-avatar);
@@ -278,6 +282,7 @@
   --color-art-fish: var(--art-fish);
   --color-avatar-mp: var(--avatar-mp);
   --color-avatar-ml: var(--avatar-ml);
+  --color-verify: var(--verify);
   --color-avatar-ch: var(--avatar-ch);
   --color-avatar-wc: var(--avatar-wc);
   --color-avatar-my: var(--avatar-my);
@@ -313,6 +318,7 @@
   --color-trail-yellow: var(--trail-yellow);
   --color-trail-green: var(--trail-green);
   --color-trail-yellow-light: var(--trail-yellow-light);
+  --color-maveli-dust: var(--maveli-dust);
   --color-avatar: var(--avatar);
   --color-status-done-bg: var(--status-done-bg);
   --color-status-done-fg: var(--status-done-fg);
@@ -453,6 +459,9 @@
   --text-district-title-phone: 55px;
   --text-district-title-phone--line-height: 1.1;
   --text-district-title-phone--font-weight: 700;
+  --text-loader-title: 24px;
+  --text-loader-title--line-height: 1.1;
+  --text-loader-title--font-weight: 700;
   --text-district-caption: 15px;
   --text-district-caption--line-height: 1.55;
   --text-panel-title: 18px;
@@ -679,6 +688,54 @@
     }
     50% {
       transform: scale(0.6);
+    }
+  }
+
+  /* Running Maveli (States 01c, 01d, 03a): legs swing in turn, the body bobs and rocks, the runner crosses the border */
+  --animate-maveli-leg: maveli-leg 420ms ease-in-out infinite alternate;
+  --animate-maveli-leg-back: maveli-leg 420ms ease-in-out -420ms infinite alternate;
+  --animate-maveli-bob: maveli-bob 210ms ease-in-out infinite alternate;
+  --animate-maveli-cross: maveli-cross 2.4s linear infinite;
+  --animate-maveli-dust: maveli-dust 420ms ease-out infinite;
+  --animate-loader-in: loader-in 200ms ease-out 300ms both;
+
+  @keyframes maveli-leg {
+    from {
+      transform: rotate(-9deg);
+    }
+    to {
+      transform: rotate(9deg);
+    }
+  }
+  @keyframes maveli-bob {
+    from {
+      transform: translateY(0) rotate(-1.5deg);
+    }
+    to {
+      transform: translateY(-4%) rotate(1.5deg);
+    }
+  }
+  @keyframes maveli-cross {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100vw);
+    }
+  }
+  @keyframes maveli-dust {
+    from {
+      opacity: 0.9;
+      transform: translateX(0) scale(0.6);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(-10px) scale(1.2);
+    }
+  }
+  @keyframes loader-in {
+    from {
+      opacity: 0;
     }
   }
 

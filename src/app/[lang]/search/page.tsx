@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { PlaceError } from "@/components/sections/places";
+import { SearchResultsView } from "@/components/sections/search";
+import type { SearchRecord } from "@/data/search";
+import { loadSearch, MIN_QUERY_LENGTH } from "@/lib/api/adapters/search";
+import { isLang, localePath, t } from "@/lib/i18n";
+import { searchHref } from "@/lib/routes";
+
+type Params = Promise<{ lang: string }>;
+type SearchParams = Promise<{ q?: string | string[] }>;
+
+function readQuery(q: string | string[] | undefined) {
+  return (Array.isArray(q) ? q[0] : q)?.trim() ?? "";
+}
+
+export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: SearchParams }): Promise<Metadata> {
+  const [{ lang }, { q }] = await Promise.all([params, searchParams]);
+  if (!isLang(lang)) return {};
+  const query = readQuery(q);
+  return { title: `${query ? t(lang, "search.title", { q: query }) : t(lang, "search.crumb")} · ${t(lang, "site.name")}` };
+}
+
+/**
+ * Desktop and Phone · 03 Search results, route /search?q=… (English) and /ml/search?q=… (Malayalam), from
+ * GET /search. No query → Home, where searching starts (Figma has no empty-search screen). A one-letter query asks for
+ * more (the API needs two). The API failing → the V6 error state, never "no match".
+ */
+export default async function SearchPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  const [{ lang }, { q }] = await Promise.all([params, searchParams]);
+  if (!isLang(lang)) notFound();
+  const query = readQuery(q);
+  if (!query) redirect(localePath(lang, "/"));
+
+  const tooShort = query.length < MIN_QUERY_LENGTH;
+  let results: SearchRecord[];
+  try {
+    results = await loadSearch(query);
+  } catch (error) {
+    return <PlaceError lang={lang} error={error} retryHref={localePath(lang, searchHref(query))} />;
+  }
+
+  return (
+    <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
+      {/* key: a new search starts over (the box holds the new query, the "All" chip is selected). */}
+      <SearchResultsView key={query} lang={lang} query={query} results={results} tooShort={tooShort} />
+    </main>
+  );
+}

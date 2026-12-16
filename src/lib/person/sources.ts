@@ -19,6 +19,15 @@ export async function loadPersonSources(slug: string): Promise<PersonSource[]> {
   const office = await findOffice(slug);
   if (!office) return [];
   const person = await getPerson(office.person.id);
+  if (person?.sources) {
+    return person.sources.map((card) => ({
+      id: card.id,
+      type: card.type,
+      title: card.title,
+      issuedBy: card.issued_by,
+      officialReference: card.official_reference,
+    }));
+  }
   const found = await Promise.all(sourceIds(person).map((id) => getSourceRecord(id)));
   return found.flatMap((item) => (item ? [toPersonSource(item.record)] : []));
 }

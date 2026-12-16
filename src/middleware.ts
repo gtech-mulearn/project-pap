@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { PILOT_DISTRICT } from "@/components/sections/places/trail";
 import { LANG_COOKIE, type Lang } from "@/lib/i18n";
 
 // v6 serves /mla/[slug] and /mp/[slug] with their tabs. The old /candidate/[slug] address and its v6 tabs still reach
-// v6, which redirects them there; a person's other /candidate/ sub-pages are still v5.
-const V5_ROUTES_ALL = /^\/(about|browse|places|projects|search|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
+// v6, which redirects them there, and so does /candidate/[API id] (CandidateView for anyone with no office page);
+// a person's other /candidate/ sub-pages are still v5.
+const V5_ROUTES_ALL = /^\/(browse|places|projects|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
 
 /**
  * V6 Records pages (src/app/[lang]) under the old URLs, for API records: an API ID has a colon (pap-person:…), a
@@ -24,8 +26,27 @@ const DEV_PREVIEWS =
 
 /** An old (v5) page: the v5 sections, less the V6 record pages. */
 export const V5_ROUTES = {
-  test: (pathname: string) => V5_ROUTES_ALL.test(pathname) && !V6_RECORDS.test(pathname) && !DEV_PREVIEWS?.test(pathname),
+  test: (pathname: string) =>
+    V5_ROUTES_ALL.test(pathname) && !V6_RECORDS.test(pathname) && !DEV_PREVIEWS?.test(pathname),
 };
+
+/** A v5 place or ward page's v6 address (/places/x → /place/x, /wards/x → /ward/x), or null. */
+const OLD_PLACE = /^\/(places|wards)\/([^/]+)\/?$/;
+export function v6PlacePath(pathname: string): string | null {
+  const match = pathname.match(OLD_PLACE);
+  return match ? `/${match[1] === "places" ? "place" : "ward"}/${match[2]}` : null;
+}
+
+/**
+ * Where an old (v5) page now lives on v6: a place's projects list on its holder's Projects tab (via the place page),
+ * Browse and the projects list on the pilot district, and the Figma sample pages (no v6 twin) on Home.
+ */
+export function v6Replacement(pathname: string, search: URLSearchParams): string {
+  const place = search.get("place");
+  if (/^\/projects\/?$/.test(pathname) && place) return `/place/${encodeURIComponent(place)}`;
+  if (/^\/(browse|projects)\/?$/.test(pathname)) return `/district/${PILOT_DISTRICT}`;
+  return "/";
+}
 
 /** The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. */
 function withLang(response: NextResponse, lang: Lang) {
@@ -36,8 +57,21 @@ function withLang(response: NextResponse, lang: Lang) {
 /** English is served at the bare path: "/" and "/why" render the /en pages. Malayalam lives under /ml. */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  // The old (v5) pages in src/app/(v5) have no [lang] segment: serve them as they are.
-  if (V5_ROUTES.test(pathname)) return NextResponse.next();
+  // Every place and ward has a v6 page: send the old address there, in the reader's language.
+  const moved = v6PlacePath(pathname);
+  if (moved) {
+    const url = request.nextUrl.clone();
+    url.pathname = request.cookies.get(LANG_COOKIE)?.value === "ml" ? `/ml${moved}` : moved;
+    return NextResponse.redirect(url);
+  }
+  // Every page is on v6 now: send what is left of v5 to its v6 replacement.
+  if (V5_ROUTES.test(pathname)) {
+    const url = request.nextUrl.clone();
+    const to = v6Replacement(pathname, url.searchParams);
+    url.pathname = request.cookies.get(LANG_COOKIE)?.value === "ml" ? (to === "/" ? "/ml" : `/ml${to}`) : to;
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
   if (prefix) return withLang(NextResponse.next(), prefix);
 

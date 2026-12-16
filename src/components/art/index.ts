@@ -11,6 +11,7 @@ export { JumpingFish } from "./JumpingFish";
 export { KasavuBorder } from "./KasavuBorder";
 export { KeralaMap } from "./KeralaMap";
 export { Landmark } from "./Landmark";
+export { MaveliRunner } from "./MaveliRunner";
 export { PalmArt } from "./PalmArt";
 export { PersonSky } from "./PersonSky";
 export type {
@@ -33,6 +34,7 @@ export type {
   KasavuBorderProps,
   KeralaMapProps,
   LandmarkProps,
+  MaveliRunnerProps,
   MapShape,
   PersonSkyProps,
   PlaceArtProps,

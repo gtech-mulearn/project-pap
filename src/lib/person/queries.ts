@@ -49,6 +49,7 @@ export function personSourcesQuery(slug: string) {
 /** Server side: fetch a person into a fresh client, for the page to dehydrate (and to 404 when null). */
 export async function prefetchPersonOverview(slug: string) {
   const queryClient = new QueryClient();
-  const person = await queryClient.fetchQuery(personOverviewQuery(slug));
+  // The route param arrives encoded: an API ID key (a shared slug's link) is pap-person%3A…, the API's is pap-person:….
+  const person = await queryClient.fetchQuery(personOverviewQuery(decodeURIComponent(slug)));
   return { queryClient, person };
 }

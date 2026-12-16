@@ -37,6 +37,11 @@ function cardLabel(kind: GlanceKind, lang: Lang, values: GlanceValues): string {
   return t(lang, "glance.plan.label");
 }
 
+/** Why a card's figure is the dash: "Not added yet" (the panel's footnote explains the dash) or "Could not load". */
+function cardNote(kind: GlanceKind, values: GlanceValues): string {
+  return kind === "papers" ? values.worksNote : kind === "bag" ? values.fundsNote : kind === "hand" ? values.planNote : "";
+}
+
 /**
  * Figma button.gl: an illustrated figure. Each tap turns its sign or tag over in 3D (04 → 04b and back) and replays
  * the card's effects. A shadcn Toggle (real button, aria-pressed, Enter and Space) around a shadcn Card.
@@ -65,6 +70,8 @@ export function GlanceCard({ lang, kind, values }: GlanceCardProps) {
   }
 
   const effects = GLANCE_EFFECTS[kind];
+  const label = cardLabel(kind, lang, values);
+  const note = cardNote(kind, values);
   const art =
     kind === "people" ? (
       <CoupleIllustration
@@ -111,8 +118,19 @@ export function GlanceCard({ lang, kind, values }: GlanceCardProps) {
       >
         <span ref={card} data-slot="glance-card">
           {art}
+          {/* A failed figure says so in place of the label; "Not added yet" is read out only, the label keeps its fit. */}
           <span className="relative text-glance-label text-copy">
-            {cardLabel(kind, lang, values)}
+            {note === t(lang, "glance.error") ? (
+              <>
+                <span className="sr-only">{label}: </span>
+                {note}
+              </>
+            ) : (
+              <>
+                {label}
+                {note && <span className="sr-only"> · {note}</span>}
+              </>
+            )}
           </span>
           {effects.coins && <CoinBurst burst={burst} />}
         </span>

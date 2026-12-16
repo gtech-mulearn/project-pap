@@ -1,4 +1,4 @@
-import type { MessageKey } from "@/lib/i18n";
+import type { Localized } from "@/lib/i18n";
 
 /** The three kinds of elected body a term can belong to (Figma 04a menu groups). */
 export type TermGroup = "assembly" | "lokSabha" | "council";
@@ -20,30 +20,34 @@ export type PlaceKind = "lokSabha" | "assembly" | "corporation";
 export type PlaceSummary = {
   slug: string;
   kind: PlaceKind;
-  /** Message-catalogue key of the place name. */
-  nameKey: MessageKey;
-  /** The elected member's name; null while it is not in the records. */
-  holderName: string | null;
+  name: Localized;
+  /** The member in each term the records hold; a term missing here has no one recorded (shown as no name). */
+  holders: Partial<Record<TermId, Localized>>;
   /** Lok Sabha seat: assembly seats inside it. */
   assemblyCount?: number;
   /** Assembly seat: local bodies inside it. */
   localBodyCount?: number;
 };
 
-/** "At a glance" figures. Money is in crore rupees. */
+/**
+ * One "at a glance" figure: a number from the API, "notAdded" (the API has none loaded) or "error" (the API failed).
+ * Neither of the last two is ever shown as 0.
+ */
+export type GlanceFigure = number | "notAdded" | "error";
+
+/** "At a glance" figures. Counts are per term; money is in paise, for the latest financial year the API holds. */
 export type DistrictGlance = {
-  mp: number;
-  mla: number;
-  works: number;
+  mp: Partial<Record<TermId, number>>;
+  mla: Partial<Record<TermId, number>>;
   seats: number;
-  mlaFundsCr: number;
-  mpFundsCr: number;
-  planFundCr: number;
+  works: GlanceFigure;
+  mlaFundsPaise: GlanceFigure;
+  mpFundsPaise: GlanceFigure;
+  planFundPaise: GlanceFigure;
 };
 
 export type DistrictDetail = {
   slug: string;
-  live: boolean;
   lokSabha: PlaceSummary;
   assembly: PlaceSummary[];
   corporations: PlaceSummary[];

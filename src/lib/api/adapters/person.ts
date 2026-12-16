@@ -1,7 +1,7 @@
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { partyFromApi, partyStyle, type PartyRef } from "@/data/parties";
-import { liveCopy, roleLabel } from "@/data/live-copy";
+import { committeeLabel, liveCopy, roleLabel } from "@/data/live-copy";
 import type { TileIconName } from "@/components/ui/TileIcon";
 import { factValue, formatCount, localize, officeTermRange } from "../format";
 import { getPerson, getPlace, getRepresentatives, placeIndex } from "../services";
@@ -36,8 +36,14 @@ export type LivePerson = {
   parents: { name: Localized; href: string }[];
   offices: { id: string; icon: TileIconName; label: Localized; title: Localized; caption: Localized; href?: string }[];
   elections: { id: string; label: Localized; title: Localized; caption: Localized; href?: string }[];
-  /** Profile caption: declaration added or not, from `coverage.affidavits`. */
+  /** Profile caption: declaration added or not, from v1.2 `declaration` / `affidavits`. */
   declaration: Localized;
+  /** The latest affidavit's ID (v1.2 `declaration.id`), or null until one is loaded. */
+  declarationId: string | null;
+  /** API party ID of the primary office (else the latest election): finds the party's manifestos. */
+  partyId: string | null;
+  /** API place ID of the primary office's seat: the place a party manifesto's promises are read for. */
+  seatId: string | null;
   /** Source record of the name (go:20). */
   nameSource?: string;
 };
@@ -57,7 +63,8 @@ function officePlaceName(o: Office): Localized {
 function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeIndex>>, executivePortfolios: Set<string>) {
   const seat = isSeatOffice(o) ? o : null;
   const r = seat ? officeRole({ level: seat.level, role: o.role, for_place: o.place }) : roleLabel(o.role);
-  const at = officePlaceName(o);
+  // A standing committee post (v1.2 `committee`): "Chairperson, Works standing committee".
+  const at = o.committee ? committeeLabel(o.committee) : officePlaceName(o);
   const pf = factValue(o.portfolio);
   const partyShort = o.party ? partyStyle(partyFromApi(o.party.value)).short : null;
   const range = officeTermRange(o.term, factValue(o.start_on), o.end_on); // "2024–2029"
@@ -105,7 +112,8 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
       .map((r) => chainEntry(r, r.person.id === person.id));
 
     // Breadcrumb: assembly seat (if one), local body, ward — the places above and at this office.
-    const place = await getPlace(office.place.id);
+    // Only the breadcrumb needs the place: when its detail fails, the profile still opens with a shorter trail.
+    const place = await getPlace(office.place.id).catch(() => null);
     const seats = place?.assembly_seats ?? [];
     if (office.level !== "mp" && office.level !== "mla" && seats.length === 1) {
       const href = placeHref(seats[0].id, "assembly_constituency", index.byId);
@@ -164,7 +172,12 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
         };
       }),
     declaration:
-      person.affidavits.length > 0 ? liveCopy.person.declarationsAdded(person.affidavits.length) : liveCopy.person.declarationNotAdded,
+      person.affidavits.length > 0 || person.declaration
+        ? liveCopy.person.declarationsAdded(Math.max(person.affidavits.length, 1))
+        : liveCopy.person.declarationNotAdded,
+    declarationId: person.declaration?.id ?? person.affidavits[0]?.id ?? null,
+    partyId: factValue(office?.party ?? person.elections[0]?.party)?.id ?? null,
+    seatId: office?.place.id ?? null,
     nameSource: person.name.en?.source ?? person.name.ml?.source,
   };
 }

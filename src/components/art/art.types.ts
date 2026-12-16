@@ -53,6 +53,8 @@ export type ArtTextTone = "ink" | "emphasis" | "note" | "bag" | "coin";
 export type ArtText = {
   key: MessageKey;
   vars?: Partial<Record<string, GlanceField>>;
+  /** Not drawn while this figure is the dash (not loaded or failed): its unit ("CRORE", "Cr") would read as money. */
+  optional?: GlanceField;
   /** SVG matrix(a b c d e f) of the text box, in scene units. */
   matrix: readonly number[];
   width: number;
@@ -148,7 +150,7 @@ export type CoinsIllustrationProps = GlanceIllustrationProps & {
   kind: "bag" | "hand";
 };
 
-/** Glyph names in public/glyphs (from needed/svg). */
+/** Glyph names in public/art/glyphs (from needed/svg). */
 export type GlyphName = "kathakali" | "thullal1" | "thullal2" | "sadya" | "chenda" | "jackfruit" | "kannadi" | "appam";
 
 export type GlyphProps = {
@@ -161,5 +163,11 @@ export type GlyphProps = {
 };
 
 export type PersonSkyProps = {
+  className?: string;
+};
+
+export type MaveliRunnerProps = {
+  /** Dust puffs behind the heels (01d, the runner on the border). */
+  dust?: boolean;
   className?: string;
 };

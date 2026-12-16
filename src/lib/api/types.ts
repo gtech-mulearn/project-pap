@@ -36,7 +36,7 @@ export type Envelope<T> = {
 /** A party as embedded in other records. Independents have `id: null` and `independent: true`. */
 export type PartyRefApi = { id: string | null; short_name?: LangMap; independent?: boolean };
 
-export type PlaceType = "lok_sabha_constituency" | "assembly_constituency" | "local_body" | "ward" | "state";
+export type PlaceType = "lok_sabha_constituency" | "assembly_constituency" | "local_body" | "ward" | "state" | "district";
 /** Local body kinds seen on the server: grama panchayat, municipality, municipal corporation. */
 export type LocalBodyType = "gp" | "mty" | "mcorp" | (string & {});
 
@@ -56,6 +56,15 @@ export type PlaceListItem = {
   local_body_count: number;
   ward_count: number;
   delimitation_year: number | null;
+  /** v1.2: who holds the place's own office now (MP, MLA, local body head, ward member); null when no one is recorded. */
+  head?: PlaceHead | null;
+};
+
+/** v1.2 `head` on GET /places items. */
+export type PlaceHead = {
+  person: { id: string; name: LangMap; slug?: string; photo: string | null };
+  role: string;
+  party: PartyRefApi | null;
 };
 
 export type Level = "mp" | "mla" | "local_body_head" | "ward_member";
@@ -101,6 +110,20 @@ export type PlaceDetail = Omit<PlaceListItem, "local_body_count" | "ward_count">
   };
   check: { verified_fact_count: number; unverified_fact_count: number; checker_count: number; last_checked_at: string | null };
   updated_at: string;
+  /** v1.2: a local body's or ward's district (null until districts are loaded). Absent on older answers. */
+  district?: { id: string; name: LangMap } | null;
+  /** v1.2: the latest 5 ward sabha visits in the place's wards. */
+  ward_sabha_visits?: Observation[];
+  /** v1.2 coverage register: why a section is empty (10.4). */
+  coverage?: CoverageEntry[];
+};
+
+/** v1.2 coverage register entry (10.4). A dataset without an entry is not listed. */
+export type CoverageEntry = {
+  dataset: string;
+  state: "available" | "partial" | "missing" | "requested" | "not_added_yet" | "later_phase" | (string & {});
+  last_checked_at: string | null;
+  recorded_for: string | null;
 };
 
 /** One row of GET /places/{id}/wards. `member` and `party` may be missing. */
@@ -130,6 +153,8 @@ export type Office = {
   end_on: string | null;
   is_current: boolean;
   term: string | null;
+  /** v1.2: the committee code of a standing committee post (works, finance, …); null for every other office. */
+  committee?: string | null;
 };
 
 /** An office with a seat level (MP, MLA, local body head, ward member): it has a place page. */
@@ -157,7 +182,14 @@ export type PersonDetail = {
     vote_share_pct: number | null;
     votes: Fact<number> | null;
   }[];
-  affidavits: unknown[];
+  /** v1.2: every affidavit, newest first. */
+  affidavits: DeclarationSummary[];
+  /** v1.2: the latest affidavit as a summary card, or null until one is loaded. Absent on older answers. */
+  declaration?: DeclarationSummary | null;
+  /** v1.2: public profile pages (http/https only). */
+  links?: { kind: string; url: Fact<string> }[];
+  /** v1.2: every document behind the page, newest first (the Sources tab). */
+  sources?: SourceCard[];
   coverage: Partial<Record<"affidavits" | "promises" | "works", Coverage>>;
   check: PlaceDetail["check"];
   updated_at: string;
@@ -166,20 +198,22 @@ export type PersonDetail = {
 /** Promise statuses GET /promises accepts (its `status` filter error lists them). */
 export type PromiseStatus = "completed" | "in_progress" | "no_record" | "stalled" | "modified" | "dropped";
 
-/**
- * One row of GET /promises?place=.
- * shortcut: the server has no promises yet and publishes no schema, so only status is confirmed; the other fields
- * follow the Figma 13b row (title, category, evidence, election). Check them against the first real answer.
- */
+/** v1.2 promise progress (8.2): null when the promise has no target. */
+export type Progress = { documented_quantity: number | null; target_quantity: number; unit: string | null; share: number | null };
+
+/** One row of GET /promises (?place=, ?person=, ?manifesto=), as v1.2 documents it (8.2). */
 export type PromiseApi = {
   id: string;
-  slug?: string | null;
-  title: Fact<LangMap> | LangMap;
-  category?: LangMap | null;
-  status: PromiseStatus;
-  person?: { id: string } | null;
-  election?: { id: string; year: number } | null;
-  evidence?: { title: LangMap | null } | null;
+  number: number | null;
+  text: Fact<LangMap> | null;
+  status: PromiseStatus | (string & {});
+  topic: { code: string | null; label: LangMap | null } | null;
+  issuer: { id: string | null; name: LangMap | null } | null;
+  manifesto_id: string | null;
+  evidence_count: number;
+  progress?: Progress | null;
+  target_quantity?: number | null;
+  target_unit?: string | null;
 };
 
 /** "available" when data is loaded; "not_added_yet" when none is. Not the same as "nothing exists". */
@@ -195,6 +229,20 @@ export type SearchHit = {
   score: number;
   /** Real link of a source; null for other kinds. */
   url: string | null;
+  /** People: portrait link, or null. */
+  photo?: string | null;
+  /** People: the offices they hold now (empty when none; past offices are not listed). */
+  roles?: SearchRole[];
+};
+
+/** One current office on a person search hit. A ward's `name` is null: it is named by `number`. */
+export type SearchRole = {
+  level: OfficeLevel;
+  role: string;
+  place: PlaceRef & { type: PlaceType };
+  party: PartyRefApi | null;
+  portfolio: LangMap | null;
+  start_on: string | null;
 };
 
 /** GET /records/{hash12}. */
@@ -228,17 +276,37 @@ export type Work = {
   is_multi_seat: boolean;
 };
 
-/**
- * One promise (GET /promises?person=, GET /promises/{id}). shortcut: no promise is loaded on the server yet, so only
- * these fields are read and their shape follows /works (title fact, status, category); check it once promises exist.
- */
-export type PromiseRecordApi = {
-  id: string;
-  title: Fact<LangMap> | null;
-  status: string;
-  category: string | null;
-  /** Whose promise it is (as on GET /promises?place= rows). */
-  person?: { id: string } | null;
+/** GET /works/{id}: the v1.2 fields beside the row's (9.1). Absent on older answers. */
+export type WorkDetail = Work & {
+  promises?: { id: string; text: Fact<LangMap> | null; status: string; manifesto_id: string | null; issuer: { id: string | null; name: LangMap | null } }[];
+  site_checks?: Observation[];
+  location_description?: Fact<LangMap> | null;
+  sources?: SourceCard[];
+};
+
+/** GET /promises/{id} (8.3). */
+export type PromiseRecordApi = PromiseApi & {
+  evidence: { work_id: string; title: LangMap | null; status_code: string }[];
+  timeline?: {
+    id: string;
+    kind: string | null;
+    event_on: Fact<string> | null;
+    documented_quantity: Fact<number> | null;
+    work: { id: string; title: LangMap | null; status_code: string } | null;
+    source: SourceCard | null;
+  }[];
+  government_statements?: {
+    id: string;
+    issued_by: Fact<LangMap> | null;
+    statement: Fact<LangMap> | null;
+    issued_on: Fact<string> | null;
+    source: SourceCard | null;
+  }[];
+  places?: { id: string; name: LangMap; type?: string }[];
+  manifesto?: { id: string; title: LangMap | null; issuer: { id: string | null; name: LangMap | null } } | null;
+  manifesto_page?: number | null;
+  department?: { id: string | null; name: LangMap } | null;
+  due_on?: Fact<string> | null;
 };
 
 /** GET /funds?place=. */
@@ -296,3 +364,88 @@ export type ElectionView =
   | { kind: "now" }
   | ({ kind: "assembly" } & PastElection)
   | ({ kind: "lok_sabha" } & PastElection);
+
+// ---- v1.2 records (docs "Dev API release v1.2", section 12)
+
+/** A document as a card (2.2): wherever a page lists its documents. Restricted sources never appear. */
+export type SourceCard = {
+  id: string;
+  type: string;
+  title: LangMap | null;
+  issued_by: LangMap | null;
+  official_reference: string | null;
+  document_on: string | null;
+  source_url: string | null;
+};
+
+/** GET /affidavits?person= item and `declaration` on GET /people/{id} (4.1). Money in paise. */
+export type DeclarationSummary = {
+  id: string;
+  election: { id: string; name: LangMap; year: number } | null;
+  seat: { id: string; name: LangMap; number: number | null; type: string } | null;
+  filed_on: Fact<string> | null;
+  age: Fact<number> | null;
+  occupation: Fact<LangMap> | null;
+  highest_education: Fact<string> | null;
+  totals: { movable_paise: number | null; immovable_paise: number | null; assets_paise: number | null; liabilities_paise: number | null };
+  declared_case_count: Fact<number> | null;
+  declared_conviction_count: Fact<number> | null;
+};
+
+/** GET /affidavits/{id} (4.2): everything as declared in the affidavit. */
+export type Declaration = DeclarationSummary & {
+  person: { id: string; name: LangMap; slug?: string; photo: string | null } | null;
+  party: Fact<PartyRefApi> | null;
+  name_in_affidavit: Fact<string> | null;
+  education: { id: string; qualification: Fact<LangMap> | null; institution: Fact<LangMap> | null; year: Fact<string> | null }[];
+  assets: {
+    id: string;
+    kind: "movable" | "immovable" | null;
+    type: string | null;
+    owner: string | null;
+    amount_paise: Fact<number> | null;
+    description: Fact<LangMap> | null;
+    is_subtotal: boolean;
+  }[];
+  liabilities: { id: string; type: string | null; owner: string | null; amount_paise: Fact<number> | null; description: Fact<LangMap> | null }[];
+  cases: {
+    id: string;
+    case_number: Fact<string> | null;
+    court: Fact<LangMap> | null;
+    sections: Fact<string> | null;
+    declared_status: Fact<string> | null;
+    convicted: Fact<boolean> | null;
+    court_check: { status: Fact<string> | null; checked_on: string | null; next_hearing_on: string | null; judgment_on: string | null } | null;
+  }[];
+  source: SourceCard | null;
+};
+
+/** GET /manifestos item (5.1). Issuers come alphabetical from the API; keep that order. */
+export type ManifestoApi = {
+  id: string;
+  title: Fact<LangMap> | null;
+  issuer: { id: string | null; name: LangMap | null; kind: "party" | "front" | "person" | null };
+  election: { id: string; name: LangMap; year: number } | null;
+  scope: PlaceRef | null;
+  issued_on: Fact<string> | null;
+  page_count: Fact<number> | null;
+  promise_count: number;
+  /** Statuses with no promise are left out: a missing key is 0. */
+  status_counts: Partial<Record<string, number>>;
+  source: SourceCard | null;
+};
+
+/** GET /observations item (6.1): what the team saw. Shown beside the official record, never instead of it. */
+export type Observation = {
+  id: string;
+  kind: "work_site_check" | "ward_sabha_visit";
+  source_kind: "our_observation";
+  observed_on: Fact<string> | null;
+  how_known: Fact<string> | null;
+  observation: Fact<LangMap> | null;
+  stage_seen: Fact<string> | null;
+  work_done_pct: Fact<number> | null;
+  work: { id: string; title: LangMap | null } | null;
+  ward: { id: string; name: LangMap | null } | null;
+  sources: SourceCard[];
+};

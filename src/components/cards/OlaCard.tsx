@@ -35,7 +35,7 @@ export function OlaCard({ href, tag, title, issuer, reference, action, className
 }
 
 /** One wooden board with its two pegs. */
-function OlaBoard() {
+export function OlaBoard() {
   return (
     <span className="relative block h-4 rounded-bar border-2 border-border bg-ola-board">
       <span className="absolute top-1/2 left-4.5 size-1.5 -translate-y-1/2 rounded-full bg-foreground" />

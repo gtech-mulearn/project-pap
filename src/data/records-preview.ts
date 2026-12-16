@@ -106,7 +106,7 @@ export function previewProject(slug: string): LiveProject | null {
       releasedPaise: crore(2.2),
       sanctionedAwaiting: true,
       releasedAwaiting: true,
-      sources: [{ ...detail.record, citedBy: 0 }],
+      sources: [detail.record],
     };
   }
   // 19a: its row is on 16; the detail below is Figma's 19a frame.

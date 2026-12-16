@@ -10,10 +10,6 @@ type Params = Promise<OfficePageParams>;
 /** ISR: built on the first visit, then refreshed at most once a minute, like the API cache (lib/api/client). */
 export const revalidate = 60;
 
-export function generateStaticParams() {
-  return [];
-}
-
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, office, slug } = await params;
   if (!isLang(lang) || !isOffice(office)) return {};

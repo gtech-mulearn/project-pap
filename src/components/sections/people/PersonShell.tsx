@@ -39,7 +39,7 @@ export function PersonShell({ lang, person, active, children }: PersonShellProps
             { label: t(lang, "place.kerala"), href: localePath(lang, "/") },
             {
               label: t(lang, "person.lok_sabha_crumb", { seat: pick(person.seat.name, lang) ?? "" }),
-              href: person.seat.slug ? `/places/${person.seat.slug}` : undefined,
+              href: person.seat.slug ? localePath(lang, `/place/${person.seat.slug}`) : undefined,
             },
             { label: name },
           ]}

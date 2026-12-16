@@ -15,6 +15,7 @@ import type { ProjectViewProps } from "./records.types";
  * Desktop and Phone · 19 / 19a Project (Figma 595:105553, 595:107893): who pays and who approved, the money and the
  * source. Values the API does not publish for a work (who recommended, approved and carries it out) say "Not added yet".
  * The place (line, chain, crumbs) and the approvals render only when given: a work carries neither on the API yet.
+ * Site checks (v1.2 observations) sit beside the money, labelled as what the team saw, never as official figures.
  */
 export function ProjectView({ lang, project }: ProjectViewProps) {
   const notAdded = liveCopy.notAddedYet[lang];
@@ -81,6 +82,27 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
               <p className="text-note text-muted-foreground">{notAdded}</p>
             )}
           </PlaceSection>
+          {project.siteChecks && project.siteChecks.length > 0 && (
+            <PlaceSection title={t(lang, "records.project.siteChecks")}>
+              <p className="text-row-meta text-muted-foreground">{t(lang, "records.project.siteChecksNote")}</p>
+              <ul className="flex flex-col gap-2">
+                {project.siteChecks.map((c) => (
+                  <li key={c.id} className="rounded-md border-2 border-dashed border-border bg-card px-3.5 py-3">
+                    <p className="text-row-title">{c.text[lang]}</p>
+                    <p className="text-row-meta text-muted-foreground">
+                      {[
+                        c.on,
+                        c.stage?.[lang],
+                        c.donePct !== null ? t(lang, "records.project.donePct", { n: c.donePct }) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </PlaceSection>
+          )}
           {project.sources[0] && (
             <PlaceSection title={t(lang, "records.source")}>
               <SourceCard lang={lang} record={project.sources[0]} />

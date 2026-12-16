@@ -1,7 +1,11 @@
 export { AssemblyPage } from "./AssemblyPage";
 export { LocalBodyPage } from "./LocalBodyPage";
+export { LinkRow } from "./LinkRows";
 export { LokSabhaPage } from "./LokSabhaPage";
+export { PersonRow } from "./PersonRow";
 export { PlaceError } from "./PlaceError";
+export { PlaceFootnote } from "./PlaceFootnote";
 export { RipeningCard } from "./RipeningCard";
 export { SceneHero } from "./SceneHero";
 export { WardPage } from "./WardPage";
+export { earlierTerm } from "./trail";

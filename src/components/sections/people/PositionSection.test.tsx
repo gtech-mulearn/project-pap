@@ -20,7 +20,7 @@ describe("PositionSection", () => {
     expect(mp.textContent).toContain("MP, Ernakulam");
     expect(mp.textContent).toContain("INC");
     const local = screen.getByRole("link", { name: /Heads of the 6 local bodies/ });
-    expect(local.getAttribute("href")).toBe("/places/kalamassery");
+    expect(local.getAttribute("href")).toBe("/place/kalamassery");
     expect(local.textContent).toContain("Municipalities and grama panchayats in Kalamassery");
   });
 
@@ -41,7 +41,7 @@ describe("PositionSection", () => {
     expect(screen.getByText("Represents Ernakulam in the Lok Sabha")).toBeTruthy();
     expect(screen.getByText(/Recommends works under MPLADS/)).toBeTruthy();
     const seats = screen.getByRole("link", { name: /7 assembly constituencies/ });
-    expect(seats.getAttribute("href")).toBe("/places/ernakulam-lok-sabha");
+    expect(seats.getAttribute("href")).toBe("/place/ernakulam-lok-sabha");
     expect(seats.textContent).toContain("Each has its own MLA");
     expect(screen.queryByText(/Kerala Legislative Assembly/)).toBeNull();
     expect(screen.queryByText(/local bodies/)).toBeNull();

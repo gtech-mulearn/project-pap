@@ -62,17 +62,17 @@ describe("ManifestoSection", () => {
       <ManifestoSection lang="en" person={{ ...mpFixture, promisesAdded: true }} promises={promises} />,
     );
     expect(screen.getByRole("heading", { name: "3 promises for Ernakulam" })).toBeTruthy();
-    expect(container.querySelector('img[src="/glyphs/appam.svg"]')).toBeTruthy();
-    expect(container.querySelector('img[src="/glyphs/sadya.svg"]')).toBeNull();
+    expect(container.querySelector('img[src="/art/glyphs/appam.svg"]')).toBeTruthy();
+    expect(container.querySelector('img[src="/art/glyphs/sadya.svg"]')).toBeNull();
   });
 
   it("uses the appam in an MP's not-added card too", () => {
     const { container } = render(<ManifestoSection lang="en" person={mpFixture} promises={[]} />);
-    expect(container.querySelector('img[src="/glyphs/appam.svg"]')).toBeTruthy();
+    expect(container.querySelector('img[src="/art/glyphs/appam.svg"]')).toBeTruthy();
   });
 
   it("keeps the MLA's sadya and completed count", () => {
     const { container } = render(<ManifestoSection lang="en" person={person} promises={promises} />);
-    expect(container.querySelector('img[src="/glyphs/sadya.svg"]')).toBeTruthy();
+    expect(container.querySelector('img[src="/art/glyphs/sadya.svg"]')).toBeTruthy();
   });
 });

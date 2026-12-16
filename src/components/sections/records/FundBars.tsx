@@ -31,7 +31,7 @@ export function FundBars({ lang, bars }: FundBarsProps) {
                 role="img"
                 aria-label={t(lang, "placePage.verify")}
                 title={t(lang, "placePage.verify")}
-                className="flex size-5 items-center justify-center rounded-full border-2 border-border bg-avatar-ml text-[11px] font-bold"
+                className="flex size-5 items-center justify-center rounded-full border-2 border-border bg-verify text-[11px] font-bold"
               >
                 ?
               </span>

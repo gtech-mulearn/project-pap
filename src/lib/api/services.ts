@@ -3,7 +3,11 @@ import { ApiError, apiGet, apiGetAll, apiGetEnvelope, apiGetOrNull } from "./cli
 import { LOK_SABHA_SUFFIX, parseWardSlug } from "./slugs";
 import type {
   Composition,
+  Declaration,
+  DeclarationSummary,
   Funds,
+  ManifestoApi,
+  Observation,
   Level,
   Loans,
   Overview,
@@ -20,6 +24,7 @@ import type {
   SourceRecordApi,
   WardRow,
   Work,
+  WorkDetail,
 } from "./types";
 
 /**
@@ -38,6 +43,10 @@ export const listPlaces = cache((type: PlaceType) => apiGetAll<PlaceListItem>("/
 /** Direct children of a place (a seat's local bodies, a Lok Sabha seat's assembly seats). */
 export const listChildPlaces = cache((parentId: string) => apiGetAll<PlaceListItem>("/places", { parent: parentId }));
 
+/** v1.2 `within`: every place of `type` anywhere inside a place (not just the level below). */
+export const listPlacesWithin = cache((placeId: string, type: PlaceType) =>
+  apiGetAll<PlaceListItem>("/places", { within: placeId, type }),
+);
 export const getPlace = cache((placeId: string) => apiGetOrNull<PlaceDetail>(`/places/${placeId}`));
 
 /**
@@ -59,6 +68,25 @@ export const listPeople = cache((level: Level, electionType?: PeopleElectionFilt
   apiGetAll<PersonListItem>("/people", { level, election_type: electionType, tenure }),
 );
 
+/**
+ * Slugs that two or more people in office have (the API repeats a few common ward member names: "sindhu"). Their
+ * person links use the API ID instead, so one slug never opens someone else's page.
+ */
+export const sharedPersonSlugs = cache(async (): Promise<ReadonlySet<string>> => {
+  const levels: Level[] = ["mp", "mla", "local_body_head", "ward_member"];
+  const owner = new Map<string, string>();
+  const shared = new Set<string>();
+  for (const rows of await Promise.all(levels.map((level) => listPeople(level)))) {
+    for (const { person } of rows) {
+      if (!person.slug) continue;
+      const id = owner.get(person.slug);
+      if (id === undefined) owner.set(person.slug, person.id);
+      else if (id !== person.id) shared.add(person.slug);
+    }
+  }
+  return shared;
+});
+
 export const getPerson = cache((personId: string) => apiGetOrNull<PersonDetail>(`/people/${id(personId)}`));
 
 // ---- Works, funds, loans, overview (docs §11, §12, §16)
@@ -70,28 +98,40 @@ export const listWorks = cache(async (placeId: string) => {
   return { works: page.data, total: page.meta.total ?? page.data.length, sanctionedPaise: totals?.sanctioned_paise ?? null };
 });
 
-/** GET /promises?place=: every promise recorded for a seat (all terms). */
-export const listPromises = cache((placeId: string) => apiGetAll<PromiseApi>("/promises", { place: placeId }));
-
-/** One work (project). null = 404. */
-export const getWork = cache((workId: string) => apiGetOrNull<Work>(`/works/${id(workId)}`));
-
 /**
- * A person's promises. The API accepts `person` but may ignore it (it filters by place only, see listPromises), so
- * only rows that name this person are kept, and the counts are taken from those rows, not from meta.
- * shortcut: one page of 100, and a row without `person` is dropped as unattributable; page through and revisit once
- * promises are loaded on the API.
+ * GET /promises: a seat's promises (`place`: those applying to it or a place inside it) and/or one manifesto's
+ * (`manifesto`), all terms. v1.2 rows name their manifesto and issuer, not a person.
  */
-export const listPersonPromises = cache(async (personId: string) => {
-  const page = await apiGetEnvelope<PromiseRecordApi[]>("/promises", { person: personId, limit: 100 });
-  const promises = page.data.filter((row) => row.person?.id === personId);
-  const statusCounts: Record<string, number> = {};
-  for (const row of promises) statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1;
-  return { promises, total: promises.length, statusCounts };
-});
+export const listPromises = cache((place: string | undefined, manifesto?: string) =>
+  apiGetAll<PromiseApi>("/promises", { place, manifesto }),
+);
+
+/** One work (project), with the v1.2 detail fields. null = 404. */
+export const getWork = cache((workId: string) => apiGetOrNull<WorkDetail>(`/works/${id(workId)}`));
 
 /** One promise. null = 404. */
 export const getPromise = cache((promiseId: string) => apiGetOrNull<PromiseRecordApi>(`/promises/${id(promiseId)}`));
+
+// ---- v1.2 records (docs "Dev API release v1.2" §4-6)
+
+/** GET /affidavits?person=: the declarations a person filed, newest filing first. */
+export const listAffidavits = cache((personId: string) => apiGet<DeclarationSummary[]>("/affidavits", { person: personId }));
+
+/** GET /affidavits/{id}: one full declaration. The ID holds "#" and "@", so it is encoded (§2.3). null = 404. */
+export const getAffidavit = cache((affidavitId: string) => apiGetOrNull<Declaration>(`/affidavits/${id(affidavitId)}`));
+
+/** GET /manifestos: published manifestos, issuers alphabetical, newest election first. */
+export const listManifestos = cache((issuer: string | undefined, place?: string) =>
+  apiGetAll<ManifestoApi>("/manifestos", { issuer, place }),
+);
+
+/**
+ * GET /observations: site checks of one work (`work`), or site checks and ward sabha visits in a place (`place`).
+ * Shown beside the official record, never instead of it.
+ */
+export const listObservations = cache((by: "work" | "place", targetId: string, kind?: Observation["kind"]) =>
+  apiGetAll<Observation>("/observations", { [by]: targetId, kind }),
+);
 
 export const getFunds = cache((placeId: string) => apiGet<Funds>("/funds", { place: placeId }));
 

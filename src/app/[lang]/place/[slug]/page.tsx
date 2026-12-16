@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AssemblyPage, LocalBodyPage, LokSabhaPage, PlaceError } from "@/components/sections/places";
+import { AssemblyPage, earlierTerm, LocalBodyPage, LokSabhaPage, PlaceError } from "@/components/sections/places";
 import type { Place } from "@/data/places";
+import { electionView, findElection } from "@/features/elections";
 import { findPlaceBySlug, getPlace, loadPlace, localizeFact } from "@/lib/api";
 import { isLang, localePath, t } from "@/lib/i18n";
 
 type Params = Promise<{ lang: string; slug: string }>;
+type SearchParams = Promise<{ election?: string | string[] }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, slug } = await params;
@@ -20,23 +22,28 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * assembly seat → 05 (or 11 while its local bodies are not loaded), Lok Sabha → 06,
  * municipality → 07, corporation → 08, grama panchayat → 09 (12 for missing sections).
  * Unknown slug → 404; the API failing → ApiErrorState, never sample data.
+ * `?election=` is the term chosen in the page's term menu (States 05t → 05p, 06t); terms the menu does not offer are
+ * ignored.
  */
-export default async function PlacePage({ params }: { params: Params }) {
-  const { lang, slug } = await params;
+export default async function PlacePage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  const [{ lang, slug }, { election: electionValue }] = await Promise.all([params, searchParams]);
   if (!isLang(lang)) notFound();
+  const election = earlierTerm(findElection(electionValue));
+  const view = electionView(election);
 
   let entry: Place | null;
   try {
-    entry = await loadPlace(slug);
+    entry = await loadPlace(slug, view, view);
   } catch (error) {
-    return <PlaceError lang={lang} error={error} retryHref={localePath(lang, `/place/${slug}`)} />;
+    const retry = localePath(lang, `/place/${slug}${election ? `?election=${election.key}` : ""}`);
+    return <PlaceError lang={lang} error={error} retryHref={retry} />;
   }
   if (!entry) notFound();
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
-      {entry.kind === "assembly" && <AssemblyPage lang={lang} place={entry.place} />}
-      {entry.kind === "lok-sabha" && <LokSabhaPage lang={lang} place={entry.place} />}
+      {entry.kind === "assembly" && <AssemblyPage lang={lang} place={entry.place} election={election} />}
+      {entry.kind === "lok-sabha" && <LokSabhaPage lang={lang} place={entry.place} election={election} />}
       {(entry.kind === "municipality" || entry.kind === "corporation" || entry.kind === "panchayat") && (
         <LocalBodyPage lang={lang} kind={entry.kind} place={entry.place} />
       )}

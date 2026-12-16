@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { TileIconName } from "@/components/ui/TileIcon";
 import type { PartyRef } from "@/data/parties";
 import type { AssemblyConstituency, LocalBodyPlace, LokSabhaPlace, Ward } from "@/data/places";
+import type { Election } from "@/lib/elections";
 import type { Lang, Localized } from "@/lib/i18n";
 
 /** One "In charge here" rung or person, as the API adapters give it. */
@@ -18,7 +19,10 @@ export type GlyphName =
   | "sadya"
   | "puttu-steam"
   | "chenda"
-  | "kannadi";
+  | "kannadi"
+  | "mohini1"
+  | "mohini2"
+  | "maveli-welcome";
 
 /** `height` for glyphs that are not square (sadya is 220 × 132); defaults to `size`. */
 export type GlyphProps = { name: GlyphName; size: number; height?: number; className?: string };
@@ -39,19 +43,22 @@ export type PlaceTitleProps = {
 
 export type InChargeProps = { lang: Lang; rungs: ChainRung[]; className?: string };
 
-export type TermPillProps = { lang: Lang; term: string; className?: string };
+/** One term in a place page's term menu; no `href` = not on the API yet (listed, cannot be opened). */
+export type TermOption = { id: string; label: string; selected: boolean; href?: string };
+
+export type TermPillProps = { lang: Lang; term: string; options?: TermOption[]; className?: string };
 
 export type AvatarProps = { text: string; photo?: string | null; className?: string };
 
 export type PartyTagProps = { party: PartyRef; className?: string };
 
-export type PersonRowProps = { lang: Lang; person: PersonData; className?: string };
+export type PersonRowProps = { lang: Lang; person: PersonData; former?: boolean; className?: string };
 
 export type LevelRowsProps = { lang: Lang; people: PersonData[]; className?: string };
 
 export type LinkRowsProps = { lang: Lang; rows: LinkRowData[]; className?: string };
 
-export type LinkRowProps = { lang: Lang; row: Omit<LinkRowData, "id">; className?: string };
+export type LinkRowProps = { lang: Lang; row: Omit<LinkRowData, "id">; mark?: string; className?: string };
 
 export type PlaceSectionProps = {
   title: string;
@@ -95,7 +102,8 @@ export type SceneHeroProps = { art: "palm" | "halwa"; label: string; className?:
 
 export type MiniHeroProps = { lang: Lang; className?: string };
 
-export type AssemblyPageProps = { lang: Lang; place: AssemblyConstituency };
-export type LokSabhaPageProps = { lang: Lang; place: LokSabhaPlace };
+/** `election`: the earlier term chosen in the term menu (`?election=`), null for the current one. */
+export type AssemblyPageProps = { lang: Lang; place: AssemblyConstituency; election: Election | null };
+export type LokSabhaPageProps = { lang: Lang; place: LokSabhaPlace; election: Election | null };
 export type LocalBodyPageProps = { lang: Lang; kind: "municipality" | "corporation" | "panchayat"; place: LocalBodyPlace };
 export type WardPageProps = { lang: Lang; ward: Ward };

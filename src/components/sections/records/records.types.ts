@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { ChainRung, Crumb, GlyphName } from "@/components/sections/places/places.types";
 import type {
   FundBar,
+  LiveDeclaration,
   LiveFunds,
   LiveManifesto,
   LiveProject,
@@ -10,6 +11,7 @@ import type {
   ManifestoRow,
   RecordStatus,
 } from "@/lib/api";
+import type { SourceRecord } from "@/data/records";
 import type { LivePerson } from "@/lib/api/adapters/person";
 import type { Lang } from "@/lib/i18n";
 
@@ -30,7 +32,7 @@ export type RecordShellProps = {
 
 export type RecordBadgeProps = { status: RecordStatus; label: string; className?: string };
 
-export type SourceCardProps = { lang: Lang; record: LiveSourceRecord; className?: string };
+export type SourceCardProps = { lang: Lang; record: SourceRecord; className?: string };
 
 export type OlaBoardProps = { children: ReactNode; className?: string };
 
@@ -56,7 +58,7 @@ export type ManifestoPromisesProps = {
 
 export type PromiseRowProps = { lang: Lang; row: ManifestoRow; href: string };
 
-export type RecordTimelineProps = { lang: Lang; records: LiveSourceRecord[] };
+export type RecordTimelineProps = { lang: Lang; records: SourceRecord[] };
 
 export type ChainStepsProps = { steps: { label: string; value: string }[] };
 
@@ -64,7 +66,7 @@ export type FundBarsProps = { lang: Lang; bars: FundBar[] };
 
 export type WhatMarkProps = { lang: Lang; className?: string };
 
-export type DeclarationViewProps = { lang: Lang; person: LivePerson };
+export type DeclarationViewProps = { lang: Lang; person: LivePerson; declaration: LiveDeclaration | null };
 export type ManifestoViewProps = { lang: Lang; manifesto: LiveManifesto };
 export type PromiseViewProps = { lang: Lang; entry: LivePromise };
 export type ProjectViewProps = { lang: Lang; project: LiveProject };

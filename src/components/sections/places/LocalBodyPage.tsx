@@ -1,7 +1,6 @@
 import { liveCopy } from "@/data/live-copy";
 import { placeCopy } from "@/data/places";
 import { localePath, t } from "@/lib/i18n";
-import { CURRENT_TERMS } from "@/lib/mock-data";
 import { routes } from "@/lib/routes";
 import { v6Href } from "@/lib/district";
 import { FundsCards } from "./FundsCards";
@@ -16,7 +15,7 @@ import { RipeningCard } from "./RipeningCard";
 import { TermPill } from "./TermPill";
 import { WardGrid } from "./WardGrid";
 import type { LocalBodyPageProps } from "./places.types";
-import { isNotAdded, pilotLink, placeTrail } from "./trail";
+import { isNotAdded, pilotLink, placeTrail, termMenu } from "./trail";
 
 /**
  * Desktop and Phone · 07 Municipality, 08 Corporation and 09 Panchayat (Figma 595:59875, 595:56643, 595:61565 and
@@ -71,7 +70,7 @@ export function LocalBodyPage({ lang, kind, place }: LocalBodyPageProps) {
       <MiniHero lang={lang} />
       <PlaceCrumbs lang={lang} trail={placeTrail(lang, name, place.parent ? [place.parent] : [])} className="mt-4.75" />
       <PlaceTitle lang={lang} eyebrow={place.header.eyebrow[lang]} title={name} summary={place.header.summary[lang]} />
-      <TermPill lang={lang} term={t(lang, `term.${CURRENT_TERMS.council}.long`)} className="mt-5" />
+      <TermPill lang={lang} {...termMenu(lang, "council", place.slug, null).pill} className="mt-5" />
       <InCharge lang={lang} rungs={place.chain} className="mt-5" />
       <div className="mt-8 flex flex-col gap-6 desk:mt-6 desk:flex-row desk:items-start desk:gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-10 desk:pt-6">

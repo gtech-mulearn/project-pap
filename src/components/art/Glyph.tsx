@@ -10,7 +10,7 @@ import type { GlyphProps } from "./art.types";
 export function Glyph({ name, size, height = size, className }: GlyphProps) {
   return (
     <Image
-      src={`/glyphs/${name}.svg`}
+      src={`/art/glyphs/${name}.svg`}
       alt=""
       aria-hidden="true"
       width={size}

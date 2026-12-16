@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { KasavuBorder } from "@/components/art";
 import { LanguageToggle } from "@/components/navigation";
 import { BrandLink } from "./BrandLink";
+import { NavRunner } from "./NavRunner";
 import type { SiteHeaderProps } from "./layout.types";
 
 /** Figma V6/Header (desktop) (600:21583): brand, language toggle, kasavu border. Sticks on scroll. */
@@ -12,6 +14,10 @@ export function SiteHeader({ lang }: SiteHeaderProps) {
         <LanguageToggle lang={lang} />
       </div>
       <KasavuBorder />
+      {/* useSearchParams needs a Suspense boundary on statically rendered pages. */}
+      <Suspense fallback={null}>
+        <NavRunner lang={lang} />
+      </Suspense>
     </header>
   );
 }
