@@ -12,8 +12,11 @@ type Params = Promise<{ lang: string; slug: string }>;
 /** All 14 districts get a page: the live one (04), the rest "not live yet" (04c). Other slugs 404. */
 export const dynamicParams = false;
 
-/** ISR, like the place pages: the API is read at most once a minute. */
-export const revalidate = 60;
+/**
+ * Rendered per request, like the place pages: the API client's fetch cache still reads the API at most once a minute,
+ * but a failed read is not cached, whereas a prerendered (ISR) page would keep a build-time API error as the page.
+ */
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return DISTRICTS.map(({ slug }) => ({ slug }));

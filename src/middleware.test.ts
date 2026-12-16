@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { V5_ROUTES, v6PlacePath, v6Replacement } from "./middleware";
+import { isUnknownDistrict, V5_ROUTES, v6PlacePath, v6Replacement } from "./middleware";
 
 describe("V5_ROUTES", () => {
   it("leaves the MLA and MP pages to v6", () => {
@@ -44,5 +44,13 @@ describe("V5_ROUTES", () => {
     expect(v6Replacement("/projects", none)).toBe("/district/ernakulam");
     expect(v6Replacement("/browse", new URLSearchParams("election=assembly-2021"))).toBe("/district/ernakulam");
     expect(v6Replacement("/candidate/mla/declaration", none)).toBe("/");
+  });
+
+  it("sends only a district that does not exist to the 404", () => {
+    expect(isUnknownDistrict("/district/atlantis")).toBe(true);
+    expect(isUnknownDistrict("/ml/district/atlantis/")).toBe(true);
+    expect(isUnknownDistrict("/district/ernakulam")).toBe(false);
+    expect(isUnknownDistrict("/en/district/kollam")).toBe(false);
+    expect(isUnknownDistrict("/mla/atlantis")).toBe(false);
   });
 });

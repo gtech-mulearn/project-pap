@@ -57,7 +57,8 @@ export function SearchBox({ lang, examples, suggest = false, initialQuery, class
                     type="search"
                     autoComplete="off"
                     placeholder={animate ? `${typed}|` : typed}
-                    aria-controls={suggest ? listId : undefined}
+                    // The list is only rendered once something is typed (SearchSuggestions is null while idle).
+                    aria-controls={suggest && query.trim() ? listId : undefined}
                     {...field}
                   />
                 </FormControl>

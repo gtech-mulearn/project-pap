@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { PILOT_DISTRICT } from "@/components/sections/places/trail";
+import { DISTRICTS } from "@/data/districts";
 import { LANG_COOKIE, type Lang } from "@/lib/i18n";
 
 // v6 serves /mla/[slug] and /mp/[slug] with their tabs. The old /candidate/[slug] address and its v6 tabs still reach
@@ -48,6 +49,16 @@ export function v6Replacement(pathname: string, search: URLSearchParams): string
   return "/";
 }
 
+/**
+ * /district/[slug] for a slug that is not one of the 14 districts. Next answers it from /[lang]/[office]/[slug] once the
+ * district route (dynamicParams = false) declines it, and that page's notFound() comes after [lang]/loading.tsx has
+ * streamed a 200, so the middleware sends it to the global 404 first.
+ */
+export function isUnknownDistrict(pathname: string): boolean {
+  const slug = pathname.match(/^(?:\/(?:en|ml))?\/district\/([^/]+)\/?$/)?.[1];
+  return slug !== undefined && !DISTRICTS.some((district) => district.slug === slug);
+}
+
 /** The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. */
 function withLang(response: NextResponse, lang: Lang) {
   response.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
@@ -71,6 +82,12 @@ export function middleware(request: NextRequest) {
     url.pathname = request.cookies.get(LANG_COOKIE)?.value === "ml" ? (to === "/" ? "/ml" : `/ml${to}`) : to;
     url.search = "";
     return NextResponse.redirect(url);
+  }
+  if (isUnknownDistrict(pathname)) {
+    // No route matches /_not-found, so Next renders global-not-found.tsx with status 404.
+    const url = request.nextUrl.clone();
+    url.pathname = "/_not-found";
+    return NextResponse.rewrite(url);
   }
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
   if (prefix) return withLang(NextResponse.next(), prefix);
