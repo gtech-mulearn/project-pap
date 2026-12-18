@@ -42,6 +42,8 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
   const name = pick(person.name, lang) ?? "";
   const seat = pick(person.seat.name, lang) ?? "";
   const seatHref = person.seat.slug ? localePath(lang, `/place/${person.seat.slug}`) : undefined;
+  // This person's own rung links to this page too, so it stays clickable like the others.
+  const selfHref = localePath(lang, routes.office(person.level, person.slug));
   const self = (
     <PersonAvatar
       tone={OFFICE_TONE[person.level]}
@@ -51,7 +53,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
     />
   );
   const mpRungs = [
-    <LadderRung key="mp" current caption={t(lang, "person.lok_sabha_seat", { seat })} name={name} avatar={self} />,
+    <LadderRung key="mp" current href={selfHref} caption={t(lang, "person.lok_sabha_seat", { seat })} name={name} avatar={self} />,
     person.assemblyCount !== null && (
       <LadderRung
         key="assembly"
@@ -66,7 +68,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
   ];
   const mlaRungs = [
     person.mp && person.lokSabha && mpRung(lang, person.mp, person.lokSabha.name),
-    <LadderRung key="mla" current caption={t(lang, "person.assembly_seat", { seat })} name={name} avatar={self} />,
+    <LadderRung key="mla" current href={selfHref} caption={t(lang, "person.assembly_seat", { seat })} name={name} avatar={self} />,
     person.localBodyCount !== null && (
       <LadderRung
         key="local"
@@ -113,6 +115,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
     <LadderRung
       key="self"
       current
+      href={selfHref}
       caption={
         isLocalHead(person.level) ? localBodyCaption(lang, person.level, seat) : t(lang, "person.ward_rung", { ward: person.ward ?? "" })
       }

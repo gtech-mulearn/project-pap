@@ -13,18 +13,22 @@ describe("InChargeLadder", () => {
     render(<InChargeLadder lang="en" person={person} />);
     expect(screen.getByRole("link", { name: /Hibi Eden/ }).getAttribute("href")).toBe("/mp/hibi-eden");
     expect(screen.getByText("V.E Abdul Gafoor").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
+    // This MLA's own rung stays clickable: it links to this page.
+    expect(screen.getByRole("link", { name: /V.E Abdul Gafoor/ }).getAttribute("href")).toBe("/mla/v-e-abdul-gafoor");
     expect(screen.getByRole("link", { name: /6 local bodies/ }).getAttribute("href")).toBe("/place/kalamassery");
   });
 
   it("leaves out a rung it has no record for", () => {
     render(<InChargeLadder lang="en" person={{ ...person, mp: null, localBodyCount: null }} />);
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    // Only this MLA's own rung is left, and it still links to this page.
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/mla/v-e-abdul-gafoor"]);
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("on an MP's page, climbs from this MP to the assembly seats in the Lok Sabha seat", () => {
     render(<InChargeLadder lang="en" person={mpFixture} />);
     expect(screen.getByText("Hibi Eden").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: /Hibi Eden/ }).getAttribute("href")).toBe("/mp/hibi-eden");
     expect(screen.getByRole("link", { name: /7 MLAs/ }).getAttribute("href")).toBe("/place/ernakulam-lok-sabha");
     expect(screen.queryByText(/local bodies/)).toBeNull();
   });

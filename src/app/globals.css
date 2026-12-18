@@ -691,28 +691,56 @@
     }
   }
 
-  /* Running Maveli (States 01c, 01d, 03a): legs swing in turn, the body bobs and rocks, the runner crosses the border */
-  --animate-maveli-leg: maveli-leg 420ms ease-in-out infinite alternate;
-  --animate-maveli-leg-back: maveli-leg 420ms ease-in-out -420ms infinite alternate;
-  --animate-maveli-bob: maveli-bob 210ms ease-in-out infinite alternate;
-  --animate-maveli-cross: maveli-cross 2.4s linear infinite;
-  --animate-maveli-dust: maveli-dust 420ms ease-out infinite;
+  /* Running Maveli (01c, 01d, 03a), run cycle from the v6 prototype: the whole body rocks on its feet, bobs, and two legs swing */
+  --animate-maveli-leg: maveli-leg 440ms ease-in-out infinite;
+  --animate-maveli-leg-back: maveli-leg-back 440ms ease-in-out infinite;
+  --animate-maveli-rock: maveli-rock 440ms ease-in-out infinite;
+  --animate-maveli-bob: maveli-bob 110ms ease-in-out infinite alternate;
+  --animate-maveli-cross: maveli-cross 2.4s linear forwards; /* one crossing per page change, then he stays off-screen */
+  --animate-maveli-dust: maveli-dust 660ms ease-out infinite;
   --animate-loader-in: loader-in 200ms ease-out 300ms both;
+  /* Loading screen road: one dash + gap (30px) scrolls left per step, timed from the screen recording */
+  --animate-maveli-road: maveli-road 220ms linear infinite;
+
+  @keyframes maveli-road {
+    to {
+      background-position-x: -30px;
+    }
+  }
 
   @keyframes maveli-leg {
-    from {
-      transform: rotate(-9deg);
+    0%,
+    100% {
+      transform: rotate(4deg);
     }
-    to {
-      transform: rotate(9deg);
+    50% {
+      transform: rotate(-20deg);
+    }
+  }
+  @keyframes maveli-leg-back {
+    0%,
+    100% {
+      transform: rotate(-2deg);
+    }
+    50% {
+      transform: rotate(20deg);
+    }
+  }
+  @keyframes maveli-rock {
+    0%,
+    100% {
+      transform: rotate(-2.5deg);
+    }
+    50% {
+      transform: rotate(2.5deg);
     }
   }
   @keyframes maveli-bob {
     from {
-      transform: translateY(0) rotate(-1.5deg);
+      transform: translateY(0);
     }
     to {
-      transform: translateY(-4%) rotate(1.5deg);
+      transform: translateY(-6%);
     }
   }
   @keyframes maveli-cross {
@@ -725,12 +753,12 @@
   }
   @keyframes maveli-dust {
     from {
-      opacity: 0.9;
-      transform: translateX(0) scale(0.6);
+      opacity: 0.95;
+      transform: translate(0, 0) scale(0.4);
     }
     to {
       opacity: 0;
-      transform: translateX(-10px) scale(1.2);
+      transform: translate(130%, -70%) scale(1.4);
     }
   }
   @keyframes loader-in {
@@ -860,6 +888,11 @@
     var(--kasavu-edge),
     var(--kasavu-gold)
   );
+}
+
+/* The loading screen's road: 16px ink dashes with 14px gaps. */
+@utility bg-maveli-road {
+  background-image: repeating-linear-gradient(to right, var(--foreground) 0 16px, transparent 16px 30px);
 }
 
 /* Radix sizes for select and popover menus. */

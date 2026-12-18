@@ -7,7 +7,7 @@ export type LadderRungProps = {
   caption: string;
   name: string;
   avatar: ReactNode;
-  /** No link for the page you are on, or when the place has no page yet. */
+  /** No link when the place has no page yet. The page you are on still links to itself (marked current). */
   href?: string;
   current?: boolean;
 };

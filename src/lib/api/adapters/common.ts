@@ -78,7 +78,8 @@ export function placeHref(id: string, type: PlaceType | string, byId: Map<string
 }
 
 /**
- * A chain pill for one representative: "LOK SABHA · Ernakulam / Hibi Eden". `current` = "You are here".
+ * A chain pill for one representative: "LOK SABHA · Ernakulam / Hibi Eden". `current` = "You are here"; it still
+ * links to the person's page, like every other representative's pill.
  * `shared`: slugs two people have (services sharedPersonSlugs); their link uses the API ID.
  */
 export function chainEntry(rep: Representative, current = false, shared?: ReadonlySet<string>): ChainEntry {
@@ -94,7 +95,8 @@ export function chainEntry(rep: Representative, current = false, shared?: Readon
         ? where
         : { en: `${label.en} · ${where.en}`, ml: `${label.ml} · ${where.ml}` },
     name: localize(rep.person.name),
-    ...(current ? {} : { href: personHref(rep.person, rep, shared) }),
+    href: personHref(rep.person, rep, shared),
+    ...(current ? { current: true } : {}),
   };
 }
 

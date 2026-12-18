@@ -12,7 +12,7 @@ export type ChainItem = {
   party?: PartyRef;
   label: string;
   name: string;
-  /** Page link or same-page anchor. Omitted for the "You are here" item. */
+  /** Page link or same-page anchor. The "You are here" item links to its person's page too, when it has one. */
   href?: string;
   /**
    * "You are here" (dark pill). Defaults to true when there is no `href`. Set false for a plain, non-link pill:
@@ -123,6 +123,13 @@ function ChainPill({ item }: { item: ChainItem }) {
     current ? "bg-inverse" : "bg-page"
   }`;
 
+  if (current && item.href && !item.href.startsWith("#")) {
+    return (
+      <Link href={item.href} aria-current="page" className={`${pill} ${focus}`}>
+        {body}
+      </Link>
+    );
+  }
   if (current) {
     return (
       <span aria-current="page" className={pill}>
