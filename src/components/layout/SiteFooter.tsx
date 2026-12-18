@@ -18,17 +18,11 @@ export function SiteFooter({ lang }: SiteFooterProps) {
           {afterMark}
         </p>
         <div className="flex flex-wrap items-center gap-4.5">
+          {/* Why this exists (02) and the Design system link (23) come back when those V6 pages are built. */}
           <nav className="flex items-center gap-4.5 font-bold">
-            <Link href={localePath(lang, "/why")}>{t(lang, "footer.why")}</Link>
             <Link href={localePath(lang, "/about")}>{t(lang, "footer.about")}</Link>
           </nav>
           <MuLearnBadge lang={lang} />
-          <p>
-            {t(lang, "footer.prototype")}{" "}
-            <Link href={localePath(lang, "/design-system")} className="text-footer-accent underline underline-offset-4">
-              {t(lang, "footer.designSystem")}
-            </Link>
-          </p>
         </div>
       </div>
     </footer>

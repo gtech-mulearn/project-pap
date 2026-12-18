@@ -27,7 +27,7 @@ export function HomeHero({ lang }: HomeHeroProps) {
       <p className={cn("mt-4 max-w-112 text-copy desk:mt-5", lang === "en" ? "text-lead" : "text-ml-body")}>
         {t(lang, "home.lead")}
       </p>
-      <SearchBox lang={lang} examples={examples} className="mt-5" />
+      <SearchBox lang={lang} examples={examples} suggest className="mt-5" />
     </section>
   );
 }

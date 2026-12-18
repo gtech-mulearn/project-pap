@@ -19,7 +19,7 @@ export function FundsCards({ lang, rows, className }: FundsCardsProps) {
               role="img"
               aria-label={t(lang, "placePage.verify")}
               title={t(lang, "placePage.verify")}
-              className="absolute top-3 right-3 flex size-6 items-center justify-center rounded-full border-2 border-border bg-avatar-ml text-xs font-bold"
+              className="absolute top-3 right-3 flex size-6 items-center justify-center rounded-full border-2 border-border bg-verify text-xs font-bold"
             >
               ?
             </span>

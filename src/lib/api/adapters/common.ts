@@ -7,7 +7,7 @@ import { liveCopy, roleLabel, wardRoleFor } from "@/data/live-copy";
 import { factValue, localize, localizeFact } from "../format";
 import { listPeople } from "../services";
 import { placeSlug, wardSlug } from "../slugs";
-import type { ElectionView, Level, PlaceListItem, PlaceRef, PlaceType, Representative } from "../types";
+import type { CoverageEntry, ElectionView, Level, PlaceListItem, PlaceRef, PlaceType, Representative } from "../types";
 
 /**
  * Shared mapping from API records to the view data the place and person screens already take
@@ -48,7 +48,7 @@ export function levelLabel(level: Level, placeId: string): Localized {
 
 /** The office's own name for a ward member is by local body kind (councillor / member). */
 export function officeRole(rep: Pick<Representative, "level" | "role" | "for_place">): Localized {
-  if (rep.level === "ward_member" && !rep.role) return wardRoleFor(localBodyTypeOf(rep.for_place.id));
+  if (rep.level === "ward_member" && (!rep.role || rep.role === "ward_member")) return wardRoleFor(localBodyTypeOf(rep.for_place.id));
   return roleLabel(rep.role);
 }
 
@@ -77,8 +77,11 @@ export function placeHref(id: string, type: PlaceType | string, byId: Map<string
   return item ? routes.place(placeSlug(item)) : undefined;
 }
 
-/** A chain pill for one representative: "LOK SABHA · Ernakulam / Hibi Eden". `current` = "You are here". */
-export function chainEntry(rep: Representative, current = false): ChainEntry {
+/**
+ * A chain pill for one representative: "LOK SABHA · Ernakulam / Hibi Eden". `current` = "You are here".
+ * `shared`: slugs two people have (services sharedPersonSlugs); their link uses the API ID.
+ */
+export function chainEntry(rep: Representative, current = false, shared?: ReadonlySet<string>): ChainEntry {
   const label = levelLabel(rep.level, rep.for_place.id);
   const where = placeName(rep.for_place, rep.for_place.type);
   return {
@@ -91,21 +94,25 @@ export function chainEntry(rep: Representative, current = false): ChainEntry {
         ? where
         : { en: `${label.en} · ${where.en}`, ml: `${label.ml} · ${where.ml}` },
     name: localize(rep.person.name),
-    ...(current ? {} : { href: personHref(rep.person, rep) }),
+    ...(current ? {} : { href: personHref(rep.person, rep, shared) }),
   };
 }
 
 /**
- * A person's page: a sitting MLA's, MP's, local body head's or ward member's v6 page by slug (/mla/…, /mp/…, /mayor/…,
- * /chairperson/…, /president/…, /councillor/…, /member/…); anyone else keeps the person route by API id. Pages link through this, so the old
- * /candidate/ redirect is never a hop.
+ * A person's page: a sitting MLA's, MP's, local body head's or ward member's v6 page (/mla/…, /mp/…, /mayor/…,
+ * /chairperson/…, /president/…, /councillor/…, /member/…) by slug, or by API ID when the slug is missing or in `shared`
+ * (two people have it). Anyone else, former office holders and candidates, opens the v6 person route by API ID
+ * (/candidate/pap-person:…), which moves someone holding another office now to that office's page.
  */
 export function personHref(
   person: { id: string; slug?: string | null },
   office: { level: string; role?: string; is_current?: boolean },
+  shared?: ReadonlySet<string>,
 ): string {
   const v6 = officeOf({ level: office.level, role: office.role ?? "" });
-  if (v6 && person.slug && office.is_current !== false) return routes.office(v6, person.slug);
+  if (v6 && office.is_current !== false) {
+    return routes.office(v6, person.slug && !shared?.has(person.slug) ? person.slug : person.id);
+  }
   return routes.person(person.id);
 }
 
@@ -115,11 +122,11 @@ export function emptyChainEntry(avatar: string, label: Localized): ChainEntry {
 }
 
 /** A person row for one representative: "ASSEMBLY / V.E Abdul Gafoor / MLA, Kalamassery / IUML". */
-export function personRow(rep: Representative): PersonRowData {
+export function personRow(rep: Representative, shared?: ReadonlySet<string>): PersonRowData {
   const role = officeRole(rep);
   const where = placeName(rep.for_place, rep.for_place.type);
   return {
-    href: personHref(rep.person, rep),
+    href: personHref(rep.person, rep, shared),
     initials: officeAvatar(rep.role),
     photo: rep.person.photo ?? null,
     party: partyFromApi(factValue(rep.party)),
@@ -214,4 +221,13 @@ export function assemblyRow(ac: PlaceListItem, mla: Localized) {
     caption: joinParts([mla, bodies]),
     href: routes.place(placeSlug(ac)),
   };
+}
+
+/**
+ * Why an empty section is empty, from the v1.2 coverage register (§10.4): the first of `datasets` with a state other
+ * than "available" ("Requested by RTI", "Coming in a later phase", …), else `fallback` (no entry: "Not added yet").
+ */
+export function coverageText(coverage: CoverageEntry[] | undefined, datasets: string[], fallback: Localized): Localized {
+  const entry = coverage?.find((c) => datasets.includes(c.dataset) && c.state !== "available");
+  return (entry && liveCopy.coverage[entry.state]) || fallback;
 }

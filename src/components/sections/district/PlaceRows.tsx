@@ -4,7 +4,7 @@ import { PlaceRow } from "./PlaceRow";
 import type { PlaceRowsProps } from "./district.types";
 
 /** The rows of a panel. With scroll: one sideways strip of cards on a phone, a two-column grid on desktop. */
-export function PlaceRows({ lang, places, scroll = false }: PlaceRowsProps) {
+export function PlaceRows({ lang, places, term, scroll = false }: PlaceRowsProps) {
   const rows = (
     <ItemGroup
       className={cn(
@@ -14,7 +14,7 @@ export function PlaceRows({ lang, places, scroll = false }: PlaceRowsProps) {
     >
       {places.map((place) => (
         <div key={place.slug} role="listitem" className={cn(scroll && "w-64 desk:w-auto")}>
-          <PlaceRow lang={lang} place={place} className="h-full" />
+          <PlaceRow lang={lang} place={place} term={term} className="h-full" />
         </div>
       ))}
     </ItemGroup>

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BallotIcon, CorporationIcon, PinIcon } from "@/components/icons";
 import type { TileIconName } from "@/components/ui/TileIcon";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle, ScrollArea } from "@/components/ui";
+import { Marked } from "@/components/search/SearchSuggestions";
 import { v6Href } from "@/lib/district";
 import type { LinkRowProps, LinkRowsProps } from "./places.types";
 
@@ -12,14 +13,14 @@ const building = <CorporationIcon className="size-9.5" />;
 /** The V6 icon for an API row icon: places get the pin, bodies and funds the building, works the ballot box. */
 const ICON: Partial<Record<TileIconName, ReactNode>> = { pin, building, rupee: building };
 
-/** Figma a.row: an icon chip, a title, a caption and "›"; opens the row's page. */
-export function LinkRow({ lang, row, className }: LinkRowProps) {
+/** Figma a.row: an icon chip, a title, a caption and "›"; opens the row's page. `mark`: the search query, marked in the title (03). */
+export function LinkRow({ lang, row, mark, className }: LinkRowProps) {
   return (
     <Item asChild variant="row" size="row" className={className}>
       <Link href={v6Href(lang, row.href)}>
         <ItemMedia variant="chip">{ICON[row.icon] ?? <BallotIcon className="size-9.5" />}</ItemMedia>
         <ItemContent>
-          <ItemTitle>{row.title[lang]}</ItemTitle>
+          <ItemTitle>{mark ? <Marked text={row.title[lang]} query={mark} /> : row.title[lang]}</ItemTitle>
           <ItemDescription>{row.caption[lang]}</ItemDescription>
         </ItemContent>
         <ItemActions aria-hidden="true" className="text-row-title text-emphasis">

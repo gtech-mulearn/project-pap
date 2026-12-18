@@ -24,6 +24,14 @@ const noOfficialRecord: Localized = { en: "No official record yet", ml: "ഇത�
 
 export const liveCopy = {
   notAddedYet: { en: "Not added yet", ml: "ഇതുവരെ ചേർത്തിട്ടില്ല" },
+  /** v1.2 coverage states (§10.4): why a section is empty. `available` shows the data, so it has no text. */
+  coverage: {
+    partial: { en: "Some records added; more to come", ml: "ചില രേഖകൾ ചേർത്തു; കൂടുതൽ വരുന്നു" },
+    missing: { en: "No official record found", ml: "ഔദ്യോഗിക രേഖ കണ്ടെത്തിയില്ല" },
+    requested: { en: "Requested by RTI", ml: "വിവരാവകാശം വഴി ആവശ്യപ്പെട്ടു" },
+    not_added_yet: { en: "Not added yet", ml: "ഇതുവരെ ചേർത്തിട്ടില്ല" },
+    later_phase: { en: "Coming in a later phase", ml: "അടുത്ത ഘട്ടത്തിൽ വരും" },
+  } as Record<string, Localized>,
   /** Past-election views (03 election filter → /browse and the Lok Sabha page). ML drafts: need a native check. */
   election: {
     kinds: liveCopyElectionKinds,
@@ -72,6 +80,8 @@ export const liveCopy = {
   } as Record<string, Localized>,
   localBody: { en: "Local body", ml: "തദ്ദേശ സ്ഥാപനം" },
   roles: {
+    standing_committee_chairperson: { en: "Chairperson", ml: "ചെയർപേഴ്സൺ" },
+    standing_committee_member: { en: "Member", ml: "അംഗം" },
     mp: { en: "MP", ml: "എം.പി" },
     mla: { en: "MLA", ml: "എം.എൽ.എ" },
     chairperson: { en: "Chairperson", ml: "ചെയർപേഴ്സൺ" },
@@ -173,6 +183,62 @@ export const liveCopy = {
   records: {
     notStarted: { en: "Not started", ml: "തുടങ്ങിയിട്ടില്ല" },
     received: { en: "received", ml: "ലഭിച്ചു" },
+    /** v1.2 `case_status` codes (declared status and court record). */
+    caseStatus: {
+      pending: { en: "Pending", ml: "തീർപ്പാകാത്തത്" },
+      charges_framed: { en: "Charges framed", ml: "കുറ്റം ചുമത്തി" },
+      convicted: { en: "Convicted", ml: "ശിക്ഷിക്കപ്പെട്ടു" },
+      acquitted: { en: "Acquitted", ml: "കുറ്റവിമുക്തനാക്കി" },
+      discharged: { en: "Discharged", ml: "ഒഴിവാക്കി" },
+      other: { en: "Other", ml: "മറ്റുള്ളവ" },
+    } as Record<string, Localized>,
+    /** v1.2 `education` codes (highest_education). */
+    education: {
+      illiterate: { en: "Not literate", ml: "സാക്ഷരനല്ല" },
+      literate: { en: "Literate", ml: "സാക്ഷരൻ" },
+      below_10th: { en: "Below 10th", ml: "പത്താം ക്ലാസിന് താഴെ" },
+      "10th": { en: "10th pass", ml: "പത്താം ക്ലാസ്" },
+      "12th": { en: "12th pass", ml: "പന്ത്രണ്ടാം ക്ലാസ്" },
+      diploma: { en: "Diploma", ml: "ഡിപ്ലോമ" },
+      graduate: { en: "Graduate", ml: "ബിരുദം" },
+      graduate_professional: { en: "Graduate professional", ml: "പ്രൊഫഷണൽ ബിരുദം" },
+      post_graduate: { en: "Post graduate", ml: "ബിരുദാനന്തര ബിരുദം" },
+      doctorate: { en: "Doctorate", ml: "ഡോക്ടറേറ്റ്" },
+      not_given: { en: "Not given", ml: "നൽകിയിട്ടില്ല" },
+    } as Record<string, Localized>,
+    /** v1.2 `target_unit` codes of a promise's progress. */
+    units: {
+      homes: { en: "homes", ml: "വീടുകൾ" },
+      households: { en: "households", ml: "കുടുംബങ്ങൾ" },
+      persons: { en: "people", ml: "ആളുകൾ" },
+      jobs: { en: "jobs", ml: "തൊഴിലുകൾ" },
+      km: { en: "km", ml: "കി.മീ" },
+      bridges: { en: "bridges", ml: "പാലങ്ങൾ" },
+      buildings: { en: "buildings", ml: "കെട്ടിടങ്ങൾ" },
+      schools: { en: "schools", ml: "സ്കൂളുകൾ" },
+      hospitals: { en: "hospitals", ml: "ആശുപത്രികൾ" },
+      beds: { en: "beds", ml: "കിടക്കകൾ" },
+      connections: { en: "connections", ml: "കണക്ഷനുകൾ" },
+    } as Record<string, Localized>,
+    /** v1.2 `stage` codes (a site check's stage seen). */
+    stage: {
+      sanctioned_only: { en: "Sanctioned only", ml: "അനുമതി മാത്രം" },
+      tender_stage: { en: "Tender stage", ml: "ടെൻഡർ ഘട്ടം" },
+      work_started: { en: "Work started", ml: "പണി തുടങ്ങി" },
+      work_stopped: { en: "Work stopped", ml: "പണി നിർത്തി" },
+      completed: { en: "Completed", ml: "പൂർത്തിയായി" },
+      cancelled: { en: "Cancelled", ml: "റദ്ദാക്കി" },
+      not_known: { en: "Not known", ml: "അറിയില്ല" },
+    } as Record<string, Localized>,
+    manifestoPage: (title: Localized, page: number): Localized => ({
+      en: `${title.en} · page ${page}`,
+      ml: `${title.ml} · പേജ് ${page}`,
+    }),
+    progress: (done: number | null, target: number, unit: Localized): Localized => ({
+      en: `${done ?? "—"} of ${target} ${unit.en}, in official records`,
+      ml: `${target} ${unit.ml}യിൽ ${done ?? "—"}, ഔദ്യോഗിക രേഖകൾ പ്രകാരം`,
+    }),
+    linkedWork: { en: "Linked by an official record", ml: "ഔദ്യോഗിക രേഖ വഴി ബന്ധിപ്പിച്ചത്" },
   },
   glance: {
     representativesCaption: (mp: number, mla: number): Localized => ({
@@ -240,6 +306,21 @@ export function wardRoleFor(localBodyType: string | null): Localized {
 }
 
 /** A role code the copy does not know is shown as sent ("vice_chairperson" → "Vice chairperson"). */
+/** v1.2 `committee` codes of a standing committee post: "Works standing committee". */
+const COMMITTEES: Record<string, Localized> = {
+  works: { en: "Works", ml: "പൊതുമരാമത്ത്" },
+  finance: { en: "Finance", ml: "ധനകാര്യ" },
+  development: { en: "Development", ml: "വികസന" },
+  welfare: { en: "Welfare", ml: "ക്ഷേമകാര്യ" },
+  health_education: { en: "Health and education", ml: "ആരോഗ്യ-വിദ്യാഭ്യാസ" },
+  other: { en: "Other", ml: "മറ്റ്" },
+};
+
+export function committeeLabel(code: string): Localized {
+  const name = COMMITTEES[code] ?? { en: code.replace(/_/g, " "), ml: code.replace(/_/g, " ") };
+  return { en: `${name.en} standing committee`, ml: `${name.ml} സ്ഥിരം സമിതി` };
+}
+
 export function roleLabel(role: string): Localized {
   const known = liveCopy.roles[role];
   if (known) return known;

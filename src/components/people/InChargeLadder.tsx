@@ -41,8 +41,7 @@ function mpRung(lang: Lang, mp: PersonLink, lokSabha: LangMap) {
 export function InChargeLadder({ lang, person, className }: InChargeLadderProps) {
   const name = pick(person.name, lang) ?? "";
   const seat = pick(person.seat.name, lang) ?? "";
-  // The seat page is still the v5 page, served without a language prefix (it reads the language cookie).
-  const seatHref = person.seat.slug ? `/places/${person.seat.slug}` : undefined;
+  const seatHref = person.seat.slug ? localePath(lang, `/place/${person.seat.slug}`) : undefined;
   const self = (
     <PersonAvatar
       tone={OFFICE_TONE[person.level]}

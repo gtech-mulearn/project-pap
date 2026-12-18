@@ -66,6 +66,12 @@ describe("personHref", () => {
   it("keeps the person route for anyone else", () => {
     expect(personHref(person, { level: "mla", is_current: false })).toBe("/candidate/pap-person:01");
     expect(personHref(person, { level: "ward_member" })).toBe("/candidate/pap-person:01");
-    expect(personHref({ id: "pap-person:01" }, { level: "mla" })).toBe("/candidate/pap-person:01");
+  });
+
+  it("opens an office page by API ID when the slug is missing or shared", () => {
+    expect(personHref({ id: "pap-person:01" }, { level: "mla" })).toBe("/mla/pap-person:01");
+    expect(personHref({ id: "pap-person:02", slug: "sindhu" }, { level: "ward_member", role: "ward_member" }, new Set(["sindhu"]))).toBe(
+      "/member/pap-person:02",
+    );
   });
 });

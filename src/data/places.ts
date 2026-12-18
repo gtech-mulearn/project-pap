@@ -52,7 +52,8 @@ export type PlaceBase = {
   people: Person[];
   localBodiesTitle: Localized;
   localBodies: LocalBody[];
-  projects: { icon: TileIconName; title: Localized; caption: Localized; href: string };
+  /** Missing when the seat has no holder: the projects open on the holder's V6 Projects tab. */
+  projects?: { icon: TileIconName; title: Localized; caption: Localized; href: string };
 };
 
 /** A local body screen: 05 Municipality, 06 Corporation and 23 Grama panchayat share this shape and view. */

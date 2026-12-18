@@ -70,3 +70,12 @@ jobs:
         run: npx playwright test
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+
+      # On failure, keep Playwright's output (error-context.md page snapshots and trace.zip per failed test).
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7

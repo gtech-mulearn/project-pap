@@ -1,19 +1,21 @@
 "use client";
 
-import { useDistrict } from "@/hooks";
 import { toGlanceValues } from "@/lib/district";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { useTermStore } from "@/stores";
 import { GlancePanel } from "./GlancePanel";
 import { PlacePanel } from "./PlacePanel";
 import { PlaceRows } from "./PlaceRows";
 import { TermPicker } from "./TermPicker";
-import type { DistrictSectionProps } from "./district.types";
+import type { DistrictBodyProps } from "./district.types";
 
-/** Figma div#dBody.wrap: the term picker, the place panels and the glance panel, then the sample-data note. */
-export function DistrictBody({ lang, slug, className }: DistrictSectionProps) {
-  const { data: district } = useDistrict(slug);
-  if (!district) return null;
+/**
+ * Figma div#dBody.wrap: the term picker, the place panels and the glance panel, then the note. The terms chosen in
+ * the picker pick each panel's members and the glance counts, and the rows open their pages on those terms.
+ */
+export function DistrictBody({ lang, slug, district, className }: DistrictBodyProps) {
+  const terms = useTermStore((state) => state.terms);
 
   const name = t(lang, `district.${slug}.name`);
 
@@ -23,18 +25,18 @@ export function DistrictBody({ lang, slug, className }: DistrictSectionProps) {
       <div className="mt-4 flex flex-col gap-6 desk:mt-4.5 desk:flex-row desk:items-start">
         <GlancePanel
           lang={lang}
-          values={toGlanceValues(district.glance, name, lang)}
+          values={toGlanceValues(district.glance, name, lang, terms)}
           className="shrink-0 desk:order-last desk:w-95"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <PlacePanel title={t(lang, "panel.lokSabha")}>
-            <PlaceRows lang={lang} places={[district.lokSabha]} />
+            <PlaceRows lang={lang} places={[district.lokSabha]} term={terms.lokSabha} />
           </PlacePanel>
           <PlacePanel title={t(lang, "panel.assembly")}>
-            <PlaceRows lang={lang} places={district.assembly} scroll />
+            <PlaceRows lang={lang} places={district.assembly} term={terms.assembly} scroll />
           </PlacePanel>
           <PlacePanel title={t(lang, "panel.corporation")}>
-            <PlaceRows lang={lang} places={district.corporations} />
+            <PlaceRows lang={lang} places={district.corporations} term={terms.council} />
           </PlacePanel>
         </div>
       </div>

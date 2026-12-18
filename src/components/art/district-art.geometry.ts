@@ -510,6 +510,7 @@ export const GLANCE_SCENES: Record<GlanceKind, GlanceCardScene> = {
               },
               {
                 key: "glance.crore",
+                optional: "funds",
                 matrix: [0.99, -0.12, 0.12, 0.99, 84.98, 88],
                 width: 21,
                 height: 8,
@@ -536,6 +537,7 @@ export const GLANCE_SCENES: Record<GlanceKind, GlanceCardScene> = {
               },
               {
                 key: "glance.funds.back2",
+                optional: "mlaFunds",
                 vars: {
                   amount: "mlaFunds",
                 },
@@ -548,6 +550,7 @@ export const GLANCE_SCENES: Record<GlanceKind, GlanceCardScene> = {
               },
               {
                 key: "glance.funds.back3",
+                optional: "mpFunds",
                 vars: {
                   amount: "mpFunds",
                 },
@@ -644,6 +647,7 @@ export const GLANCE_SCENES: Record<GlanceKind, GlanceCardScene> = {
               },
               {
                 key: "glance.crore",
+                optional: "plan",
                 matrix: [0.99, -0.12, 0.12, 0.99, 91.71, 77],
                 width: 21,
                 height: 8,

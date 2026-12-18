@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 import { BallotIcon, CorporationIcon, PinIcon } from "@/components/icons";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui";
 import { placeMeta, placePath } from "@/lib/district";
-import { localePath, t } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n";
+import { TERM_ELECTION } from "@/lib/mock-data";
 import type { PlaceKind } from "@/lib/mock-data.types";
+import { withQuery } from "@/lib/routes";
 import type { PlaceRowProps } from "./district.types";
 
 const ICON: Record<PlaceKind, ReactNode> = {
@@ -13,15 +15,15 @@ const ICON: Record<PlaceKind, ReactNode> = {
   corporation: <CorporationIcon className="size-9.5" />,
 };
 
-/** Figma a.row: one place, with its icon chip, member and a "›"; opens the place's page. */
-export function PlaceRow({ lang, place, className }: PlaceRowProps) {
+/** Figma a.row: one place, with its icon chip, the chosen term's member and a "›"; opens the place's page on that term. */
+export function PlaceRow({ lang, place, term, className }: PlaceRowProps) {
   return (
     <Item asChild variant="row" size="row" className={className}>
-      <Link href={localePath(lang, placePath(place))}>
+      <Link href={withQuery(localePath(lang, placePath(place)), { election: TERM_ELECTION[term] })}>
         <ItemMedia variant="chip">{ICON[place.kind]}</ItemMedia>
         <ItemContent>
-          <ItemTitle>{t(lang, place.nameKey)}</ItemTitle>
-          <ItemDescription>{placeMeta(place, lang)}</ItemDescription>
+          <ItemTitle>{place.name[lang]}</ItemTitle>
+          <ItemDescription>{placeMeta(place, lang, term)}</ItemDescription>
         </ItemContent>
         <ItemActions aria-hidden="true" className="text-row-title text-emphasis">
           ›

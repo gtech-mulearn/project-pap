@@ -58,7 +58,7 @@ describe("ProjectsSection", () => {
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("link", { name: /Work m2/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Work m1/ }).textContent).toContain("MP fund · ₹48 L sanctioned");
-    expect(container.querySelector('img[src="/glyphs/chenda.svg"]')).toBeTruthy();
+    expect(container.querySelector('img[src="/art/glyphs/chenda.svg"]')).toBeTruthy();
   });
 
   it("says an MP's works are not added when the seat has none from the MP fund", () => {

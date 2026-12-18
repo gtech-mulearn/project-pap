@@ -40,6 +40,106 @@ Run: `npm install`, then `npm run dev` (or `npm run build` + `npm start`). Then 
 
 Docker: `docker compose up --build`. Setup, progress and usage are in [`docs/DOCKER.md`](docs/DOCKER.md).
 
+## V6 handoff assets and tokens (16 Dec 2026) — 🟡 built, awaiting review (not committed)
+
+- Glyphs: one folder, `public/art/glyphs`, all byte-identical to `needed/svg` (the duplicate `public/glyphs` folder is gone; `art/Glyph` reads `/art/glyphs`). Maveli laugh is the official SVG, the running Maveli the official `maveli_run.webp` (same 440 × 387 picture, a sixth of the size).
+- Tokens: `lively/verify` (#ffe27a) added; every ? mark uses `bg-verify` (Figma's ? fill). Other colours, radii, spacing, layout and motion were already in `globals.css`.
+- Party colours: the place pages' party tag now follows `party-colours.json` (alliance colour, else the automatic colour), like `PartyChip`.
+- i18n: 16 Malayalam strings that showed in English (district terms, panels, At a glance labels) taken from the pack.
+
+## V6 everywhere: no link opens v5 (16 Dec 2026) — 🟡 built, awaiting review (not committed)
+
+- **22 About** (Figma 595:113978, ML 595:114851) built at `/about` and `/ml/about` (`sections/about/AboutView`, on `RecordShell`). Copy from the V6 i18n pack (`about.*`); glyphs mohini1, mohini2 and maveli-welcome added from `needed/svg`. The frame's "Why this exists ›" pill is left out until 02 Why is built.
+- **Why (02) and Design system (23)** are not built: their links are hidden in the site footer and the page footnote.
+- **Middleware:** `/places/x` → `/place/x` and `/wards/x` → `/ward/x`; what is left of v5 redirects: `/projects?place=x` → `/place/x`, `/browse` and `/projects` → `/district/ernakulam`, the Figma sample pages → Home. The language comes from the cookie.
+- **Person pages:** seat links (In charge here, the political position rows, the MP crumb) open the V6 place page.
+- **Place pages:** "Projects in …" / "MP fund" opens the sitting MLA's or MP's Projects tab (there is no V6 projects list). It is hidden when the seat has no holder.
+- **BounceLetters:** a word wider than its line breaks between letters (a long Malayalam title on a phone).
+- **Verified:** a crawl of 400 V6 pages (en and ml) finds no link to v5 and no 404.
+
+## V6 · 03 Search results (16 Dec 2026) — 🟡 built, awaiting review (not committed)
+
+Figma Desktop/Phone · 03 Search results (595:40182, 595:40531; ML 595:40883, 595:41216) and 03b no match (595:42936,
+595:43142; ML 595:43351, 595:43557). Replaces the V5 results page: `/search?q=` was V5 and `/ml/search?q=` was a 404,
+so pressing Enter in Malayalam broke.
+
+- Route `src/app/[lang]/search/page.tsx` (`/search?q=` English, `/ml/search?q=` Malayalam); middleware no longer sends
+  `/search` to V5. No query → Home in that language; one letter → "Type at least 2 characters"; API failure → `PlaceError`.
+- `SearchResultsView` (`src/components/sections/search/`): crumbs, the box with the query (`SearchBox initialQuery`, no
+  location mark), "Results for “q”" + pookalam, "N · 2 people, 3 places", kind chips filtering in place (reset on a new
+  search), blocks People (kathakali) / Places / Projects / Source records, two columns on desktop, one on phone; the query
+  is marked in place and record titles (`LinkRow mark`). 03b: Maveli laugh card (`public/art/glyphs/maveli-laugh.svg`, official handoff glyph).
+- Language: titles from the API's `en`/`ml` names; source and project rows link to `/ml/…` for Malayalam readers.
+  `LanguageToggle` now keeps the query string (`?q=`, `?election=`, `?year=`) when switching language.
+- Deviation: 03b's subtitle "0 ·" is shown as "0" (nothing follows the separator).
+- Verified (dev and the standalone production build, Chrome): Jamal, Kala, Hibi, Bosco, Gafoor, Kalamassery, Kochi,
+  Ernakulam and their Malayalam spellings, EN and ML; Home submit, re-search, chips, language toggle, Back, result
+  clicks (place, MP, source) stay in the reader's language; no horizontal scroll at 1440 / 390; no page errors.
+- Still V5: people who are not a sitting MLA or MP (`/candidate/<API id>`: councillors, chairpersons, presidents,
+  candidates). Next round: Figma 15–15c, with role routes (`/mayor`, `/chairperson`, `/councillor`, …) instead of
+  `/candidate`, as the owner asked.
+- Backend: Malayalam names exist for assembly and Lok Sabha seats, not yet for local bodies (owner: loading from the
+  sheet). `/search` is typo-tolerant enough that "zzzz" returns 9 people with "S" in their names.
+
+## Search fix (16 Dec 2026) — 🟡 built, awaiting review (not committed)
+
+Why Kala Unnikrishnan was found but did not open: `GET /search?q=kala unni` (200) returns her with the right ID, but
+`GET /people/pap-person:01a241c1-dad1-7b17-a87a-c9f50da37db8` answers **500** `server_error` (backend: every
+`/people/{id}` and `/places/{id}`). Some profiles still opened because Next's fetch cache served a person answer
+saved on 15 Dec, before the 500s; Kala's page also needed `GET /places/{ward}` for its breadcrumb, never cached, so
+it failed. The old suggestion route also read `/people/{id}` for every hit, so one 500 emptied the whole list.
+
+- Suggestions: from the first character (one letter matched locally, because `/search` needs 2), 150 ms debounce,
+  last list kept while typing; rows built from the search hit's own `roles` (no person detail); distinct loading,
+  no-results and error rows (`search.loading|noResults|error`, EN + ML); `/api/search` answers 502 on failure.
+- `role: "ward_member"` is labelled Member/Councillor by local body; the breadcrumb place is optional in `loadPerson`.
+- `/en|ml/mla|mp/*` and `/en|ml/candidate/*` answered 404 in production (`NoFallbackError`: empty
+  `generateStaticParams` + the `[lang]` layout's `dynamicParams = false`); the empty lists were removed.
+- Backend: `/people/{id}` and `/places/{id}` 500; `/search` rejects 1-character queries.
+
+## API v1.2 integration (16 Dec 2026) — 🟡 built, awaiting review (not committed)
+
+Docs: `Dev-api-relase-v1.2.md`. On 16 Dec the dev server had v1.2 deployed only in part: list endpoints work (with
+`head`), but `GET /places/{id}` and `GET /people/{id}` answer 500 for every ID (migration 0017 not applied), and
+affidavits, manifestos, observations, promises, works and districts are all empty.
+
+| Area | Change | Verified live? |
+|---|---|---|
+| 04 District · Ernakulam | Mock data removed. `loadDistrict` (adapters/browse.ts): Lok Sabha seat, its Assembly seats (`?parent=`), corporations (`?within=&type=local_body`), names from `head` (now) and the people filters (15th Assembly, 17th Lok Sabha). Glance: representatives per term, works from `/overview`, MP/MLA funds from `/funds` (latest year's allocation), plan fund "Not added yet". A figure is a number, "Not added yet" or "Could not load", never 0. Rows open their place on the chosen term (`?election=`). | Yes |
+| 16 Full declaration | `GET /affidavits?person=` → `/affidavits/{id}`: personal details, education, assets and liabilities, declared cases with "A pending case is not a conviction.", the affidavit card. Ripening card when none. | Empty state only (people 500) |
+| 17 Manifesto | `GET /manifestos?issuer=` (person; party for the seat) → `/promises?manifesto=&place=`; year pills by election (`?year=`, now read in production). | No data |
+| 18 Promise | v1.2 `text`/`topic`; belongs to the person if its manifesto is theirs; "manifesto · page N"; timeline source cards; linked work; progress line and bar; government statements apart from the status. | No data |
+| 19 Project | `location_description`, `sources` cards, site checks (`site_checks`, else `GET /observations?work=`) labelled as observations. | No data |
+| MLA/MP pages | Promises tab from the seat's manifestos by the person or party; Sources tab from `sources`; declaration flag from `declaration`; standing committee offices labelled. | People 500 |
+| Place pages | Works, funds and loans empty states read the coverage register ("Requested by RTI", …). | Places 500 |
+
+Not built (no Figma slot yet): ward sabha visits on the ward page, a person's `links`, linked promises on a project,
+district rows from `type=district` (none exist).
+
+## V6 States (15 Dec 2026) — 🟡 built, awaiting review (not committed)
+
+Figma "Desktop 1440 · States" (11 frames) and "Phone 390 · States", inside the existing pages (no new routes except the
+`/api/search` handler the suggestions need: the PAP API sends no CORS headers).
+
+| Frame | Where | Trigger / data |
+|---|---|---|
+| 01a Search suggestions (595:19614) | Home, `SearchSuggestions` under `SearchBox` (`suggest`) | 2+ letters typed, 250 ms pause → GET /api/search → `loadSearch` (5 rows, match marked) |
+| 01b District card on map | Home `HomeMap` | already built |
+| 01c Loading screen (595:22919) | `src/app/[lang]/loading.tsx` → `MaveliLoading` | any V6 page while it reads the API (fades in after 300 ms) |
+| 01d Page change (595:22967) | `NavRunner` in `SiteHeader` | internal link click → Maveli runs on the kasavu until the address changes (10 s cap) |
+| 03a Search loading (595:41559) | `src/app/(v5)/search/loading.tsx` → `MaveliLoading` | search submitted, while GET /search answers |
+| 04a Terms overlay / 04b Glance flipped | District page `TermPicker`, `GlanceCard` | already built |
+| 05t / 06t / 07t Term menu | `TermPill` with `options` (`termMenu` in places/trail.ts) | tap the term pill on /place/[slug] |
+| 05p Earlier term (595:130822) | /place/[slug]?election=assembly-2021 | GET /places/{id}/representatives?election_type=assembly&tenure=2021-2026 |
+
+- Earlier terms on the API: 15th Assembly (`?election=assembly-2021`) and 17th Lok Sabha (`?election=lok-sabha-2019`, chain MP).
+  Council 2020–2025 is listed in 07t but cannot be opened (no council terms on the API).
+- 05p copy is honest: "Showing the 15th Assembly." (Figma adds "Projects and funds below are from that term", which the
+  API cannot back: local bodies, projects and funds are not filtered by term). The chain stays on today's office holders.
+- Malayalam `term.*.short` labels added (they fell back to English, also in the 04a summary).
+- Maveli art: `public/art/maveli/maveli-run.webp` (official handoff `maveli_run.webp`), run cycle in `MaveliRunner` (no keyframes stored in
+  Figma; legs swing, body bobs).
+
 ## V6 Records (15 Dec 2026) — 🟡 built, awaiting review (not committed)
 
 Figma "Desktop 1440 · Records" (16-21) and the phone frames, in `src/components/sections/records/`, routes in `src/app/[lang]`.

@@ -96,14 +96,16 @@ export function AssemblyConstituencyView({
         </Block>
 
         {/* Slot · Projects link — Head hidden in Figma */}
-        <Block>
-          <ListRow
-            href={place.projects.href}
-            icon={place.projects.icon}
-            title={place.projects.title[lang]}
-            caption={place.projects.caption[lang]}
-          />
-        </Block>
+        {place.projects && (
+          <Block>
+            <ListRow
+              href={place.projects.href}
+              icon={place.projects.icon}
+              title={place.projects.title[lang]}
+              caption={place.projects.caption[lang]}
+            />
+          </Block>
+        )}
       </main>
     </>
   );

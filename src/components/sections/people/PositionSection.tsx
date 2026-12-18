@@ -65,8 +65,7 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
                   count: assemblyCount,
                 })}
                 meta={t(lang, "person.each_has_its_own_mla")}
-                // The Lok Sabha seat page is still the v5 page (no language prefix; it reads the language cookie).
-                href={person.seat.slug ? `/places/${person.seat.slug}` : undefined}
+                href={person.seat.slug ? localePath(lang, `/place/${person.seat.slug}`) : undefined}
               />
             )}
             {mp && (
@@ -90,8 +89,7 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
                 media={<CorporationIcon className="size-9.5 rounded-sm bg-secondary" />}
                 title={t(lang, "person.local_body_heads", { count: localBodyCount })}
                 meta={t(lang, localMeta, { seat })}
-                // The seat page is still the v5 page, served without a language prefix (it reads the language cookie).
-                href={person.seat.slug ? `/places/${person.seat.slug}` : undefined}
+                href={person.seat.slug ? localePath(lang, `/place/${person.seat.slug}`) : undefined}
               />
             )}
           </div>

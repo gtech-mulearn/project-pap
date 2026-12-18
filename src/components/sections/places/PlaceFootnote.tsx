@@ -3,7 +3,7 @@ import { localePath, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { PlaceFootnoteProps } from "./places.types";
 
-/** Figma div.cfoot (06-12): what the figures are, what "?" means, and the About / Why / Design system links. */
+/** Figma div.cfoot (06-12): what the figures are, what "?" means, and the About link. */
 export function PlaceFootnote({ lang, className }: PlaceFootnoteProps) {
   return (
     <footer className={cn("mt-14 border-t-2 border-dashed border-line pt-6 text-note", className)}>
@@ -11,7 +11,7 @@ export function PlaceFootnote({ lang, className }: PlaceFootnoteProps) {
         {t(lang, "placePage.footerNote")}{" "}
         <span
           aria-hidden="true"
-          className="inline-flex size-5.5 items-center justify-center rounded-full border-2 border-border bg-avatar-ml align-middle text-xs font-bold"
+          className="inline-flex size-5.5 items-center justify-center rounded-full border-2 border-border bg-verify align-middle text-xs font-bold"
         >
           ?
         </span>{" "}
@@ -21,12 +21,7 @@ export function PlaceFootnote({ lang, className }: PlaceFootnoteProps) {
         <Link href={localePath(lang, "/about")} className="hover:underline">
           {t(lang, "footer.about")}
         </Link>
-        <Link href={localePath(lang, "/why")} className="hover:underline">
-          {t(lang, "footer.why")}
-        </Link>
-        <Link href={localePath(lang, "/design-system")} className="hover:underline">
-          {t(lang, "footer.designSystem")}
-        </Link>
+        {/* Why this exists (02) and Design system (23) come back when those V6 pages are built. */}
       </p>
     </footer>
   );

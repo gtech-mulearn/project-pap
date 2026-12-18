@@ -1,17 +1,24 @@
+import { PlaceSection } from "@/components/sections/places/PlaceSection";
 import { RipeningCard } from "@/components/sections/places/RipeningCard";
+import { liveCopy } from "@/data/live-copy";
+import { formatPaise } from "@/lib/api/format";
 import { t } from "@/lib/i18n";
+import { RecordBadge } from "./RecordBadge";
 import { RecordShell } from "./RecordShell";
+import { SourceCard } from "./SourceCard";
+import { StatCards } from "./StatCards";
 import type { DeclarationViewProps } from "./records.types";
 import { personLink, personTrail } from "./trail";
 
 /**
- * Desktop and Phone · 16 / 16a Full declaration (Figma 595:98837, 595:100251). The API lists a person's affidavits
- * but none is loaded yet, so the page says so in the "Still ripening" card.
- * shortcut: personal details, education, assets and cases are not drawn: the affidavit's fields are not published by
- * the API yet; add those panels once GET /people/{id} returns them.
+ * Desktop and Phone · 16 / 16a Full declaration (Figma 595:98837, 595:100251): the latest affidavit (v1.2
+ * GET /affidavits/{id}), everything as declared. Until one is loaded, the "Still ripening" card says so.
+ * Father's and mother's names are not drawn: the API does not publish them.
  */
-export function DeclarationView({ lang, person }: DeclarationViewProps) {
+export function DeclarationView({ lang, person, declaration }: DeclarationViewProps) {
   const title = t(lang, "records.declaration.title");
+  const notAdded = liveCopy.notAddedYet[lang];
+  const d = declaration;
   return (
     <RecordShell
       lang={lang}
@@ -20,9 +27,97 @@ export function DeclarationView({ lang, person }: DeclarationViewProps) {
       eyebrow={t(lang, "records.profile")}
       title={title}
       glyph="kathakali"
-      summary={t(lang, "records.declaration.summary", { name: person.name[lang] })}
+      summary={
+        d?.election
+          ? t(lang, "records.declaration.filed", { name: person.name[lang], election: d.election[lang] })
+          : t(lang, "records.declaration.summary", { name: person.name[lang] })
+      }
     >
-      <RipeningCard lang={lang} className="mt-16" body={person.declaration[lang]} link={personLink(lang, person)} />
+      {!d ? (
+        <RipeningCard lang={lang} className="mt-16" body={person.declaration[lang]} link={personLink(lang, person)} />
+      ) : (
+        <div className="mt-8 flex flex-col gap-3 desk:mt-10">
+          <PlaceSection tone="panel" title={t(lang, "records.declaration.personal")}>
+            {d.personal.length > 0 ? (
+              <ul className="flex flex-wrap gap-2">
+                {d.personal.map(({ id, value }) => (
+                  <li key={id} className="min-w-31 rounded-md border border-line bg-card px-2.5 py-2.5">
+                    <span className="block text-caption text-muted-foreground">{t(lang, `records.declaration.${id}`)}</span>
+                    <span className="text-row-title">
+                      {id === "age" ? t(lang, "records.declaration.ageYears", { n: value.value[lang] }) : value.value[lang]}
+                      {value.awaiting && <span title={t(lang, "placePage.verify")}> ?</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-note text-muted-foreground">{notAdded}</p>
+            )}
+          </PlaceSection>
+
+          <PlaceSection tone="panel" title={t(lang, "records.declaration.education")}>
+            {d.education.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {d.education.map((e) => (
+                  <li key={e.id} className="text-row-title">
+                    {e.title[lang]}
+                    {e.year && <span className="text-row-meta text-muted-foreground"> · {e.year}</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-note text-muted-foreground">{notAdded}</p>
+            )}
+            {d.highestEducation && (
+              <p className="text-row-meta text-muted-foreground">
+                {t(lang, "records.declaration.highest", { level: d.highestEducation[lang] })}
+              </p>
+            )}
+          </PlaceSection>
+
+          <PlaceSection tone="panel" title={t(lang, "records.declaration.money")}>
+            <StatCards
+              lang={lang}
+              className="desk:grid-cols-3"
+              cards={d.money.map((m) => ({
+                id: m.id,
+                label: t(lang, `records.declaration.${m.id}`),
+                value: m.paise === null ? notAdded : formatPaise(m.paise, lang),
+                awaitingVerification: m.paise !== null && m.awaiting,
+              }))}
+            />
+            <p className="text-row-meta text-muted-foreground">{t(lang, "records.declaration.moneyNote")}</p>
+          </PlaceSection>
+
+          <PlaceSection tone="panel" title={t(lang, "records.declaration.cases")}>
+            {d.cases.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {d.cases.map((c, i) => (
+                  <li key={c.id} className="flex items-center gap-3 rounded-md border border-line bg-card px-3.5 py-3">
+                    <RecordBadge status="going" label={c.status[lang]} />
+                    <span className="min-w-0">
+                      <span className="block text-row-title">
+                        {t(lang, "records.declaration.case", { n: i + 1, number: c.number })}
+                      </span>
+                      <span className="block text-row-meta text-muted-foreground">
+                        {[c.court?.[lang], c.sections].filter(Boolean).join(" · ")}
+                      </span>
+                      {c.courtCheck && <span className="block text-row-meta text-muted-foreground">{c.courtCheck[lang]}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-note text-muted-foreground">
+                {d.declaredCaseCount === 0 ? t(lang, "records.declaration.noCases") : notAdded}
+              </p>
+            )}
+            <p className="text-row-meta text-muted-foreground">{t(lang, "records.declaration.casesNote")}</p>
+          </PlaceSection>
+
+          {d.source && <SourceCard lang={lang} record={d.source} className="mt-3" />}
+        </div>
+      )}
     </RecordShell>
   );
 }

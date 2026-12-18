@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PlaceError } from "@/components/sections/places";
 import { DeclarationView } from "@/components/sections/records";
-import { loadPerson, type LivePerson } from "@/lib/api";
+import { loadDeclaration, loadPerson } from "@/lib/api";
 import { isApiPersonId } from "@/lib/api/slugs";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
@@ -17,7 +17,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * 16 Full declaration, route /candidate/[pap-person:…]/declaration, from GET /people/{id}. The middleware sends the
+ * 16 Full declaration, route /candidate/[pap-person:…]/declaration: the person (GET /people/{id}) and their latest
+ * affidavit (v1.2 GET /affidavits). The middleware sends the
  * Figma sample people (/candidate/mla/declaration) to their v5 page; any other ID here is a 404.
  */
 export default async function DeclarationPage({ params }: { params: Params }) {
@@ -25,17 +26,17 @@ export default async function DeclarationPage({ params }: { params: Params }) {
   const id = decodeURIComponent(slug);
   if (!isLang(lang) || !isApiPersonId(id)) notFound();
 
-  let person: LivePerson | null;
+  let entry: Awaited<ReturnType<typeof loadDeclaration>>;
   try {
-    person = await loadPerson(id);
+    entry = await loadDeclaration(id);
   } catch (error) {
     return <PlaceError lang={lang} error={error} retryHref={localePath(lang, routes.personDeclaration(id))} />;
   }
-  if (!person) notFound();
+  if (!entry) notFound();
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
-      <DeclarationView lang={lang} person={person} />
+      <DeclarationView lang={lang} person={entry.person} declaration={entry.declaration} />
     </main>
   );
 }

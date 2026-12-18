@@ -13,7 +13,7 @@ describe("InChargeLadder", () => {
     render(<InChargeLadder lang="en" person={person} />);
     expect(screen.getByRole("link", { name: /Hibi Eden/ }).getAttribute("href")).toBe("/mp/hibi-eden");
     expect(screen.getByText("V.E Abdul Gafoor").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: /6 local bodies/ }).getAttribute("href")).toBe("/places/kalamassery");
+    expect(screen.getByRole("link", { name: /6 local bodies/ }).getAttribute("href")).toBe("/place/kalamassery");
   });
 
   it("leaves out a rung it has no record for", () => {
@@ -25,7 +25,7 @@ describe("InChargeLadder", () => {
   it("on an MP's page, climbs from this MP to the assembly seats in the Lok Sabha seat", () => {
     render(<InChargeLadder lang="en" person={mpFixture} />);
     expect(screen.getByText("Hibi Eden").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: /7 MLAs/ }).getAttribute("href")).toBe("/places/ernakulam-lok-sabha");
+    expect(screen.getByRole("link", { name: /7 MLAs/ }).getAttribute("href")).toBe("/place/ernakulam-lok-sabha");
     expect(screen.queryByText(/local bodies/)).toBeNull();
   });
 

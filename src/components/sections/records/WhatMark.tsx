@@ -10,7 +10,7 @@ export function WhatMark({ lang, className }: WhatMarkProps) {
       <Glyph name="kannadi" size={54} className="pointer-events-none absolute -top-8.5 right-3" />
       <span
         aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-border bg-avatar-ml text-base font-bold"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-border bg-verify text-base font-bold"
       >
         ?
       </span>

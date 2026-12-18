@@ -1,3 +1,4 @@
+export { CandidateView } from "./CandidateView";
 export { FundMeter } from "./FundMeter";
 export { FundsSection } from "./FundsSection";
 export { ManifestoSection } from "./ManifestoSection";

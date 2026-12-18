@@ -17,19 +17,22 @@ import {
   getWards,
   listChildPlaces,
   placeIndex,
+  sharedPersonSlugs,
 } from "../services";
-import type { ElectionView, Funds, Loans, PlaceDetail, Representative } from "../types";
+import type { CoverageEntry, ElectionView, Funds, Loans, PlaceDetail, Representative } from "../types";
 import {
   assemblyRow,
   byLevel,
   chainEntry,
   countText,
+  coverageText,
   emptyChainEntry,
   joinParts,
   localBodyFacts,
   mlaNamesBySeat,
   mlaPart,
   ofTerm,
+  personHref,
   personRow,
   placeName,
   type ChainEntry,
@@ -51,7 +54,12 @@ const kindOfLocalBody: Record<string, "municipality" | "corporation" | "panchaya
  * `view` (the 03 election filter, Lok Sabha page only): a Lok Sabha election shows that term's MP in the chain; an
  * Assembly election shows that term's MLAs in the assembly list. "Who represents" stays as now (a later step).
  */
-export async function loadPlace(slug: string, view: ElectionView = { kind: "now" }): Promise<Place | null> {
+export async function loadPlace(
+  slug: string,
+  view: ElectionView = { kind: "now" },
+  /** The term an assembly seat shows (V6 term menu, 05p); v5 seats ignore `?election=`, so it is separate. */
+  seatView: ElectionView = { kind: "now" },
+): Promise<Place | null> {
   const item = await findPlaceBySlug(slug);
   if (!item) return null;
   const detail = await getPlace(item.id);
@@ -61,7 +69,7 @@ export async function loadPlace(slug: string, view: ElectionView = { kind: "now"
     case "lok_sabha_constituency":
       return { kind: "lok-sabha", place: await lokSabhaView(detail, slug, view) };
     case "assembly_constituency":
-      return { kind: "assembly", place: await assemblyView(detail, slug) };
+      return { kind: "assembly", place: await assemblyView(detail, slug, seatView) };
     case "local_body":
       return { kind: kindOfLocalBody[detail.local_body_type ?? ""] ?? "municipality", place: await localBodyView(detail, slug) };
     default:
@@ -143,23 +151,33 @@ async function lokSabhaView(detail: PlaceDetail, slug: string, view: ElectionVie
     people: mp ? [personRow(mp)] : [],
     localBodiesTitle: liveCopy.assemblyConstituencies,
     localBodies: assembly.map((ac) => assemblyRow(ac, mlaPart(mlaNames.get(ac.id) ?? null, view))),
-    projects: {
-      icon: "rupee",
-      title: liveCopy.projects.mpFund,
-      caption: worksCaption(detail),
-      href: routes.projectsIn(slug),
-    },
+    projects: mp
+      ? { icon: "rupee", title: liveCopy.projects.mpFund, caption: worksCaption(detail), href: `${personHref(mp.person, mp)}/projects` }
+      : undefined,
   };
 }
 
+/** Datasets behind a place's works (v1.2 coverage codes). */
+const WORK_DATASETS = ["works_mla_fund", "works_mp_fund", "works_local_plan", "works_other_schemes", "works_state_budget"];
+
 function worksCaption(detail: PlaceDetail): Localized {
   const n = detail.summary.work_count;
-  return n > 0 ? countText(liveCopy.counts.works, n) : liveCopy.projects.notAdded;
+  return n > 0 ? countText(liveCopy.counts.works, n) : coverageText(detail.coverage, WORK_DATASETS, liveCopy.projects.notAdded);
 }
 
-async function assemblyView(detail: PlaceDetail, slug: string): Promise<AssemblyConstituency> {
+/**
+ * `view` (the seat's term menu, 05p): an Assembly election shows that term's MLA(s) in "Who represents"; the chain
+ * stays on the people in office now. Other views show the seat as now.
+ */
+async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionView): Promise<AssemblyConstituency> {
   const pc = detail.lok_sabha_seat;
-  const [children, pcSeats] = await Promise.all([listChildPlaces(detail.id), pc ? listChildPlaces(pc.id) : Promise.resolve([])]);
+  const [children, pcSeats, termReps] = await Promise.all([
+    listChildPlaces(detail.id),
+    pc ? listChildPlaces(pc.id) : Promise.resolve([]),
+    view.kind === "assembly"
+      ? getRepresentatives(detail.id, "mla", view.query.electionType, view.query.tenure)
+      : Promise.resolve<Representative[]>([]),
+  ]);
   const name = localizeFact(detail.name);
   const reps = detail.representatives;
   const mp = byLevel(reps, "mp")[0];
@@ -198,7 +216,10 @@ async function assemblyView(detail: PlaceDetail, slug: string): Promise<Assembly
         : []),
     ],
     peopleTitle: liveCopy.whoRepresents(name),
-    people: [mla, mp].filter((r): r is Representative => !!r).map(personRow),
+    people:
+      view.kind === "assembly"
+        ? ofTerm(termReps, "mla", view.query.term).map((r) => personRow(r))
+        : [mla, mp].filter((r): r is Representative => !!r).map((r) => personRow(r)),
     localBodiesTitle: liveCopy.localBodies,
     localBodies: localBodies.map((lb) => ({
       id: lb.id,
@@ -207,12 +228,9 @@ async function assemblyView(detail: PlaceDetail, slug: string): Promise<Assembly
       caption: liveCopy.localBodyTypes[lb.local_body_type ?? ""] ?? liveCopy.localBody,
       href: routes.place(placeSlug(lb)),
     })),
-    projects: {
-      icon: "building",
-      title: liveCopy.projects.title(name),
-      caption: worksCaption(detail),
-      href: routes.projectsIn(slug),
-    },
+    projects: mla
+      ? { icon: "building", title: liveCopy.projects.title(name), caption: worksCaption(detail), href: `${personHref(mla.person, mla)}/projects` }
+      : undefined,
   };
 }
 
@@ -220,7 +238,7 @@ async function assemblyView(detail: PlaceDetail, slug: string): Promise<Assembly
  * Funds and debt rows: the latest year's fund positions and the loans as published, or "Not added yet" (an empty
  * answer means not loaded, not "no money"). The "?" mark shows on figures not yet checked by a second person.
  */
-function moneyRows(funds: Funds, loans: Loans): LocalBodyPlace["funds"]["rows"] {
+function moneyRows(funds: Funds, loans: Loans, coverage: CoverageEntry[] | undefined): LocalBodyPlace["funds"]["rows"] {
   const rows: LocalBodyPlace["funds"]["rows"] = [];
   const latestYear = Math.max(...funds.positions.map((p) => p.financial_year_start));
   for (const p of funds.positions.filter((x) => x.financial_year_start === latestYear)) {
@@ -240,7 +258,9 @@ function moneyRows(funds: Funds, loans: Loans): LocalBodyPlace["funds"]["rows"] 
       awaitingVerification: awaitsCheck(fact),
     });
   }
-  if (rows.length === 0) rows.push({ id: "funds", label: liveCopy.funds.funds, value: liveCopy.notAddedYet });
+  if (rows.length === 0) {
+    rows.push({ id: "funds", label: liveCopy.funds.funds, value: coverageText(coverage, ["fund_totals", "fund_schemes"], liveCopy.notAddedYet) });
+  }
 
   rows.push(
     loans.debt
@@ -250,7 +270,7 @@ function moneyRows(funds: Funds, loans: Loans): LocalBodyPlace["funds"]["rows"] 
           value: { en: formatPaise(loans.debt.outstanding_paise, "en"), ml: formatPaise(loans.debt.outstanding_paise, "ml") },
           awaitingVerification: loans.loans.some((l) => awaitsCheck(l.outstanding_paise)),
         }
-      : { id: "loans", label: liveCopy.funds.loans, value: liveCopy.notAddedYet },
+      : { id: "loans", label: liveCopy.funds.loans, value: coverageText(coverage, ["local_body_loans"], liveCopy.notAddedYet) },
   );
   return rows;
 }
@@ -281,6 +301,7 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
   if (seats.length === 1) summary.push(liveCopy.inAssembly(placeName(seats[0])));
   else if (seats.length > 1) summary.push(liveCopy.spansAssembly(seats.length));
 
+  const shared = await sharedPersonSlugs();
   const chain: ChainEntry[] = [];
   if (mp) chain.push(chainEntry(mp));
   // One MLA pill only when the body lies in one assembly seat (a corporation spans several: none, as Figma 06).
@@ -302,7 +323,7 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
     chain,
     parent: seat ? { name: localizeFact(seat.name), href: routes.place(placeSlug(seat)) } : undefined,
     peopleTitle: liveCopy.whoHeads[type] ?? liveCopy.whoRepresents(name),
-    people: head ? [personRow(head)] : [],
+    people: head ? [personRow(head, shared)] : [],
     peopleNote: liveCopy.localBodyNote,
     wards:
       wards.length > 0
@@ -322,7 +343,7 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
             }),
           }
         : undefined,
-    funds: { title: liveCopy.funds.title, rows: moneyRows(funds, loans) },
+    funds: { title: liveCopy.funds.title, rows: moneyRows(funds, loans, detail.coverage) },
   };
 }
 
@@ -347,10 +368,11 @@ export async function loadWard(slug: string): Promise<Ward | null> {
   for (const s of seats) summary.push(liveCopy.assemblyName(placeName(s)));
   if (detail.lok_sabha_seat) summary.push(liveCopy.lokSabhaName(placeName(detail.lok_sabha_seat)));
 
+  const shared = await sharedPersonSlugs();
   const chain: ChainEntry[] = [];
   if (mp) chain.push(chainEntry(mp));
   if (mlas.length === 1) chain.push(chainEntry(mlas[0]));
-  if (head) chain.push(chainEntry(head));
+  if (head) chain.push(chainEntry(head, false, shared));
   chain.push(member ? chainEntry(member, true) : emptyChainEntry("—", name));
 
   return {
@@ -364,6 +386,6 @@ export async function loadWard(slug: string): Promise<Ward | null> {
     ],
     peopleTitle: liveCopy.whoRepresents(name),
     peopleIntro: liveCopy.peopleIntro,
-    people: [member, head, ...mlas, mp].filter((r): r is Representative => !!r).map(personRow),
+    people: [member, head, ...mlas, mp].filter((r): r is Representative => !!r).map((r) => personRow(r, shared)),
   };
 }

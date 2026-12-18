@@ -1,4 +1,3 @@
-import { CURRENT_TERMS } from "@/lib/mock-data";
 import { otherLang, t } from "@/lib/i18n";
 import { placeCopy } from "@/data/places";
 import { InCharge } from "./InCharge";
@@ -13,7 +12,7 @@ import { RipeningCard } from "./RipeningCard";
 import { SceneHero } from "./SceneHero";
 import { TermPill } from "./TermPill";
 import type { AssemblyPageProps } from "./places.types";
-import { PILOT_DISTRICT, pilotLink, placeTrail } from "./trail";
+import { PILOT_DISTRICT, pilotLink, placeTrail, termMenu } from "./trail";
 
 const wrap = "mx-auto box-content px-5 desk:px-4";
 
@@ -22,15 +21,27 @@ const wrap = "mx-auto box-content px-5 desk:px-4";
  * bodies and who represents it. A seat whose local bodies are not loaded yet shows 11 (Paravur, 595:66283):
  * the boxed hero and a "Still ripening" card where the local bodies would be.
  */
-export function AssemblyPage({ lang, place }: AssemblyPageProps) {
+export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
   const name = place.name[lang];
-  const term = t(lang, `term.${CURRENT_TERMS.assembly}.long`);
+  const menu = termMenu(lang, "assembly", place.slug, election);
+  // 05p: an earlier term's MLA(s), with that term on the role line and the swapped (white) avatar.
+  const inTerm = t(lang, "placePage.mlaInTerm", { term: menu.pill.term.replace(" · ", ", ") });
   const people = (className?: string) => (
     <PlaceSection tone="panel" title={place.peopleTitle[lang]} className={className}>
       <div className="flex flex-col gap-2.5">
         {place.people.map((person) => (
-          <PersonRow key={person.href} lang={lang} person={person} />
+          <PersonRow
+            key={person.href}
+            lang={lang}
+            person={election ? { ...person, role: { ...person.role, [lang]: inTerm } } : person}
+            former={!!election}
+          />
         ))}
+        {election && (
+          <p className="mt-0.5 text-note text-muted-foreground">
+            {t(lang, "placePage.showingTerm", { term: t(lang, `term.${menu.chosen}.short`) })}
+          </p>
+        )}
       </div>
     </PlaceSection>
   );
@@ -41,7 +52,7 @@ export function AssemblyPage({ lang, place }: AssemblyPageProps) {
         <MiniHero lang={lang} />
         <PlaceCrumbs lang={lang} trail={placeTrail(lang, name)} className="mt-4.75" />
         <PlaceTitle lang={lang} eyebrow={place.hero.eyebrow[lang]} title={name} summary={place.hero.summary[lang]} />
-        <TermPill lang={lang} term={term} className="mt-5" />
+        <TermPill lang={lang} {...menu.pill} className="mt-5" />
         <div className="mt-6 flex flex-col gap-6 desk:flex-row desk:items-start desk:justify-between">
           <RipeningCard
             lang={lang}
@@ -81,7 +92,7 @@ export function AssemblyPage({ lang, place }: AssemblyPageProps) {
         <InCharge lang={lang} rungs={place.chain} className="mt-2" />
       </section>
       <div className={`${wrap} mt-10 max-w-page desk:mt-18`}>
-        <TermPill lang={lang} term={term} />
+        <TermPill lang={lang} {...menu.pill} />
         <div className="mt-6 flex flex-col gap-6 desk:mt-8 desk:flex-row desk:items-start">
           <PlaceSection
             tone="panel"
@@ -94,7 +105,7 @@ export function AssemblyPage({ lang, place }: AssemblyPageProps) {
           </PlaceSection>
           <div className="flex shrink-0 flex-col gap-4 desk:w-95">
             {people()}
-            <LinkRow lang={lang} row={place.projects} />
+            {place.projects && <LinkRow lang={lang} row={place.projects} />}
           </div>
         </div>
       </div>

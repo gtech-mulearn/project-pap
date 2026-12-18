@@ -1,6 +1,6 @@
 import { factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
-import { getPerson, getPlace, listPeople, placeIndex } from "@/lib/api/services";
+import { getPerson, getPlace, listPeople, placeIndex, sharedPersonSlugs } from "@/lib/api/services";
 import type { LangMap, Level, PlaceDetail, Representative } from "@/lib/api/types";
 import { localBodyIdOf, localBodyTypeOf, wardNumberOf } from "@/lib/api/adapters/common";
 import { isLocalHead, isWardOffice, officeOf } from "./office";
@@ -58,18 +58,6 @@ export function findOfficeByKey(key: string) {
 }
 
 /**
- * True when two different people have this slug (the API repeats a few common ward member names: "sindhu"). Their
- * page is not found rather than showing one of them under the other's link.
- */
-async function slugIsShared(slug: string): Promise<boolean> {
-  const ids = new Set<string>();
-  for (const level of ALL_LEVELS) {
-    for (const row of await listPeople(level)) if (row.person.slug === slug) ids.add(row.person.id);
-  }
-  return ids.size > 1;
-}
-
-/**
  * The assembly seats inside a Lok Sabha seat (the MP ladder's "7 MLAs"); null when none are known.
  * shortcut: reads every assembly seat (14 in the pilot), because no list links them to their Lok Sabha seat; ask the
  * API for that link when the seats grow.
@@ -101,13 +89,14 @@ async function localBodyMla(body: PlaceDetail): Promise<PersonOverview["mla"]> {
 }
 
 /**
- * The overview of a sitting MLA, MP, local body head or ward member, found by the slug the API gives them.
+ * The overview of a sitting MLA, MP, local body head or ward member, found by the slug the API gives them, or by
+ * their API id when that slug is shared by several people (as their links then use it).
  * shortcut: current office holders only.
  */
 export async function loadPersonOverview(slug: string): Promise<PersonOverview | null> {
-  const office = await findOfficeWhere((person) => person.slug === slug, ALL_LEVELS);
+  const office = await findOfficeWhere((person) => person.slug === slug || person.id === slug, ALL_LEVELS);
   const level = office && officeOf(office);
-  if (!office || !level || (await slugIsShared(slug))) return null;
+  if (!office || !level || (office.person.id !== slug && (await sharedPersonSlugs()).has(slug))) return null;
   const isMp = level === "mp";
   const isHead = isLocalHead(level);
   const isWard = isWardOffice(level);
@@ -161,10 +150,10 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     localBodyCount: isMp || isLocal ? null : (seat?.summary.local_body_count ?? null),
     localBodyCounts: isMp || isLocal ? {} : (seat?.summary.local_body_counts ?? {}),
     assemblyCount,
-    declarationAdded: person.coverage.affidavits === "available" && person.affidavits.length > 0,
+    declarationAdded: Boolean(person.declaration) || (person.coverage.affidavits === "available" && person.affidavits.length > 0),
     promisesAdded: person.coverage.promises === "available",
     promiseCount: person.coverage.promises === "available" ? (seat?.summary.promise_count ?? null) : null,
-    sourceCount: countSources(person),
+    sourceCount: person.sources ? person.sources.length : countSources(person),
     projectCount: person.coverage.works === "available" ? (seat?.summary.work_count ?? null) : null,
   };
 }

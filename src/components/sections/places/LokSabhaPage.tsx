@@ -1,6 +1,5 @@
 import { placeCopy } from "@/data/places";
 import { t } from "@/lib/i18n";
-import { CURRENT_TERMS } from "@/lib/mock-data";
 import { Glyph } from "./Glyph";
 import { InCharge } from "./InCharge";
 import { LinkRow, LinkRows } from "./LinkRows";
@@ -12,13 +11,13 @@ import { PlaceSection } from "./PlaceSection";
 import { PlaceTitle } from "./PlaceTitle";
 import { TermPill } from "./TermPill";
 import type { LokSabhaPageProps } from "./places.types";
-import { placeTrail } from "./trail";
+import { placeTrail, termMenu } from "./trail";
 
 /**
  * Desktop and Phone · 06 · Lok Sabha (Figma 595:54712, 595:55206): the boxed hero, the MP and the seat's MLAs,
  * its assembly constituencies, who represents it and the MP fund works.
  */
-export function LokSabhaPage({ lang, place }: LokSabhaPageProps) {
+export function LokSabhaPage({ lang, place, election }: LokSabhaPageProps) {
   // Figma 06 names the seat "Ernakulam Lok Sabha"; the API's name is the place's alone.
   const name = `${place.name[lang]} ${t(lang, "placePage.lokSabha")}`;
 
@@ -37,7 +36,7 @@ export function LokSabhaPage({ lang, place }: LokSabhaPageProps) {
           </ul>
         )}
       </PlaceTitle>
-      <TermPill lang={lang} term={t(lang, `term.${CURRENT_TERMS.lokSabha}.long`)} className="mt-5" />
+      <TermPill lang={lang} {...termMenu(lang, "lokSabha", place.slug, election).pill} className="mt-5" />
       <InCharge lang={lang} rungs={place.chain} className="mt-5" />
       <div className="mt-8 flex flex-col gap-6 desk:mt-6 desk:flex-row desk:items-start">
         <PlaceSection id={placeCopy.localBodiesAnchor} title={place.localBodiesTitle[lang]} className="flex-1 desk:pt-6">
@@ -52,8 +51,12 @@ export function LokSabhaPage({ lang, place }: LokSabhaPageProps) {
               <PersonRow key={person.href} lang={lang} person={person} />
             ))}
           </div>
-          <h2 className="mt-2 text-section-title">{place.projects.title[lang]}</h2>
-          <LinkRow lang={lang} row={place.projects} />
+          {place.projects && (
+            <>
+              <h2 className="mt-2 text-section-title">{place.projects.title[lang]}</h2>
+              <LinkRow lang={lang} row={place.projects} />
+            </>
+          )}
         </PlaceSection>
       </div>
       <PlaceFootnote lang={lang} />

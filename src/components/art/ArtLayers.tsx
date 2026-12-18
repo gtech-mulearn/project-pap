@@ -1,3 +1,4 @@
+import { GLANCE_MISSING } from "@/lib/district";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { ArtLayersProps, ArtMotion, ArtText, ArtTextTone } from "./art.types";
@@ -69,7 +70,9 @@ export function ArtLayers({ scene, lang = "en", values, face, classes }: ArtLaye
                 height={part.box?.[3] ?? scene.height}
               />
             )}
-            {part.texts?.map((text, i) => (
+            {part.texts
+              ?.filter((text) => !(text.optional && values?.[text.optional] === GLANCE_MISSING))
+              .map((text, i) => (
               <text
                 key={i}
                 transform={`matrix(${text.matrix.join(" ")})`}
