@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Anek_Latin, Anek_Malayalam, Roboto_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { ReloadLoadingScreen } from "@/components/api/LoadingScreen";
@@ -8,31 +7,8 @@ import { SiteFooter, SiteHeader, SkipLink } from "@/components/layout";
 import { QueryProvider } from "@/components/providers";
 import { Toaster } from "@/components/ui";
 import { LANGS, isLang, t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import "../globals.css";
-
-const anekLatin = Anek_Latin({
-  subsets: ["latin"],
-  weight: ["400", "700", "800"],
-  variable: "--font-anek-latin",
-  display: "swap",
-});
-
-const anekMalayalam = Anek_Malayalam({
-  subsets: ["malayalam"],
-  weight: ["400", "700", "800"],
-  variable: "--font-anek-malayalam",
-  display: "swap",
-});
-
-// Only the source reference codes use it, so it is not preloaded on every page.
-const robotoMono = Roboto_Mono({
-  subsets: ["latin"],
-  weight: ["700"],
-  variable: "--font-roboto-mono",
-  display: "swap",
-  preload: false,
-});
+import { v6FontClasses } from "./fonts";
 
 export const dynamicParams = false;
 
@@ -57,7 +33,7 @@ export default async function LangLayout({
   if (!isLang(lang)) notFound();
 
   return (
-    <html lang={lang} className={cn(anekLatin.variable, anekMalayalam.variable, robotoMono.variable)}>
+    <html lang={lang} className={v6FontClasses}>
       <body className="flex min-h-dvh flex-col">
         <ReloadLoadingScreen />
         <SkipLink lang={lang} targetId="main" />

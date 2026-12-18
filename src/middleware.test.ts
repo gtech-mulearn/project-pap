@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUnknownDistrict, V5_ROUTES, v6PlacePath, v6Replacement } from "./middleware";
+import { isUnknownDistrict, recordPageKey, V5_ROUTES, v6PlacePath, v6Replacement } from "./middleware";
 
 describe("V5_ROUTES", () => {
   it("leaves the MLA and MP pages to v6", () => {
@@ -52,5 +52,27 @@ describe("V5_ROUTES", () => {
     expect(isUnknownDistrict("/district/ernakulam")).toBe(false);
     expect(isUnknownDistrict("/en/district/kollam")).toBe(false);
     expect(isUnknownDistrict("/mla/atlantis")).toBe(false);
+  });
+});
+
+describe("recordPageKey", () => {
+  it("reads the slug of every person page and its tabs, in either language", () => {
+    expect(recordPageKey("/mla/v-e-abdul-gafoor")).toEqual({ kind: "person", key: "v-e-abdul-gafoor" });
+    expect(recordPageKey("/ml/mp/hibi-eden/projects")).toEqual({ kind: "person", key: "hibi-eden" });
+    expect(recordPageKey("/en/councillor/siji-gireesh/")).toEqual({ kind: "person", key: "siji-gireesh" });
+    expect(recordPageKey("/member/pap-person%3A01a241c1")).toEqual({ kind: "person", key: "pap-person:01a241c1" });
+  });
+
+  it("reads place and ward pages", () => {
+    expect(recordPageKey("/place/kalamassery")).toEqual({ kind: "place", key: "kalamassery" });
+    expect(recordPageKey("/ml/place/ernakulam-lok-sabha")).toEqual({ kind: "place", key: "ernakulam-lok-sabha" });
+    expect(recordPageKey("/ward/kalamassery-municipality-ward-1")).toEqual({ kind: "ward", key: "kalamassery-municipality-ward-1" });
+  });
+
+  it("ignores other pages", () => {
+    expect(recordPageKey("/district/ernakulam")).toBeNull();
+    expect(recordPageKey("/mla")).toBeNull();
+    expect(recordPageKey("/mla/a/b/c")).toBeNull();
+    expect(recordPageKey("/place/kalamassery/funds")).toBeNull();
   });
 });

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { getLang } from "@/lib/get-lang";
-import { site } from "@/data/site";
+import { SiteFooter, SiteHeader, SkipLink } from "@/components/layout";
+import { NotFoundView } from "@/components/not-found/NotFoundView";
 import { notFoundCopy } from "@/data/not-found";
-import NotFound from "./(v5)/not-found";
-import { v5FontClasses } from "./(v5)/fonts";
-import "./(v5)/globals.css";
+import { site } from "@/data/site";
+import { getLang } from "@/lib/get-lang";
+import { v6FontClasses } from "./[lang]/fonts";
+import "./globals.css";
 
 // Unknown URLs: the app has two root layouts ((v5) and [lang]), so Next needs this file to show a styled 404.
-// It renders the old (v5) 404 page inside the old layout's <html>, fonts and stylesheet.
+// It renders the v6 404 inside the v6 layout's <html>, fonts, stylesheet, header and footer.
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -17,9 +18,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function GlobalNotFound() {
   const lang = await getLang();
   return (
-    <html lang={lang} className={v5FontClasses}>
-      <body className="flex min-h-screen flex-col">
-        <NotFound />
+    <html lang={lang} className={v6FontClasses}>
+      <body className="flex min-h-dvh flex-col">
+        <SkipLink lang={lang} targetId="main" />
+        <SiteHeader lang={lang} />
+        <NotFoundView lang={lang} />
+        <SiteFooter lang={lang} />
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isKnownPerson, isKnownPlace, isKnownWard } from "@/lib/known-pages";
 import { PILOT_DISTRICT } from "@/components/sections/places/trail";
 import { DISTRICTS } from "@/data/districts";
 import { LANG_COOKIE, type Lang } from "@/lib/i18n";
@@ -59,6 +60,37 @@ export function isUnknownDistrict(pathname: string): boolean {
   return slug !== undefined && !DISTRICTS.some((district) => district.slug === slug);
 }
 
+const PAGE_KEY = /^(?:\/(?:en|ml))?\/(?:(mla|mp|mayor|chairperson|president|councillor|member)\/([^/]+)(?:\/[^/]+)?|(place|ward)\/([^/]+))\/?$/;
+
+/**
+ * A page whose record the middleware checks before rendering: a person (/mla/[slug] and its tabs, /mp/…, /councillor/…),
+ * a place (/place/[slug]) or a ward (/ward/[slug]), with its slug decoded (an API ID key arrives as pap-person%3A…).
+ */
+export function recordPageKey(pathname: string): { kind: "person" | "place" | "ward"; key: string } | null {
+  const m = pathname.match(PAGE_KEY);
+  if (!m) return null;
+  const raw = m[2] ?? m[4];
+  let key = raw;
+  try {
+    key = decodeURIComponent(raw);
+  } catch {
+    // a stray "%": keep the slug as written; it will not match a record
+  }
+  return { kind: m[1] ? "person" : (m[3] as "place" | "ward"), key };
+}
+
+const isKnown = { person: isKnownPerson, place: isKnownPlace, ward: isKnownWard };
+
+/**
+ * Serve the site's 404 (global-not-found.tsx) with status 404. The rewrite goes to an address no route matches; Next's
+ * own /_not-found gives the status too, but renders its plain built-in page instead of ours.
+ */
+function notFoundPage(request: NextRequest) {
+  const url = request.nextUrl.clone();
+  url.pathname = "/en/page-not-found";
+  return NextResponse.rewrite(url);
+}
+
 /** The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. */
 function withLang(response: NextResponse, lang: Lang) {
   response.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
@@ -66,7 +98,7 @@ function withLang(response: NextResponse, lang: Lang) {
 }
 
 /** English is served at the bare path: "/" and "/why" render the /en pages. Malayalam lives under /ml. */
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // Every place and ward has a v6 page: send the old address there, in the reader's language.
   const moved = v6PlacePath(pathname);
@@ -83,12 +115,10 @@ export function middleware(request: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
-  if (isUnknownDistrict(pathname)) {
-    // No route matches /_not-found, so Next renders global-not-found.tsx with status 404.
-    const url = request.nextUrl.clone();
-    url.pathname = "/_not-found";
-    return NextResponse.rewrite(url);
-  }
+  if (isUnknownDistrict(pathname)) return notFoundPage(request);
+  // A person, place or ward with no record: answer 404 here, before [lang]/loading.tsx streams a 200.
+  const page = recordPageKey(pathname);
+  if (page && (await isKnown[page.kind](page.key)) === false) return notFoundPage(request);
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
   if (prefix) return withLang(NextResponse.next(), prefix);
 
