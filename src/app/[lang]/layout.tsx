@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Anek_Latin, Anek_Malayalam, Roboto_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { ReloadLoadingScreen } from "@/components/api/LoadingScreen";
 import { CursorTrail } from "@/components/effects";
 import { SiteFooter, SiteHeader, SkipLink } from "@/components/layout";
 import { QueryProvider } from "@/components/providers";
@@ -58,6 +59,7 @@ export default async function LangLayout({
   return (
     <html lang={lang} className={cn(anekLatin.variable, anekMalayalam.variable, robotoMono.variable)}>
       <body className="flex min-h-dvh flex-col">
+        <ReloadLoadingScreen />
         <SkipLink lang={lang} targetId="main" />
         <SiteHeader lang={lang} />
         <QueryProvider>{children}</QueryProvider>

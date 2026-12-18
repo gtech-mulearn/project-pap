@@ -9,7 +9,7 @@ import type { InChargeProps } from "./places.types";
 
 /**
  * Figma "In charge here": the chain of offices from Parliament down to this place, joined by gold rungs.
- * One row on desktop; on a phone it swipes sideways. Rungs with a page link to it.
+ * One row on desktop; on a phone it swipes sideways. Rungs with a page link to it, the "You are here" one too.
  */
 export function InCharge({ lang, rungs, className }: InChargeProps) {
   const id = useId();
@@ -41,7 +41,11 @@ export function InCharge({ lang, rungs, className }: InChargeProps) {
               )}
               <li className="shrink-0">
                 {rung.href ? (
-                  <Link href={v6Href(lang, rung.href)} className={cn(rungClass, "hover:bg-accent")}>
+                  <Link
+                    href={v6Href(lang, rung.href)}
+                    aria-current={rung.current ? "page" : undefined}
+                    className={cn(rungClass, "hover:bg-accent")}
+                  >
                     {body}
                   </Link>
                 ) : (

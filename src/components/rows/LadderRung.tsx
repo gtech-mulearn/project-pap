@@ -15,7 +15,9 @@ export function LadderRung({ caption, name, avatar, href, current }: LadderRungP
   );
   return href ? (
     <Item asChild variant="rung" size="rung" className="hover:bg-accent">
-      <Link href={href}>{body}</Link>
+      <Link href={href} aria-current={current ? "page" : undefined}>
+        {body}
+      </Link>
     </Item>
   ) : (
     <Item variant="rung" size="rung" aria-current={current ? "page" : undefined}>

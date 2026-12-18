@@ -16,7 +16,7 @@ export function SiteHeader({ lang }: SiteHeaderProps) {
       <KasavuBorder />
       {/* useSearchParams needs a Suspense boundary on statically rendered pages. */}
       <Suspense fallback={null}>
-        <NavRunner lang={lang} />
+        <NavRunner />
       </Suspense>
     </header>
   );
