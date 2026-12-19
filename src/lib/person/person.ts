@@ -1,6 +1,6 @@
 import { factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
-import { getPerson, getPlace, listPeople, placeIndex, sharedPersonSlugs } from "@/lib/api/services";
+import { getPerson, getPlace, listChildPlaces, listPeople, placeIndex, sharedPersonSlugs } from "@/lib/api/services";
 import type { LangMap, Level, PlaceDetail, Representative } from "@/lib/api/types";
 import { localBodyIdOf, localBodyTypeOf, wardNumberOf } from "@/lib/api/adapters/common";
 import { isLocalHead, isWardOffice, officeOf } from "./office";
@@ -40,11 +40,9 @@ async function findOfficeWhere(
   match: (person: { id: string; slug?: string }) => boolean,
   levels: readonly Level[] = SEAT_LEVELS,
 ) {
-  for (const level of levels) {
-    const office = (await listPeople(level)).find((item) => match(item.person));
-    if (office) return office;
-  }
-  return null;
+  // All levels at once: one after another cost a slow round trip per level (the page reads them all anyway).
+  const lists = await Promise.all(levels.map((level) => listPeople(level)));
+  return lists.flat().find((item) => match(item.person)) ?? null;
 }
 
 /** A sitting MLA's or MP's office row, found by the slug the API gives the person (the tabs are theirs only). */
@@ -57,15 +55,10 @@ export function findOfficeByKey(key: string) {
   return findOfficeWhere((person) => person.slug === key || person.id === key, ALL_LEVELS);
 }
 
-/**
- * The assembly seats inside a Lok Sabha seat (the MP ladder's "7 MLAs"); null when none are known.
- * shortcut: reads every assembly seat (14 in the pilot), because no list links them to their Lok Sabha seat; ask the
- * API for that link when the seats grow.
- */
+/** The assembly seats inside a Lok Sabha seat (the MP ladder's "7 MLAs"): GET /places?parent=; null when none. */
 async function countAssemblySeats(lokSabhaId: string): Promise<number | null> {
-  const { assembly } = await placeIndex();
-  const seats = await Promise.all(assembly.map((item) => getPlace(item.id)));
-  return seats.filter((seat) => seat?.lok_sabha_seat?.id === lokSabhaId).length || null;
+  const children = await listChildPlaces(lokSabhaId);
+  return children.filter((p) => p.type === "assembly_constituency").length || null;
 }
 
 /** A representative row as the ladder links it. */

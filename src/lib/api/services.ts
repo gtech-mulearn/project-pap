@@ -63,9 +63,12 @@ export const getComposition = cache((localBodyId: string) => apiGetOrNull<Compos
 
 // ---- People (docs §8)
 
-/** Everyone currently in office at one level, in every place; with `electionType` and `tenure`, every term overlapping it. */
-export const listPeople = cache((level: Level, electionType?: PeopleElectionFilter, tenure?: string) =>
-  apiGetAll<PersonListItem>("/people", { level, election_type: electionType, tenure }),
+/**
+ * Everyone currently in office at one level, in every place (or inside `place`); with `electionType` and `tenure`,
+ * every term overlapping it.
+ */
+export const listPeople = cache((level: Level, electionType?: PeopleElectionFilter, tenure?: string, place?: string) =>
+  apiGetAll<PersonListItem>("/people", { level, election_type: electionType, tenure, place }),
 );
 
 /**

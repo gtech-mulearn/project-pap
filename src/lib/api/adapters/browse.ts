@@ -8,8 +8,8 @@ import type { DistrictDetail, GlanceFigure, PlaceSummary, TermId } from "@/lib/m
 import { electionView } from "../elections";
 import { factValue, localize, localizeFact } from "../format";
 import { placeSlug } from "../slugs";
-import { getFunds, getOverview, getRepresentatives, listChildPlaces, listPeople, listPlacesWithin, placeIndex } from "../services";
-import type { ElectionView, Funds, PlaceListItem, Representative } from "../types";
+import { getFunds, getOverview, getRepresentatives, listChildPlaces, listPeople, listPlaces, listPlacesWithin, placeIndex } from "../services";
+import type { ElectionView, Funds, PersonListItem, PlaceListItem, Representative } from "../types";
 import { assemblyRow, byLevel, countText, electionParam, joinParts, mlaNamesBySeat, mlaPart, ofTerm } from "./common";
 
 /**
@@ -176,6 +176,14 @@ async function earlierHolder(placeId: string, level: "mla" | "mp", termId: TermI
   return rep ? localize(rep.person.name) : undefined;
 }
 
+/** Everyone of `level` inside a place in an earlier term (`TERM_ELECTION`): one GET /people?place= for all its seats. */
+async function earlierHoldersIn(placeId: string, level: "mla" | "mp", termId: TermId): Promise<PersonListItem[]> {
+  const key = TERM_ELECTION[termId];
+  const view = electionView(key ? findElection(key) : null);
+  if (view.kind === "now") return [];
+  return ofTerm(await listPeople(level, view.query.electionType, view.query.tenure, placeId), level, view.query.term);
+}
+
 const headName = (place: PlaceListItem) => (place.head ? localize(place.head.person.name) : undefined);
 
 /**
@@ -186,26 +194,28 @@ const headName = (place: PlaceListItem) => (place.head ? localize(place.head.per
  * is the Lok Sabha seat with the district's slug; read the district (and `within` it) once districts are loaded.
  */
 export async function loadDistrict(slug: string): Promise<DistrictDetail | null> {
-  const index = await placeIndex();
-  const pc = index.lokSabha.find((p) => p.slug === slug);
+  const pc = (await listPlaces("lok_sabha_constituency")).find((p) => p.slug === slug);
   if (!pc) return null;
 
-  const [children, bodies, mpPast] = await Promise.all([
+  // Everything that needs only the Lok Sabha seat at once; then the seats' funds.
+  const [children, bodies, mpPast, mlaPastRows, works, mpFunds] = await Promise.all([
     listChildPlaces(pc.id),
     listPlacesWithin(pc.id, "local_body"),
     earlierHolder(pc.id, "mp", "ls17"),
-  ]);
-  const seats = children.filter((p) => p.type === "assembly_constituency");
-  const corporations = bodies.filter((b) => b.local_body_type === "mcorp");
-  const mlaPast = await Promise.all(seats.map((s) => earlierHolder(s.id, "mla", "a15")));
-
-  const [works, mpFunds, mlaFunds] = await Promise.all([
+    earlierHoldersIn(pc.id, "mla", "a15"),
     figure(getOverview(pc.id), (o) =>
       o.coverage.works === "available" ? Object.values(o.works_by_status).reduce((n: number, v) => n + (v ?? 0), 0) : "notAdded",
     ),
     figure(getFunds(pc.id), yearAllocation),
-    Promise.all(seats.map((s) => figure(getFunds(s.id), yearAllocation))).then(sumFigures),
   ]);
+  const seats = children.filter((p) => p.type === "assembly_constituency");
+  const corporations = bodies.filter((b) => b.local_body_type === "mcorp");
+  // The seat's first row of that term, in the API's order (as per-seat GET …/representatives gives it).
+  const mlaPast = seats.map((s) => {
+    const row = mlaPastRows.find((r) => r.place.id === s.id);
+    return row ? localize(row.person.name) : undefined;
+  });
+  const mlaFunds = await Promise.all(seats.map((s) => figure(getFunds(s.id), yearAllocation))).then(sumFigures);
 
   const holders = (now: Localized | undefined, nowId: TermId, past: Localized | undefined, pastId: TermId) =>
     ({ ...(now && { [nowId]: now }), ...(past && { [pastId]: past }) }) as Partial<Record<TermId, Localized>>;

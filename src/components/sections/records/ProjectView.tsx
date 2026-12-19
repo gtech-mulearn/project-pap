@@ -13,8 +13,8 @@ import type { ProjectViewProps } from "./records.types";
 
 /**
  * Desktop and Phone · 19 / 19a Project (Figma 595:105553, 595:107893): who pays and who approved, the money and the
- * source. Values the API does not publish for a work (who recommended, approved and carries it out) say "Not added yet".
- * The place (line, chain, crumbs) and the approvals render only when given: a work carries neither on the API yet.
+ * source. A step the API does not name for a work (who proposed, approved or carries it out) says "Not added yet".
+ * The place (crumbs, chain) renders only when the work names a seat or local body with a page.
  * Site checks (v1.2 observations) sit beside the money, labelled as what the team saw, never as official figures.
  */
 export function ProjectView({ lang, project }: ProjectViewProps) {
@@ -68,9 +68,9 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
           <ChainSteps
             steps={[
               { label: t(lang, "records.project.fund"), value: project.fund?.[lang] ?? notAdded },
-              { label: t(lang, "records.project.recommended"), value: steps?.recommended[lang] ?? notAdded },
-              { label: t(lang, "records.project.approved"), value: steps?.approved[lang] ?? notAdded },
-              { label: t(lang, "records.project.carried"), value: steps?.carried[lang] ?? notAdded },
+              { label: t(lang, "records.project.recommended"), value: steps?.recommended?.[lang] ?? notAdded },
+              { label: t(lang, "records.project.approved"), value: steps?.approved?.[lang] ?? notAdded },
+              { label: t(lang, "records.project.carried"), value: steps?.carried?.[lang] ?? notAdded },
             ]}
           />
         </PlaceSection>

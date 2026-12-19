@@ -106,14 +106,16 @@ export async function apiGetOrNull<T>(path: string, query?: Query): Promise<T | 
   }
 }
 
-/** Every row of a paged list (limit 100 per page, the API maximum), following `meta.total`. */
+/**
+ * Every row of a paged list (limit 100 per page, the API maximum): the first page gives `meta.total`, then the other
+ * pages are read in parallel (one after another, the 800 ward members took eight round trips).
+ */
 export async function apiGetAll<T>(path: string, query?: Query): Promise<T[]> {
   const limit = 100;
-  const rows: T[] = [];
-  for (let offset = 0; ; offset += limit) {
-    const page = await apiGetEnvelope<T[]>(path, { ...query, limit, offset });
-    rows.push(...page.data);
-    const total = page.meta.total ?? rows.length;
-    if (page.data.length === 0 || rows.length >= total) return rows;
-  }
+  const first = await apiGetEnvelope<T[]>(path, { ...query, limit, offset: 0 });
+  const total = first.meta.total ?? first.data.length;
+  if (first.data.length === 0 || first.data.length >= total) return first.data;
+  const offsets = Array.from({ length: Math.ceil(total / limit) - 1 }, (_, i) => (i + 1) * limit);
+  const rest = await Promise.all(offsets.map((offset) => apiGetEnvelope<T[]>(path, { ...query, limit, offset })));
+  return [first, ...rest].flatMap((page) => page.data);
 }

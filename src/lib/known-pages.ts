@@ -11,17 +11,23 @@ import type { Level, PersonListItem, PlaceListItem, WardRow } from "@/lib/api/ty
 /** How long the middleware trusts its copy of an API list. */
 const TTL_MS = 5 * 60_000;
 
-/** A list loaded at most once per TTL_MS; a failed load is not kept, so the next request tries again. */
+/**
+ * A list refreshed in the background at most once per TTL_MS. The middleware never waits for it: waiting held every
+ * cold page for the whole list (11 slow requests for the people) before the page fetched the same data again. Until
+ * the first load lands it answers null (the page decides); after that, the last good copy while a refresh runs. A
+ * failed load keeps the old copy, and the next request tries again.
+ */
 function cachedList<T>(load: () => Promise<T>) {
-  let entry: { at: number; value: Promise<T> } | null = null;
+  let entry: { at: number; value: T } | null = null;
+  let loading: Promise<void> | null = null;
   return async (): Promise<T | null> => {
-    if (!entry || Date.now() - entry.at > TTL_MS) entry = { at: Date.now(), value: load() };
-    try {
-      return await entry.value;
-    } catch {
-      entry = null;
-      return null;
+    if (!loading && (!entry || Date.now() - entry.at > TTL_MS)) {
+      loading = load()
+        .then((value) => void (entry = { at: Date.now(), value }))
+        .catch(() => {})
+        .finally(() => (loading = null));
     }
+    return entry?.value ?? null;
   };
 }
 
