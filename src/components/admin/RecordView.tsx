@@ -1,0 +1,268 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui";
+import { formatPaise } from "@/lib/api/format";
+import { StaffError, canEdit, canVerify, formText, recordPath, staff, type FieldSpec, type RecordDetail } from "@/lib/staff/client";
+import { useMe } from "./AdminShell";
+import { codeLabel, fieldLabels } from "./catalogue";
+import { Badge, ErrorNote, Loading, ReasonAction, useKinds } from "./parts";
+import { RecordForm } from "./RecordForm";
+
+type Panel = null | "edit" | "withdraw" | "restore" | { clear: string };
+
+/**
+ * One record (GET /records/{id}, §29): publication status (live or withdrawn), each value's verification status
+ * (verified, or ? awaiting a checker), its source and history. Editors correct, clear, withdraw and restore; checkers
+ * verify (§30). A control the person's roles do not allow is not shown (§9); the API refuses it anyway.
+ */
+export function RecordView({ id }: { id: string }) {
+  const me = useMe();
+  const queryClient = useQueryClient();
+  const kinds = useKinds();
+  const key = ["staff", "record", id];
+  const record = useQuery({ queryKey: key, queryFn: () => staff<RecordDetail>(recordPath(id)) });
+  const [panel, setPanel] = useState<Panel>(null);
+  const [cascade, setCascade] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+
+  const reload = () => queryClient.invalidateQueries({ queryKey: key });
+
+  /** Withdraw, restore and clear: a reason-only write (§29). */
+  const action = useMutation({
+    mutationFn: ({ path, method, reason }: { path: string; method: string; reason: string }) =>
+      staff(path, { method, body: { reason, ...(cascade ? { cascade: true } : {}) } }),
+    onSuccess: async () => {
+      toast.success("Saved.");
+      setPanel(null);
+      setCascade(false);
+      await reload();
+    },
+  });
+
+  /** POST /records/{id}/verify with the claims the checker looked at, so a value changed meanwhile is not verified. */
+  const verify = useMutation({
+    mutationFn: (fields: string[]) => {
+      const expected = Object.fromEntries(record.data!.fields.filter((f) => fields.includes(f.key) && f.shown).map((f) => [f.key, f.shown!.claim_id]));
+      return staff<{ verified: string[]; already_verified: string[] }>(recordPath(id, "/verify"), { method: "POST", body: { fields, expected } });
+    },
+    onSuccess: async (answer) => {
+      toast.success(`Verified: ${answer.verified.map((k) => labels[k] ?? k).join(", ") || "nothing new"}.`);
+      setPicked(new Set());
+      await reload();
+    },
+  });
+
+  if (record.isPending || kinds.isPending) return <Loading />;
+  if (record.error || kinds.error) return <ErrorNote error={record.error ?? kinds.error} />;
+
+  const r = record.data;
+  const labels = fieldLabels(r.fields);
+  const kind = kinds.data.find((k) => k.kind === r.kind);
+  const unverified = r.fields.filter((f) => f.shown && !f.shown.verified);
+  const editor = canEdit(me);
+  const checker = canVerify(me);
+  const hasChildren = action.error instanceof StaffError && action.error.code === "has_children";
+  const children = hasChildren ? ((action.error as StaffError).details?.children as unknown[] | undefined)?.map((c) => formText(c)) ?? [] : [];
+
+  return (
+    <article className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <p className="text-row-meta text-muted-foreground">
+          <Link href="/admin" className="underline-offset-4 hover:underline">
+            Dashboard
+          </Link>
+          {" › "}
+          <Link href={`/admin?kind=${encodeURIComponent(r.kind)}`} className="underline-offset-4 hover:underline">
+            {kind?.label ?? r.kind}
+          </Link>
+        </p>
+        <h1 className="text-section-title font-bold break-all">{formText(r.fields.find((f) => f.shown)?.shown?.value) || r.id}</h1>
+        <code className="text-row-meta break-all text-muted-foreground">{r.id}</code>
+        {r.redirected_from && <p className="text-note">Opened from {r.redirected_from}, which was merged into this record.</p>}
+        <div className="flex flex-wrap gap-2">
+          {r.withdrawn ? <Badge tone="bad">Withdrawn: not on the public site</Badge> : <Badge tone="ok">Live on the public site</Badge>}
+          {unverified.length > 0 ? <Badge tone="warn">? {unverified.length} value(s) awaiting a checker</Badge> : <Badge tone="ok">All values verified</Badge>}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {editor && !r.withdrawn && kind && (
+          <Button variant={panel === "edit" ? "default" : "outline"} onClick={() => setPanel(panel === "edit" ? null : "edit")}>
+            Correct values
+          </Button>
+        )}
+        {editor && !r.withdrawn && (
+          <Button variant="outline" onClick={() => (action.reset(), setPanel("withdraw"))}>
+            Withdraw
+          </Button>
+        )}
+        {editor && r.withdrawn && (
+          <Button variant="outline" onClick={() => (action.reset(), setPanel("restore"))}>
+            Restore
+          </Button>
+        )}
+      </div>
+
+      {panel === "edit" && kind && (
+        <RecordForm
+          kind={kind}
+          record={r}
+          onSaved={async () => {
+            toast.success("Correction saved. It shows a ? until a checker verifies it.");
+            setPanel(null);
+            await reload();
+          }}
+        />
+      )}
+      {(panel === "withdraw" || panel === "restore") && (
+        <ReasonAction
+          label={panel === "withdraw" ? "Withdraw record" : "Restore record"}
+          busyLabel="Saving…"
+          busy={action.isPending}
+          error={action.error}
+          cascade={panel === "withdraw" && hasChildren ? { checked: cascade, onChange: setCascade, children } : undefined}
+          onCancel={() => setPanel(null)}
+          onSubmit={(reason) =>
+            action.mutate(panel === "withdraw" ? { path: recordPath(id), method: "DELETE", reason } : { path: recordPath(id, "/restore"), method: "POST", reason })
+          }
+        />
+      )}
+      {panel !== null && typeof panel === "object" && (
+        <ReasonAction
+          label={`Clear “${labels[panel.clear] ?? panel.clear}”`}
+          busyLabel="Clearing…"
+          busy={action.isPending}
+          error={action.error}
+          onCancel={() => setPanel(null)}
+          onSubmit={(reason) => action.mutate({ path: recordPath(id, `/fields/${encodeURIComponent(panel.clear)}`), method: "DELETE", reason })}
+        />
+      )}
+
+      {checker && !r.withdrawn && unverified.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-md border-2 border-foreground bg-card p-4">
+          <h2 className="text-row-title font-bold">Verify</h2>
+          <p className="text-note">Check each value against its cited source, tick it, then verify. The ? then drops on the public site.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={verify.isPending || picked.size === 0} onClick={() => verify.mutate([...picked])}>
+              {verify.isPending ? "Verifying…" : `Verify ${picked.size} ticked`}
+            </Button>
+            <Button variant="outline" disabled={verify.isPending} onClick={() => setPicked(new Set(unverified.map((f) => f.key)))}>
+              Tick all
+            </Button>
+          </div>
+          <ErrorNote error={verify.error} />
+          {verify.error instanceof StaffError && verify.error.code === "changed_meanwhile" && (
+            <Button variant="outline" className="self-start" onClick={() => void reload()}>
+              Reload the record
+            </Button>
+          )}
+        </section>
+      )}
+
+      <section aria-label="Values" className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-note">
+          <thead>
+            <tr className="border-b-2 border-border text-row-meta text-muted-foreground">
+              {checker && !r.withdrawn && <th className="p-2">Tick</th>}
+              <th className="p-2">Field</th>
+              <th className="p-2">Value</th>
+              <th className="p-2">Status</th>
+              <th className="p-2">Source</th>
+              <th className="p-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {r.fields.map((f) => (
+              <tr key={f.key} className="border-b border-border align-top">
+                {checker && !r.withdrawn && (
+                  <td className="p-2">
+                    {f.shown && !f.shown.verified && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Tick ${f.label}`}
+                        checked={picked.has(f.key)}
+                        onChange={(e) => {
+                          const next = new Set(picked);
+                          if (e.target.checked) next.add(f.key);
+                          else next.delete(f.key);
+                          setPicked(next);
+                        }}
+                      />
+                    )}
+                  </td>
+                )}
+                <td className="p-2">
+                  <span className="font-bold">{f.label}</span>
+                  {f.required && <span className="block text-row-meta text-muted-foreground">Required</span>}
+                </td>
+                <td className="p-2 break-words">
+                  {f.shown ? shownText(f, f.shown.value) : <span className="text-muted-foreground">Not added</span>}
+                  {f.history.length > 0 && (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-row-meta text-muted-foreground">History ({f.history.length})</summary>
+                      <ol className="mt-1 flex flex-col gap-1 text-row-meta">
+                        {f.history.map((h) => (
+                          <li key={h.claim_id}>
+                            {shownText(f, h.value)} · {h.recorded_at.slice(0, 10)} by {h.recorded_by ?? "?"}
+                            {h.reason ? ` · “${h.reason}”` : ""}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
+                </td>
+                <td className="p-2">
+                  {f.shown ? f.shown.verified ? <Badge tone="ok">Verified</Badge> : <Badge tone="warn">? Awaiting check</Badge> : <Badge tone="muted">—</Badge>}
+                </td>
+                <td className="p-2 text-row-meta">
+                  {f.shown?.source ? (
+                    <a className="underline" href={`/source/${f.shown.source}`} target="_blank" rel="noreferrer">
+                      {f.shown.source}
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                  {f.shown?.source_kind && <span className="block text-muted-foreground">{f.shown.source_kind.replace(/_/g, " ")}</span>}
+                </td>
+                <td className="p-2">
+                  {editor && !r.withdrawn && f.shown && !f.required && !f.create_only && (
+                    <Button variant="ghost" size="back" onClick={() => (action.reset(), setPanel({ clear: f.key }))}>
+                      Clear
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      {r.withdrawal_history.length > 0 && (
+        <section className="text-note">
+          <h2 className="text-row-title font-bold">Withdrawals and restores</h2>
+          <ul className="text-row-meta">
+            {r.withdrawal_history.map((h) => (
+              <li key={h.claim_id}>
+                {h.value === true || h.value === "true" ? "Withdrawn" : "Restored"} · {h.recorded_at.slice(0, 10)} by {h.recorded_by ?? "?"}
+                {h.reason ? ` · “${h.reason}”` : ""}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </article>
+  );
+}
+
+/** A stored value as read: codes and yes/no in words, amounts in paise with rupees beside them. */
+function shownText(field: FieldSpec, value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (field.type === "code" && typeof value === "string") return codeLabel(value);
+  if (field.type === "bool") return value === true || value === "true" ? "Yes" : "No";
+  if (field.type === "paise" && typeof value === "number") return `${value} paise (${formatPaise(value, "en")})`;
+  return formText(value) || "—";
+}
