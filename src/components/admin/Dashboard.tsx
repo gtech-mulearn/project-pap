@@ -101,7 +101,7 @@ export function Dashboard() {
       <section className="flex flex-col gap-3">
         <h2 className="text-panel-title font-bold">Records by group</h2>
         <p className="text-note text-muted-foreground">
-          The staff API has no list of all records of a kind: open a kind, then search by name, title or ID.
+          The staff API has no list of all records of a kind: open a kind, then search by name or title (2 or more letters).
         </p>
         {kinds.isPending && <Loading />}
         <ErrorNote error={kinds.error} />
@@ -145,7 +145,7 @@ function QuickFind() {
         onSubmit={(e) => {
           e.preventDefault();
           if (!kind) return setProblem("Choose what kind of record to look for.");
-          if (text.trim().length < 2) return setProblem("Type at least 2 letters, or a record ID.");
+          if (text.trim().length < 2) return setProblem("Type at least 2 letters of a name or title.");
           router.push(`/admin?${new URLSearchParams({ kind, q: text.trim() })}`);
         }}
       >
@@ -164,8 +164,8 @@ function QuickFind() {
               ))}
           </select>
         </Labelled>
-        <Labelled id="find-q" label="Name, title or ID">
-          <input id="find-q" className={inputClass} value={text} onChange={(e) => setText(e.target.value)} />
+        <Labelled id="find-q" label="Name or title">
+          <input id="find-q" className={inputClass} placeholder="Ernakulam" value={text} onChange={(e) => setText(e.target.value)} />
         </Labelled>
         <Button type="submit">Find</Button>
       </form>

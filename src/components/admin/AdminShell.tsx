@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { BrandIcon } from "@/components/icons";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { SIGNED_OUT_EVENT, StaffError, canUpload, canVerify, roleLabels, staff, type Me } from "@/lib/staff/client";
+import { SIGNED_OUT_EVENT, StaffError, canAdmin, canUpload, canVerify, roleLabels, staff, type Me } from "@/lib/staff/client";
 import { categorise } from "./catalogue";
 import { ErrorNote, Loading, useKinds } from "./parts";
 import { PendingSteps } from "./PendingSteps";
@@ -151,6 +151,7 @@ function ConsoleNav({ me, kind, onNavigate }: { me: Me; kind?: string; onNavigat
         {canVerify(me) && item("/admin/queue", "To verify", pathname === "/admin/queue")}
         {canUpload(me) && item("/admin/upload", "Upload a data sheet", pathname === "/admin/upload")}
         {item("/admin/coverage", "Coverage register", pathname === "/admin/coverage")}
+        {canAdmin(me) && item("/admin/accounts", "Staff accounts", pathname === "/admin/accounts")}
       </div>
       {kinds.isPending && <Loading label="Loading record kinds…" />}
       {kinds.error && <ErrorNote error={kinds.error} />}

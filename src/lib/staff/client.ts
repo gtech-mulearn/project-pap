@@ -65,8 +65,33 @@ export type RecordDetail = {
   fields: (FieldSpec & { shown: Shown | null; history: HistoryEntry[] })[];
 };
 
-/** A write's `source` (§29 "The write body"): an existing source, or a web link. */
-export type SourceInput = { id: string } | { url: string; title: string; publisher: string; document_on?: string };
+/**
+ * A write's `source` (§29 "The write body"): an existing source (with the page it is cited at), or a web link with
+ * the fields the API takes today (pap/staff/edits.py `source`). Title in Malayalam, official number and page count
+ * are not accepted in a write's source yet (admin notes A30).
+ */
+export type SourceInput =
+  | { id: string; page?: number }
+  | { url: string; title: string; publisher: string; document_on?: string; record_type?: string; link_only?: boolean; page?: number };
+
+/** One role grant of a staff account (GET /users, §26). */
+export type StaffGrant = { id: string; role: StaffRole; state: string | null; district_id: string | null; starts_at: string; expires_at: string | null; revoked_at: string | null };
+
+/** A staff account as GET /users answers it (admins only). The email itself is never returned. */
+export type StaffUser = {
+  id: string;
+  username: string;
+  display_name: string;
+  is_active: boolean;
+  created_at: string;
+  last_sign_in_at: string | null;
+  deactivated_at: string | null;
+  email_set: boolean;
+  mfa_enrolled: boolean;
+  must_change_password: boolean;
+  locked: boolean;
+  roles: StaffGrant[];
+};
 
 /** One problem in a data sheet (§38). */
 export type SheetIssue = {
@@ -172,6 +197,8 @@ export const canEdit = (me: Me) => hasRole(me, "editor");
 export const canVerify = (me: Me) => hasRole(me, "checker");
 /** Data sheet upload (§38). */
 export const canUpload = (me: Me) => hasRole(me, "extractor");
+/** Staff accounts and roles (GET /users): admins only. */
+export const canAdmin = (me: Me) => me.roles.some((r) => r.role === "admin");
 
 /** "editor · kl", "admin · national". */
 export const roleLabels = (me: Me) => me.roles.map((r) => `${r.role} · ${r.state ?? "national"}`);
@@ -221,6 +248,27 @@ export function parseValue(field: FieldSpec, raw: string): { value?: unknown; er
     default: // ref and any type added later: the API checks it
       return { value: text };
   }
+}
+
+/**
+ * An amount typed in rupees (Indian grouping allowed: 1,20,00,000; up to 2 decimals) → whole paise as text, which
+ * parseValue then checks. Words ("35 lakh"), signs and anything else are returned as typed so parseValue refuses them.
+ */
+export function rupeesToPaise(raw: string): string {
+  const text = raw.trim().replace(/^₹\s*/, "");
+  const m = /^(\d{1,3}(?:,\d{2,3})*|\d+)(?:\.(\d{1,2}))?$/.exec(text);
+  if (!m) return raw;
+  const whole = m[1].replace(/,/g, "");
+  // Digits only, so no float rounding: "12.5" → "12" + "50".
+  return (whole + (m[2] ?? "").padEnd(2, "0")).replace(/^0+(?=\d)/, "");
+}
+
+/** Stored paise → the rupee text the form shows (no grouping, so it round-trips through rupeesToPaise). */
+export function paiseToRupees(value: unknown): string {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) return formText(value);
+  const rupees = Math.floor(value / 100);
+  const rest = value % 100;
+  return rest ? `${rupees}.${String(rest).padStart(2, "0")}` : String(rupees);
 }
 
 /** A stored value as the form shows it. */

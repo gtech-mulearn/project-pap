@@ -1,4 +1,5 @@
 import type { FieldSpec, KindSpec } from "@/lib/staff/client";
+import { CODE_LABELS } from "./hints";
 
 /**
  * The console's grouping of the API's record kinds (API reference Appendix B, in its order). Labels, fields and
@@ -59,37 +60,10 @@ export function splitLabel(label: string): { name: string; note: string | null }
 
 /** "work_started" → "Work started" (codes come from the API's lists; the label is only for reading). */
 export const codeLabel = (code: string) => {
+  if (CODE_LABELS[code]) return CODE_LABELS[code];
   const text = code.replace(/_/g, " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
-
-/** What a field takes, in words (§29 value types). */
-export function typeLabel(field: FieldSpec, kinds?: KindSpec[]): string {
-  switch (field.type) {
-    case "text":
-      return field.language === "ml" ? "Text in Malayalam" : "Text";
-    case "plain":
-      return "Text (a number or code as written)";
-    case "date":
-      return "Date";
-    case "year":
-      return "Year";
-    case "whole":
-      return "Whole number";
-    case "number":
-      return "Number";
-    case "paise":
-      return "Amount (in paise)";
-    case "bool":
-      return "Yes or no";
-    case "code":
-      return "Choice from a list";
-    case "ref":
-      return `Link to ${(field.targets ?? []).map((t) => kindLabel(kinds, t)).join(" or ") || "a record"}`;
-    default:
-      return field.type;
-  }
-}
 
 /** Field key → label, for messages that name fields by key. */
 export const fieldLabels = (fields: FieldSpec[]) => Object.fromEntries(fields.map((f) => [f.key, f.label]));
