@@ -150,6 +150,7 @@ function ConsoleNav({ me, kind, onNavigate }: { me: Me; kind?: string; onNavigat
         {item("/admin", "Dashboard", pathname === "/admin" && !kind)}
         {canVerify(me) && item("/admin/queue", "To verify", pathname === "/admin/queue")}
         {canUpload(me) && item("/admin/upload", "Upload a data sheet", pathname === "/admin/upload")}
+        {item("/admin/coverage", "Coverage register", pathname === "/admin/coverage")}
       </div>
       {kinds.isPending && <Loading label="Loading record kinds…" />}
       {kinds.error && <ErrorNote error={kinds.error} />}
