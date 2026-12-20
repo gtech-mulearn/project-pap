@@ -263,7 +263,7 @@ function moneyRows(funds: Funds, loans: Loans, coverage: CoverageEntry[] | undef
   }
 
   rows.push(
-    loans.debt
+    loans.debt?.outstanding_paise != null
       ? {
           id: "loans",
           label: liveCopy.funds.loans,

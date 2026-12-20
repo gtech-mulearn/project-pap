@@ -8,6 +8,7 @@ import {
   findPlaceBySlug,
   getAffidavit,
   getFunds,
+  getPerson,
   getLoans,
   getPromise,
   getWork,
@@ -15,9 +16,11 @@ import {
   listManifestos,
   listObservations,
   listPromises,
+  placeIndex,
 } from "../services";
-import type { Fact, ManifestoApi, Observation, PromiseApi } from "../types";
-import type { ChainEntry } from "./common";
+import { placeSlug } from "../slugs";
+import type { Fact, ManifestoApi, Observation, PromiseApi, WorkDetail } from "../types";
+import { localBodyIdOf, theirManifestos, type ChainEntry } from "./common";
 import { loadPerson, type LivePerson } from "./person";
 import { loadPlace } from "./places";
 import { loadSourceRecord, sourcesFromCards, type LiveSourceRecord } from "./source";
@@ -72,11 +75,8 @@ export type RecordPerson = Pick<LivePerson, "id" | "slug" | "name" | "parents" |
  * their seat (GET /manifestos?issuer={party}&place={seat}, v1.2 §5.1). Promises name a manifesto, never a person.
  */
 async function personManifestos(person: LivePerson): Promise<ManifestoApi[]> {
-  const [own, party] = await Promise.all([
-    listManifestos(person.id),
-    person.partyId && person.seatId ? listManifestos(person.partyId, person.seatId) : Promise.resolve([]),
-  ]);
-  return [...own, ...party].sort((a, b) => (b.election?.year ?? 0) - (a.election?.year ?? 0));
+  const [detail, manifestos] = await Promise.all([getPerson(person.id), listManifestos(undefined)]);
+  return detail ? theirManifestos(detail, manifestos).sort((a, b) => (b.election?.year ?? 0) - (a.election?.year ?? 0)) : [];
 }
 
 // ---- 17 Manifesto
@@ -124,17 +124,15 @@ function manifestoRow(p: PromiseApi): ManifestoRow {
 const BAR_ORDER: RecordStatus[] = ["done", "going", "idle", "stalled"];
 
 /**
- * 17 Manifesto: one of the person's manifestos (`year` = its election year, else the newest) and its promises — for
- * a party's manifesto, the ones for the person's seat (GET /promises?manifesto=&place=). Counts are worked out from
- * the rows shown, so they match the list.
+ * 17 Manifesto: one of the manifestos the person stood on (`year` = its election year, else the newest) and all its
+ * promises (GET /promises?manifesto=). Counts are worked out from the rows shown, so they match the list.
  */
 export async function loadManifesto(personId: string, year?: string): Promise<LiveManifesto | null> {
   const person = await loadPerson(personId);
   if (!person) return null;
   const manifestos = await personManifestos(person);
   const chosen = manifestos.find((m) => String(m.election?.year) === year) ?? manifestos[0];
-  const ownIssue = chosen?.issuer.id === person.id;
-  const promises = chosen ? await listPromises(ownIssue ? undefined : (person.seatId ?? undefined), chosen.id) : [];
+  const promises = chosen ? await listPromises(undefined, chosen.id) : [];
 
   const sums = new Map<RecordStatus, { label: Localized; count: number }>();
   for (const p of promises) {
@@ -142,14 +140,12 @@ export async function loadManifesto(personId: string, year?: string): Promise<Li
     const prev = sums.get(key);
     sums.set(key, { label: prev?.label ?? statusLabel(p.status), count: (prev?.count ?? 0) + 1 });
   }
-  const seat = person.parents.at(-1)?.name;
   const years = manifestos.filter((m) => m.election);
   return {
     person,
     total: promises.length,
     counts: BAR_ORDER.filter((s) => (sums.get(s)?.count ?? 0) > 0).map((s) => ({ status: s, ...sums.get(s)! })),
     rows: promises.map(manifestoRow),
-    place: !ownIssue && chosen ? seat : undefined,
     summary: chosen?.title ? localizeFact(chosen.title) : undefined,
     years:
       years.length > 1
@@ -247,11 +243,12 @@ export type LiveProject = {
   sources: SourceRecord[];
   /** v1.2 site checks, newest first. */
   siteChecks?: SiteCheck[];
-  /** Below: not on the API yet (a work has no place or approvals), only in the dev preview. */
+  /** The work's seat or local body (API `places`; a ward's work shows its local body). */
   place?: { name: Localized; href: string; projectsHref: string; chain: ChainEntry[] };
   /** Where the work is (v1.2 `location_description`). */
   location?: Localized;
-  steps?: { recommended: Localized; approved: Localized; carried: Localized };
+  /** Who pays and who approved; a step the API does not name is null ("Not added yet"). */
+  steps?: { recommended: Localized | null; approved: Localized | null; carried: Localized | null };
   sanctionedAwaiting?: boolean;
   releasedAwaiting?: boolean;
   /** Figma sample data (npm run dev only): the page says so. */
@@ -263,8 +260,19 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
   if (!work) return null;
   const cards = sourcesFromCards(work.sources ?? []);
   // An answer cached before v1.2 has no site_checks: read them from GET /observations?work=.
-  const checks = work.site_checks ?? (await listObservations("work", workId, "work_site_check"));
+  const [checks, place] = await Promise.all([
+    work.site_checks ?? listObservations("work", workId, "work_site_check"),
+    projectPlace(work.places ?? []),
+  ]);
+  // "Approved by": the office that issued the administrative sanction in the paper trail.
+  const approver = work.paper_trail?.find((e) => e.type === "administrative_sanction")?.source_card?.issued_by;
   return {
+    place,
+    steps: {
+      recommended: work.proposed_by ? localize(work.proposed_by.name) : null,
+      approved: approver ? localize(approver) : null,
+      carried: work.carried_out_by ? localize(work.carried_out_by) : null,
+    },
     title: localizeFact(work.title, liveCopy.notAddedYet),
     status: recordStatus(work.status),
     statusLabel: statusLabel(work.status),
@@ -275,6 +283,16 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
     siteChecks: checks.map(siteCheck),
     location: work.location_description ? localizeFact(work.location_description) : undefined,
   };
+}
+
+/** The first of a work's places with a V6 page: a seat or local body (a ward counts as its local body). */
+async function projectPlace(places: NonNullable<WorkDetail["places"]>): Promise<LiveProject["place"]> {
+  const { byId } = await placeIndex();
+  const item = places.map((p) => byId.get(p.type === "ward" ? localBodyIdOf(p.id) : p.id)).find((p) => !!p);
+  if (!item) return undefined;
+  const slug = placeSlug(item);
+  const entry = await loadPlace(slug);
+  return entry ? { name: entry.place.name, href: routes.place(slug), projectsHref: routes.projectsIn(slug), chain: entry.place.chain } : undefined;
 }
 
 // ---- 16 Full declaration
@@ -308,6 +326,16 @@ export async function loadDeclaration(personId: string): Promise<{ person: LiveP
   if (!a) return { person, declaration: null };
 
   const lines = [...a.assets.filter((l) => !l.is_subtotal), ...a.liabilities].map((l) => l.amount_paise);
+  // The API's totals leave subtotal lines out (no double count), so an affidavit loaded as subtotals only came back
+  // null ("Not added yet") although the amounts are declared: then the declared subtotals of that kind are the total.
+  const assetTotal = (kind: "movable" | "immovable", total: number | null) => {
+    const subtotals = a.assets.filter((l) => l.kind === kind && l.is_subtotal && factValue(l.amount_paise) !== null);
+    if (total !== null || subtotals.length === 0) return { paise: total, awaiting: lines.some((f) => awaitsCheck(f)) };
+    return {
+      paise: subtotals.reduce((sum, l) => sum + factValue(l.amount_paise)!, 0),
+      awaiting: subtotals.some((l) => awaitsCheck(l.amount_paise)),
+    };
+  };
   const age = factValue(a.age);
   const name = factValue(a.name_in_affidavit);
   const occupation = factValue(a.occupation);
@@ -334,8 +362,8 @@ export async function loadDeclaration(personId: string): Promise<{ person: LiveP
       }),
       highestEducation: highest ? (liveCopy.records.education[highest] ?? { en: highest, ml: highest }) : null,
       money: [
-        { id: "movable", paise: a.totals.movable_paise, awaiting: lines.some((f) => awaitsCheck(f)) },
-        { id: "immovable", paise: a.totals.immovable_paise, awaiting: lines.some((f) => awaitsCheck(f)) },
+        { id: "movable", ...assetTotal("movable", a.totals.movable_paise) },
+        { id: "immovable", ...assetTotal("immovable", a.totals.immovable_paise) },
         { id: "liabilities", paise: a.totals.liabilities_paise, awaiting: a.liabilities.some((l) => awaitsCheck(l.amount_paise)) },
       ],
       cases: a.cases.map((c) => {
@@ -413,7 +441,7 @@ export async function loadFunds(slug: string): Promise<LiveFunds | null> {
     place: entry.place,
     kind: entry.kind,
     years: [...byYear].sort(([a], [b]) => a - b).map(([start, bars]) => ({ key: financialYear(start), bars })),
-    debt: loans.debt
+    debt: loans.debt?.outstanding_paise != null
       ? { paise: loans.debt.outstanding_paise, awaitingVerification: debtFacts.some((f) => awaitsCheck(f)) }
       : null,
     sources: await sourcesOf([...facts, ...debtFacts]),

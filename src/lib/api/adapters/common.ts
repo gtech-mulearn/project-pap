@@ -7,7 +7,17 @@ import { liveCopy, roleLabel, wardRoleFor } from "@/data/live-copy";
 import { factValue, localize, localizeFact } from "../format";
 import { listPeople } from "../services";
 import { placeSlug, wardSlug } from "../slugs";
-import type { CoverageEntry, ElectionView, Level, PlaceListItem, PlaceRef, PlaceType, Representative } from "../types";
+import type {
+  CoverageEntry,
+  ElectionView,
+  Level,
+  ManifestoApi,
+  PersonDetail,
+  PlaceListItem,
+  PlaceRef,
+  PlaceType,
+  Representative,
+} from "../types";
 
 /**
  * Shared mapping from API records to the view data the place and person screens already take
@@ -232,4 +242,16 @@ export function assemblyRow(ac: PlaceListItem, mla: Localized) {
 export function coverageText(coverage: CoverageEntry[] | undefined, datasets: string[], fallback: Localized): Localized {
   const entry = coverage?.find((c) => datasets.includes(c.dataset) && c.state !== "available");
   return (entry && liveCopy.coverage[entry.state]) || fallback;
+}
+
+/**
+ * The published manifestos a person stood on: those of an election they contested, issued by them or by the party they
+ * contested it for (GET /people/{id} `elections` names that party). A front's manifesto is not matched: the public API
+ * does not say which fronts a party belongs to (staff kind front_membership is not published).
+ */
+export function theirManifestos(person: Pick<PersonDetail, "id" | "elections">, manifestos: ManifestoApi[]): ManifestoApi[] {
+  const partyIn = new Map(person.elections.map((e) => [e.election.id, factValue(e.party)?.id ?? null]));
+  return manifestos.filter(
+    (m) => m.election && partyIn.has(m.election.id) && !!m.issuer.id && [person.id, partyIn.get(m.election.id)].includes(m.issuer.id),
+  );
 }

@@ -139,5 +139,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Skip API routes, Next internals and files with an extension (art, favicon).
-  matcher: ["/((?!api|_next|.*\\..*).*)"],
+  // /admin is the staff console: no language prefix, no record checks.
+  matcher: ["/((?!api|admin|_next|.*\\..*).*)"],
 };

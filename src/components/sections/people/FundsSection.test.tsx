@@ -28,7 +28,6 @@ const work = (id: string, group: string): PersonProject => ({
   status: "in_progress",
   fund: { group, name: { en: group } },
   sanctionedPaise: null,
-  sourceId: null,
 });
 
 describe("FundsSection", () => {

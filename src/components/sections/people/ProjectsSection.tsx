@@ -7,7 +7,7 @@ import { CorporationIcon } from "@/components/icons";
 import { OfficeRow } from "@/components/rows";
 import { Card, ToggleGroup, ToggleGroupItem } from "@/components/ui";
 import { formatPaise, pick } from "@/lib/api/format";
-import { t, type Lang } from "@/lib/i18n";
+import { localePath, t, type Lang } from "@/lib/i18n";
 import type { PersonProject } from "@/lib/person";
 import { fundGroups } from "@/lib/person/project-summary";
 import { routes } from "@/lib/routes";
@@ -18,8 +18,8 @@ const ALL = "all";
 /**
  * Figma 13c div#tabp: the works in the seat, by fund. A chip shows one fund's works; "All" shows every work.
  * Figma 14c (an MP): only the MP fund (MPLADS) works, under one heading, with no chips.
- * Money is what was sanctioned (never "spent"). A row opens the work's official order (the v5 source page),
- * because the project page is not built yet.
+ * Money is what was sanctioned (never "spent"). A row opens the project page (17), which lists the work's sources:
+ * the title's own source may be link-only, and its source page is then a 404.
  */
 export function ProjectsSection({ lang, person, projects }: ProjectsSectionProps) {
   const [group, setGroup] = useState(ALL);
@@ -112,7 +112,7 @@ function ProjectRows({
               .filter(Boolean)
               .join(" · ")}
             end={<RecordStatusBadge lang={lang} status={item.status} />}
-            href={item.sourceId ? routes.record(item.sourceId) : undefined}
+            href={localePath(lang, routes.project(item.id))}
             className="flex-wrap"
           />
         </li>

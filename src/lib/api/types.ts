@@ -231,8 +231,8 @@ export type SearchHit = {
   url: string | null;
   /** People: portrait link, or null. */
   photo?: string | null;
-  /** People: the offices they hold now (empty when none; past offices are not listed). */
-  roles?: SearchRole[];
+  /** People: the offices they hold now (empty or null when none; past offices are not listed). */
+  roles?: SearchRole[] | null;
 };
 
 /** One current office on a person search hit. A ward's `name` is null: it is named by `number`. */
@@ -282,6 +282,22 @@ export type WorkDetail = Work & {
   site_checks?: Observation[];
   location_description?: Fact<LangMap> | null;
   sources?: SourceCard[];
+  /** API reference §18: the places the work is in (a seat, local body or ward). */
+  places?: { id: string; name: LangMap | null; type: string }[];
+  /** Who proposed it (a person), or null. */
+  proposed_by?: { id: string; name: LangMap } | null;
+  /** The implementing office, as written. */
+  carried_out_by?: LangMap | null;
+  /** Every money event (sanction, release, spend, completion), oldest first. */
+  paper_trail?: {
+    type: string;
+    stage: string | null;
+    on: string | null;
+    order_reference: string | null;
+    amount_paise: Fact<number> | null;
+    source: string | null;
+    source_card: SourceCard | null;
+  }[];
 };
 
 /** GET /promises/{id} (8.3). */
@@ -324,9 +340,9 @@ export type Funds = {
   }[];
 };
 
-/** GET /loans?place=. `debt` is null when no loans are loaded. */
+/** GET /loans?place=. `debt` is null when no loans are loaded; its total is null when no loan states a balance. */
 export type Loans = {
-  debt: { outstanding_paise: number; loan_count: number; balance_as_of: string | null } | null;
+  debt: { outstanding_paise: number | null; loan_count: number; balance_as_of: string | null } | null;
   loans: { id: string; outstanding_paise: Fact<number> | null; borrowed_paise: Fact<number> | null }[];
 };
 

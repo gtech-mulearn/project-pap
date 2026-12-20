@@ -61,11 +61,12 @@ export const routes = {
   personQuestions: (slug: string, status?: QuestionStatus) =>
     status ? `/candidate/${slug}/questions?status=${status}` : `/candidate/${slug}/questions`, // 22 Niyamasabha questions (?status= filters)
   manifesto: (person: string) => `/candidate/${person}/manifesto`, // 14 Manifesto
-  promise: (person: string, slug: string) => `/candidate/${person}/manifesto/${slug}`, // 15 Promise
+  // API IDs hold "/" and "#" (pap-promise:eci/…#…@en#1, pap-work:kl/mplads/…): encoded, or the path breaks at them.
+  promise: (person: string, slug: string) => `/candidate/${person}/manifesto/${encodeURIComponent(slug)}`, // 15 Promise
   personFunds: (slug: string, year?: FundYear) =>
     year ? `/candidate/${slug}/funds?year=${year}` : `/candidate/${slug}/funds`, // 18 MLA funds, 24 MP fund (?year= picks the tab)
   record: (id: string) => `/source/${id}`, // 20 Source record (Developer guide: /source/:id; id is URL-safe, see data/records.ts)
-  project: (slug: string) => `/projects/${slug}`, // 17 Project
+  project: (slug: string) => `/projects/${encodeURIComponent(slug)}`, // 17 Project
   projectsIn: (place: string) => `/projects?place=${encodeURIComponent(place)}`, // 16 Projects list for a place
   about: "/about", // 21 About
 } as const;

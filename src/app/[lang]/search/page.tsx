@@ -18,7 +18,11 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const [{ lang }, { q }] = await Promise.all([params, searchParams]);
   if (!isLang(lang)) return {};
   const query = readQuery(q);
-  return { title: `${query ? t(lang, "search.title", { q: query }) : t(lang, "search.crumb")} · ${t(lang, "site.name")}` };
+  // API reference §22: search result pages must not be indexed.
+  return {
+    title: `${query ? t(lang, "search.title", { q: query }) : t(lang, "search.crumb")} · ${t(lang, "site.name")}`,
+    robots: { index: false },
+  };
 }
 
 /**

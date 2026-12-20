@@ -1,0 +1,230 @@
+/**
+ * Browser side of the staff console. Every call goes to this site's /api/staff proxy, which holds the tokens in
+ * httpOnly cookies (lib/staff/session.ts); nothing here ever sees a token. Shapes follow API reference Part 3.
+ */
+
+export type StaffRole = "admin" | "editor" | "checker" | "extractor";
+
+/** GET /auth/me and `user` in a sign-in answer (§26). */
+export type Me = {
+  id: string;
+  username: string;
+  display_name: string;
+  roles: { role: StaffRole; state: string | null; district_id: string | null }[];
+  mfa_enrolled: boolean;
+  mfa_required: boolean;
+  /** Steps still owed, in order: password_change_required, mfa_enrolment_required, mfa_sign_in_required. */
+  pending: string[];
+};
+
+/** One field of a kind (GET /kinds, §29; Appendix B). */
+export type FieldSpec = {
+  key: string;
+  type: "text" | "plain" | "date" | "whole" | "year" | "paise" | "number" | "bool" | "code" | "ref" | (string & {});
+  label: string;
+  required: boolean;
+  language?: string;
+  list?: string | null;
+  codes?: string[];
+  targets?: string[];
+  literals?: string[];
+  /** Part of the record's ID: given when adding, never edited. */
+  create_only?: boolean;
+};
+
+export type KindSpec = { kind: string; label: string; fields: FieldSpec[]; can_create: boolean };
+
+export type Shown = {
+  value: unknown;
+  claim_id: string;
+  valid_from: string;
+  source: string | null;
+  source_kind: string | null;
+  verified: boolean;
+};
+
+export type HistoryEntry = {
+  chain_seq: number;
+  claim_id: string;
+  reason: string | null;
+  recorded_at: string;
+  recorded_by: string | null;
+  source: string | null;
+  source_kind: string | null;
+  valid_from: string | null;
+  value: unknown;
+};
+
+/** GET /records/{id} (§29). */
+export type RecordDetail = {
+  id: string;
+  kind: string;
+  redirected_from: string | null;
+  withdrawn: boolean;
+  withdrawal_history: HistoryEntry[];
+  fields: (FieldSpec & { shown: Shown | null; history: HistoryEntry[] })[];
+};
+
+/** A write's `source` (§29 "The write body"): an existing source, or a web link. */
+export type SourceInput = { id: string } | { url: string; title: string; publisher: string; document_on?: string };
+
+/** One problem in a data sheet (§38). */
+export type SheetIssue = {
+  severity: "blocking" | "left_out" | "warning" | "note";
+  kind: string;
+  heading: string;
+  tab: string | null;
+  row: number | null;
+  where: string;
+  problem: string;
+  effect: string;
+  fix: string;
+};
+
+/** POST /collection-uploads/check and /collection-uploads (§38). */
+export type SheetReport = {
+  outcome: "ready" | "rejected" | "checks_failed" | "loaded";
+  can_upload?: boolean;
+  confirm_token?: string | null;
+  headline: string;
+  file: string;
+  template_version: string | null;
+  state: string | null;
+  totals: Record<"rows_read" | "rows_to_save" | "rows_left_out" | "blocking" | "left_out" | "warnings" | "notes" | "records_added" | "changes", number>;
+  tabs: { tab: string; rows_read: number; rows_to_save: number; rows_left_out: number; warnings: number; notes: number; problems: number }[];
+  issues: SheetIssue[];
+  will_add: Record<string, unknown>;
+};
+
+/** A refused or failed staff call: the API's error code, message and details (§6, §29 "Edit error codes"). */
+export class StaffError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details: Record<string, unknown> | null,
+  ) {
+    super(message);
+    this.name = "StaffError";
+  }
+
+  /** `details.fields`: each refused field and its problem(s). */
+  get fieldErrors(): Record<string, string> {
+    const fields = (this.details?.fields ?? {}) as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, Array.isArray(v) ? v.join(" ") : String(v)]));
+  }
+}
+
+/** Fired when a call finds the session over, so the console shows the sign-in screen. */
+export const SIGNED_OUT_EVENT = "pap-staff:signed-out";
+
+/**
+ * One staff call. `path` is relative to /staff/v1/ (IDs already encoded). `check` adds ?check=1: the server runs the
+ * whole write and saves nothing (§9 "Always preview writes"). Resolves with `data`; throws StaffError.
+ */
+export async function staff<T>(
+  path: string,
+  { method = "GET", body, check = false }: { method?: string; body?: unknown; check?: boolean } = {},
+): Promise<T> {
+  const url = `/api/staff/${path}${check ? `${path.includes("?") ? "&" : "?"}check=1` : ""}`;
+  let res: Response;
+  try {
+    // A FormData body (a data sheet upload) goes as multipart, with the boundary the browser sets.
+    const form = body instanceof FormData;
+    res = await fetch(url, {
+      method,
+      credentials: "same-origin",
+      headers: body === undefined || form ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
+    });
+  } catch {
+    throw new StaffError(0, "network", "The console could not reach the server. Check your connection.", null);
+  }
+  const json = (await res.json().catch(() => null)) as {
+    data: T | null;
+    error: { code: string; message: string; details: Record<string, unknown> | null } | null;
+  } | null;
+  if (!res.ok || !json || json.error) {
+    const error = new StaffError(
+      res.status,
+      json?.error?.code ?? "invalid_response",
+      json?.error?.message ?? `The server answered ${res.status}.`,
+      json?.error?.details ?? null,
+    );
+    // A session that ended during work. Not for auth/* calls: a 401 from auth/me is simply "signed out", which the
+    // shell shows itself (raising the event there made it reset and ask again, forever).
+    if (res.status === 401 && !path.startsWith("auth/")) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    throw error;
+  }
+  return json.data as T;
+}
+
+/** A record ID in a path: public IDs hold ":", "/", "#" and "@" (§5 "IDs in URLs"). */
+export const recordPath = (id: string, rest = "") => `records/${encodeURIComponent(id)}${rest}`;
+
+// ---- Roles (§27): show only what the person can do; the API still refuses anything else.
+
+const hasRole = (me: Me, ...roles: StaffRole[]) => me.roles.some((r) => r.role === "admin" || roles.includes(r.role));
+
+/** Add, correct, withdraw, restore records; clear a field. */
+export const canEdit = (me: Me) => hasRole(me, "editor");
+/** The Verified action. */
+export const canVerify = (me: Me) => hasRole(me, "checker");
+/** Data sheet upload (§38). */
+export const canUpload = (me: Me) => hasRole(me, "extractor");
+
+/** "editor · kl", "admin · national". */
+export const roleLabels = (me: Me) => me.roles.map((r) => `${r.role} · ${r.state ?? "national"}`);
+
+// ---- Values (§29 "Value types"): read what the form holds into what the API takes.
+
+const MALAYALAM = /[ഀ-ൿ]/;
+const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+/** An Indian mobile number, spaces and hyphens ignored. */
+const PHONE = /(^|\D)(\+?91)?[6-9]\d{9}(\D|$)/;
+
+/**
+ * The form's text for one field → the value to send, or the problem. "" is no value (`value` undefined); whether a
+ * value is required is checked by the caller. The API checks again and its answer wins.
+ */
+export function parseValue(field: FieldSpec, raw: string): { value?: unknown; error?: string } {
+  const text = raw.trim();
+  if (text === "") return {};
+  switch (field.type) {
+    case "text":
+      if (field.language === "ml" && !MALAYALAM.test(text)) return { error: "Write this in Malayalam script." };
+      if (EMAIL.test(text)) return { error: "Remove the email address: contact details are never stored." };
+      if (PHONE.test(text.replace(/[\s-]/g, ""))) return { error: "Remove the phone number: contact details are never stored." };
+      return { value: text };
+    case "plain":
+      return { value: text };
+    case "date": {
+      const ok = /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
+      return ok ? { value: text } : { error: "Use a real date as YYYY-MM-DD." };
+    }
+    case "year":
+      return /^\d{4}$/.test(text) ? { value: Number(text) } : { error: "Use a four-digit year." };
+    case "whole":
+      return /^\d+$/.test(text) && Number.isSafeInteger(Number(text)) ? { value: Number(text) } : { error: "Use a whole number of 0 or more." };
+    case "paise":
+      return /^\d+$/.test(text) && Number.isSafeInteger(Number(text))
+        ? { value: Number(text) }
+        : { error: "Use whole paise (₹1 = 100 paise): no decimals, commas or minus sign." };
+    case "number": {
+      const n = Number(text);
+      return Number.isFinite(n) && n >= 0 ? { value: n } : { error: "Use a number of 0 or more." };
+    }
+    case "bool":
+      return text === "true" || text === "false" ? { value: text === "true" } : { error: "Choose yes or no." };
+    case "code":
+      return !field.codes?.length || field.codes.includes(text) ? { value: text } : { error: "Choose one of the listed codes." };
+    default: // ref and any type added later: the API checks it
+      return { value: text };
+  }
+}
+
+/** A stored value as the form shows it. */
+export function formText(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}

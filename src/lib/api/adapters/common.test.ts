@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { joinParts, ofTerm, personHref } from "./common";
+import type { ManifestoApi, PersonDetail } from "../types";
+import { joinParts, ofTerm, personHref, theirManifestos } from "./common";
 
 describe("ofTerm", () => {
   const rows = [
@@ -73,5 +74,25 @@ describe("personHref", () => {
     expect(personHref({ id: "pap-person:02", slug: "sindhu" }, { level: "ward_member", role: "ward_member" }, new Set(["sindhu"]))).toBe(
       "/member/pap-person:02",
     );
+  });
+});
+
+describe("theirManifestos", () => {
+  const manifesto = (id: string, election: string, issuer: string) =>
+    ({ id, election: { id: election, name: {}, year: 2019 }, issuer: { id: issuer, name: null, kind: "party" } }) as ManifestoApi;
+  const person = {
+    id: "pap-person:hibi",
+    elections: [{ election: { id: "pc-2019" }, party: { value: { id: "pap-party:in/inc" } } }],
+  } as unknown as Pick<PersonDetail, "id" | "elections">;
+
+  it("keeps manifestos of an election they stood in, issued by them or the party they stood for", () => {
+    const all = [
+      manifesto("inc-2019", "pc-2019", "pap-party:in/inc"),
+      manifesto("inc-2024", "pc-2024", "pap-party:in/inc"), // an election they did not stand in (here)
+      manifesto("bjp-2019", "pc-2019", "pap-party:in/bjp"), // another party
+      manifesto("udf-2019", "pc-2019", "pap-front:in/udf"), // a front: membership is not public
+      manifesto("own-2019", "pc-2019", "pap-person:hibi"),
+    ];
+    expect(theirManifestos(person, all).map((m) => m.id)).toEqual(["inc-2019", "own-2019"]);
   });
 });
