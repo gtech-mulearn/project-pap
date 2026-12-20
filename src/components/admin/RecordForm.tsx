@@ -1,59 +1,98 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui";
+import { formatPaise } from "@/lib/api/format";
 import { cn } from "@/lib/utils";
 import {
   StaffError,
   formText,
+  paiseToRupees,
   parseValue,
   recordPath,
+  rupeesToPaise,
   staff,
+  type FieldSpec,
   type KindSpec,
   type RecordDetail,
-  type SourceInput,
 } from "@/lib/staff/client";
-import { fieldLabels } from "./catalogue";
+import { codeLabel, fieldLabels } from "./catalogue";
 import { FieldInput } from "./FieldInput";
-import { ErrorNote, Labelled, REASON_MAX, inputClass } from "./parts";
+import { fieldApplies } from "./hints";
+import { ErrorNote, Labelled, REASON_MAX, inputClass, useRecordTitle } from "./parts";
+import { SourceBox, emptySource, readSource } from "./SourceBox";
 
 type Change = { field: string; before: { value: unknown } | null; after: { value: unknown } | null };
 /** A write's answer (§29): `changed`/`unchanged` for a correction, `id`/`values` for a new record. */
 type WriteAnswer = { check: boolean; saved: boolean; id: string; changed?: Change[]; unchanged?: string[]; values?: Record<string, { value: unknown }> };
 
-type SourceMode = "none" | "existing" | "link";
+/** Required by the console on top of the API (admin notes N2: a new person needs the Malayalam name; A2 makes the API agree). */
+const ALSO_REQUIRED_ON_ADD: Record<string, string[]> = { person: ["name.ml"] };
+
+/** A form's text for a stored value (amounts in rupees). */
+const asText = (f: FieldSpec, value: unknown) => (f.type === "paise" ? paiseToRupees(value) : formText(value));
 
 /**
  * Add a record (`record` absent: POST /kinds/{kind}/records, a source required) or correct one (PATCH /records/{id}
  * with only the changed fields and, as `expected`, the claim each changed field showed). Both are previewed with
- * ?check=1 first (§9 "Always preview writes"): the server runs the whole change and saves nothing; Save sends it.
+ * ?check=1 first and saved only on "Confirm and save" (admin notes N17). `fixed` holds the fields the page sets
+ * itself (a record added from inside its parent, N50): they are sent but not shown.
  */
-export function RecordForm({ kind, record, onSaved }: { kind: KindSpec; record?: RecordDetail; onSaved: (id: string) => void }) {
+export function RecordForm({
+  kind,
+  record,
+  fixed = {},
+  onSaved,
+}: {
+  kind: KindSpec;
+  record?: RecordDetail;
+  fixed?: Record<string, string>;
+  onSaved: (id: string) => void;
+}) {
   const editing = !!record;
+  // A source cites itself: its form has no Source box (admin notes N39, A30).
+  const citesItself = kind.kind === "source_record";
   // A correction cannot change the fields that are part of the ID (create_only).
-  const fields = useMemo(() => (editing ? kind.fields.filter((f) => !f.create_only) : kind.fields), [kind, editing]);
+  const fields = useMemo(() => {
+    const alsoRequired = editing ? [] : (ALSO_REQUIRED_ON_ADD[kind.kind] ?? []);
+    return (editing ? kind.fields.filter((f) => !f.create_only) : kind.fields).map((f) => (alsoRequired.includes(f.key) ? { ...f, required: true } : f));
+  }, [kind, editing]);
   const shown = useMemo(() => new Map(record?.fields.map((f) => [f.key, f.shown]) ?? []), [record]);
   const labels = useMemo(() => fieldLabels(kind.fields), [kind]);
-  const original = useMemo(() => Object.fromEntries(fields.map((f) => [f.key, formText(shown.get(f.key)?.value)])), [fields, shown]);
+  const original = useMemo(() => Object.fromEntries(fields.map((f) => [f.key, asText(f, shown.get(f.key)?.value)])), [fields, shown]);
 
   // A new record starts with any required code that has only one choice (currency_code: INR) already picked.
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    editing ? original : Object.fromEntries(fields.map((f) => [f.key, f.type === "code" && f.required && f.codes?.length === 1 ? f.codes[0] : ""])),
+  // Read once: the form is opened afresh for each record (and `fixed` comes from the page's address).
+  const [initial] = useState<Record<string, string>>(() =>
+    editing ? original : Object.fromEntries(fields.map((f) => [f.key, fixed[f.key] ?? (f.type === "code" && f.required && f.codes?.length === 1 ? f.codes[0] : "")])),
   );
+  const [values, setValues] = useState<Record<string, string>>(initial);
   const [reason, setReason] = useState("");
-  const [sourceMode, setSourceMode] = useState<SourceMode>(editing ? "none" : "link");
-  const [source, setSource] = useState({ id: "", url: "", title: "", publisher: "", document_on: "" });
+  const formRef = useRef<HTMLFormElement>(null);
+  const [source, setSource] = useState(() => emptySource(editing ? "keep" : "link"));
   const [forceNew, setForceNew] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
   const [preview, setPreview] = useState<WriteAnswer | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Leaving with unsaved changes asks first (N16).
+  const dirty = reason.trim() !== "" || fields.some((f) => (values[f.key] ?? "") !== (initial[f.key] ?? ""));
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   const touch = () => {
     setPreview(null);
     setError(null);
   };
+
+  const visible = fields.filter((f) => !(f.key in fixed) && fieldApplies(kind.kind, f.key, values));
+  const applies = (f: FieldSpec) => f.key in fixed || fieldApplies(kind.kind, f.key, values);
 
   /** The request body, or the problems found before sending. */
   const build = (): { body?: Record<string, unknown>; problems: Record<string, string> } => {
@@ -61,11 +100,12 @@ export function RecordForm({ kind, record, onSaved }: { kind: KindSpec; record?:
     const out: Record<string, unknown> = {};
     const expected: Record<string, string> = {};
     for (const f of fields) {
+      if (!applies(f)) continue;
       const raw = values[f.key] ?? "";
       // A correction sends only what changed (a stored value is never re-checked here).
       if (editing && raw.trim() === original[f.key].trim()) continue;
-      const parsed = parseValue(f, raw);
-      if (parsed.error) found[f.key] = parsed.error;
+      const parsed = parseValue(f, f.type === "paise" ? rupeesToPaise(raw) : raw);
+      if (parsed.error) found[f.key] = f.type === "paise" ? "Give the amount in rupees, in figures: 1,20,00,000 or 1200000.50." : parsed.error;
       else if (editing) {
         if (parsed.value === undefined) {
           found[f.key] = f.required ? "This field is required." : "To remove a value, use Clear on the record page.";
@@ -81,25 +121,10 @@ export function RecordForm({ kind, record, onSaved }: { kind: KindSpec; record?:
     const why = reason.trim();
     if (!why) found.reason = "Give a reason: it is stored with the change.";
     else if (why.length > REASON_MAX) found.reason = `At most ${REASON_MAX} characters.`;
-    if (editing && Object.keys(out).length === 0 && Object.keys(found).length === 0) found.form = "Nothing changed.";
+    if (editing && Object.keys(out).length === 0 && Object.keys(found).length === 0) found.form = "Nothing changed: the new values are the same as the current ones.";
 
-    let src: SourceInput | undefined;
-    if (sourceMode === "existing") {
-      if (!source.id.trim()) found.source = "Give the source's ID (12 characters, or its public ID).";
-      else src = { id: source.id.trim() };
-    } else if (sourceMode === "link") {
-      const url = source.url.trim();
-      if (!/^https?:\/\/\S+$/.test(url)) found.source = "Give the document's web link (http:// or https://).";
-      else if (!source.title.trim() || !source.publisher.trim()) found.source = "Give the document's title and who issued it.";
-      else if (source.document_on && !/^\d{4}-\d{2}-\d{2}$/.test(source.document_on)) found.source = "Use YYYY-MM-DD for the document date.";
-      else
-        src = {
-          url,
-          title: source.title.trim(),
-          publisher: source.publisher.trim(),
-          ...(source.document_on ? { document_on: source.document_on } : {}),
-        };
-    } else if (!editing) found.source = "A new record needs a source.";
+    const src = citesItself ? {} : readSource(source);
+    if (src.error) found.source = src.error;
 
     if (Object.keys(found).length) return { problems: found };
     return {
@@ -107,7 +132,7 @@ export function RecordForm({ kind, record, onSaved }: { kind: KindSpec; record?:
       body: {
         values: out,
         reason: why,
-        ...(src ? { source: src } : {}),
+        ...(src.source ? { source: src.source } : {}),
         ...(editing ? { expected } : forceNew ? { force_new: true } : {}),
       },
     };
@@ -116,14 +141,26 @@ export function RecordForm({ kind, record, onSaved }: { kind: KindSpec; record?:
   const send = async (check: boolean) => {
     const { body, problems: found } = build();
     setProblems(found);
-    if (!body) return;
+    if (!body) {
+      // The sticky action bar can hide the message: bring the first problem into view (and focus it when it is a field).
+      requestAnimationFrame(() => {
+        const first = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true'], p.text-destructive");
+        first?.scrollIntoView({ block: "center" });
+        if (first?.matches("input, textarea, select, button")) first.focus({ preventScroll: true });
+      });
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const path = editing ? recordPath(record.id) : `kinds/${encodeURIComponent(kind.kind)}/records`;
       const answer = await staff<WriteAnswer>(path, { method: editing ? "PATCH" : "POST", body, check });
       if (check) setPreview(answer);
-      else onSaved(answer.id);
+      else {
+        setValues(initial);
+        setReason("");
+        onSaved(answer.id);
+      }
     } catch (err) {
       setPreview(null);
       setError(err);
@@ -136,8 +173,15 @@ export function RecordForm({ kind, record, onSaved }: { kind: KindSpec; record?:
   const duplicate = error instanceof StaffError && error.code === "possible_duplicate";
   const exists = error instanceof StaffError && error.code === "exists" ? String(error.details?.id ?? "") : "";
 
+  // Warnings the console can see by itself (N16); the server's own warnings wait on admin notes A12.
+  const warnings: string[] = [];
+  if (editing && kind.kind === "person" && !(values["name.ml"] ?? "").trim()) warnings.push("The Malayalam name is empty. Add it if you can (Name (Malayalam)).");
+  const reVerified = preview?.changed?.filter((c) => shown.get(c.field)?.verified).map((c) => labels[c.field] ?? c.field) ?? [];
+  if (reVerified.length) warnings.push(`A checker already verified ${reVerified.join(", ")}. After saving, the new value shows ? again until a checker verifies it.`);
+
   return (
     <form
+      ref={formRef}
       className="flex flex-col gap-5"
       noValidate
       onSubmit={(e) => {
@@ -146,8 +190,8 @@ export function RecordForm({ kind, record, onSaved }: { kind: KindSpec; record?:
       }}
     >
       {[
-        { title: "Required", list: fields.filter((f) => f.required) },
-        { title: "Optional", list: fields.filter((f) => !f.required) },
+        { title: "Required", list: visible.filter((f) => f.required) },
+        { title: "Optional", list: visible.filter((f) => !f.required) },
       ].map(
         (group) =>
           group.list.length > 0 && (
@@ -159,9 +203,11 @@ export function RecordForm({ kind, record, onSaved }: { kind: KindSpec; record?:
                 {group.list.map((f) => (
                   <FieldInput
                     key={f.key}
+                    kind={kind.kind}
                     idPrefix={editing ? "edit" : "new"}
                     field={f}
                     value={values[f.key] ?? ""}
+                    values={values}
                     error={problems[f.key]}
                     onChange={(v) => {
                       setValues((s) => ({ ...s, [f.key]: v }));
@@ -174,59 +220,25 @@ export function RecordForm({ kind, record, onSaved }: { kind: KindSpec; record?:
           ),
       )}
 
-      <fieldset className="flex flex-col gap-3 rounded-md border-2 border-border p-4">
-        <legend className="px-1 text-row-title font-bold">Source {editing ? "(optional for a correction)" : "(required)"}</legend>
-        <div className="flex flex-wrap gap-4 text-note">
-          {(editing ? (["none", "existing", "link"] as const) : (["link", "existing"] as const)).map((m) => (
-            <label key={m} className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="source-mode"
-                checked={sourceMode === m}
-                onChange={() => {
-                  setSourceMode(m);
-                  touch();
-                }}
-              />
-              {m === "none" ? "Keep the source of the value it corrects" : m === "existing" ? "A source already in PAP" : "A web link"}
-            </label>
-          ))}
-        </div>
-        {sourceMode === "existing" && (
-          <Labelled id="source-id" label="Source ID" hint="The 12-character ID (as on /source/…), a public ID or a UUID.">
-            <input id="source-id" className={inputClass} value={source.id} onChange={(e) => (setSource({ ...source, id: e.target.value }), touch())} />
-          </Labelled>
-        )}
-        {sourceMode === "link" && (
-          <div className="grid gap-3 md:grid-cols-2">
-            {(
-              [
-                ["url", "Link (required)"],
-                ["title", "Title (required)"],
-                ["publisher", "Issued by (required)"],
-                ["document_on", "Document date"],
-              ] as const
-            ).map(([k, label]) => (
-              <Labelled key={k} id={`source-${k}`} label={label}>
-                <input
-                  id={`source-${k}`}
-                  type={k === "document_on" ? "date" : k === "url" ? "url" : "text"}
-                  className={inputClass}
-                  value={source[k]}
-                  onChange={(e) => (setSource({ ...source, [k]: e.target.value }), touch())}
-                />
-              </Labelled>
-            ))}
-          </div>
-        )}
-        {problems.source && <p className="text-row-meta text-destructive">{problems.source}</p>}
-      </fieldset>
+      {!citesItself && (
+        <SourceBox
+          value={source}
+          editing={editing}
+          reason={reason}
+          problem={problems.source}
+          onChange={(s) => {
+            setSource(s);
+            touch();
+          }}
+        />
+      )}
 
       <Labelled id="reason" label="Reason (required)" hint="Stored with the change and shown in the record's history." error={problems.reason}>
         <textarea
           id="reason"
           className={cn(inputClass, "h-20 py-2")}
           maxLength={REASON_MAX}
+          placeholder="Added from the 2026 results sheet of the Kerala Legislative Assembly"
           value={reason}
           aria-invalid={!!problems.reason}
           onChange={(e) => (setReason(e.target.value), touch())}
@@ -250,53 +262,85 @@ export function RecordForm({ kind, record, onSaved }: { kind: KindSpec; record?:
         </p>
       )}
       {error instanceof StaffError && error.code === "changed_meanwhile" && (
-        <p className="text-note">Someone changed this record since you opened it. Reload the page to see the new values, then edit again.</p>
+        <p className="text-note">Someone else changed this record while you were editing. Reload the page to see the new values, then edit again.</p>
       )}
 
-      {preview && <Preview answer={preview} editing={editing} labels={labels} />}
+      {warnings.length > 0 && (
+        <ul role="note" aria-label="Warnings" className="flex flex-col gap-1 rounded-md border-2 border-foreground bg-verify p-3 text-note">
+          {warnings.map((w) => (
+            <li key={w}>Warning: {w}</li>
+          ))}
+        </ul>
+      )}
 
-      <div className="flex flex-wrap gap-2">
+      {preview && <Preview answer={preview} editing={editing} fields={kind.fields} labels={labels} />}
+
+      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t-2 border-border bg-background py-3">
         <Button type="submit" variant={preview ? "outline" : "default"} disabled={busy}>
-          {busy && !preview ? "Checking…" : "Preview change"}
+          {busy && !preview ? "Checking…" : preview ? "Preview again" : "Preview change"}
         </Button>
         <Button type="button" disabled={busy || !preview} onClick={() => void send(false)}>
-          {busy && preview ? "Saving…" : editing ? "Save correction" : "Add record"}
+          {busy && preview ? "Saving…" : "Confirm and save"}
         </Button>
+        {!preview && <span className="self-center text-row-meta text-muted-foreground">Nothing is saved until you confirm the preview.</span>}
       </div>
       <p className="text-row-meta text-muted-foreground">Saved values go live at once with a ? until a checker verifies them.</p>
     </form>
   );
 }
 
-function Preview({ answer, editing, labels }: { answer: WriteAnswer; editing: boolean; labels: Record<string, string> }) {
+/** A value as the preview shows it: codes in words, amounts in rupees, linked records by name. */
+function Value({ field, value }: { field?: FieldSpec; value: unknown }) {
+  const ref = field?.type === "ref" && typeof value === "string" && !field.literals?.includes(value) ? value : undefined;
+  const title = useRecordTitle(ref);
+  if (value === null || value === undefined || value === "") return <>—</>;
+  if (ref) return <>{title ?? "…"}</>;
+  if (field?.type === "code" && typeof value === "string") return <>{codeLabel(value)}</>;
+  if (field?.type === "bool") return <>{value === true || value === "true" ? "Yes" : "No"}</>;
+  if (field?.type === "paise" && typeof value === "number") return <>{formatPaise(value, "en")}</>;
+  return <>{formText(value)}</>;
+}
+
+function Preview({ answer, editing, fields, labels }: { answer: WriteAnswer; editing: boolean; fields: FieldSpec[]; labels: Record<string, string> }) {
+  const byKey = new Map(fields.map((f) => [f.key, f]));
+  const rows = editing
+    ? (answer.changed ?? []).map((c) => ({ key: c.field, before: c.before?.value, after: c.after?.value }))
+    : Object.entries(answer.values ?? {}).map(([k, v]) => ({ key: k, before: undefined, after: v.value }));
   return (
     <section aria-label="Preview" className="rounded-md border-2 border-foreground bg-card p-4 text-note">
-      <p className="font-bold">Preview: nothing is saved yet.</p>
-      {editing ? (
-        <>
-          <ul className="mt-2 flex flex-col gap-1">
-            {(answer.changed ?? []).map((c) => (
-              <li key={c.field}>
-                <strong>{labels[c.field] ?? c.field}</strong>: {formText(c.before?.value) || "—"} → <strong>{formText(c.after?.value) || "—"}</strong>
-              </li>
-            ))}
-          </ul>
-          {(answer.unchanged ?? []).length > 0 && <p className="mt-1 text-muted-foreground">Already so: {answer.unchanged!.map((k) => labels[k] ?? k).join(", ")}</p>}
-        </>
-      ) : (
-        <>
-          <p className="mt-1">
-            New record ID: <code>{answer.id}</code>
-          </p>
-          <ul className="mt-1 flex flex-col gap-1">
-            {Object.entries(answer.values ?? {}).map(([k, v]) => (
-              <li key={k}>
-                <strong>{labels[k] ?? k}</strong>: {formText(v.value)}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <p className="font-bold">Preview: nothing is saved yet. Check each value, then confirm.</p>
+      <table className="mt-2 w-full border-collapse text-left">
+        <thead className="text-row-meta text-muted-foreground">
+          <tr className="border-b-2 border-border">
+            <th className="p-2">Field</th>
+            {editing && <th className="p-2">Now</th>}
+            <th className="p-2">{editing ? "After saving" : "Will be saved as"}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} className="border-b border-border align-top">
+              <th scope="row" className="p-2 font-bold">
+                {labels[r.key] ?? r.key}
+              </th>
+              {editing && (
+                <td className="p-2">
+                  <del className="text-muted-foreground">
+                    <Value field={byKey.get(r.key)} value={r.before} />
+                  </del>
+                </td>
+              )}
+              <td className="p-2">
+                <ins className="rounded bg-verify px-1 no-underline">
+                  <Value field={byKey.get(r.key)} value={r.after} />
+                </ins>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {editing && (answer.unchanged ?? []).length > 0 && <p className="mt-2 text-muted-foreground">Stay the same: {answer.unchanged!.map((k) => labels[k] ?? k).join(", ")}</p>}
+      <p className="mt-2 text-row-meta text-muted-foreground">Each saved value shows ? on the public site until a checker verifies it.</p>
     </section>
   );
 }

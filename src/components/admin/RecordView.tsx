@@ -4,12 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button, buttonVariants } from "@/components/ui";
 import { formatPaise } from "@/lib/api/format";
 import { StaffError, canEdit, canVerify, formText, recordPath, staff, type FieldSpec, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { codeLabel, fieldLabels } from "./catalogue";
-import { Badge, ErrorNote, Loading, ReasonAction, useKinds } from "./parts";
+import { codeLabel, fieldLabels, splitLabel } from "./catalogue";
+import { CHILDREN } from "./hints";
+import { Badge, ErrorNote, Loading, ReasonAction, recordTitle, useKinds } from "./parts";
 import { RecordForm } from "./RecordForm";
 
 type Panel = null | "edit" | "withdraw" | "restore" | { clear: string };
@@ -28,6 +29,7 @@ export function RecordView({ id }: { id: string }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [cascade, setCascade] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [checkError, setCheckError] = useState<unknown>(null);
 
   const reload = () => queryClient.invalidateQueries({ queryKey: key });
 
@@ -42,6 +44,17 @@ export function RecordView({ id }: { id: string }) {
       await reload();
     },
   });
+
+  /** The same reason-only write with ?check=1: the server checks it and saves nothing (admin notes N17). */
+  const check = async ({ path, method, reason }: { path: string; method: string; reason: string }) => {
+    setCheckError(null);
+    try {
+      await staff(path, { method, body: { reason, ...(cascade ? { cascade: true } : {}) }, check: true });
+    } catch (e) {
+      setCheckError(e);
+      throw e;
+    }
+  };
 
   /** POST /records/{id}/verify with the claims the checker looked at, so a value changed meanwhile is not verified. */
   const verify = useMutation({
@@ -65,8 +78,14 @@ export function RecordView({ id }: { id: string }) {
   const unverified = r.fields.filter((f) => f.shown && !f.shown.verified);
   const editor = canEdit(me);
   const checker = canVerify(me);
-  const hasChildren = action.error instanceof StaffError && action.error.code === "has_children";
-  const children = hasChildren ? ((action.error as StaffError).details?.children as unknown[] | undefined)?.map((c) => formText(c)) ?? [] : [];
+  const refusal = action.error ?? checkError;
+  const hasChildren = refusal instanceof StaffError && refusal.code === "has_children";
+  const children = hasChildren ? ((refusal as StaffError).details?.children as unknown[] | undefined)?.map((c) => formText(c)) ?? [] : [];
+  const title = recordTitle(r);
+  const addable = (CHILDREN[r.kind] ?? []).flatMap((c) => {
+    const spec = kinds.data.find((k) => k.kind === c.kind && k.can_create);
+    return spec ? [{ ...c, label: splitLabel(spec.label).name }] : [];
+  });
 
   return (
     <article className="flex flex-col gap-6">
@@ -80,7 +99,7 @@ export function RecordView({ id }: { id: string }) {
             {kind?.label ?? r.kind}
           </Link>
         </p>
-        <h1 className="text-section-title font-bold break-all">{formText(r.fields.find((f) => f.shown)?.shown?.value) || r.id}</h1>
+        <h1 className="text-section-title font-bold break-words">{title}</h1>
         <code className="text-row-meta break-all text-muted-foreground">{r.id}</code>
         {r.redirected_from && <p className="text-note">Opened from {r.redirected_from}, which was merged into this record.</p>}
         <div className="flex flex-wrap gap-2">
@@ -96,12 +115,12 @@ export function RecordView({ id }: { id: string }) {
           </Button>
         )}
         {editor && !r.withdrawn && (
-          <Button variant="outline" onClick={() => (action.reset(), setPanel("withdraw"))}>
+          <Button variant="outline" onClick={() => (action.reset(), setCheckError(null), setPanel("withdraw"))}>
             Withdraw
           </Button>
         )}
         {editor && r.withdrawn && (
-          <Button variant="outline" onClick={() => (action.reset(), setPanel("restore"))}>
+          <Button variant="outline" onClick={() => (action.reset(), setCheckError(null), setPanel("restore"))}>
             Restore
           </Button>
         )}
@@ -126,6 +145,19 @@ export function RecordView({ id }: { id: string }) {
           error={action.error}
           cascade={panel === "withdraw" && hasChildren ? { checked: cascade, onChange: setCascade, children } : undefined}
           onCancel={() => setPanel(null)}
+          effect={
+            panel === "withdraw" ? (
+              <>
+                <strong>{title}</strong> will be withdrawn: it disappears from the public site{r.kind === "person" ? " (their public page is hidden)" : ""}, and staff can still find it and
+                restore it at any time.{cascade && children.length > 0 && ` The records that belong to it are withdrawn too: ${children.join(", ")}.`}
+              </>
+            ) : (
+              <>
+                <strong>{title}</strong> will be restored and shown on the public site again.
+              </>
+            )
+          }
+          onPreview={(reason) => check(panel === "withdraw" ? { path: recordPath(id), method: "DELETE", reason } : { path: recordPath(id, "/restore"), method: "POST", reason })}
           onSubmit={(reason) =>
             action.mutate(panel === "withdraw" ? { path: recordPath(id), method: "DELETE", reason } : { path: recordPath(id, "/restore"), method: "POST", reason })
           }
@@ -138,8 +170,37 @@ export function RecordView({ id }: { id: string }) {
           busy={action.isPending}
           error={action.error}
           onCancel={() => setPanel(null)}
+          effect={
+            <>
+              The value of <strong>{labels[panel.clear] ?? panel.clear}</strong> on <strong>{title}</strong> will be removed. Its history is kept.
+            </>
+          }
+          onPreview={(reason) => check({ path: recordPath(id, `/fields/${encodeURIComponent(panel.clear)}`), method: "DELETE", reason })}
           onSubmit={(reason) => action.mutate({ path: recordPath(id, `/fields/${encodeURIComponent(panel.clear)}`), method: "DELETE", reason })}
         />
+      )}
+
+      {editor && !r.withdrawn && addable.length > 0 && (
+        <section aria-labelledby="add-linked" className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
+          <h2 id="add-linked" className="text-row-title font-bold">
+            Add to {title}
+          </h2>
+          <p className="text-note text-muted-foreground">Each record added here is linked to {title} automatically.</p>
+          <div className="flex flex-wrap gap-2">
+            {addable.map((c) => (
+              <Link
+                key={c.kind}
+                href={`/admin/new?${new URLSearchParams({ kind: c.kind, field: c.field, parent: r.id })}`}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                + Add {c.label.toLowerCase()}
+              </Link>
+            ))}
+          </div>
+          <p className="text-row-meta text-muted-foreground">
+            The records already linked to this one are not listed here yet: the staff API does not return them with the record (admin notes A5, A7, A17–A25).
+          </p>
+        </section>
       )}
 
       {checker && !r.withdrawn && unverified.length > 0 && (
@@ -220,9 +281,12 @@ export function RecordView({ id }: { id: string }) {
                 </td>
                 <td className="p-2 text-row-meta">
                   {f.shown?.source ? (
-                    <a className="underline" href={`/source/${f.shown.source}`} target="_blank" rel="noreferrer">
-                      {f.shown.source}
-                    </a>
+                    <>
+                      <a className="underline" href={`/source/${f.shown.source}`} target="_blank" rel="noreferrer">
+                        View source
+                      </a>
+                      <span className="block text-muted-foreground">{f.shown.source}</span>
+                    </>
                   ) : (
                     "—"
                   )}
@@ -230,7 +294,7 @@ export function RecordView({ id }: { id: string }) {
                 </td>
                 <td className="p-2">
                   {editor && !r.withdrawn && f.shown && !f.required && !f.create_only && (
-                    <Button variant="ghost" size="back" onClick={() => (action.reset(), setPanel({ clear: f.key }))}>
+                    <Button variant="ghost" size="back" onClick={() => (action.reset(), setCheckError(null), setPanel({ clear: f.key }))}>
                       Clear
                     </Button>
                   )}

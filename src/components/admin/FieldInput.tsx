@@ -1,25 +1,24 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useDeferredValue } from "react";
 import { formatPaise } from "@/lib/api/format";
-import { staff, type FieldSpec } from "@/lib/staff/client";
+import { parseValue, rupeesToPaise, type FieldSpec } from "@/lib/staff/client";
 import { codeLabel, kindLabel } from "./catalogue";
-import { Labelled, inputClass, useKinds } from "./parts";
+import { codesFor, fieldHint } from "./hints";
+import { Labelled, inputClass, searchRecords, useKinds, useRecordTitle } from "./parts";
+import { SearchSelect } from "./SearchSelect";
 
-/** What each value type expects (§29 "Value types"). */
-function typeHint(field: FieldSpec, raw: string, kindName: (code: string) => string): string | undefined {
+/** The help under a field: what the value type expects (§29 "Value types"). */
+function typeHint(field: FieldSpec, raw: string): string | undefined {
   switch (field.type) {
     case "paise": {
-      const n = Number(raw);
-      return `In paise, as a whole number (₹1 = 100 paise; ₹35 lakh = 350000000)${raw && /^\d+$/.test(raw) && Number.isSafeInteger(n) ? ` · ${formatPaise(n, "en")}` : ""}`;
+      const paise = parseValue(field, rupeesToPaise(raw));
+      const words = typeof paise.value === "number" && Number.isSafeInteger(paise.value) ? ` · ${formatPaise(paise.value, "en")}` : "";
+      return `In rupees, figures only (1,20,00,000 or 1200000.50), not words such as "35 lakh"${words}`;
     }
     case "text":
       return field.language === "ml" ? "In Malayalam script." : undefined;
-    case "ref":
-      return `Type 2 or more letters to search for a ${(field.targets ?? []).map(kindName).join(" or ") || "record"}, then pick it; or paste its ID${field.literals?.length ? `. Also accepted: ${field.literals.join(", ")}` : ""}.`;
     case "date":
-      return undefined;
+      return "Pick the date, or type it as day, month, year.";
     case "year":
       return "Four digits, such as 2026.";
     default:
@@ -27,120 +26,124 @@ function typeHint(field: FieldSpec, raw: string, kindName: (code: string) => str
   }
 }
 
-/** One field of a kind as a form control. `value` is the form's text; parseValue (lib/staff/client) reads it. */
+/**
+ * One field of a kind as a form control (admin notes N13, N40): list values and links to other records are
+ * searchable drop-downs of readable labels; typed fields carry a placeholder example and help. `value` is the form's
+ * text (rupees for an amount); RecordForm reads it with parseValue. `values` is the whole form, for hints that depend
+ * on another field.
+ */
 export function FieldInput({
+  kind,
   field,
   value,
+  values = {},
   onChange,
   error,
   idPrefix,
 }: {
+  kind: string;
   field: FieldSpec;
   value: string;
+  values?: Record<string, string>;
   onChange: (v: string) => void;
   error?: string;
   idPrefix: string;
 }) {
   const kinds = useKinds();
   const id = `${idPrefix}-${field.key}`;
+  const hint = fieldHint(kind, field.key);
+  const placeholder = typeof hint.placeholder === "function" ? hint.placeholder(values) : hint.placeholder;
   const label = (
     <>
-      {field.label}
+      {field.type === "paise" ? `${field.label.replace(/\s*\(?in paise\)?|\s*\(paise\)/i, "")} (₹)` : field.label}
       {field.required && <span className="ml-2 text-row-meta font-normal text-destructive">Required</span>}
     </>
   );
-  const common = {
-    id,
-    "aria-invalid": !!error,
-    "aria-required": field.required || undefined,
-    "aria-describedby": error ? `${id}-error` : undefined,
-    className: inputClass,
-  };
+  const described = error ? `${id}-error` : undefined;
+  const common = { id, "aria-invalid": !!error, "aria-required": field.required || undefined, "aria-describedby": described, className: inputClass };
 
   let control: React.ReactNode;
   if (field.type === "code") {
     control = (
-      <select {...common} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">—</option>
-        {(field.codes ?? []).map((c) => (
-          <option key={c} value={c}>
-            {codeLabel(c)}
-          </option>
-        ))}
-      </select>
+      <SearchSelect
+        id={id}
+        value={value}
+        onChange={onChange}
+        invalid={!!error}
+        describedBy={described}
+        options={codesFor(kind, field.key, field.codes ?? [], values).map((c) => ({ value: c, label: codeLabel(c) }))}
+      />
     );
   } else if (field.type === "bool") {
     control = (
       <select {...common} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">—</option>
+        <option value="">Choose yes or no</option>
         <option value="true">Yes</option>
         <option value="false">No</option>
       </select>
     );
   } else if (field.type === "ref") {
-    control = <RefInput common={common} field={field} value={value} onChange={onChange} />;
+    control = <RefInput id={id} field={field} value={value} onChange={onChange} invalid={!!error} describedBy={described} kindName={(c) => kindLabel(kinds.data, c)} />;
   } else {
-    const numeric = ["paise", "whole", "year", "number"].includes(field.type);
+    const numeric = ["whole", "year"].includes(field.type);
     control = (
       <input
         {...common}
-        type={field.type === "date" ? "date" : "text"}
-        inputMode={numeric ? "numeric" : undefined}
+        type={field.type === "date" ? "date" : field.type === "url" ? "url" : "text"}
+        inputMode={field.type === "paise" || field.type === "number" ? "decimal" : numeric ? "numeric" : undefined}
         lang={field.language}
+        placeholder={placeholder ?? (field.type === "paise" ? "1,20,00,000" : undefined)}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
     );
   }
 
+  const help = [...new Set([hint.help, typeHint(field, value.trim())].filter(Boolean))].join(" ");
   return (
-    <Labelled id={id} label={label} hint={typeHint(field, value.trim(), (code) => kindLabel(kinds.data, code))} error={error}>
+    <Labelled id={id} label={label} hint={help || undefined} error={error}>
       {control}
     </Labelled>
   );
 }
 
-/** A reference: the ID typed, with suggestions from GET /kinds/{target}/records?q= for each target kind. */
+/** A link to another record: search by name and pick it (no ID typed, N40). Words the API also accepts (literals) are offered too. */
 function RefInput({
-  common,
+  id,
   field,
   value,
   onChange,
+  invalid,
+  describedBy,
+  kindName,
 }: {
-  common: { id: string; className: string; "aria-invalid": boolean; "aria-required"?: boolean; "aria-describedby"?: string };
+  id: string;
   field: FieldSpec;
   value: string;
   onChange: (v: string) => void;
+  invalid: boolean;
+  describedBy?: string;
+  kindName: (code: string) => string;
 }) {
-  const q = useDeferredValue(value.trim());
   const targets = field.targets ?? [];
-  const found = useQuery({
-    queryKey: ["staff", "ref", targets, q],
-    enabled: q.length >= 2,
-    staleTime: 60_000,
-    queryFn: async () =>
-      (
-        await Promise.all(
-          targets.map((t) =>
-            staff<{ records: { id: string; title: string | null; withdrawn: boolean }[] }>(`kinds/${encodeURIComponent(t)}/records?q=${encodeURIComponent(q)}`)
-              .then((r) => r.records.filter((rec) => !rec.withdrawn))
-              .catch(() => []),
-          ),
-        )
-      ).flat(),
-  });
-  const listId = `${common.id}-options`;
+  const literals = field.literals ?? [];
+  const isLiteral = literals.includes(value);
+  const title = useRecordTitle(value && !isLiteral ? value : undefined);
+  const names = targets.map(kindName).join(" or ").toLowerCase() || "record";
   return (
-    <>
-      <input {...common} list={listId} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />
-      <datalist id={listId}>
-        {(field.literals ?? []).map((l) => (
-          <option key={l} value={l} />
-        ))}
-        {(found.data ?? []).map((r) => (
-          <option key={r.id} value={r.id} label={r.title ?? r.id} />
-        ))}
-      </datalist>
-    </>
+    <SearchSelect
+      id={id}
+      value={value}
+      selectedLabel={isLiteral ? codeLabel(value) : title}
+      onChange={onChange}
+      invalid={invalid}
+      describedBy={describedBy}
+      placeholder={`Search a ${names} by name`}
+      searchKey={targets}
+      search={async (q) => [
+        ...literals.filter((l) => codeLabel(l).toLowerCase().includes(q.toLowerCase())).map((l) => ({ value: l, label: codeLabel(l) })),
+        ...(await searchRecords(targets, q, kindName)),
+      ]}
+    />
   );
 }

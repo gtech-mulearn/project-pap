@@ -1,11 +1,13 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { canEdit, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { codeLabel } from "./catalogue";
-import { Badge, ErrorNote, Labelled, Loading, ReasonAction, inputClass } from "./parts";
+import { codeLabel, kindLabel } from "./catalogue";
+import { Badge, ErrorNote, Labelled, Loading, ReasonAction, inputClass, searchRecords, useKinds, useRecordTitle } from "./parts";
+import { SearchSelect } from "./SearchSelect";
 
 type Row = {
   dataset_code: string;
@@ -16,6 +18,19 @@ type Row = {
   source_id: string | null;
 };
 type Register = { place: string; coverage: Row[] };
+type Rti = { id: string; request_reference: string | null; office: unknown; filed_on: string | null; due_on: string | null; state: string; closed_at: string | null };
+
+/** The kinds a coverage entry can be about. */
+const PLACE_KINDS = ["constituency", "district", "local_body", "ward"];
+
+/** "RTI 12/2026 to LSGD, filed 01-12-2026, reply due 31-12-2026 · open" (N49: an RTI request as a readable line). */
+function rtiLabel(r: Rti): string {
+  const office = typeof r.office === "object" && r.office ? ((r.office as Record<string, string>).en ?? "") : String(r.office ?? "");
+  const parts = [`RTI${r.request_reference ? ` ${r.request_reference}` : ""}${office ? ` to ${office}` : ""}`];
+  if (r.filed_on) parts.push(`filed ${r.filed_on}`);
+  if (r.due_on) parts.push(`reply due ${r.due_on}`);
+  return `${parts.join(", ")} · ${r.closed_at ? "closed" : codeLabel(r.state)}`;
+}
 
 /** The register's states (backend pap/staff/reference.py COVERAGE_STATES). */
 const STATES = ["available", "partial", "not_added_yet", "requested", "missing", "later_phase"] as const;
@@ -43,7 +58,9 @@ const TONE: Record<string, "ok" | "warn" | "muted" | "bad"> = { available: "ok",
  */
 export function CoverageRegister({ initialPlace = "" }: { initialPlace?: string }) {
   const me = useMe();
+  const kinds = useKinds();
   const [place, setPlace] = useState(initialPlace);
+  const placeTitle = useRecordTitle(place || undefined);
   const [register, setRegister] = useState<Register | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -71,33 +88,37 @@ export function CoverageRegister({ initialPlace = "" }: { initialPlace?: string 
           &ldquo;Requested by RTI&rdquo;. An entry also covers the places inside this one, unless they have their own.
         </p>
       </div>
-      <form
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void load(place);
-        }}
-      >
-        <Labelled id="coverage-place" label="Place ID" hint="For example ocd-division/country:in/state:kl/mty:252224">
-          <input id="coverage-place" className={`${inputClass} w-[32rem] max-w-full`} value={place} onChange={(e) => setPlace(e.target.value)} />
+      <div className="flex max-w-xl flex-col gap-2">
+        <Labelled id="coverage-place" label="Place" hint="Type 2 or more letters of a seat, district, local body or ward, and pick it.">
+          <SearchSelect
+            id="coverage-place"
+            value={place}
+            selectedLabel={placeTitle}
+            searchKey={PLACE_KINDS}
+            placeholder="Kochi Corporation"
+            search={(q) => searchRecords(PLACE_KINDS, q, (c) => kindLabel(kinds.data, c))}
+            onChange={(id) => {
+              setPlace(id);
+              setRegister(null);
+              if (id) void load(id);
+            }}
+          />
         </Labelled>
-        <Button type="submit" disabled={loading || !place.trim()}>
-          {loading ? "Loading…" : "Show register"}
-        </Button>
-      </form>
+        <p className="text-row-meta text-muted-foreground">The overview grid of every place and dataset, and periods, wait on the staff API (admin notes A32).</p>
+      </div>
       {loading && <Loading label="Loading the register…" />}
       <ErrorNote error={loadError} />
-      {register && <RegisterTable register={register} />}
-      {register && (canEdit(me) ? <SetRow place={register.place} onSaved={() => load(register.place)} /> : (
+      {register && <RegisterTable register={register} placeName={placeTitle ?? "this place"} />}
+      {register && (canEdit(me) ? <SetRow place={register.place} placeName={placeTitle ?? "this place"} onSaved={() => load(register.place)} /> : (
         <p className="text-note">Changing the register needs the editor role.</p>
       ))}
     </div>
   );
 }
 
-function RegisterTable({ register }: { register: Register }) {
+function RegisterTable({ register, placeName }: { register: Register; placeName: string }) {
   if (register.coverage.length === 0) {
-    return <p className="text-note">No entry for {register.place} itself. Public pages then use the entry of a place around it, if any.</p>;
+    return <p className="text-note">No entry for {placeName} itself. Public pages then use the entry of a place around it, if any.</p>;
   }
   return (
     <div className="overflow-x-auto">
@@ -118,7 +139,15 @@ function RegisterTable({ register }: { register: Register }) {
                 <Badge tone={TONE[row.state] ?? "muted"}>{codeLabel(row.state)}</Badge>
               </td>
               <td className="py-1.5 pr-4">{row.last_checked_at?.slice(0, 10) ?? "—"}</td>
-              <td className="py-1.5 pr-4 break-all">{row.source_id ?? "—"}</td>
+              <td className="py-1.5 pr-4 break-all">
+                {row.source_id ? (
+                  <a className="underline" href={`/admin/record?id=${encodeURIComponent(row.source_id)}`}>
+                    View source
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -128,33 +157,39 @@ function RegisterTable({ register }: { register: Register }) {
 }
 
 /** One row set in place (PUT /staff/v1/coverage). "Requested" names the RTI request; a check date never moves back. */
-function SetRow({ place, onSaved }: { place: string; onSaved: () => void }) {
+function SetRow({ place, placeName, onSaved }: { place: string; placeName: string; onSaved: () => void }) {
   const [dataset, setDataset] = useState(DATASETS[0]);
   const [state, setState] = useState<string>("available");
   const [checkedOn, setCheckedOn] = useState("");
   const [rti, setRti] = useState("");
   const [source, setSource] = useState("");
+  const [sourceLabel, setSourceLabel] = useState("");
+  const rtis = useQuery({
+    queryKey: ["staff", "rti-requests", place],
+    enabled: state === "requested",
+    queryFn: async () => (await staff<{ requests: Rti[] }>(`rti-requests?place=${encodeURIComponent(place)}`)).requests,
+  });
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
+  const needsRti = state === "requested" && !rti;
+  const body = (reason: string) => ({
+    place_id: place,
+    dataset_code: dataset,
+    state,
+    reason,
+    ...(checkedOn && { checked_on: checkedOn }),
+    ...(state === "requested" && rti && { rti_request_id: rti }),
+    ...(source && { source_id: source }),
+  });
+
   const save = async (reason: string) => {
     setBusy(true);
     setError(null);
     try {
-      await staff("coverage", {
-        method: "PUT",
-        body: {
-          place_id: place,
-          dataset_code: dataset,
-          state,
-          reason,
-          ...(checkedOn && { checked_on: checkedOn }),
-          ...(state === "requested" && rti.trim() && { rti_request_id: rti.trim() }),
-          ...(source.trim() && { source_id: source.trim() }),
-        },
-      });
+      await staff("coverage", { method: "PUT", body: body(reason) });
       setSaved(`${codeLabel(dataset)}: ${codeLabel(state)}`);
       setAsking(false);
       onSaved();
@@ -192,23 +227,48 @@ function SetRow({ place, onSaved }: { place: string; onSaved: () => void }) {
         <Labelled id="coverage-checked" label="Checked on" hint="Today when left empty; never in the future.">
           <input id="coverage-checked" type="date" className={inputClass} value={checkedOn} onChange={(e) => setCheckedOn(e.target.value)} />
         </Labelled>
-        <Labelled id="coverage-source" label="Source ID" hint="Optional: the source record that shows what is held.">
-          <input id="coverage-source" className={inputClass} value={source} onChange={(e) => setSource(e.target.value)} />
+        <Labelled id="coverage-source" label="Where it comes from" hint="Optional: the source that shows what is held. Type part of its title or link.">
+          <SearchSelect
+            id="coverage-source"
+            value={source}
+            selectedLabel={sourceLabel}
+            searchKey="source_record"
+            search={(q) => searchRecords(["source_record"], q, () => "Source")}
+            onChange={(id, o) => {
+              setSource(id);
+              setSourceLabel(o?.label ?? "");
+            }}
+          />
         </Labelled>
         {state === "requested" && (
-          <Labelled id="coverage-rti" label="RTI request ID (required for Requested)">
-            <input id="coverage-rti" className={inputClass} value={rti} onChange={(e) => setRti(e.target.value)} />
+          <Labelled id="coverage-rti" label="RTI request (required for Requested by RTI)" hint={rtis.data?.length === 0 ? "No RTI request is on record for this place." : undefined}>
+            <SearchSelect id="coverage-rti" value={rti} onChange={setRti} options={(rtis.data ?? []).map((r) => ({ value: r.id, label: rtiLabel(r) }))} />
           </Labelled>
         )}
       </div>
       {saved && <p className="text-note" role="status">Saved {saved}. Public pages show it within about 7 minutes.</p>}
       {asking ? (
-        <ReasonAction label="Save" busyLabel="Saving…" onSubmit={save} error={error} busy={busy} onCancel={() => setAsking(false)} />
+        <ReasonAction
+          label="Save to the register"
+          busyLabel="Saving…"
+          onSubmit={save}
+          onPreview={(reason) => staff("coverage", { method: "PUT", body: body(reason), check: true })}
+          effect={
+            <>
+              {placeName}: <strong>{codeLabel(dataset)}</strong> will be set to <strong>{codeLabel(state)}</strong>. It also covers the places inside {placeName} that have no entry of
+              their own. Public pages show it within about 7 minutes.
+            </>
+          }
+          error={error}
+          busy={busy}
+          onCancel={() => setAsking(false)}
+        />
       ) : (
-        <div>
-          <Button type="button" onClick={() => setAsking(true)}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" disabled={needsRti} onClick={() => setAsking(true)}>
             Save to the register
           </Button>
+          {needsRti && <span className="text-row-meta text-muted-foreground">Pick the RTI request first: Requested by RTI must name it.</span>}
         </div>
       )}
     </section>

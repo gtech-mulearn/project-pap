@@ -7,15 +7,16 @@ import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui";
 import { canEdit, canVerify, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { categoryOf, splitLabel, typeLabel } from "./catalogue";
+import { categoryOf, splitLabel } from "./catalogue";
 import { Badge, ErrorNote, Labelled, Loading, inputClass, useKinds } from "./parts";
 
 type Found = { id: string; title: string | null; withdrawn: boolean };
 
 /**
- * One kind's page: search its records by the text shown or by ID (GET /kinds/{kind}/records?q=, 2+ letters; withdrawn
- * records are found too, so they can be restored), add one (editors, kinds with `can_create`), and the kind's fields.
- * The API has no call that lists every record of a kind, so the page starts with a search, not a list.
+ * One kind's page: search its records by the text shown (GET /kinds/{kind}/records?q=, 2+ letters; withdrawn records
+ * are found too, so they can be restored) and add one (editors, kinds with `can_create`). The field list is shown only
+ * inside the add and edit forms (admin notes N24). The API has no call that lists every record of a kind yet (A19), so
+ * the page starts with a search, not a table.
  */
 export function RecordFinder({ kind, q }: { kind: string; q: string }) {
   const me = useMe();
@@ -44,7 +45,6 @@ export function RecordFinder({ kind, q }: { kind: string; q: string }) {
   const group = categoryOf(kind);
   const { name, note } = splitLabel(spec.label);
   const label = name.toLowerCase();
-  const required = spec.fields.filter((f) => f.required);
 
   return (
     <section className="flex flex-col gap-6">
@@ -82,15 +82,15 @@ export function RecordFinder({ kind, q }: { kind: string; q: string }) {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim().length < 2) return setProblem("Type at least 2 letters, or a record ID.");
+          if (text.trim().length < 2) return setProblem("Type at least 2 letters.");
           setProblem(null);
           router.push(`/admin?${new URLSearchParams({ kind, q: text.trim() })}`);
         }}
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
-            <Labelled id="q" label={`Search ${label}`} hint="By the name or title shown, or by the record's ID. Withdrawn records are included, so they can be restored." error={problem ?? undefined}>
-              <input id="q" type="search" className={inputClass} value={text} aria-invalid={!!problem} onChange={(e) => setText(e.target.value)} />
+            <Labelled id="q" label={`Search ${label}`} hint="Type at least 2 letters of the name or title shown. Withdrawn records are included, so they can be restored." error={problem ?? undefined}>
+              <input id="q" type="search" className={inputClass} placeholder="Ernakulam" value={text} aria-invalid={!!problem} onChange={(e) => setText(e.target.value)} />
             </Labelled>
           </div>
           <Button type="submit" className="sm:mb-7">
@@ -99,7 +99,11 @@ export function RecordFinder({ kind, q }: { kind: string; q: string }) {
         </div>
       </form>
 
-      {!query && <p className="text-note text-muted-foreground">The staff API does not list every record of a kind. Search to find the one you need.</p>}
+      {!query && (
+        <p className="text-note text-muted-foreground">
+          Search by name or title to find a record. A table of every {label} will show here once the staff API can list them (admin notes A19).
+        </p>
+      )}
       {found.isFetching && <Loading label="Searching…" />}
       <ErrorNote error={found.error} />
       {found.data && found.data.length === 0 && <p className="text-note">No {label} matches “{query}”.</p>}
@@ -114,7 +118,7 @@ export function RecordFinder({ kind, q }: { kind: string; q: string }) {
                 <Link href={`/admin/record?id=${encodeURIComponent(r.id)}`} className="flex flex-wrap items-center gap-2 p-3 hover:bg-accent">
                   <span className="font-bold">{r.title ?? r.id}</span>
                   {r.withdrawn ? <Badge tone="bad">Withdrawn</Badge> : <Badge tone="ok">Live</Badge>}
-                  <code className="w-full text-row-meta break-all text-muted-foreground">{r.id}</code>
+                  <span className="w-full text-row-meta break-all text-muted-foreground">{r.id}</span>
                 </Link>
               </li>
             ))}
@@ -122,36 +126,6 @@ export function RecordFinder({ kind, q }: { kind: string; q: string }) {
         </div>
       )}
 
-      <details className="rounded-md border-2 border-border bg-card p-4" open={!query}>
-        <summary className="cursor-pointer text-row-title font-bold">
-          Fields of a {label} ({required.length} required, {spec.fields.length - required.length} optional)
-        </summary>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full border-collapse text-left text-note">
-            <thead>
-              <tr className="border-b-2 border-border text-row-meta text-muted-foreground">
-                <th scope="col" className="p-2">Field</th>
-                <th scope="col" className="p-2">Takes</th>
-                <th scope="col" className="p-2">Required</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...spec.fields]
-                .sort((a, b) => Number(b.required) - Number(a.required))
-                .map((f) => (
-                  <tr key={f.key} className="border-b border-border">
-                    <th scope="row" className="p-2 font-bold">
-                      {f.label}
-                      {f.create_only && <span className="block text-row-meta font-normal text-muted-foreground">Set when added, never changed</span>}
-                    </th>
-                    <td className="p-2">{typeLabel(f, kinds.data)}</td>
-                    <td className="p-2">{f.required ? <Badge tone="warn">Required</Badge> : <span className="text-muted-foreground">Optional</span>}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
     </section>
   );
 }
