@@ -8,6 +8,7 @@ import {
   findPlaceBySlug,
   getAffidavit,
   getFunds,
+  getPerson,
   getLoans,
   getPromise,
   getWork,
@@ -19,7 +20,7 @@ import {
 } from "../services";
 import { placeSlug } from "../slugs";
 import type { Fact, ManifestoApi, Observation, PromiseApi, WorkDetail } from "../types";
-import { localBodyIdOf, type ChainEntry } from "./common";
+import { localBodyIdOf, theirManifestos, type ChainEntry } from "./common";
 import { loadPerson, type LivePerson } from "./person";
 import { loadPlace } from "./places";
 import { loadSourceRecord, sourcesFromCards, type LiveSourceRecord } from "./source";
@@ -74,11 +75,8 @@ export type RecordPerson = Pick<LivePerson, "id" | "slug" | "name" | "parents" |
  * their seat (GET /manifestos?issuer={party}&place={seat}, v1.2 §5.1). Promises name a manifesto, never a person.
  */
 async function personManifestos(person: LivePerson): Promise<ManifestoApi[]> {
-  const [own, party] = await Promise.all([
-    listManifestos(person.id),
-    person.partyId && person.seatId ? listManifestos(person.partyId, person.seatId) : Promise.resolve([]),
-  ]);
-  return [...own, ...party].sort((a, b) => (b.election?.year ?? 0) - (a.election?.year ?? 0));
+  const [detail, manifestos] = await Promise.all([getPerson(person.id), listManifestos(undefined)]);
+  return detail ? theirManifestos(detail, manifestos).sort((a, b) => (b.election?.year ?? 0) - (a.election?.year ?? 0)) : [];
 }
 
 // ---- 17 Manifesto
@@ -126,17 +124,15 @@ function manifestoRow(p: PromiseApi): ManifestoRow {
 const BAR_ORDER: RecordStatus[] = ["done", "going", "idle", "stalled"];
 
 /**
- * 17 Manifesto: one of the person's manifestos (`year` = its election year, else the newest) and its promises — for
- * a party's manifesto, the ones for the person's seat (GET /promises?manifesto=&place=). Counts are worked out from
- * the rows shown, so they match the list.
+ * 17 Manifesto: one of the manifestos the person stood on (`year` = its election year, else the newest) and all its
+ * promises (GET /promises?manifesto=). Counts are worked out from the rows shown, so they match the list.
  */
 export async function loadManifesto(personId: string, year?: string): Promise<LiveManifesto | null> {
   const person = await loadPerson(personId);
   if (!person) return null;
   const manifestos = await personManifestos(person);
   const chosen = manifestos.find((m) => String(m.election?.year) === year) ?? manifestos[0];
-  const ownIssue = chosen?.issuer.id === person.id;
-  const promises = chosen ? await listPromises(ownIssue ? undefined : (person.seatId ?? undefined), chosen.id) : [];
+  const promises = chosen ? await listPromises(undefined, chosen.id) : [];
 
   const sums = new Map<RecordStatus, { label: Localized; count: number }>();
   for (const p of promises) {
@@ -144,14 +140,12 @@ export async function loadManifesto(personId: string, year?: string): Promise<Li
     const prev = sums.get(key);
     sums.set(key, { label: prev?.label ?? statusLabel(p.status), count: (prev?.count ?? 0) + 1 });
   }
-  const seat = person.parents.at(-1)?.name;
   const years = manifestos.filter((m) => m.election);
   return {
     person,
     total: promises.length,
     counts: BAR_ORDER.filter((s) => (sums.get(s)?.count ?? 0) > 0).map((s) => ({ status: s, ...sums.get(s)! })),
     rows: promises.map(manifestoRow),
-    place: !ownIssue && chosen ? seat : undefined,
     summary: chosen?.title ? localizeFact(chosen.title) : undefined,
     years:
       years.length > 1

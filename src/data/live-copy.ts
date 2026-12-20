@@ -286,6 +286,7 @@ export const liveCopy = {
   search: {
     tooShort: { en: "Type at least 2 characters to search.", ml: "തിരയാൻ കുറഞ്ഞത് 2 അക്ഷരങ്ങൾ ടൈപ്പ് ചെയ്യുക." },
     sourceLabel: { en: "Source record", ml: "ഉറവിട രേഖ" },
+    projectLabel: { en: "Project", ml: "പദ്ധതി" },
   },
   error: {
     eyebrow: { en: "Data service", ml: "ഡാറ്റാ സേവനം" },

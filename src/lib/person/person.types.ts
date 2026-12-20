@@ -68,8 +68,6 @@ export type PersonProject = {
   /** The fund it is paid from; `group` keys the fund chips (MLA fund, MP fund, State budget, CSR). */
   fund: { group: string | null; name: LangMap } | null;
   sanctionedPaise: number | null;
-  /** Source record of the official order behind the title; the row opens it. */
-  sourceId: string | null;
 };
 
 /** One fund's money for one financial year in the MLA's seat, as the Funds tab (Figma 13d) shows it. */

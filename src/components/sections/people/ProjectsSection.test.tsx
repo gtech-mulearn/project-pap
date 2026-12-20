@@ -15,7 +15,6 @@ const project = (id: string, group: string, fund: string, status: PersonProject[
   status,
   fund: { group, name: { en: fund } },
   sanctionedPaise: paise,
-  sourceId: `src-${id}`,
 });
 // Test records only; the live API has no works yet.
 const projects = [
@@ -30,10 +29,10 @@ describe("ProjectsSection", () => {
     expect(screen.getByText("The projects for Kalamassery have not been added yet.")).toBeTruthy();
   });
 
-  it("lists every work with its fund, sanctioned money, status and official order", () => {
+  it("lists every work with its fund, sanctioned money, status and project page", () => {
     render(<ProjectsSection lang="en" person={person} projects={projects} />);
     const row = screen.getByRole("link", { name: /Work a/ });
-    expect(row.getAttribute("href")).toBe("/source/src-a");
+    expect(row.getAttribute("href")).toBe("/projects/a");
     expect(row.textContent).toContain("MLA fund · ₹3.5 Cr sanctioned");
     expect(row.textContent).toContain("In progress");
     expect(screen.getByRole("link", { name: /Work b/ }).textContent).toContain("₹48 L sanctioned");

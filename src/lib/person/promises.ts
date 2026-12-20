@@ -1,7 +1,8 @@
 import { liveCopy } from "@/data/live-copy";
 import { factValue } from "@/lib/api/format";
-import { listManifestos, listPromises } from "@/lib/api/services";
+import { getPerson, listManifestos, listPromises } from "@/lib/api/services";
 import type { PromiseApi, PromiseStatus } from "@/lib/api/types";
+import { theirManifestos } from "@/lib/api/adapters/common";
 import { findOffice } from "./person";
 import type { PersonPromise } from "./person.types";
 
@@ -22,19 +23,16 @@ export function toPersonPromise(row: PromiseApi, year: number | null): PersonPro
 }
 
 /**
- * A sitting MLA's or MP's promises: the seat's promises from manifestos they or their party issued (GET /manifestos
- * ?place= names each manifesto's issuer and election; v1.2 promise rows name their manifesto, not a person).
+ * A sitting MLA's or MP's promises: every promise of the manifestos they stood on (theirManifestos), with the year of
+ * that election. A party manifesto is state- or nation-wide, so its promises are not narrowed to the seat (few promises
+ * name a place yet).
  */
 export async function loadPersonPromises(slug: string): Promise<PersonPromise[]> {
   const office = await findOffice(slug);
   if (!office) return [];
-  const seat = office.place.id;
-  const party = factValue(office.party)?.id ?? null;
-  const [manifestos, rows] = await Promise.all([listManifestos(undefined, seat), listPromises(seat)]);
-  const theirs = new Map(
-    manifestos
-      .filter((m) => m.issuer.id && (m.issuer.id === office.person.id || m.issuer.id === party))
-      .map((m) => [m.id, m.election?.year ?? null]),
-  );
-  return rows.filter((row) => row.manifesto_id && theirs.has(row.manifesto_id)).map((row) => toPersonPromise(row, theirs.get(row.manifesto_id!)!));
+  const [person, manifestos] = await Promise.all([getPerson(office.person.id), listManifestos(undefined)]);
+  if (!person) return [];
+  const theirs = theirManifestos(person, manifestos);
+  const rows = await Promise.all(theirs.map((m) => listPromises(undefined, m.id)));
+  return theirs.flatMap((m, i) => rows[i].map((row) => toPersonPromise(row, m.election?.year ?? null)));
 }

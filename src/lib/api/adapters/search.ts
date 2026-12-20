@@ -1,7 +1,7 @@
 import { routes } from "@/lib/routes";
 import { partyFromApi } from "@/data/parties";
 import { liveCopy } from "@/data/live-copy";
-import type { PersonRecord, PlaceRecord, SearchRecord, SourceSearchRecord } from "@/data/search";
+import type { PersonRecord, PlaceRecord, ProjectRecord, SearchRecord, SourceSearchRecord } from "@/data/search";
 import type { Localized } from "@/lib/i18n";
 import { factValue, localize, localizeFact } from "../format";
 import { placeSlug } from "../slugs";
@@ -11,8 +11,8 @@ import { levelLabel, officeAvatar, personHref, officeRole, placeHref, placeName,
 import { isSeatLevel, SEAT_LEVELS } from "./offices";
 
 /**
- * 02 Search results from GET /search. People, places and source records are shown; promises, works, parties and
- * elections have no page on the site yet, so they are left out of the list.
+ * 02 Search results from GET /search. People, places, works (the project page) and source records are shown;
+ * promises, parties, fronts and elections have no page on the site yet, so they are left out of the list.
  * A person hit carries their current offices (`roles`), party and portrait, so no person detail is read: one failed
  * GET /people/{id} can never empty the list, and a role is never guessed. No current office → "Not in office now".
  */
@@ -96,7 +96,19 @@ export async function loadSearch(query: string): Promise<SearchRecord[]> {
       caption: liveCopy.source.types[h.subtype ?? ""] ?? { en: h.subtype ?? "", ml: h.subtype ?? "" },
       keywords: [],
     }));
-  return [...people, ...places, ...sources];
+  const projects: ProjectRecord[] = hits
+    .filter((h) => h.type === "work")
+    .map((h) => ({
+      kind: "project",
+      id: h.id,
+      href: routes.project(h.id),
+      icon: "building",
+      label: liveCopy.search.projectLabel,
+      title: localize(h.name),
+      caption: liveCopy.search.projectLabel,
+      keywords: [],
+    }));
+  return [...people, ...places, ...projects, ...sources];
 }
 
 /** Suggestions in the API's own order of relevance (places and people mixed), for the Home search box. */

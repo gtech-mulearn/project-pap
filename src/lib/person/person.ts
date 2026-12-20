@@ -1,8 +1,8 @@
 import { factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
-import { getPerson, getPlace, listChildPlaces, listPeople, placeIndex, sharedPersonSlugs } from "@/lib/api/services";
-import type { LangMap, Level, PlaceDetail, Representative } from "@/lib/api/types";
-import { localBodyIdOf, localBodyTypeOf, wardNumberOf } from "@/lib/api/adapters/common";
+import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, placeIndex, sharedPersonSlugs } from "@/lib/api/services";
+import type { LangMap, Level, ManifestoApi, PlaceDetail, Representative } from "@/lib/api/types";
+import { localBodyIdOf, localBodyTypeOf, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
 import { isLocalHead, isWardOffice, officeOf } from "./office";
 
 export { officeOf } from "./office";
@@ -97,10 +97,11 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
   // A ward member's page reads their local body, as a head's does.
   const placeId = isWard ? localBodyIdOf(office.place.id) : office.place.id;
 
-  const [person, seat, assemblyCount] = await Promise.all([
+  const [person, seat, assemblyCount, manifestos] = await Promise.all([
     getPerson(office.person.id),
     getPlace(placeId),
     isMp ? countAssemblySeats(office.place.id) : null,
+    listManifestos(undefined),
   ]);
   if (!person) return null;
   const mla = isLocal && seat ? await localBodyMla(seat) : null;
@@ -144,9 +145,14 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     localBodyCounts: isMp || isLocal ? {} : (seat?.summary.local_body_counts ?? {}),
     assemblyCount,
     declarationAdded: Boolean(person.declaration) || (person.coverage.affidavits === "available" && person.affidavits.length > 0),
-    promisesAdded: person.coverage.promises === "available",
-    promiseCount: person.coverage.promises === "available" ? (seat?.summary.promise_count ?? null) : null,
+    // Coverage flags count only a person's own manifestos and works they proposed, so the tabs read the records instead.
+    ...promiseTotals(theirManifestos(person, manifestos)),
     sourceCount: person.sources ? person.sources.length : countSources(person),
-    projectCount: person.coverage.works === "available" ? (seat?.summary.work_count ?? null) : null,
+    projectCount: seat?.summary.work_count || null,
   };
+}
+
+function promiseTotals(manifestos: ManifestoApi[]) {
+  const count = manifestos.reduce((n, m) => n + m.promise_count, 0);
+  return { promisesAdded: count > 0, promiseCount: count || null };
 }

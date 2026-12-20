@@ -4,7 +4,7 @@ import { partyFromApi, partyStyle, type PartyRef } from "@/data/parties";
 import { committeeLabel, liveCopy, roleLabel } from "@/data/live-copy";
 import type { TileIconName } from "@/components/ui/TileIcon";
 import { factValue, formatCount, localize, officeTermRange } from "../format";
-import { getPerson, getPlace, getRepresentatives, placeIndex } from "../services";
+import { getPerson, getPlace, getRepresentatives, getSourceRecord, placeIndex } from "../services";
 import type { Level, Office, PersonDetail } from "../types";
 import { isExecutiveLevel, isSeatOffice, officesInOrder, primaryOffice, SEAT_LEVELS } from "./offices";
 import {
@@ -40,10 +40,6 @@ export type LivePerson = {
   declaration: Localized;
   /** The latest affidavit's ID (v1.2 `declaration.id`), or null until one is loaded. */
   declarationId: string | null;
-  /** API party ID of the primary office (else the latest election): finds the party's manifestos. */
-  partyId: string | null;
-  /** API place ID of the primary office's seat: the place a party manifesto's promises are read for. */
-  seatId: string | null;
   /** Source record of the name (go:20). */
   nameSource?: string;
 };
@@ -95,7 +91,9 @@ function personName(p: PersonDetail): Localized {
 export async function loadPerson(personId: string): Promise<LivePerson | null> {
   const person = await getPerson(personId);
   if (!person) return null;
-  const index = await placeIndex();
+  const nameSourceId = person.name.en?.source ?? person.name.ml?.source;
+  // A link-only source has no page (GET /records answers 404), so the name links to it only when it is published.
+  const [index, nameSource] = await Promise.all([placeIndex(), nameSourceId ? getSourceRecord(nameSourceId) : null]);
   const office = primaryOffice(person.offices);
   const name = personName(person);
 
@@ -176,8 +174,6 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
         ? liveCopy.person.declarationsAdded(Math.max(person.affidavits.length, 1))
         : liveCopy.person.declarationNotAdded,
     declarationId: person.declaration?.id ?? person.affidavits[0]?.id ?? null,
-    partyId: factValue(office?.party ?? person.elections[0]?.party)?.id ?? null,
-    seatId: office?.place.id ?? null,
-    nameSource: person.name.en?.source ?? person.name.ml?.source,
+    nameSource: nameSource ? nameSourceId : undefined,
   };
 }

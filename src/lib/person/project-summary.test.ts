@@ -8,7 +8,6 @@ const project = (id: string, group: string | null): PersonProject => ({
   status: "completed",
   fund: group ? { group, name: { en: `${group} fund` } } : null,
   sanctionedPaise: null,
-  sourceId: null,
 });
 
 describe("fundGroups", () => {

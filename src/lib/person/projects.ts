@@ -12,7 +12,6 @@ export function toPersonProject(work: Work): PersonProject {
     status: work.status,
     fund: work.fund ? { group: work.fund.group, name: work.fund.name } : null,
     sanctionedPaise: work.sanctioned_paise,
-    sourceId: work.title?.source ?? null,
   };
 }
 
