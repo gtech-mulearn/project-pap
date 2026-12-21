@@ -1,15 +1,16 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { staff, type SourceInput } from "@/lib/staff/client";
-import { codeLabel } from "./catalogue";
+import { parseValue, staff, type SourceInput } from "@/lib/staff/client";
+import { optionLabel } from "./FieldInput";
 import { ErrorNote, Labelled, inputClass, searchRecords, useKinds } from "./parts";
 import { SearchSelect } from "./SearchSelect";
 
-export type SourceMode = "keep" | "link" | "existing" | "upload";
+export type SourceMode = "keep" | "link" | "existing" | "upload" | "collector";
 
 export type SourceState = {
   mode: SourceMode;
@@ -24,6 +25,15 @@ export type SourceState = {
   page: string;
   id: string;
   idLabel: string;
+  /** A web link or file's optional details (A30). */
+  title_ml: string;
+  official_reference: string;
+  page_count: string;
+  /** Collected by our team without an official document (A34). */
+  team: string;
+  collected_on: string;
+  method: string;
+  note: string;
 };
 
 export const emptySource = (mode: SourceMode): SourceState => ({
@@ -37,7 +47,28 @@ export const emptySource = (mode: SourceMode): SourceState => ({
   page: "",
   id: "",
   idLabel: "",
+  title_ml: "",
+  official_reference: "",
+  page_count: "",
+  team: "",
+  collected_on: "",
+  method: "",
+  note: "",
 });
+
+/** A link or file's optional details (title in Malayalam, official number, page count), or the problem to show. */
+function details(s: SourceState): { extra?: { title_ml?: string; official_reference?: string; page_count?: number }; error?: string } {
+  const ml = parseValue({ key: "title_ml", type: "text", language: "ml", label: "", required: false }, s.title_ml);
+  if (ml.error) return { error: `Title in Malayalam: ${ml.error}` };
+  const pages = s.page_count.trim();
+  if (pages && !/^[1-9]\d{0,4}$/.test(pages)) return { error: "The number of pages is a whole number from 1, such as 24." };
+  const ref = s.official_reference.trim();
+  return { extra: { ...(ml.value ? { title_ml: ml.value as string } : {}), ...(ref && { official_reference: ref }), ...(pages && { page_count: Number(pages) }) } };
+}
+
+/** POST /documents (§33): at most 10 MB, and these types (the server reads the bytes and has the last word). */
+const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+const DOCUMENT_TYPES = ".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.pptx,.odt,.ods,.odp,.csv,.txt";
 
 /** The write's `source`, or the problem to show. Mode "keep" sends none (a correction keeps its value's source). */
 export function readSource(s: SourceState): { source?: SourceInput; error?: string } {
@@ -45,14 +76,22 @@ export function readSource(s: SourceState): { source?: SourceInput; error?: stri
   if (page && !/^[1-9]\d{0,4}$/.test(page)) return { error: "The page is a whole number, such as 12." };
   const withPage = page ? { page: Number(page) } : {};
   if (s.mode === "keep") return {};
+  if (s.mode === "collector") {
+    if (!s.team.trim() || !s.collected_on || !s.method) return { error: "Give the team's name, the date it was collected and how." };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s.collected_on) || s.collected_on > new Date().toISOString().slice(0, 10)) return { error: "Pick the date it was collected: not a future date." };
+    const note = s.note.trim();
+    return { source: { collector: { team: s.team.trim(), collected_on: s.collected_on, method: s.method, ...(note && { note }) } } };
+  }
   if (s.mode === "existing" || s.mode === "upload") {
     if (!s.id) return { error: s.mode === "upload" ? "Upload the file first, then preview." : "Search for the source by its title, publisher or link, and pick it." };
     return { source: { id: s.id, ...withPage } };
   }
   const url = s.url.trim();
-  if (!/^https?:\/\/\S+$/.test(url)) return { error: "Give the document's web link, starting with https://." };
+  if (!/^https:\/\/\S+$/.test(url)) return { error: "Give the document's web link, starting with https://." };
   if (!s.title.trim() || !s.publisher.trim()) return { error: "Give the document's title and who published it." };
   if (s.document_on && !/^\d{4}-\d{2}-\d{2}$/.test(s.document_on)) return { error: "Pick a real date for the document." };
+  const more = details(s);
+  if (more.error) return { error: more.error };
   return {
     source: {
       url,
@@ -61,6 +100,7 @@ export function readSource(s: SourceState): { source?: SourceInput; error?: stri
       ...(s.document_on && { document_on: s.document_on }),
       ...(s.record_type && { record_type: s.record_type }),
       ...(s.republish === "no" && { link_only: true }),
+      ...more.extra,
       ...withPage,
     },
   };
@@ -71,13 +111,14 @@ const MODES: { mode: SourceMode; label: string }[] = [
   { mode: "link", label: "A web link" },
   { mode: "existing", label: "A source already in PAP" },
   { mode: "upload", label: "Upload a file" },
+  { mode: "collector", label: "Collected by our team (no official document)" },
 ];
 
 /**
  * The Source box on every add and correct form (admin notes N3, N4, N45, N46). A web link creates the source with
  * the write; an existing source is picked by its title, publisher or link (never an ID typed); a file is stored once
- * by its contents (POST /documents) and then cited like an existing source. Title in Malayalam, official number and
- * page count for a web link wait on admin notes A30; the picker shows "title · link" until A3 adds the other columns.
+ * by its contents (POST /documents) and then cited like an existing source. A value our team collected without any
+ * document cites the team, date and method instead (A34).
  */
 export function SourceBox({
   value,
@@ -94,7 +135,8 @@ export function SourceBox({
   problem?: string;
 }) {
   const kinds = useKinds();
-  const types = kinds.data?.find((k) => k.kind === "source_record")?.fields.find((f) => f.key === "record_type_code")?.codes ?? [];
+  const typeField = kinds.data?.find((k) => k.kind === "source_record")?.fields.find((f) => f.key === "record_type_code");
+  const types = (typeField?.codes ?? []).map((c) => ({ value: c, label: optionLabel(typeField, c) }));
   const set = (patch: Partial<SourceState>) => onChange({ ...value, ...patch });
 
   return (
@@ -126,7 +168,7 @@ export function SourceBox({
           </Labelled>
           {types.length > 0 && (
             <Labelled id="source-type" label="Type" hint="Web page when left empty.">
-              <SearchSelect id="source-type" value={value.record_type} onChange={(v) => set({ record_type: v })} options={types.map((c) => ({ value: c, label: codeLabel(c) }))} />
+              <SearchSelect id="source-type" value={value.record_type} onChange={(v) => set({ record_type: v })} options={types} />
             </Labelled>
           )}
           <Labelled id="source-republish" label="May be republished" hint="Choose No when the document's terms do not allow copying: only the link is kept, and the values citing it are not shown publicly.">
@@ -135,13 +177,15 @@ export function SourceBox({
               <option value="no">No, link only</option>
             </select>
           </Labelled>
+          <Details id="source" value={value} set={set} />
         </div>
       )}
 
       {value.mode === "existing" && <ExistingSource value={value} set={set} />}
       {value.mode === "upload" && <UploadSource value={value} set={set} reason={reason} types={types} />}
+      {value.mode === "collector" && <CollectorSource value={value} set={set} />}
 
-      {value.mode !== "keep" && (
+      {value.mode !== "keep" && value.mode !== "collector" && (
         <Labelled id="source-page" label="Page" hint="Optional: the page of the document the value is on.">
           <input id="source-page" inputMode="numeric" className={cn(inputClass, "w-32")} placeholder="12" value={value.page} onChange={(e) => set({ page: e.target.value })} />
         </Labelled>
@@ -157,6 +201,56 @@ export function SourceBox({
 }
 
 const Req = () => <span className="text-row-meta font-normal text-destructive">Required</span>;
+
+/** The optional details a web link or a file takes (A30, POST /documents). */
+function Details({ id, value, set }: { id: string; value: SourceState; set: (p: Partial<SourceState>) => void }) {
+  return (
+    <>
+      <Labelled id={`${id}-title-ml`} label="Title in Malayalam" hint="Optional. In Malayalam script.">
+        <input id={`${id}-title-ml`} lang="ml" className={inputClass} placeholder="പതിനഞ്ചാം കേരള നിയമസഭയിലെ അംഗങ്ങൾ" value={value.title_ml} onChange={(e) => set({ title_ml: e.target.value })} />
+      </Labelled>
+      <Labelled id={`${id}-reference`} label="Official number" hint="Optional. The document's own number, such as a G.O. number.">
+        <input id={`${id}-reference`} className={inputClass} placeholder="G.O.(Rt) No. 1234/2026/LSGD" value={value.official_reference} onChange={(e) => set({ official_reference: e.target.value })} />
+      </Labelled>
+      <Labelled id={`${id}-pages`} label="Number of pages" hint="Optional. A whole number from 1.">
+        <input id={`${id}-pages`} inputMode="numeric" className={cn(inputClass, "w-32")} placeholder="24" value={value.page_count} onChange={(e) => set({ page_count: e.target.value })} />
+      </Labelled>
+    </>
+  );
+}
+
+/** A value our team collected without an official document (A34): team, date, method from GET /lists. */
+function CollectorSource({ value, set }: { value: SourceState; set: (p: Partial<SourceState>) => void }) {
+  const lists = useQuery({
+    queryKey: ["staff", "lists"],
+    queryFn: () => staff<{ lists: Record<string, { code: string; label: string }[]> }>("lists"),
+    staleTime: Infinity,
+  });
+  const methods = (lists.data?.lists.collection_method ?? []).map((o) => ({ value: o.code, label: o.label }));
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-note" role="note">
+        Only when there is no official document. It is not allowed for criminal cases, money amounts or election results (contests, votes and results): those
+        need an official document.
+      </p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Labelled id="source-team" label={<>Team <Req /></>} hint="The team's name, never a person's phone or email.">
+          <input id="source-team" className={inputClass} placeholder="Ernakulam field team" value={value.team} onChange={(e) => set({ team: e.target.value })} />
+        </Labelled>
+        <Labelled id="source-collected-on" label={<>Collected on <Req /></>} hint="The date the team collected it, not a future date.">
+          <input id="source-collected-on" type="date" className={inputClass} value={value.collected_on} onChange={(e) => set({ collected_on: e.target.value })} />
+        </Labelled>
+        <Labelled id="source-method" label={<>How it was collected <Req /></>}>
+          <SearchSelect id="source-method" value={value.method} onChange={(v) => set({ method: v })} options={methods} />
+        </Labelled>
+        <Labelled id="source-note" label="Note" hint="Optional. Anything a checker should know.">
+          <input id="source-note" className={inputClass} placeholder="Read from the ward office notice board" value={value.note} onChange={(e) => set({ note: e.target.value })} />
+        </Labelled>
+      </div>
+      <ErrorNote error={lists.error} />
+    </div>
+  );
+}
 
 function ExistingSource({ value, set }: { value: SourceState; set: (p: Partial<SourceState>) => void }) {
   return (
@@ -182,7 +276,7 @@ function ExistingSource({ value, set }: { value: SourceState; set: (p: Partial<S
 }
 
 /** POST /documents: checked first (?check=1), then stored; the same file sent twice gives the source already kept. */
-function UploadSource({ value, set, reason, types }: { value: SourceState; set: (p: Partial<SourceState>) => void; reason: string; types: string[] }) {
+function UploadSource({ value, set, reason, types }: { value: SourceState; set: (p: Partial<SourceState>) => void; reason: string; types: { value: string; label: string }[] }) {
   const [file, setFile] = useState<File | null>(null);
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -204,8 +298,11 @@ function UploadSource({ value, set, reason, types }: { value: SourceState; set: 
 
   const send = async (check: boolean) => {
     if (!file) return setProblem("Choose the file.");
+    if (file.size > MAX_DOCUMENT_BYTES) return setProblem("The file is larger than 10 MB. Upload a smaller copy, or link to the document instead.");
     if (!value.title.trim() || !value.publisher.trim()) return setProblem("Give the document's title and who published it.");
     if (!reason.trim()) return setProblem("Give the reason for the change first (below): it is stored with the file.");
+    const more = details(value);
+    if (more.error) return setProblem(more.error);
     setProblem(null);
     const form = new FormData();
     form.append("file", file);
@@ -215,6 +312,7 @@ function UploadSource({ value, set, reason, types }: { value: SourceState; set: 
     if (value.document_on) form.append("document_on", value.document_on);
     if (value.record_type) form.append("record_type", value.record_type);
     if (value.republish === "no") form.append("link_only", "true");
+    for (const [k, v] of Object.entries(more.extra ?? {})) form.append(k, String(v));
     setBusy(true);
     setError(null);
     try {
@@ -231,8 +329,8 @@ function UploadSource({ value, set, reason, types }: { value: SourceState; set: 
 
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <Labelled id="source-file" label={<>File <Req /></>} hint="A PDF or image of the document. The same file is stored only once.">
-        <input id="source-file" type="file" accept="application/pdf,image/*" className="text-note" onChange={(e) => (setFile(e.target.files?.[0] ?? null), setChecked(false))} />
+      <Labelled id="source-file" label={<>File <Req /></>} hint="PDF, image (jpg, png, webp), Word, Excel, PowerPoint, OpenDocument, CSV or text; up to 10 MB. The same file is stored only once.">
+        <input id="source-file" type="file" accept={DOCUMENT_TYPES} className="text-note" onChange={(e) => (setFile(e.target.files?.[0] ?? null), setChecked(false))} />
       </Labelled>
       <Labelled id="source-up-title" label={<>Title <Req /></>}>
         <input id="source-up-title" className={inputClass} placeholder="G.O. sanctioning the Vyttila–Petta road work" value={value.title} onChange={(e) => (set({ title: e.target.value }), setChecked(false))} />
@@ -245,9 +343,10 @@ function UploadSource({ value, set, reason, types }: { value: SourceState; set: 
       </Labelled>
       {types.length > 0 && (
         <Labelled id="source-up-type" label="Type">
-          <SearchSelect id="source-up-type" value={value.record_type} onChange={(v) => set({ record_type: v })} options={types.map((c) => ({ value: c, label: codeLabel(c) }))} />
+          <SearchSelect id="source-up-type" value={value.record_type} onChange={(v) => set({ record_type: v })} options={types} />
         </Labelled>
       )}
+      <Details id="source-up" value={value} set={(p) => (set(p), setChecked(false))} />
       <div className="flex flex-col gap-2 md:col-span-2">
         {problem && <p className="text-row-meta text-destructive">{problem}</p>}
         <ErrorNote error={error} />

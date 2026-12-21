@@ -45,12 +45,22 @@ export function useRecordTitle(id: string | undefined) {
   return id && found.error ? "A record that could not be read" : found.data && recordTitle(found.data);
 }
 
-/** Live records of the target kinds whose shown text contains `q` (GET /kinds/{kind}/records?q=, 2+ letters, ≤ 50 each). */
+/**
+ * Drop-down choices from the target kinds (GET /options/{kind}, admin notes A10): live records only, current ones first,
+ * ≤ 50 each. An empty `q` lists the first choices, so they show before typing.
+ */
 export async function searchRecords(targets: string[], q: string, kindName: (code: string) => string): Promise<Option[]> {
   const lists = await Promise.all(
     targets.map((t) =>
-      staff<{ records: { id: string; title: string | null; withdrawn: boolean }[] }>(`kinds/${encodeURIComponent(t)}/records?q=${encodeURIComponent(q)}`)
-        .then((r) => r.records.filter((rec) => !rec.withdrawn).map((rec) => ({ value: rec.id, label: rec.title ?? rec.id, hint: targets.length > 1 ? kindName(t) : undefined })))
+      staff<{ options: { id: string; label: string | null; detail: string | null }[] }>(`options/${encodeURIComponent(t)}${q ? `?q=${encodeURIComponent(q)}` : ""}`)
+        .then((r) =>
+          r.options.map((o) => ({
+            value: o.id,
+            label: o.label ?? o.id,
+            // A link-only source's detail repeats its label (the URL): show it once.
+            hint: [targets.length > 1 ? kindName(t) : null, o.detail !== o.label ? o.detail : null].filter(Boolean).join(" · ") || undefined,
+          })),
+        )
         .catch(() => [] as Option[]),
     ),
   );
@@ -80,9 +90,40 @@ export function ErrorNote({ error, className, labels }: { error: unknown; classN
         </ul>
       )}
       {other.length > 0 && (
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-row-meta">{JSON.stringify(Object.fromEntries(other), null, 2)}</pre>
+        <ul className="mt-1 list-disc pl-5">
+          {other.map(([k, v]) => (
+            <li key={k}>
+              <strong>{k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ")}</strong>: <DetailValue value={v} />
+            </li>
+          ))}
+        </ul>
       )}
     </div>
+  );
+}
+
+/** One `details` value in words: records as links, long lists cut short, anything else as compact JSON. */
+function DetailValue({ value }: { value: unknown }) {
+  const SHOWN = 5;
+  if (!Array.isArray(value)) return <>{typeof value === "object" && value !== null ? JSON.stringify(value) : String(value)}</>;
+  const more = value.length > SHOWN ? ` and ${value.length - SHOWN} more` : "";
+  return (
+    <>
+      {value.slice(0, SHOWN).map((item, i) => {
+        const rec = typeof item === "object" && item !== null && "id" in item ? (item as { id: string; label?: string; name?: string }) : null;
+        return (
+          <span key={i}>
+            {i > 0 && ", "}
+            {rec ? (
+              <Link className="underline" href={`/admin/record?id=${encodeURIComponent(rec.id)}`} target="_blank" rel="noreferrer">
+                {rec.label ?? rec.name ?? rec.id}
+              </Link>
+            ) : typeof item === "object" ? JSON.stringify(item) : String(item)}
+          </span>
+        );
+      })}
+      {more}
+    </>
   );
 }
 
@@ -112,6 +153,9 @@ export function WarningList({ warnings, className }: { warnings?: SaveWarning[];
     </ul>
   );
 }
+
+/** "a, b, c, d, e and 120 more": a long list of IDs stays readable. */
+export const shortList = (items: string[], shown = 5) => items.slice(0, shown).join(", ") + (items.length > shown ? ` and ${items.length - shown} more` : "");
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
@@ -233,7 +277,7 @@ export function ReasonAction({
           <input type="checkbox" checked={cascade.checked} onChange={(e) => (cascade.onChange(e.target.checked), reset())} />
           <span>
             Also withdraw the records that belong to this one:
-            <span className="block text-row-meta text-muted-foreground">{cascade.children.join(", ")}</span>
+            <span className="block text-row-meta text-muted-foreground">{shortList(cascade.children)}</span>
           </span>
         </label>
       )}

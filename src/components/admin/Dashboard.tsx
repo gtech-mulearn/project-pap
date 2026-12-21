@@ -1,10 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { canEdit, canUpload, canVerify, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { categorise, kindLabel } from "./catalogue";
@@ -12,18 +13,36 @@ import { ErrorNote, Labelled, Loading, inputClass, useKinds } from "./parts";
 
 type Queue = { more: boolean; records: { id: string; kind: string }[] };
 
+type KindCount = { kind: string; label: string; records: number; withdrawn: number; verified_values: number; unverified_values: number };
+/** GET /overview (§29): the dashboard's figures, counted when asked. */
+type Overview = {
+  as_of: string;
+  totals: { records: number; withdrawn: number; verified_values: number; unverified_values: number; verified_share: number | null };
+  sections: { group: string; kinds: KindCount[] }[];
+  people: { total: number; published: number; not_published: number; malayalam_name_missing: number; with_portrait: number };
+  waiting_for_checker: { kind: string; label: string; unverified_values: number }[];
+  activity: { days: number; series: { date: string; values_changed: number; values_verified: number }[] };
+  coverage: { states: { code: string; label: string }[]; datasets: { dataset: string; label: string; places: number; counts: Record<string, number> }[] };
+  queues: { merge_cases_open: number; reports_open: number; rti_requests_open: number };
+};
+
+/** Days of activity the dashboard shows. */
+const ACTIVITY_DAYS = 14;
+const num = (n: number) => n.toLocaleString("en-IN");
+
 /** How many queued records the dashboard reads (GET /unverified caps its answer; `more` says there are others). */
 const QUEUE_LIMIT = 200;
 
 /**
  * The console's home: what the person's roles allow, records waiting for a checker (GET /unverified), a quick find,
- * and every kind by group. The API has no call that lists or counts all records of a kind, so records are found by
- * searching, and the only figures shown are the queue's.
+ * the statistics (GET /overview) and every kind by group with its counts.
  */
 export function Dashboard() {
   const me = useMe();
   const kinds = useKinds();
   const queue = useQuery({ queryKey: ["staff", "unverified", "dashboard"], queryFn: () => staff<Queue>(`unverified?limit=${QUEUE_LIMIT}`) });
+  const overview = useQuery({ queryKey: ["staff", "overview", ACTIVITY_DAYS], queryFn: () => staff<Overview>(`overview?days=${ACTIVITY_DAYS}`) });
+  const counts = new Map(overview.data?.sections.flatMap((s) => s.kinds.map((k) => [k.kind, k] as const)));
 
   const can = [
     { ok: true, text: "Find and open any record, with each value's source, history and verification" },
@@ -96,13 +115,13 @@ export function Dashboard() {
         </section>
       </div>
 
+      <Statistics overview={overview} queueHref={canVerify(me) ? "/admin/queue" : undefined} />
+
       <QuickFind />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-panel-title font-bold">Records by group</h2>
-        <p className="text-note text-muted-foreground">
-          The staff API has no list of all records of a kind: open a kind, then search by name or title (2 or more letters).
-        </p>
+        <p className="text-note text-muted-foreground">Open a kind to see and search its records. Counts are live records, and verified out of all values shown.</p>
         {kinds.isPending && <Loading />}
         <ErrorNote error={kinds.error} />
         {kinds.data && (
@@ -112,13 +131,21 @@ export function Dashboard() {
                 <h3 className="text-row-title font-bold">{c.title}</h3>
                 <p className="text-row-meta text-muted-foreground">{c.blurb}</p>
                 <ul className="flex flex-col gap-0.5 text-note">
-                  {c.kinds.map((k) => (
-                    <li key={k.kind}>
-                      <Link href={`/admin?kind=${encodeURIComponent(k.kind)}`} className="underline-offset-4 hover:underline">
-                        {k.label}
-                      </Link>
-                    </li>
-                  ))}
+                  {c.kinds.map((k) => {
+                    const n = counts.get(k.kind);
+                    return (
+                      <li key={k.kind} className="flex flex-wrap justify-between gap-x-2">
+                        <Link href={`/admin?kind=${encodeURIComponent(k.kind)}`} className="underline-offset-4 hover:underline">
+                          {k.label}
+                        </Link>
+                        {n && (
+                          <span className="text-row-meta text-muted-foreground">
+                            {num(n.records)} · {num(n.verified_values)} of {num(n.verified_values + n.unverified_values)} verified
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             ))}
@@ -126,6 +153,152 @@ export function Dashboard() {
         )}
       </section>
     </div>
+  );
+}
+
+function Tile({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
+  return (
+    <div className="flex flex-col rounded-md border-2 border-border bg-card p-3">
+      <dt className="text-row-meta text-muted-foreground">{label}</dt>
+      <dd className="text-section-title font-bold">{value}</dd>
+      {note && <dd className="text-row-meta text-muted-foreground">{note}</dd>}
+    </div>
+  );
+}
+
+const cell = "border-b border-border p-2";
+
+/** The figures of GET /overview: headline tiles, people, open queues, the kinds waiting most, activity and coverage. */
+function Statistics({ overview, queueHref }: { overview: UseQueryResult<Overview>; queueHref?: string }) {
+  const o = overview.data;
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="stats-title">
+      <h2 id="stats-title" className="text-panel-title font-bold">
+        Statistics
+      </h2>
+      {overview.isPending && <Loading />}
+      <ErrorNote error={overview.error} />
+      {o && (
+        <>
+          <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <Tile label="Live records" value={num(o.totals.records)} />
+            <Tile label="Withdrawn records" value={num(o.totals.withdrawn)} />
+            <Tile label="Verified values" value={num(o.totals.verified_values)} />
+            <Tile label="Values showing ?" value={num(o.totals.unverified_values)} />
+            <Tile label="Share verified" value={o.totals.verified_share === null ? "–" : `${Math.round(o.totals.verified_share * 10) / 10}%`} />
+          </dl>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="flex flex-col gap-2">
+              <h3 className="text-row-title font-bold">People</h3>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <Tile label="People" value={num(o.people.total)} />
+                <Tile label="Published" value={num(o.people.published)} />
+                <Tile label="Not published" value={num(o.people.not_published)} />
+                <Tile label="Missing a Malayalam name" value={num(o.people.malayalam_name_missing)} />
+                <Tile label="With a portrait" value={num(o.people.with_portrait)} />
+              </dl>
+            </section>
+            <section className="flex flex-col gap-2">
+              <h3 className="text-row-title font-bold">Open cases</h3>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <Tile label="Merge cases" value={num(o.queues.merge_cases_open)} />
+                <Tile label="Readers' reports" value={num(o.queues.reports_open)} />
+                <Tile label="RTI requests" value={num(o.queues.rti_requests_open)} />
+              </dl>
+            </section>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
+              <h3 className="text-row-title font-bold">Kinds waiting most for a checker</h3>
+              {o.waiting_for_checker.length === 0 ? (
+                <p className="text-note">No values are waiting.</p>
+              ) : (
+                <table className="w-full border-collapse text-left text-note">
+                  <thead>
+                    <tr className="text-row-meta text-muted-foreground">
+                      <th className={cell}>Kind</th>
+                      <th className={cn(cell, "text-right")}>Values showing ?</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {o.waiting_for_checker.map((k) => (
+                      <tr key={k.kind}>
+                        <td className={cell}>
+                          {queueHref ? (
+                            <Link href={`${queueHref}?kind=${encodeURIComponent(k.kind)}`} className="underline-offset-4 hover:underline">
+                              {k.label}
+                            </Link>
+                          ) : (
+                            k.label
+                          )}
+                        </td>
+                        <td className={cn(cell, "text-right")}>{num(k.unverified_values)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+            <section className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
+              <h3 className="text-row-title font-bold">Daily activity (last {o.activity.days} days)</h3>
+              <table className="w-full border-collapse text-left text-note">
+                <thead>
+                  <tr className="text-row-meta text-muted-foreground">
+                    <th className={cell}>Day</th>
+                    <th className={cn(cell, "text-right")}>Values changed</th>
+                    <th className={cn(cell, "text-right")}>Values verified</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...o.activity.series].reverse().map((d) => (
+                    <tr key={d.date}>
+                      <td className={cell}>{new Date(d.date).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "UTC" })}</td>
+                      <td className={cn(cell, "text-right")}>{num(d.values_changed)}</td>
+                      <td className={cn(cell, "text-right")}>{num(d.values_verified)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </div>
+          <section className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
+            <h3 className="text-row-title font-bold">Coverage by dataset</h3>
+            {o.coverage.datasets.length === 0 ? (
+              <p className="text-note">No coverage is recorded yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-note">
+                  <thead>
+                    <tr className="text-row-meta text-muted-foreground">
+                      <th className={cell}>Dataset</th>
+                      <th className={cn(cell, "text-right")}>Places</th>
+                      {o.coverage.states.map((st) => (
+                        <th key={st.code} className={cn(cell, "text-right")}>
+                          {st.label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {o.coverage.datasets.map((d) => (
+                      <tr key={d.dataset}>
+                        <td className={cell}>{d.label}</td>
+                        <td className={cn(cell, "text-right")}>{num(d.places)}</td>
+                        {o.coverage.states.map((st) => (
+                          <td key={st.code} className={cn(cell, "text-right")}>
+                            {num(d.counts[st.code] ?? 0)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </section>
   );
 }
 

@@ -30,9 +30,25 @@ export type FieldSpec = {
   literals?: string[];
   /** Part of the record's ID: given when adding, never edited. */
   create_only?: boolean;
+  /** Required when a record is added, even where `required` is false (a person's Malayalam name, A2). */
+  required_on_create?: boolean;
+  /** An example for the empty box and a line under it, where the server gives them. */
+  placeholder?: string;
+  help?: string;
+  /** Code fields: each code with its readable label. */
+  options?: { code: string; label: string }[];
 };
 
-export type KindSpec = { kind: string; label: string; fields: FieldSpec[]; can_create: boolean };
+export type KindSpec = {
+  kind: string;
+  label: string;
+  fields: FieldSpec[];
+  can_create: boolean;
+  needs_source?: boolean;
+  columns?: string[];
+  /** The kinds whose records hang on this one, and the field (`via`) that links them. */
+  sections?: { kind: string; label: string; via: string }[];
+};
 
 export type Shown = {
   value: unknown;
@@ -46,7 +62,8 @@ export type Shown = {
 export type HistoryEntry = {
   chain_seq: number;
   claim_id: string;
-  reason: string | null;
+  /** Plain text, or `{en}` for reasons the server writes itself ("A newer source record gives a new value."). */
+  reason: string | { en?: string } | null;
   recorded_at: string;
   recorded_by: string | null;
   source: string | null;
@@ -66,13 +83,24 @@ export type RecordDetail = {
 };
 
 /**
- * A write's `source` (§29 "The write body"): an existing source (with the page it is cited at), or a web link with
- * the fields the API takes today (pap/staff/edits.py `source`). Title in Malayalam, official number and page count
- * are not accepted in a write's source yet (admin notes A30).
+ * A write's `source` (§29 "The write body"): an existing source (with the page it is cited at), a web link, or a value
+ * our research team collected without an official document (A34; refused for criminal cases, money and results).
  */
 export type SourceInput =
   | { id: string; page?: number }
-  | { url: string; title: string; publisher: string; document_on?: string; record_type?: string; link_only?: boolean; page?: number };
+  | {
+      url: string;
+      title: string;
+      publisher: string;
+      title_ml?: string;
+      official_reference?: string;
+      page_count?: number;
+      document_on?: string;
+      record_type?: string;
+      link_only?: boolean;
+      page?: number;
+    }
+  | { collector: { team: string; collected_on: string; method: string; note?: string } };
 
 /** One role grant of a staff account (GET /users, §26). */
 export type StaffGrant = { id: string; role: StaffRole; state: string | null; district_id: string | null; starts_at: string; expires_at: string | null; revoked_at: string | null };
@@ -133,10 +161,17 @@ export class StaffError extends Error {
     this.name = "StaffError";
   }
 
-  /** `details.fields`: each refused field and its problem(s). */
+  /** `details.fields`: each refused field and its problem(s); on a 400, `details.missing` adds each required field left empty. */
   get fieldErrors(): Record<string, string> {
-    const fields = (this.details?.fields ?? {}) as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, Array.isArray(v) ? v.join(" ") : String(v)]));
+    const raw = this.details?.fields ?? {};
+    // A 422 needs_official_document lists the field keys only: each gets the message.
+    const fields = (Array.isArray(raw) ? Object.fromEntries(raw.map((k) => [String(k), this.message])) : raw) as Record<string, unknown>;
+    // A 409 warnings_not_accepted also has `details.missing`, but of warning codes, not fields.
+    const missing = this.status === 400 && Array.isArray(this.details?.missing) ? (this.details.missing as unknown[]) : [];
+    return {
+      ...Object.fromEntries(missing.filter((k): k is string => typeof k === "string").map((k) => [k, "This field is required."])),
+      ...Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, Array.isArray(v) ? v.join(" ") : String(v)])),
+    };
   }
 }
 
@@ -275,4 +310,41 @@ export function paiseToRupees(value: unknown): string {
 export function formText(value: unknown): string {
   if (value === null || value === undefined) return "";
   return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+/** One `next` offer of a write's answer (§29 "What to add next", A33): a follow-on record, already filled in. */
+export type NextOffer = {
+  action: string;
+  label: string;
+  method: string;
+  path: string;
+  body?: { values?: Record<string, unknown>; source?: SourceInput };
+  missing?: string[];
+  note?: string;
+};
+
+/**
+ * Where an offer is added in the console: the kind, the parent record and the field that links them, with the values
+ * already filled in (the parent field left out) and the source ID to cite. `bulk` for an add-many path (contests for every
+ * seat, a range of wards). Null for a path the console does not know.
+ */
+export function offerTarget(
+  offer: NextOffer,
+): { kind: string; parent: string; field?: string; values: Record<string, unknown>; source?: string; bulk: boolean } | null {
+  const m = /\/records\/([^/?]+)\/(?:add\/([^/?]+)|(contests)\/all-seats|wards\/range)(?:\?(.*))?$/.exec(offer.path);
+  if (!m) return null;
+  const parent = decodeURIComponent(m[1]);
+  const values = { ...offer.body?.values };
+  // contests/all-seats and wards/range are offered on the "add a contest" and "add a ward" pages.
+  const field = m[2] ? (new URLSearchParams(m[4]).get("via") ?? Object.keys(values).find((k) => values[k] === parent)) : m[3] ? "election_id" : "local_body_id";
+  if (field) delete values[field];
+  const source = offer.body?.source;
+  return {
+    kind: m[2] ? decodeURIComponent(m[2]) : m[3] ? "contest" : "ward",
+    parent,
+    field,
+    values,
+    source: source && "id" in source ? source.id : undefined,
+    bulk: !m[2],
+  };
 }

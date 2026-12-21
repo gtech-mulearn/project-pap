@@ -106,6 +106,16 @@ async function handle(request: Request, { params }: Params) {
         if (renewed) res = await call(renewed.access);
       }
     }
+    // A file (CSV export, a stored document) goes through as it came, with the API's own safety headers.
+    if (res.ok && !(res.headers.get("content-type") ?? "").includes("json")) {
+      const headers = new Headers({ "Cache-Control": "no-store" });
+      for (const h of ["content-type", "content-disposition", "content-length", "x-content-type-options", "content-security-policy"]) {
+        const v = res.headers.get(h);
+        if (v) headers.set(h, v);
+      }
+      for (const c of renewed ? tokenCookies(renewed) : []) headers.append("Set-Cookie", c);
+      return new Response(res.body, { status: res.status, headers });
+    }
     const json = await res.json().catch(() => envelope(res.status, "invalid_response", `The staff API answered ${res.status} without JSON.`));
     // A session that could not be renewed is over: drop the cookies so the console shows sign-in.
     const ended = res.status === 401 && !renewed && !!refresh;
