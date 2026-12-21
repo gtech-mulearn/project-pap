@@ -18,12 +18,15 @@ const itemText = (i: Item) => (typeof i === "string" ? i : (i.label ?? i.id));
  * Add many records in one step, all or nothing (A33): a contest for every seat of a general election, or a range of a
  * local body's wards. Previewed with ?check=1 first; records that exist are listed and not added again.
  */
-export function BulkAdd({ mode, parent, onDone }: { mode: "contests" | "wards"; parent: string; onDone: () => void }) {
+export function BulkAdd({ mode, parent, prefillSource, onDone }: { mode: "contests" | "wards"; parent: string; prefillSource?: string; onDone: () => void }) {
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState("");
   const [year, setYear] = useState("");
   const [reason, setReason] = useState("");
-  const [source, setSource] = useState(() => emptySource("link"));
+  // A `next` offer's body carries the source the parent cites (as RecordForm's prefillSource).
+  const [source, setSource] = useState(() =>
+    prefillSource ? { ...emptySource("existing"), id: prefillSource, idLabel: "The source the earlier record cites" } : emptySource("link"),
+  );
   const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [preview, setPreview] = useState<BulkAnswer | null>(null);

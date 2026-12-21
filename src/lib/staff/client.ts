@@ -62,7 +62,8 @@ export type Shown = {
 export type HistoryEntry = {
   chain_seq: number;
   claim_id: string;
-  reason: string | null;
+  /** Plain text, or `{en}` for reasons the server writes itself ("A newer source record gives a new value."). */
+  reason: string | { en?: string } | null;
   recorded_at: string;
   recorded_by: string | null;
   source: string | null;
@@ -162,7 +163,9 @@ export class StaffError extends Error {
 
   /** `details.fields`: each refused field and its problem(s); on a 400, `details.missing` adds each required field left empty. */
   get fieldErrors(): Record<string, string> {
-    const fields = (this.details?.fields ?? {}) as Record<string, unknown>;
+    const raw = this.details?.fields ?? {};
+    // A 422 needs_official_document lists the field keys only: each gets the message.
+    const fields = (Array.isArray(raw) ? Object.fromEntries(raw.map((k) => [String(k), this.message])) : raw) as Record<string, unknown>;
     // A 409 warnings_not_accepted also has `details.missing`, but of warning codes, not fields.
     const missing = this.status === 400 && Array.isArray(this.details?.missing) ? (this.details.missing as unknown[]) : [];
     return {

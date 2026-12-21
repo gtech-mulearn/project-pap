@@ -31,7 +31,7 @@ type Entry = {
   source: { id: string; label: string; link: string | null } | null;
   rti_request: { id: string; label: string; reference: string | null; closed: boolean } | null;
 };
-/** shortcut: `inherited` has no documented example; read like a grid cell (`state`, `inherited_from`), check once staff login exists. */
+/** shortcut: `inherited` has no documented example and the dev register had no rows on 21-12-2026; read like a grid cell (`state`, `inherited_from`), check once a row is saved. */
 type Inherited = { state?: Coded; inherited_from?: Ref | null; last_checked_on?: string | null } | null;
 type Register = { place: Ref; period: Coded; datasets: { dataset: Coded; entries: Entry[]; inherited: Inherited }[] };
 type Change = { place: string; label: string; before: Coded; after: Coded };

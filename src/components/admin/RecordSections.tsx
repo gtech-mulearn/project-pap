@@ -57,7 +57,7 @@ type CitedBy = {
 const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
 
 /** A value as read: a `{en, ml}` text by its English, anything else as text. */
-function readable(v: unknown): string {
+export function readable(v: unknown): string {
   if (v && typeof v === "object" && "en" in v) return formText((v as { en: unknown }).en);
   return formText(v);
 }
@@ -117,7 +117,7 @@ export function LinkedRecords({ id }: { id: string }) {
           <h3 className="text-note font-bold">Images ({images.length})</h3>
           <ul className="flex flex-col gap-1 text-note">
             {images.map((img, i) => {
-              const text = img.label ?? (readable(img.description) || readable(img.role) || img.id || "Image");
+              const text = img.label ?? (readable(img.description) || readable(img.role_label ?? img.role) || img.id || "Image");
               return (
                 <li key={img.id ?? i} className="flex flex-wrap items-center gap-2">
                   {img.id ? (

@@ -199,9 +199,9 @@ export function RecordForm({
       setError(err);
       if (err instanceof StaffError) {
         const found = err.fieldErrors;
-        // A refused source detail is named `source.title_ml` and so on: show it in the Source box.
-        const sourceProblem = Object.entries(found).find(([k]) => k === "source" || k.startsWith("source."));
-        setProblems((p) => ({ ...p, ...found, ...(sourceProblem && { source: sourceProblem[1] }) }));
+        // A refused source detail comes as a 400 whose message names it (`source.title_ml`, details null): show it in the Source box.
+        const sourceProblem = err.message.includes("`source") ? err.message : Object.entries(found).find(([k]) => k === "source" || k.startsWith("source."))?.[1];
+        setProblems((p) => ({ ...p, ...found, ...(sourceProblem && { source: sourceProblem }) }));
       }
     } finally {
       setBusy(false);
@@ -209,6 +209,7 @@ export function RecordForm({
   };
 
   const duplicate = error instanceof StaffError && error.code === "possible_duplicate";
+  // 409 possible_duplicate: ErrorNote links the people in `details.same_name`.
   const exists = error instanceof StaffError && error.code === "exists" ? String(error.details?.id ?? "") : "";
 
   // Warnings the console can see by itself (N16), used only while the server sends none of its own (A12).

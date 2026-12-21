@@ -20,7 +20,8 @@ type VerifyAnswer = {
   already_verified_values: number;
   skipped_records: number;
   more: boolean;
-  skipped: { id: string; kind: string; reason: string; message: string }[];
+  /** No `kind`: the server answers only id, reason and message. */
+  skipped: { id: string; reason: string; message: string }[];
 };
 
 const LIMIT = 200;
@@ -114,7 +115,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
         </Labelled>
       </div>
 
-      {result && <VerifyReport answer={result} label={label} />}
+      {result && <VerifyReport answer={result} />}
       <ErrorNote error={error} />
       {queue.isPending && <Loading />}
       <ErrorNote error={queue.error} />
@@ -138,7 +139,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
               {preview && target && (
                 <section aria-label="Preview" className="flex flex-col gap-2 rounded-md border-2 border-foreground p-3 text-note">
                   <p className="font-bold">Preview: nothing is saved yet.</p>
-                  <VerifyReport answer={preview} label={label} />
+                  <VerifyReport answer={preview} />
                   <div className="flex gap-2">
                     <Button type="button" disabled={busy || preview.verified_records === 0} onClick={() => void send(target, false)}>
                       {busy ? "Verifying…" : `Confirm: verify ${preview.verified_records} ${preview.verified_records === 1 ? "record" : "records"}`}
@@ -181,7 +182,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
 }
 
 /** A bulk verify's counts and the records skipped, each with the server's reason. */
-function VerifyReport({ answer, label }: { answer: VerifyAnswer; label: (code: string) => string }) {
+function VerifyReport({ answer }: { answer: VerifyAnswer }) {
   const done = !answer.check;
   return (
     <div role="status" className="flex flex-col gap-1 text-note">
@@ -200,7 +201,7 @@ function VerifyReport({ answer, label }: { answer: VerifyAnswer; label: (code: s
             {answer.skipped.map((s) => (
               <li key={s.id}>
                 <Link href={`/admin/record?id=${encodeURIComponent(s.id)}`} className="underline">
-                  {label(s.kind)} {s.id}
+                  {s.id}
                 </Link>
                 : {s.message}
               </li>

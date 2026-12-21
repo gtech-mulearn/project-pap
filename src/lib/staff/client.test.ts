@@ -55,6 +55,10 @@ describe("StaffError.fieldErrors (§29)", () => {
     const e = new StaffError(400, "bad_request", "Missing", { missing: ["name.ml"], fields: { "name.en": "Too long." } });
     expect(e.fieldErrors).toEqual({ "name.ml": "This field is required.", "name.en": "Too long." });
   });
+  it("gives each field of a list-shaped details.fields the message (422 needs_official_document)", () => {
+    const e = new StaffError(422, "needs_official_document", "amount_paise need an official document", { fields: ["amount_paise"] });
+    expect(e.fieldErrors).toEqual({ amount_paise: "amount_paise need an official document" });
+  });
   it("ignores details.missing of a 409, which holds warning codes", () => {
     expect(new StaffError(409, "warnings_not_accepted", "", { missing: ["changes_verified"] }).fieldErrors).toEqual({});
   });

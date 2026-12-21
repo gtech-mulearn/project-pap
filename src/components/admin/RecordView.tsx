@@ -10,9 +10,9 @@ import { StaffError, canEdit, canVerify, formText, recordPath, staff, type Field
 import { useMe } from "./AdminShell";
 import { codeLabel, fieldLabels, splitLabel } from "./catalogue";
 import { CHILDREN } from "./hints";
-import { Badge, ErrorNote, Loading, ReasonAction, recordTitle, useKinds, withAccepted } from "./parts";
+import { Badge, ErrorNote, Loading, ReasonAction, recordTitle, shortList, useKinds, withAccepted } from "./parts";
 import { RecordForm } from "./RecordForm";
-import { CitedBy, LinkedRecords, RecordHistory } from "./RecordSections";
+import { CitedBy, LinkedRecords, readable, RecordHistory } from "./RecordSections";
 
 type Panel = null | "edit" | "withdraw" | "restore" | { clear: string };
 /** What else a write does, from its preview answer (admin notes N17). */
@@ -165,7 +165,7 @@ export function RecordView({ id }: { id: string }) {
               {panel === "withdraw" ? (
                 <>
                   <strong>{title}</strong> will be withdrawn: it disappears from the public site{r.kind === "person" ? " (their public page is hidden)" : ""}, and staff can still find it and
-                  restore it at any time.{cascade && children.length > 0 && ` The records that belong to it are withdrawn too: ${children.join(", ")}.`}
+                  restore it at any time.{cascade && children.length > 0 && ` The records that belong to it are withdrawn too: ${shortList(children)}.`}
                 </>
               ) : (
                 <>
@@ -285,7 +285,7 @@ export function RecordView({ id }: { id: string }) {
                         {f.history.map((h) => (
                           <li key={h.claim_id}>
                             {shownText(f, h.value)} · {h.recorded_at.slice(0, 10)} by {h.recorded_by ?? "?"}
-                            {h.reason ? ` · “${h.reason}”` : ""}
+                            {readable(h.reason) && ` · “${readable(h.reason)}”`}
                           </li>
                         ))}
                       </ol>
@@ -331,7 +331,7 @@ export function RecordView({ id }: { id: string }) {
             {r.withdrawal_history.map((h) => (
               <li key={h.claim_id}>
                 {h.value === true || h.value === "true" ? "Withdrawn" : "Restored"} · {h.recorded_at.slice(0, 10)} by {h.recorded_by ?? "?"}
-                {h.reason ? ` · “${h.reason}”` : ""}
+                {readable(h.reason) && ` · “${readable(h.reason)}”`}
               </li>
             ))}
           </ul>

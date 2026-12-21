@@ -252,7 +252,7 @@ function Statistics({ overview, queueHref }: { overview: UseQueryResult<Overview
                 <tbody>
                   {[...o.activity.series].reverse().map((d) => (
                     <tr key={d.date}>
-                      <td className={cell}>{new Date(d.date).toLocaleDateString("en-IN", { dateStyle: "medium" })}</td>
+                      <td className={cell}>{new Date(d.date).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "UTC" })}</td>
                       <td className={cn(cell, "text-right")}>{num(d.values_changed)}</td>
                       <td className={cn(cell, "text-right")}>{num(d.values_verified)}</td>
                     </tr>

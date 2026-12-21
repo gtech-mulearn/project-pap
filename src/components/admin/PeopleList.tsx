@@ -134,8 +134,8 @@ function PeopleTable() {
                 <option value="label">Name A–Z</option>
                 <option value="completeness">Least complete first</option>
                 <option value="-completeness">Most complete first</option>
-                <option value="family_verification">Fewest verified first</option>
-                <option value="-family_verification">Most verified first</option>
+                <option value="family_verification">Fewest values showing ? first</option>
+                <option value="-family_verification">Most values showing ? first</option>
               </select>
             </Labelled>
           </div>

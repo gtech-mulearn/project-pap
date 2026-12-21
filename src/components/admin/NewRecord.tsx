@@ -110,7 +110,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
             Fill in the required fields and cite a source. Preview the change first: nothing is saved until you confirm it.
           </p>
           {bulkMode && parent && bulk ? (
-            <BulkAdd mode={bulkMode} parent={parent} onDone={() => router.push(recordHref(parent))} />
+            <BulkAdd mode={bulkMode} parent={parent} prefillSource={source} onDone={() => router.push(recordHref(parent))} />
           ) : (
             <RecordForm
               kind={spec}
