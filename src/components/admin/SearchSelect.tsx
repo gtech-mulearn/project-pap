@@ -10,8 +10,8 @@ export type Option = { value: string; label: string; hint?: string };
 
 /**
  * A searchable drop-down (admin notes D14, N13, N40): staff type to filter and pick a readable label; the value (a
- * code or a record ID) stays in the background. `options` are filtered here; `search` asks the server, which needs
- * 2 or more letters today (an empty search listing the first page waits on admin notes A10).
+ * code or a record ID) stays in the background. `options` are filtered here; `search` asks the server, also with an
+ * empty text, so the first choices show before typing (admin notes A10).
  */
 export function SearchSelect({
   id,
@@ -46,7 +46,7 @@ export function SearchSelect({
 
   const remote = useQuery({
     queryKey: ["staff", "pick", searchKey, q],
-    enabled: !!search && open && q.length >= 2,
+    enabled: !!search && open,
     staleTime: 60_000,
     queryFn: () => search!(q),
   });
@@ -76,8 +76,7 @@ export function SearchSelect({
   }
 
   let status: string | null = null;
-  if (search && q.length < 2) status = "Type 2 or more letters to search.";
-  else if (search && remote.isFetching) status = "Searching…";
+  if (search && remote.isFetching) status = q ? "Searching…" : "Loading choices…";
   else if (search && remote.error) status = "The search failed. Try again.";
   else if (shown.length === 0) status = "No match. Check the spelling, or add the record first.";
 

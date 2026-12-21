@@ -45,12 +45,21 @@ export function useRecordTitle(id: string | undefined) {
   return id && found.error ? "A record that could not be read" : found.data && recordTitle(found.data);
 }
 
-/** Live records of the target kinds whose shown text contains `q` (GET /kinds/{kind}/records?q=, 2+ letters, ≤ 50 each). */
+/**
+ * Drop-down choices from the target kinds (GET /options/{kind}, admin notes A10): live records only, current ones first,
+ * ≤ 50 each. An empty `q` lists the first choices, so they show before typing.
+ */
 export async function searchRecords(targets: string[], q: string, kindName: (code: string) => string): Promise<Option[]> {
   const lists = await Promise.all(
     targets.map((t) =>
-      staff<{ records: { id: string; title: string | null; withdrawn: boolean }[] }>(`kinds/${encodeURIComponent(t)}/records?q=${encodeURIComponent(q)}`)
-        .then((r) => r.records.filter((rec) => !rec.withdrawn).map((rec) => ({ value: rec.id, label: rec.title ?? rec.id, hint: targets.length > 1 ? kindName(t) : undefined })))
+      staff<{ options: { id: string; label: string | null; detail: string | null }[] }>(`options/${encodeURIComponent(t)}${q ? `?q=${encodeURIComponent(q)}` : ""}`)
+        .then((r) =>
+          r.options.map((o) => ({
+            value: o.id,
+            label: o.label ?? o.id,
+            hint: [targets.length > 1 ? kindName(t) : null, o.detail].filter(Boolean).join(" · ") || undefined,
+          })),
+        )
         .catch(() => [] as Option[]),
     ),
   );

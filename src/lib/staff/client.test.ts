@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paiseToRupees, parseValue, rupeesToPaise, type FieldSpec } from "./client";
+import { StaffError, offerTarget, paiseToRupees, parseValue, rupeesToPaise, type FieldSpec } from "./client";
 
 const field = (type: string, extra: Partial<FieldSpec> = {}): FieldSpec => ({ key: "k", label: "K", required: false, type, ...extra });
 
@@ -47,5 +47,35 @@ describe("rupee amounts (admin notes N6)", () => {
     expect(paiseToRupees(12000000000)).toBe("120000000");
     expect(paiseToRupees(1250)).toBe("12.50");
     expect(rupeesToPaise(paiseToRupees(1205))).toBe("1205");
+  });
+});
+
+describe("StaffError.fieldErrors (§29)", () => {
+  it("shows each field in details.missing of a 400 as required, next to details.fields", () => {
+    const e = new StaffError(400, "bad_request", "Missing", { missing: ["name.ml"], fields: { "name.en": "Too long." } });
+    expect(e.fieldErrors).toEqual({ "name.ml": "This field is required.", "name.en": "Too long." });
+  });
+  it("ignores details.missing of a 409, which holds warning codes", () => {
+    expect(new StaffError(409, "warnings_not_accepted", "", { missing: ["changes_verified"] }).fieldErrors).toEqual({});
+  });
+});
+
+describe("offerTarget (§29 What to add next)", () => {
+  const person = "pap-person:01a2931e";
+  it("reads an add path: kind, parent, the parent field and the values left to prefill", () => {
+    const t = offerTarget({
+      action: "add_office_term",
+      label: "Add the office term",
+      method: "POST",
+      path: `/staff/v1/records/${encodeURIComponent(person)}/add/office_term`,
+      body: { source: { id: "a423e90c3767" }, values: { person_id: person, start_on: "2033-02-13" } },
+    });
+    expect(t).toEqual({ kind: "office_term", parent: person, field: "person_id", values: { start_on: "2033-02-13" }, source: "a423e90c3767", bulk: false });
+  });
+  it("reads the add-many paths", () => {
+    const base = { action: "x", label: "x", method: "POST" };
+    expect(offerTarget({ ...base, path: "/staff/v1/records/e%3A1/contests/all-seats" })).toMatchObject({ kind: "contest", parent: "e:1", field: "election_id", bulk: true });
+    expect(offerTarget({ ...base, path: "/staff/v1/records/lb/wards/range" })).toMatchObject({ kind: "ward", parent: "lb", field: "local_body_id", bulk: true });
+    expect(offerTarget({ ...base, path: "/staff/v1/something/else" })).toBeNull();
   });
 });
