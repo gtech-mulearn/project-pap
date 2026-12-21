@@ -10,7 +10,7 @@ import { StaffError, canEdit, canVerify, formText, recordPath, staff, type Field
 import { useMe } from "./AdminShell";
 import { codeLabel, fieldLabels, splitLabel } from "./catalogue";
 import { CHILDREN } from "./hints";
-import { Badge, ErrorNote, Loading, ReasonAction, recordTitle, useKinds } from "./parts";
+import { Badge, ErrorNote, Loading, ReasonAction, recordTitle, useKinds, withAccepted } from "./parts";
 import { RecordForm } from "./RecordForm";
 
 type Panel = null | "edit" | "withdraw" | "restore" | { clear: string };
@@ -35,8 +35,8 @@ export function RecordView({ id }: { id: string }) {
 
   /** Withdraw, restore and clear: a reason-only write (§29). */
   const action = useMutation({
-    mutationFn: ({ path, method, reason }: { path: string; method: string; reason: string }) =>
-      staff(path, { method, body: { reason, ...(cascade ? { cascade: true } : {}) } }),
+    mutationFn: ({ path, method, reason, accept = [] }: { path: string; method: string; reason: string; accept?: string[] }) =>
+      staff(path, { method, body: withAccepted({ reason, ...(cascade ? { cascade: true } : {}) }, accept) }),
     onSuccess: async () => {
       toast.success("Saved.");
       setPanel(null);
@@ -49,7 +49,7 @@ export function RecordView({ id }: { id: string }) {
   const check = async ({ path, method, reason }: { path: string; method: string; reason: string }) => {
     setCheckError(null);
     try {
-      await staff(path, { method, body: { reason, ...(cascade ? { cascade: true } : {}) }, check: true });
+      return await staff(path, { method, body: { reason, ...(cascade ? { cascade: true } : {}) }, check: true });
     } catch (e) {
       setCheckError(e);
       throw e;
@@ -158,8 +158,8 @@ export function RecordView({ id }: { id: string }) {
             )
           }
           onPreview={(reason) => check(panel === "withdraw" ? { path: recordPath(id), method: "DELETE", reason } : { path: recordPath(id, "/restore"), method: "POST", reason })}
-          onSubmit={(reason) =>
-            action.mutate(panel === "withdraw" ? { path: recordPath(id), method: "DELETE", reason } : { path: recordPath(id, "/restore"), method: "POST", reason })
+          onSubmit={(reason, accept) =>
+            action.mutate(panel === "withdraw" ? { path: recordPath(id), method: "DELETE", reason, accept } : { path: recordPath(id, "/restore"), method: "POST", reason, accept })
           }
         />
       )}
@@ -176,7 +176,7 @@ export function RecordView({ id }: { id: string }) {
             </>
           }
           onPreview={(reason) => check({ path: recordPath(id, `/fields/${encodeURIComponent(panel.clear)}`), method: "DELETE", reason })}
-          onSubmit={(reason) => action.mutate({ path: recordPath(id, `/fields/${encodeURIComponent(panel.clear)}`), method: "DELETE", reason })}
+          onSubmit={(reason, accept) => action.mutate({ path: recordPath(id, `/fields/${encodeURIComponent(panel.clear)}`), method: "DELETE", reason, accept })}
         />
       )}
 

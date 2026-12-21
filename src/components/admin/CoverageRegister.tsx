@@ -6,7 +6,7 @@ import { Button } from "@/components/ui";
 import { canEdit, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { codeLabel, kindLabel } from "./catalogue";
-import { Badge, ErrorNote, Labelled, Loading, ReasonAction, inputClass, searchRecords, useKinds, useRecordTitle } from "./parts";
+import { Badge, ErrorNote, Labelled, Loading, ReasonAction, inputClass, searchRecords, useKinds, useRecordTitle, withAccepted } from "./parts";
 import { SearchSelect } from "./SearchSelect";
 
 type Row = {
@@ -17,7 +17,8 @@ type Row = {
   rti_request_id: string | null;
   source_id: string | null;
 };
-type Register = { place: string; coverage: Row[] };
+/** `place` is `{id, label}` since A32 (a plain ID before), so the page uses the ID the user picked instead. */
+type Register = { place: unknown; coverage: Row[] };
 type Rti = { id: string; request_reference: string | null; office: unknown; filed_on: string | null; due_on: string | null; state: string; closed_at: string | null };
 
 /** The kinds a coverage entry can be about. */
@@ -109,7 +110,7 @@ export function CoverageRegister({ initialPlace = "" }: { initialPlace?: string 
       {loading && <Loading label="Loading the register…" />}
       <ErrorNote error={loadError} />
       {register && <RegisterTable register={register} placeName={placeTitle ?? "this place"} />}
-      {register && (canEdit(me) ? <SetRow place={register.place} placeName={placeTitle ?? "this place"} onSaved={() => load(register.place)} /> : (
+      {register && (canEdit(me) ? <SetRow place={place} placeName={placeTitle ?? "this place"} onSaved={() => load(place)} /> : (
         <p className="text-note">Changing the register needs the editor role.</p>
       ))}
     </div>
@@ -185,11 +186,11 @@ function SetRow({ place, placeName, onSaved }: { place: string; placeName: strin
     ...(source && { source_id: source }),
   });
 
-  const save = async (reason: string) => {
+  const save = async (reason: string, accept: string[]) => {
     setBusy(true);
     setError(null);
     try {
-      await staff("coverage", { method: "PUT", body: body(reason) });
+      await staff("coverage", { method: "PUT", body: withAccepted(body(reason), accept) });
       setSaved(`${codeLabel(dataset)}: ${codeLabel(state)}`);
       setAsking(false);
       onSaved();

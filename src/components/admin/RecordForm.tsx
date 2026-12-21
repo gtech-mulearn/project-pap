@@ -20,12 +20,20 @@ import {
 import { codeLabel, fieldLabels } from "./catalogue";
 import { FieldInput } from "./FieldInput";
 import { fieldApplies } from "./hints";
-import { ErrorNote, Labelled, REASON_MAX, inputClass, useRecordTitle } from "./parts";
+import { ErrorNote, Labelled, REASON_MAX, WarningList, codesToAccept, inputClass, useRecordTitle, withAccepted, type SaveWarning } from "./parts";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
 
 type Change = { field: string; before: { value: unknown } | null; after: { value: unknown } | null };
 /** A write's answer (§29): `changed`/`unchanged` for a correction, `id`/`values` for a new record. */
-type WriteAnswer = { check: boolean; saved: boolean; id: string; changed?: Change[]; unchanged?: string[]; values?: Record<string, { value: unknown }> };
+type WriteAnswer = {
+  check: boolean;
+  saved: boolean;
+  id: string;
+  changed?: Change[];
+  unchanged?: string[];
+  values?: Record<string, { value: unknown }>;
+  warnings?: SaveWarning[];
+};
 
 /** Required by the console on top of the API (admin notes N2: a new person needs the Malayalam name; A2 makes the API agree). */
 const ALSO_REQUIRED_ON_ADD: Record<string, string[]> = { person: ["name.ml"] };
@@ -75,7 +83,10 @@ export function RecordForm({
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
   const [preview, setPreview] = useState<WriteAnswer | null>(null);
+  const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The preview's warnings that the save must accept (§29 "Warnings before a save").
+  const toAccept = codesToAccept(preview?.warnings);
 
   // Leaving with unsaved changes asks first (N16).
   const dirty = reason.trim() !== "" || fields.some((f) => (values[f.key] ?? "") !== (initial[f.key] ?? ""));
@@ -154,8 +165,11 @@ export function RecordForm({
     setError(null);
     try {
       const path = editing ? recordPath(record.id) : `kinds/${encodeURIComponent(kind.kind)}/records`;
-      const answer = await staff<WriteAnswer>(path, { method: editing ? "PATCH" : "POST", body, check });
-      if (check) setPreview(answer);
+      const answer = await staff<WriteAnswer>(path, { method: editing ? "PATCH" : "POST", body: check ? body : withAccepted(body, toAccept), check });
+      if (check) {
+        setPreview(answer);
+        setAccepted(false);
+      }
       else {
         setValues(initial);
         setReason("");
@@ -173,10 +187,11 @@ export function RecordForm({
   const duplicate = error instanceof StaffError && error.code === "possible_duplicate";
   const exists = error instanceof StaffError && error.code === "exists" ? String(error.details?.id ?? "") : "";
 
-  // Warnings the console can see by itself (N16); the server's own warnings wait on admin notes A12.
+  // Warnings the console can see by itself (N16), used only while the server sends none of its own (A12).
   const warnings: string[] = [];
-  if (editing && kind.kind === "person" && !(values["name.ml"] ?? "").trim()) warnings.push("The Malayalam name is empty. Add it if you can (Name (Malayalam)).");
-  const reVerified = preview?.changed?.filter((c) => shown.get(c.field)?.verified).map((c) => labels[c.field] ?? c.field) ?? [];
+  const serverWarns = !!preview?.warnings;
+  if (!serverWarns && editing && kind.kind === "person" && !(values["name.ml"] ?? "").trim()) warnings.push("The Malayalam name is empty. Add it if you can (Name (Malayalam)).");
+  const reVerified = serverWarns ? [] : (preview?.changed?.filter((c) => shown.get(c.field)?.verified).map((c) => labels[c.field] ?? c.field) ?? []);
   if (reVerified.length) warnings.push(`A checker already verified ${reVerified.join(", ")}. After saving, the new value shows ? again until a checker verifies it.`);
 
   return (
@@ -274,12 +289,18 @@ export function RecordForm({
       )}
 
       {preview && <Preview answer={preview} editing={editing} fields={kind.fields} labels={labels} />}
+      <WarningList warnings={preview?.warnings} />
+      {toAccept.length > 0 && (
+        <label className="flex items-center gap-2 text-note">
+          <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />I have read the warnings and want to save anyway.
+        </label>
+      )}
 
       <div className="sticky bottom-0 flex flex-wrap gap-2 border-t-2 border-border bg-background py-3">
         <Button type="submit" variant={preview ? "outline" : "default"} disabled={busy}>
           {busy && !preview ? "Checking…" : preview ? "Preview again" : "Preview change"}
         </Button>
-        <Button type="button" disabled={busy || !preview} onClick={() => void send(false)}>
+        <Button type="button" disabled={busy || !preview || (toAccept.length > 0 && !accepted)} onClick={() => void send(false)}>
           {busy && preview ? "Saving…" : "Confirm and save"}
         </Button>
         {!preview && <span className="self-center text-row-meta text-muted-foreground">Nothing is saved until you confirm the preview.</span>}
