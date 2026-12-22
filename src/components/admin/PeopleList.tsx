@@ -3,9 +3,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui";
-import { formText, staff } from "@/lib/staff/client";
-import { Badge, ErrorNote, Labelled, Loading, inputClass } from "./parts";
+import { Button, buttonVariants } from "@/components/ui";
+import { canEdit, canVerify, formText, staff } from "@/lib/staff/client";
+import { useMe } from "./AdminShell";
+import { Badge, Crumbs, ErrorNote, Labelled, Loading, inputClass, kindCrumbs } from "./parts";
 
 type Ref = { id: string; label: string | null };
 type Counts = { verified: number; not_verified: number };
@@ -76,6 +77,7 @@ export function PeopleList({ id }: { id?: string }) {
 }
 
 function PeopleTable() {
+  const me = useMe();
   const [text, setText] = useState("");
   const [f, setF] = useState<PeopleFilters>({ q: "", page: 1, sort: "", published: "", complete: "", missingMl: false, needsChecking: false });
   const set = (patch: Partial<PeopleFilters>) => setF({ ...f, page: 1, ...patch });
@@ -88,9 +90,24 @@ function PeopleTable() {
 
   return (
     <section className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-section-title font-bold">People</h1>
-        <p className="text-note text-muted-foreground">Every person, published or not, with how complete their record is and how much is verified.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Crumbs items={kindCrumbs(undefined, "person")} />
+          <h1 className="text-section-title font-bold">People</h1>
+          <p className="text-note text-muted-foreground">Every person, published or not, with how complete their record is and how much is verified.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {canVerify(me) && (
+            <Link href="/admin/queue?kind=person" className={buttonVariants({ variant: "outline" })}>
+              To verify
+            </Link>
+          )}
+          {canEdit(me) && (
+            <Link href="/admin/new?kind=person" className={buttonVariants()}>
+              + Add person
+            </Link>
+          )}
+        </div>
       </div>
 
       <form
@@ -248,11 +265,7 @@ function PersonDetail({ id }: { id: string }) {
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <p className="text-row-meta text-muted-foreground">
-          <Link href="/admin/people" className="underline-offset-4 hover:underline">
-            People
-          </Link>
-        </p>
+        <Crumbs items={[...kindCrumbs(undefined, "person"), { label: p.label || p.id }]} />
         <h1 className="text-section-title font-bold">{p.label || p.id}</h1>
         {d.redirected_from && <p className="text-note">This person was merged: you are seeing the person they were merged into.</p>}
         <span className="flex flex-wrap gap-1">

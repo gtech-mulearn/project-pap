@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { StaffError, recordPath, staff, type KindSpec, type RecordDetail } from "@/lib/staff/client";
+import { categoryOf, kindHref, kindLabel, splitLabel } from "./catalogue";
 import type { Option } from "./SearchSelect";
 
 /** Small building blocks of the staff console. */
@@ -156,6 +157,38 @@ export function WarningList({ warnings, className }: { warnings?: SaveWarning[];
 
 /** "a, b, c, d, e and 120 more": a long list of IDs stays readable. */
 export const shortList = (items: string[], shown = 5) => items.slice(0, shown).join(", ") + (items.length > shown ? ` and ${items.length - shown} more` : "");
+
+/** One step of a page's trail; a step without `href` is plain text (a group, or the page itself). */
+export type Crumb = { label: string; href?: string };
+
+/** "Dashboard › People and offices › Person › Hibi Eden": every console page's trail (admin notes, guideline 2). */
+export function Crumbs({ items }: { items: Crumb[] }) {
+  const all = [{ label: "Dashboard", href: "/admin" }, ...items];
+  return (
+    <nav aria-label="Breadcrumb" className="text-row-meta text-muted-foreground">
+      <ol className="flex flex-wrap gap-1">
+        {all.map((c, i) => (
+          <li key={i} className="flex gap-1" aria-current={i === all.length - 1 ? "page" : undefined}>
+            {i > 0 && <span aria-hidden>›</span>}
+            {c.href && i < all.length - 1 ? (
+              <Link href={c.href} className="underline-offset-4 hover:underline">
+                {c.label}
+              </Link>
+            ) : (
+              <span>{c.label}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/** The group and kind steps of a trail: "People and offices › Person". */
+export function kindCrumbs(kinds: KindSpec[] | undefined, code: string): Crumb[] {
+  const group = categoryOf(code);
+  return [...(group ? [{ label: group.title }] : []), { label: splitLabel(kindLabel(kinds, code)).name, href: kindHref(code) }];
+}
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (

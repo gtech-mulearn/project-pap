@@ -7,9 +7,9 @@ import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui";
 import { canEdit, canVerify, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { categoryOf, splitLabel } from "./catalogue";
+import { addedOnOwnPage, kindLabel, parentKindsOf, splitLabel } from "./catalogue";
 import { CsvTransfer } from "./CsvTransfer";
-import { Badge, ErrorNote, Labelled, Loading, inputClass, useKinds } from "./parts";
+import { Badge, Crumbs, ErrorNote, Labelled, Loading, inputClass, kindCrumbs, useKinds } from "./parts";
 
 /** One value of a table row (GET /kinds/{kind}/records). `verified` is null for values that are part of the record's ID. */
 type Cell = { value: unknown; label?: string; verified?: boolean | null };
@@ -74,19 +74,13 @@ export function RecordFinder({ kind, q }: { kind: string; q: string }) {
       </p>
     );
   }
-  const group = categoryOf(kind);
   const { name, note } = splitLabel(spec.label);
   const label = name.toLowerCase();
 
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <p className="text-row-meta text-muted-foreground">
-          <Link href="/admin" className="underline-offset-4 hover:underline">
-            Dashboard
-          </Link>
-          {group && ` › ${group.title}`}
-        </p>
+        <Crumbs items={kindCrumbs(kinds.data, kind)} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-section-title font-bold">{name}</h1>
@@ -98,13 +92,14 @@ export function RecordFinder({ kind, q }: { kind: string; q: string }) {
                 To verify
               </Link>
             )}
-            {canEdit(me) && spec.can_create && (
+            {canEdit(me) && spec.can_create && addedOnOwnPage(kind) && (
               <Link href={`/admin/new?kind=${encodeURIComponent(kind)}`} className={buttonVariants()}>
                 + Add {label}
               </Link>
             )}
           </div>
         </div>
+        {spec.can_create && !addedOnOwnPage(kind) && <AddedElsewhere kind={kind} label={label} />}
         {!spec.can_create && <p className="text-note text-muted-foreground">These records cannot be added here: they are uploaded or come from the loaders. They can still be found, corrected and verified.</p>}
         {spec.can_create && !canEdit(me) && <p className="text-note text-muted-foreground">Adding and correcting records needs the editor role.</p>}
       </div>
@@ -250,5 +245,18 @@ export function RecordFinder({ kind, q }: { kind: string; q: string }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** Why a list-only page has no Add button, and where its records are added (admin notes D11–D29). */
+function AddedElsewhere({ kind, label }: { kind: string; label: string }) {
+  const kinds = useKinds();
+  if (kind === "source_record") return <p className="text-note text-muted-foreground">Sources are added from the Source box of the form where a fact is added.</p>;
+  const parents = parentKindsOf(kind).map((p) => splitLabel(kindLabel(kinds.data, p)).name.toLowerCase());
+  if (!parents.length) return null;
+  return (
+    <p className="text-note text-muted-foreground">
+      This page is a list. A new {label} is added from the page of its {parents.join(" or ")}: open it and use &ldquo;Add&rdquo; there.
+    </p>
   );
 }

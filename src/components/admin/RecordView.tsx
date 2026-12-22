@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui";
 import { formatPaise } from "@/lib/api/format";
@@ -10,7 +10,8 @@ import { StaffError, canEdit, canVerify, formText, recordPath, staff, type Field
 import { useMe } from "./AdminShell";
 import { codeLabel, fieldLabels, splitLabel } from "./catalogue";
 import { CHILDREN } from "./hints";
-import { Badge, ErrorNote, Loading, ReasonAction, recordTitle, shortList, useKinds, withAccepted } from "./parts";
+import { rememberRecent } from "./RecentRecords";
+import { Badge, Crumbs, ErrorNote, Loading, ReasonAction, kindCrumbs, recordTitle, shortList, useKinds, withAccepted } from "./parts";
 import { RecordForm } from "./RecordForm";
 import { CitedBy, LinkedRecords, readable, RecordHistory } from "./RecordSections";
 
@@ -32,6 +33,11 @@ export function RecordView({ id }: { id: string }) {
   const kinds = useKinds();
   const key = ["staff", "record", id];
   const record = useQuery({ queryKey: key, queryFn: () => staff<RecordDetail>(recordPath(id)) });
+  const openedId = record.data?.id;
+  const openedLabel = record.data ? recordTitle(record.data) : null;
+  useEffect(() => {
+    if (openedId && openedLabel) rememberRecent({ id: openedId, label: openedLabel });
+  }, [openedId, openedLabel]);
   const [panel, setPanel] = useState<Panel>(null);
   const [cascade, setCascade] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -100,15 +106,7 @@ export function RecordView({ id }: { id: string }) {
   return (
     <article className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <p className="text-row-meta text-muted-foreground">
-          <Link href="/admin" className="underline-offset-4 hover:underline">
-            Dashboard
-          </Link>
-          {" › "}
-          <Link href={`/admin?kind=${encodeURIComponent(r.kind)}`} className="underline-offset-4 hover:underline">
-            {kind?.label ?? r.kind}
-          </Link>
-        </p>
+        <Crumbs items={[...kindCrumbs(kinds.data, r.kind), { label: title }]} />
         <h1 className="text-section-title font-bold break-words">{title}</h1>
         <code className="text-row-meta break-all text-muted-foreground">{r.id}</code>
         {r.id.startsWith(UPLOADED) && (

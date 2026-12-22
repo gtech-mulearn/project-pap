@@ -237,6 +237,7 @@ export const CHILDREN: Record<string, { kind: string; field: string }[]> = {
   ],
   candidacy: [{ kind: "affidavit", field: "candidacy_id" }],
   election: [{ kind: "contest", field: "election_id" }],
+  party: [{ kind: "party_role", field: "party_id" }],
   front: [{ kind: "front_membership", field: "front_id" }],
   local_body: [
     { kind: "ward", field: "local_body_id" },

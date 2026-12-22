@@ -6,7 +6,7 @@ import { Button } from "@/components/ui";
 import { canEdit, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { codeLabel, kindLabel } from "./catalogue";
-import { Badge, ErrorNote, Labelled, Loading, ReasonAction, inputClass, searchRecords, useKinds, useRecordTitle, withAccepted } from "./parts";
+import { Badge, Crumbs, ErrorNote, Labelled, Loading, ReasonAction, inputClass, searchRecords, useKinds, useRecordTitle, withAccepted } from "./parts";
 import { SearchSelect } from "./SearchSelect";
 
 /** A code with its words (a state's `code` is null for "Not recorded"). */
@@ -107,6 +107,7 @@ export function CoverageRegister({ initialPlace = "" }: { initialPlace?: string 
   return (
     <div className="flex flex-col gap-5">
       <div>
+        <Crumbs items={[{ label: "Coverage register" }]} />
         <h1 className="text-panel-title font-bold">Coverage register</h1>
         <p className="mt-1 text-note text-muted-foreground">
           What PAP holds for each dataset at a place. Public pages read it to say &ldquo;Not added yet&rdquo; or

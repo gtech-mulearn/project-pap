@@ -8,7 +8,7 @@ import { Button } from "@/components/ui";
 import { canVerify, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { categorise, kindLabel } from "./catalogue";
-import { ErrorNote, Labelled, Loading, inputClass, useKinds } from "./parts";
+import { Crumbs, ErrorNote, Labelled, Loading, inputClass, useKinds } from "./parts";
 
 type Queue = { more: boolean; records: { id: string; kind: string; unverified: number; waiting_since: string }[] };
 
@@ -85,6 +85,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
   return (
     <section className="flex flex-col gap-5">
       <div>
+        <Crumbs items={[{ label: "To verify" }]} />
         <h1 className="text-section-title font-bold">To verify</h1>
         <p className="text-note text-muted-foreground">Records with values showing a ?, longest waiting first. Open one to check its values against their sources.</p>
       </div>

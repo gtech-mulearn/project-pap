@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { canEdit, canUpload, canVerify, staff } from "@/lib/staff/client";
+import { canEdit, canVerify, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { categorise, kindLabel } from "./catalogue";
 import { ErrorNote, Labelled, Loading, inputClass, useKinds } from "./parts";
@@ -48,7 +48,6 @@ export function Dashboard() {
     { ok: true, text: "Find and open any record, with each value's source, history and verification" },
     { ok: canEdit(me), text: "Add records, correct values, clear optional values, withdraw and restore records", role: "editor" },
     { ok: canVerify(me), text: "Verify values against their sources", role: "checker", href: "/admin/queue" },
-    { ok: canUpload(me), text: "Check and upload filled data sheets", role: "extractor", href: "/admin/upload" },
   ];
 
   const waiting = new Map<string, number>();

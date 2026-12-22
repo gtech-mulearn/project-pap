@@ -7,11 +7,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { BrandIcon } from "@/components/icons";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { SIGNED_OUT_EVENT, StaffError, canAdmin, canUpload, canVerify, roleLabels, staff, type Me } from "@/lib/staff/client";
-import { categorise } from "./catalogue";
+import { SIGNED_OUT_EVENT, StaffError, canAdmin, canVerify, roleLabels, staff, type Me } from "@/lib/staff/client";
+import { categorise, inMenu, kindHref } from "./catalogue";
 import { GlobalSearch } from "./GlobalSearch";
 import { ErrorNote, Loading, useKinds } from "./parts";
 import { PendingSteps } from "./PendingSteps";
+import { RecentRecords, forgetRecent } from "./RecentRecords";
 import { SignIn } from "./SignIn";
 
 const MeContext = createContext<Me | null>(null);
@@ -84,6 +85,7 @@ export function AdminShell({ children, kind }: { children: ReactNode; kind?: str
             </Link>
           </div>
           {ready && <GlobalSearch />}
+          {ready && <RecentRecords />}
           {ready && <SessionBar me={me.data} />}
         </div>
       </header>
@@ -114,6 +116,7 @@ function SessionBar({ me }: { me: Me }) {
     setBusy(true);
     // The proxy clears the cookies whatever the API answers.
     await staff("auth/logout", { method: "POST" }).catch(() => null);
+    forgetRecent();
     queryClient.clear();
     await queryClient.resetQueries({ queryKey: ["staff"] });
     setBusy(false);
@@ -131,7 +134,11 @@ function SessionBar({ me }: { me: Me }) {
   );
 }
 
-/** Dashboard, work queues by role, then every kind by group (GET /kinds). The current page is marked. */
+/**
+ * Dashboard and work queues by role, then the kinds that have their own page, by group (GET /kinds; admin notes summary).
+ * Kinds added inside another record are left out (catalogue.ts). The data sheet upload is retired (N44, Q10): data
+ * comes in through each section's Import CSV.
+ */
 function ConsoleNav({ me, kind, onNavigate }: { me: Me; kind?: string; onNavigate: () => void }) {
   const pathname = usePathname();
   const kinds = useKinds();
@@ -150,9 +157,7 @@ function ConsoleNav({ me, kind, onNavigate }: { me: Me; kind?: string; onNavigat
     <nav aria-label="Console" className="flex flex-col gap-4 p-3">
       <div className="flex flex-col gap-0.5">
         {item("/admin", "Dashboard", pathname === "/admin" && !kind)}
-        {item("/admin/people", "People", pathname === "/admin/people")}
         {canVerify(me) && item("/admin/queue", "To verify", pathname === "/admin/queue")}
-        {canUpload(me) && item("/admin/upload", "Upload a data sheet", pathname === "/admin/upload")}
         {item("/admin/coverage", "Coverage register", pathname === "/admin/coverage")}
         {canAdmin(me) && item("/admin/accounts", "Staff accounts", pathname === "/admin/accounts")}
       </div>
@@ -162,7 +167,9 @@ function ConsoleNav({ me, kind, onNavigate }: { me: Me; kind?: string; onNavigat
         categorise(kinds.data).map((c) => (
           <div key={c.id} className="flex flex-col gap-0.5">
             <p className="px-3 text-row-meta font-bold tracking-wide text-muted-foreground uppercase">{c.title}</p>
-            {c.kinds.map((k) => item(`/admin?kind=${encodeURIComponent(k.kind)}`, k.label, k.kind === kind && pathname !== "/admin/queue"))}
+            {c.kinds
+              .filter((k) => inMenu(k.kind))
+              .map((k) => item(kindHref(k.kind), k.label, k.kind === "person" ? pathname.startsWith("/admin/people") : k.kind === kind && pathname !== "/admin/queue"))}
           </div>
         ))}
     </nav>

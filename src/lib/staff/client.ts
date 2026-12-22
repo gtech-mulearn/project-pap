@@ -121,34 +121,6 @@ export type StaffUser = {
   roles: StaffGrant[];
 };
 
-/** One problem in a data sheet (§38). */
-export type SheetIssue = {
-  severity: "blocking" | "left_out" | "warning" | "note";
-  kind: string;
-  heading: string;
-  tab: string | null;
-  row: number | null;
-  where: string;
-  problem: string;
-  effect: string;
-  fix: string;
-};
-
-/** POST /collection-uploads/check and /collection-uploads (§38). */
-export type SheetReport = {
-  outcome: "ready" | "rejected" | "checks_failed" | "loaded";
-  can_upload?: boolean;
-  confirm_token?: string | null;
-  headline: string;
-  file: string;
-  template_version: string | null;
-  state: string | null;
-  totals: Record<"rows_read" | "rows_to_save" | "rows_left_out" | "blocking" | "left_out" | "warnings" | "notes" | "records_added" | "changes", number>;
-  tabs: { tab: string; rows_read: number; rows_to_save: number; rows_left_out: number; warnings: number; notes: number; problems: number }[];
-  issues: SheetIssue[];
-  will_add: Record<string, unknown>;
-};
-
 /** A refused or failed staff call: the API's error code, message and details (§6, §29 "Edit error codes"). */
 export class StaffError extends Error {
   constructor(
@@ -189,7 +161,7 @@ export async function staff<T>(
   const url = `/api/staff/${path}${check ? `${path.includes("?") ? "&" : "?"}check=1` : ""}`;
   let res: Response;
   try {
-    // A FormData body (a data sheet upload) goes as multipart, with the boundary the browser sets.
+    // A FormData body (a file upload) goes as multipart, with the boundary the browser sets.
     const form = body instanceof FormData;
     res = await fetch(url, {
       method,
@@ -230,8 +202,6 @@ const hasRole = (me: Me, ...roles: StaffRole[]) => me.roles.some((r) => r.role =
 export const canEdit = (me: Me) => hasRole(me, "editor");
 /** The Verified action. */
 export const canVerify = (me: Me) => hasRole(me, "checker");
-/** Data sheet upload (§38). */
-export const canUpload = (me: Me) => hasRole(me, "extractor");
 /** Staff accounts and roles (GET /users): admins only. */
 export const canAdmin = (me: Me) => me.roles.some((r) => r.role === "admin");
 
