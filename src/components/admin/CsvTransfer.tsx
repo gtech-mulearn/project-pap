@@ -174,7 +174,7 @@ function ImportResult({ report }: { report: ImportReport }) {
       </p>
       {saved && report.added.length + report.changed.length > 0 && <p>The values show a ? until a checker verifies them.</p>}
       {bad && (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-left">
             <caption className="sr-only">Problems in the file</caption>
             <thead>

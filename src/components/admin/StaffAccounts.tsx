@@ -117,7 +117,7 @@ export function StaffAccounts() {
       {users.isPending && <Loading />}
       <ErrorNote error={users.error} />
       {users.data && (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full border-collapse text-left text-note">
             <thead>
               <tr className="border-b-2 border-border text-row-meta text-muted-foreground">

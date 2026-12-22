@@ -12,7 +12,7 @@ import type { Option } from "./SearchSelect";
 /** Small building blocks of the staff console. */
 
 export const inputClass =
-  "h-10 w-full rounded-md border-2 border-input bg-card px-3 text-body outline-none focus-visible:border-foreground aria-invalid:border-destructive";
+  "h-10 w-full rounded-md border-2 border-input bg-card px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label aria-invalid:border-destructive";
 
 /** GET /kinds once per tab: the console's form schema. */
 export function useKinds() {

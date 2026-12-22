@@ -336,7 +336,7 @@ export function RecordFinder({ kind }: { kind: string }) {
               )}
             </div>
           )}
-          <div className="overflow-x-auto rounded-md border-2 border-border bg-card">
+          <div className="relative overflow-x-auto rounded-md border-2 border-border bg-card">
             <table className="w-full text-left text-note">
               <thead className="border-b-2 border-border">
                 <tr>

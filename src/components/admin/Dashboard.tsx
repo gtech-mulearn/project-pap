@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { canEdit, canVerify, staff, type Me } from "@/lib/staff/client";
+import { STATE_NAMES, canEdit, canVerify, staff, type Me } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { categorise, kindLabel } from "./catalogue";
 import { CHART_COLOURS, Legend, LineChart, StackedBars, TableView, Tile, coverageColour, type BarRow } from "./DashboardCharts";
@@ -29,7 +29,6 @@ type Overview = {
 
 /** The activity ranges offered (N48); the API takes 7 to 365 days. */
 const RANGES = [30, 90];
-const STATE_NAMES: Record<string, string> = { kl: "Kerala" };
 const num = (n: number) => n.toLocaleString("en-IN");
 
 /** The states a person can pick: those of their roles, and Kerala (the only state loaded so far). */

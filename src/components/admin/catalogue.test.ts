@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIES, addedOnOwnPage, inMenu, kindHref, ownSection, parentKindsOf } from "./catalogue";
 import { CHILDREN } from "./hints";
+import { minutesLeft } from "./AdminShell";
 import { addRecent, readRecent } from "./RecentRecords";
 
 describe("side menu (admin notes summary)", () => {
@@ -53,5 +54,17 @@ describe("record page sections", () => {
     expect(ownSection("front", "legislature_term", "ruling_front_id")).toBe(false);
     // The same kind linked by another field is not the record's own.
     expect(ownSection("party", "office_term", "party_id")).toBe(false);
+  });
+});
+
+describe("minutesLeft", () => {
+  const end = "2026-12-22T12:00:00+00:00";
+  const cookie = `other=1; pap_staff_session_end=${encodeURIComponent(end)}`;
+  it("counts whole minutes up to the session's end, never below 0", () => {
+    expect(minutesLeft(cookie, Date.parse("2026-12-22T11:50:30Z"))).toBe(10);
+    expect(minutesLeft(cookie, Date.parse("2026-12-22T12:05:00Z"))).toBe(0);
+  });
+  it("is null with no session cookie", () => {
+    expect(minutesLeft("other=1", Date.now())).toBeNull();
   });
 });

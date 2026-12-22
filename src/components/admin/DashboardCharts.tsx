@@ -59,7 +59,7 @@ export function TableView({ head, rows }: { head: string[]; rows: ReactNode[][] 
   return (
     <details className="text-note">
       <summary className="cursor-pointer text-row-meta text-muted-foreground">Show as a table</summary>
-      <div className="mt-2 overflow-x-auto">
+      <div className="relative mt-2 overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="text-row-meta text-muted-foreground">
@@ -274,19 +274,21 @@ export function LineChart({ days, series, title }: { days: string[]; series: Ser
 
 /** A stat with an optional link to the list it counts. */
 export function Tile({ label, value, note, href }: { label: string; value: ReactNode; note?: ReactNode; href?: string }) {
-  const body = (
-    <>
-      <dt className="text-row-meta text-muted-foreground">{label}</dt>
+  // A <dl> may hold only <div> groups of <dt>/<dd>: a linked tile keeps that, and its label's link covers the whole tile.
+  return (
+    <div className={cn("relative flex flex-col rounded-md border-2 border-border bg-card p-3", href && "hover:bg-accent")}>
+      <dt className="text-row-meta text-muted-foreground">
+        {href ? (
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-md">
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
+      </dt>
       <dd className="text-section-title font-bold">{value}</dd>
       {note && <dd className="text-row-meta text-muted-foreground">{note}</dd>}
-    </>
-  );
-  return href ? (
-    <Link href={href} className="flex flex-col rounded-md border-2 border-border bg-card p-3 hover:bg-accent">
-      {body}
-    </Link>
-  ) : (
-    <div className="flex flex-col rounded-md border-2 border-border bg-card p-3">{body}</div>
+    </div>
   );
 }
 

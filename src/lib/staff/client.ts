@@ -206,7 +206,12 @@ export const canVerify = (me: Me) => hasRole(me, "checker");
 export const canAdmin = (me: Me) => me.roles.some((r) => r.role === "admin");
 
 /** "editor · kl", "admin · national". */
-export const roleLabels = (me: Me) => me.roles.map((r) => `${r.role} · ${r.state ?? "national"}`);
+/** State codes in roles, in words. shortcut: Kerala only, as PAP covers only Kerala today; add a state here when it is covered. */
+export const STATE_NAMES: Record<string, string> = { kl: "Kerala" };
+const ROLE_WORDS: Record<string, string> = { admin: "Admin", editor: "Editor", checker: "Checker", extractor: "Extractor" };
+/** "Admin · all states", "Editor · Kerala". */
+export const roleLabels = (me: Me) =>
+  me.roles.map((r) => `${ROLE_WORDS[r.role] ?? r.role} · ${r.state ? (STATE_NAMES[r.state] ?? r.state.toUpperCase()) : "all states"}`);
 
 // ---- Values (§29 "Value types"): read what the form holds into what the API takes.
 

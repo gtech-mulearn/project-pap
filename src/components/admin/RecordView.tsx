@@ -109,7 +109,7 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
 
   const details = (
     <div className="flex flex-col gap-6">
-      <section aria-label="Values" className="overflow-x-auto">
+      <section aria-label="Values" className="relative overflow-x-auto">
         <table className="w-full border-collapse text-left text-note">
           <thead>
             <tr className="border-b-2 border-border text-row-meta text-muted-foreground">
@@ -242,7 +242,11 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
       <div className="flex flex-col gap-2">
         <Crumbs items={[...kindCrumbs(kinds.data, r.kind), { label: title }]} />
         <h1 className="text-section-title font-bold break-words">{title}</h1>
-        <code className="text-row-meta break-all text-muted-foreground">{r.id}</code>
+        {/* Not shown by default (D35: no IDs on screen); staff can still find and paste it. */}
+        <details className="text-row-meta text-muted-foreground">
+          <summary className="w-fit cursor-pointer">Record ID</summary>
+          <code className="break-all">{r.id}</code>
+        </details>
         {r.id.startsWith(UPLOADED) && (
           <a className="self-start text-note underline" href={`/api/staff/documents/${r.id.slice(UPLOADED.length, UPLOADED.length + 12)}/file`} target="_blank" rel="noreferrer">
             Open the stored file (new tab)

@@ -155,7 +155,7 @@ export function SectionPanel({ parent, section, spec, own, editing }: { parent: 
       {section.rows.length === 0 ? (
         <p className="text-note text-muted-foreground">None yet.</p>
       ) : (
-        <div className="overflow-x-auto rounded-md border-2 border-border bg-card">
+        <div className="relative overflow-x-auto rounded-md border-2 border-border bg-card">
           <table className="w-full text-left text-note">
             <thead className="border-b-2 border-border">
               <tr>
