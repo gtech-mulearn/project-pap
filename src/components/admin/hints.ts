@@ -183,6 +183,29 @@ export function codesFor(kind: string, key: string, codes: string[], values: Val
   return codes;
 }
 
+/**
+ * How a link field's choices narrow to what fits the rest of the form (admin notes N21–N23, A10, A21): the filter
+ * sent to GET /options/{kind} (any field key, `for_post`, `for_election`), from the values already filled in. Null
+ * while the value it depends on is still empty: then every record of the kind is offered.
+ */
+export function narrowFor(kind: string, key: string, values: Values): Record<string, string> | null {
+  const rule: Record<string, () => Record<string, string> | null> = {
+    // A House term of the post's own House (the current one is picked for you).
+    "office_term/legislature_term_id": () => (values.post_id ? { for_post: values.post_id } : null),
+    // A seat that fits the election's type (Assembly seats for an Assembly election, wards for a local one).
+    "contest/seat_id": () => (values.election_id ? { for_election: values.election_id } : null),
+    // A party position's role is one of the same party's roles.
+    "party_position/party_role_id": () => (values.party_id ? { party_id: values.party_id } : null),
+    // An Assembly seat sits in a Lok Sabha seat of the same delimitation.
+    "constituency/parent_pc_id": () => ({ seat_type_code: "pc", ...(values.delimitation_year && { delimitation_year: values.delimitation_year }) }),
+    // A grama panchayat belongs to a block panchayat.
+    "local_body/block_panchayat_id": () => ({ type_code: "bp" }),
+    "work/assembly_seat_id": () => ({ seat_type_code: "ac" }),
+    "place_overlap/assembly_seat_id": () => ({ seat_type_code: "ac" }),
+  };
+  return rule[`${kind}/${key}`]?.() ?? null;
+}
+
 /** Readable labels for list codes (N40: "By-election", not by_election). Codes not named here are turned into words. */
 export const CODE_LABELS: Record<string, string> = {
   // Coverage register datasets whose words alone read badly.

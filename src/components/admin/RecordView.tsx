@@ -8,12 +8,15 @@ import { Button, buttonVariants } from "@/components/ui";
 import { formatPaise } from "@/lib/api/format";
 import { StaffError, canEdit, canVerify, formText, recordPath, staff, type FieldSpec, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { codeLabel, fieldLabels, splitLabel } from "./catalogue";
-import { CHILDREN } from "./hints";
+import { Tabs } from "@/components/shared/Tabs";
+import { codeLabel, fieldLabels, ownSection, splitLabel } from "./catalogue";
+import { PersonBars } from "./PeopleList";
 import { rememberRecent } from "./RecentRecords";
 import { Badge, Crumbs, ErrorNote, Loading, ReasonAction, kindCrumbs, recordTitle, shortList, useKinds, withAccepted } from "./parts";
 import { RecordForm } from "./RecordForm";
-import { CitedBy, LinkedRecords, readable, RecordHistory } from "./RecordSections";
+import { WORKED_OUT, workedText } from "./RecordFinder";
+import { BOUNDARY_KINDS, BoundariesPanel, ObservationDocs, PHOTO_ROLES, PhotosPanel, type ImageRow } from "./RecordFiles";
+import { CitedBy, readable, RecordHistory, SectionPanel, useSections } from "./RecordSections";
 
 type Panel = null | "edit" | "withdraw" | "restore" | { clear: string };
 /** What else a write does, from its preview answer (admin notes N17). */
@@ -24,27 +27,31 @@ const UPLOADED = "pap-src:sha256:";
 
 /**
  * One record (GET /records/{id}, §29): publication status (live or withdrawn), each value's verification status
- * (verified, or ? awaiting a checker), its source and history. Editors correct, clear, withdraw and restore; checkers
- * verify (§30). A control the person's roles do not allow is not shown (§9); the API refuses it anyway.
+ * (verified, or ? awaiting a checker), its source and history, and one tab per section of records that hang on it
+ * (GET /records/{id}/sections, N5, N26). View (the default) only reads; Edit (`edit`, ?edit=1) shows the actions:
+ * editors correct, clear, withdraw and restore, and add, correct and withdraw section records in place; checkers verify
+ * (§30). A control the person's roles do not allow is not shown (§9); the API refuses it anyway.
  */
-export function RecordView({ id }: { id: string }) {
+export function RecordView({ id, edit = false }: { id: string; edit?: boolean }) {
   const me = useMe();
   const queryClient = useQueryClient();
   const kinds = useKinds();
   const key = ["staff", "record", id];
   const record = useQuery({ queryKey: key, queryFn: () => staff<RecordDetail>(recordPath(id)) });
+  const sections = useSections(id);
   const openedId = record.data?.id;
   const openedLabel = record.data ? recordTitle(record.data) : null;
   useEffect(() => {
     if (openedId && openedLabel) rememberRecent({ id: openedId, label: openedLabel });
   }, [openedId, openedLabel]);
-  const [panel, setPanel] = useState<Panel>(null);
+  const [panel, setPanel] = useState<Panel>(edit ? "edit" : null);
   const [cascade, setCascade] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [checkError, setCheckError] = useState<unknown>(null);
   const [effects, setEffects] = useState<Effect[]>([]);
 
-  const reload = () => queryClient.invalidateQueries({ queryKey: key });
+  // A change can show in the sections, the history, a person's bars and the tables: read them again.
+  const reload = () => queryClient.invalidateQueries({ queryKey: ["staff"] });
 
   /** Withdraw, restore and clear: a reason-only write (§29). */
   const action = useMutation({
@@ -92,16 +99,143 @@ export function RecordView({ id }: { id: string }) {
   const labels = fieldLabels(r.fields);
   const kind = kinds.data.find((k) => k.kind === r.kind);
   const unverified = r.fields.filter((f) => f.shown && !f.shown.verified);
-  const editor = canEdit(me);
-  const checker = canVerify(me);
+  const editor = canEdit(me) && edit;
+  const checker = canVerify(me) && edit;
+  const self = `/admin/record?id=${encodeURIComponent(id)}`;
   const refusal = action.error ?? checkError;
   const hasChildren = refusal instanceof StaffError && refusal.code === "has_children";
   const children = hasChildren ? ((refusal as StaffError).details?.children as unknown[] | undefined)?.map((c) => formText(c)) ?? [] : [];
   const title = recordTitle(r);
-  const addable = (CHILDREN[r.kind] ?? []).flatMap((c) => {
-    const spec = kinds.data.find((k) => k.kind === c.kind && k.can_create);
-    return spec ? [{ ...c, label: splitLabel(spec.label).name }] : [];
-  });
+
+  const details = (
+    <div className="flex flex-col gap-6">
+      <section aria-label="Values" className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-note">
+          <thead>
+            <tr className="border-b-2 border-border text-row-meta text-muted-foreground">
+              {checker && !r.withdrawn && <th className="p-2">Tick</th>}
+              <th className="p-2">Field</th>
+              <th className="p-2">Value</th>
+              <th className="p-2">Status</th>
+              <th className="p-2">Source</th>
+              {editor && <th className="p-2" />}
+            </tr>
+          </thead>
+          <tbody>
+            {r.fields.map((f) => (
+              <tr key={f.key} className="border-b border-border align-top">
+                {checker && !r.withdrawn && (
+                  <td className="p-2">
+                    {f.shown && !f.shown.verified && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Tick ${f.label}`}
+                        checked={picked.has(f.key)}
+                        onChange={(e) => {
+                          const next = new Set(picked);
+                          if (e.target.checked) next.add(f.key);
+                          else next.delete(f.key);
+                          setPicked(next);
+                        }}
+                      />
+                    )}
+                  </td>
+                )}
+                <td className="p-2">
+                  <span className="font-bold">{f.label}</span>
+                  {f.required && <span className="block text-row-meta text-muted-foreground">Required</span>}
+                </td>
+                <td className="p-2 break-words">
+                  {f.shown ? shownText(f, f.shown.value) : <span className="text-muted-foreground">Not added</span>}
+                  {f.history.length > 0 && (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-row-meta text-muted-foreground">History ({f.history.length})</summary>
+                      <ol className="mt-1 flex flex-col gap-1 text-row-meta">
+                        {f.history.map((h) => (
+                          <li key={h.claim_id}>
+                            {shownText(f, h.value)} · {h.recorded_at.slice(0, 10)} by {h.recorded_by ?? "?"}
+                            {readable(h.reason) && ` · “${readable(h.reason)}”`}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
+                </td>
+                <td className="p-2">
+                  {f.shown ? f.shown.verified ? <Badge tone="ok">✓ Verified</Badge> : <Badge tone="warn">? Not verified yet</Badge> : <Badge tone="muted">—</Badge>}
+                </td>
+                <td className="p-2 text-row-meta">
+                  {f.shown?.source ? (
+                    <>
+                      <a className="underline" href={`/source/${f.shown.source}`} target="_blank" rel="noreferrer">
+                        View source
+                      </a>
+                      <span className="block text-muted-foreground">{f.shown.source}</span>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                  {f.shown?.source_kind && <span className="block text-muted-foreground">{f.shown.source_kind.replace(/_/g, " ")}</span>}
+                </td>
+                {editor && (
+                  <td className="p-2">
+                    {!r.withdrawn && f.shown && !f.required && !f.create_only && (
+                      <Button variant="ghost" size="back" onClick={() => (action.reset(), setCheckError(null), setPanel({ clear: f.key }))}>
+                        Clear
+                      </Button>
+                    )}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      {r.withdrawal_history.length > 0 && (
+        <section className="text-note">
+          <h2 className="text-row-title font-bold">Withdrawals and restores</h2>
+          <ul className="text-row-meta">
+            {r.withdrawal_history.map((h) => (
+              <li key={h.claim_id}>
+                {h.value === true || h.value === "true" ? "Withdrawn" : "Restored"} · {h.recorded_at.slice(0, 10)} by {h.recorded_by ?? "?"}
+                {readable(h.reason) && ` · “${readable(h.reason)}”`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+
+  const tabs = [
+    { label: "Details", panel: details },
+    ...(sections.data?.sections ?? []).map((s) => ({
+      label: `${splitLabel(s.label).name} ${s.count}`,
+      panel: (
+        <SectionPanel
+          parent={r.id}
+          section={s}
+          spec={kinds.data.find((k) => k.kind === s.kind)}
+          own={ownSection(r.kind, s.kind, s.via)}
+          editing={canEdit(me) && edit && !r.withdrawn}
+        />
+      ),
+    })),
+    // Photos on the kinds that take them (N31), and any image another kind already has.
+    ...(r.kind in PHOTO_ROLES || sections.data?.images.length
+      ? [
+          {
+            label: `Photos ${sections.data?.images.length ?? 0}`,
+            panel: <PhotosPanel parent={r.id} parentKind={r.kind} images={(sections.data?.images ?? []) as ImageRow[]} editing={canEdit(me) && edit && !r.withdrawn && r.kind in PHOTO_ROLES} />,
+          },
+        ]
+      : []),
+    ...(BOUNDARY_KINDS.has(r.kind) ? [{ label: "Boundaries", panel: <BoundariesPanel place={r.id} editing={canEdit(me) && edit && !r.withdrawn} /> }] : []),
+    ...(r.kind === "field_observation" ? [{ label: "Documents", panel: <ObservationDocs id={r.id} editing={canEdit(me) && edit && !r.withdrawn} /> }] : []),
+    ...(r.kind === "source_record" ? [{ label: "Cited by", panel: <CitedBy id={id} canVerifyAll={checker && !r.withdrawn} /> }] : []),
+    { label: "History", panel: <RecordHistory id={id} /> },
+  ];
 
   return (
     <article className="flex flex-col gap-6">
@@ -115,11 +249,25 @@ export function RecordView({ id }: { id: string }) {
           </a>
         )}
         {r.redirected_from && <p className="text-note">Opened from {r.redirected_from}, which was merged into this record.</p>}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {r.withdrawn ? <Badge tone="bad">Withdrawn: not on the public site</Badge> : <Badge tone="ok">Live on the public site</Badge>}
-          {unverified.length > 0 ? <Badge tone="warn">? {unverified.length} value(s) awaiting a checker</Badge> : <Badge tone="ok">All values verified</Badge>}
+          {unverified.length > 0 ? <Badge tone="warn">? {unverified.length} not verified yet</Badge> : <Badge tone="ok">✓ All values verified</Badge>}
+          {(canEdit(me) || canVerify(me)) &&
+            (edit ? (
+              <Link href={self} className={buttonVariants({ variant: "outline" })}>
+                Done: back to view
+              </Link>
+            ) : (
+              <Link href={`${self}&edit=1`} className={buttonVariants()}>
+                Edit
+              </Link>
+            ))}
         </div>
+        {edit && <p className="text-note text-muted-foreground">Edit mode: changes are previewed before anything is saved.</p>}
       </div>
+
+      {r.kind === "person" && <PersonBars id={r.id} />}
+      {sections.data && <WorkedOut kind={r.kind} row={sections.data.record} />}
 
       <div className="flex flex-wrap gap-2">
         {editor && !r.withdrawn && kind && (
@@ -139,7 +287,7 @@ export function RecordView({ id }: { id: string }) {
         )}
       </div>
 
-      {panel === "edit" && kind && (
+      {editor && panel === "edit" && kind && (
         <RecordForm
           kind={kind}
           record={r}
@@ -197,26 +345,6 @@ export function RecordView({ id }: { id: string }) {
         />
       )}
 
-      {editor && !r.withdrawn && addable.length > 0 && (
-        <section aria-labelledby="add-linked" className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
-          <h2 id="add-linked" className="text-row-title font-bold">
-            Add to {title}
-          </h2>
-          <p className="text-note text-muted-foreground">Each record added here is linked to {title} automatically.</p>
-          <div className="flex flex-wrap gap-2">
-            {addable.map((c) => (
-              <Link
-                key={c.kind}
-                href={`/admin/new?${new URLSearchParams({ kind: c.kind, field: c.field, parent: r.id })}`}
-                className={buttonVariants({ variant: "outline" })}
-              >
-                + Add {c.label.toLowerCase()}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       {checker && !r.withdrawn && unverified.length > 0 && (
         <section className="flex flex-col gap-2 rounded-md border-2 border-foreground bg-card p-4">
           <h2 className="text-row-title font-bold">Verify</h2>
@@ -225,8 +353,8 @@ export function RecordView({ id }: { id: string }) {
             <Button disabled={verify.isPending || picked.size === 0} onClick={() => verify.mutate([...picked])}>
               {verify.isPending ? "Verifying…" : `Verify ${picked.size} ticked`}
             </Button>
-            <Button variant="outline" disabled={verify.isPending} onClick={() => setPicked(new Set(unverified.map((f) => f.key)))}>
-              Tick all
+            <Button variant="outline" disabled={verify.isPending} onClick={() => verify.mutate(unverified.map((f) => f.key))}>
+              {`Verify all ${unverified.length} ${unverified.length === 1 ? "value" : "values"}`}
             </Button>
           </div>
           <ErrorNote error={verify.error} />
@@ -238,106 +366,69 @@ export function RecordView({ id }: { id: string }) {
         </section>
       )}
 
-      <section aria-label="Values" className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-note">
-          <thead>
-            <tr className="border-b-2 border-border text-row-meta text-muted-foreground">
-              {checker && !r.withdrawn && <th className="p-2">Tick</th>}
-              <th className="p-2">Field</th>
-              <th className="p-2">Value</th>
-              <th className="p-2">Status</th>
-              <th className="p-2">Source</th>
-              <th className="p-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {r.fields.map((f) => (
-              <tr key={f.key} className="border-b border-border align-top">
-                {checker && !r.withdrawn && (
-                  <td className="p-2">
-                    {f.shown && !f.shown.verified && (
-                      <input
-                        type="checkbox"
-                        aria-label={`Tick ${f.label}`}
-                        checked={picked.has(f.key)}
-                        onChange={(e) => {
-                          const next = new Set(picked);
-                          if (e.target.checked) next.add(f.key);
-                          else next.delete(f.key);
-                          setPicked(next);
-                        }}
-                      />
-                    )}
-                  </td>
-                )}
-                <td className="p-2">
-                  <span className="font-bold">{f.label}</span>
-                  {f.required && <span className="block text-row-meta text-muted-foreground">Required</span>}
-                </td>
-                <td className="p-2 break-words">
-                  {f.shown ? shownText(f, f.shown.value) : <span className="text-muted-foreground">Not added</span>}
-                  {f.history.length > 0 && (
-                    <details className="mt-1">
-                      <summary className="cursor-pointer text-row-meta text-muted-foreground">History ({f.history.length})</summary>
-                      <ol className="mt-1 flex flex-col gap-1 text-row-meta">
-                        {f.history.map((h) => (
-                          <li key={h.claim_id}>
-                            {shownText(f, h.value)} · {h.recorded_at.slice(0, 10)} by {h.recorded_by ?? "?"}
-                            {readable(h.reason) && ` · “${readable(h.reason)}”`}
-                          </li>
-                        ))}
-                      </ol>
-                    </details>
-                  )}
-                </td>
-                <td className="p-2">
-                  {f.shown ? f.shown.verified ? <Badge tone="ok">Verified</Badge> : <Badge tone="warn">? Awaiting check</Badge> : <Badge tone="muted">—</Badge>}
-                </td>
-                <td className="p-2 text-row-meta">
-                  {f.shown?.source ? (
-                    <>
-                      <a className="underline" href={`/source/${f.shown.source}`} target="_blank" rel="noreferrer">
-                        View source
-                      </a>
-                      <span className="block text-muted-foreground">{f.shown.source}</span>
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                  {f.shown?.source_kind && <span className="block text-muted-foreground">{f.shown.source_kind.replace(/_/g, " ")}</span>}
-                </td>
-                <td className="p-2">
-                  {editor && !r.withdrawn && f.shown && !f.required && !f.create_only && (
-                    <Button variant="ghost" size="back" onClick={() => (action.reset(), setCheckError(null), setPanel({ clear: f.key }))}>
-                      Clear
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <LinkedRecords id={id} />
-      {r.kind === "source_record" && <CitedBy id={id} />}
-
-      {r.withdrawal_history.length > 0 && (
-        <section className="text-note">
-          <h2 className="text-row-title font-bold">Withdrawals and restores</h2>
-          <ul className="text-row-meta">
-            {r.withdrawal_history.map((h) => (
-              <li key={h.claim_id}>
-                {h.value === true || h.value === "true" ? "Withdrawn" : "Restored"} · {h.recorded_at.slice(0, 10)} by {h.recorded_by ?? "?"}
-                {readable(h.reason) && ` · “${readable(h.reason)}”`}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <RecordHistory id={id} />
+      <ErrorNote error={sections.error} />
+      {sections.isPending ? <Loading label="Loading the record's sections…" /> : <Tabs label="Parts of this record" tabs={tabs} panelClassName="pt-4" />}
     </article>
+  );
+}
+
+/**
+ * What the server works out for this record (N33, N35, N37): a promise's or work's status and progress or money, an
+ * affidavit's totals by owner. Read only: they follow from the stored values.
+ */
+function WorkedOut({ kind, row }: { kind: string; row: Record<string, unknown> }) {
+  if (kind === "affidavit") {
+    const totals = row.totals_paise as { assets?: Record<string, number>; liabilities?: Record<string, number> } | undefined;
+    const owners = [...new Set([...Object.keys(totals?.assets ?? {}), ...Object.keys(totals?.liabilities ?? {})])].sort((a, b) => (a === "all" ? 1 : b === "all" ? -1 : 0));
+    const money = (v?: number) => (typeof v === "number" ? formatPaise(v, "en") : "—");
+    return (
+      <section aria-labelledby="worked-out" className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4 text-note">
+        <h2 id="worked-out" className="text-row-title font-bold">
+          Totals (worked out)
+        </h2>
+        {owners.length > 0 && (
+          <table className="text-left">
+            <thead className="text-row-meta text-muted-foreground">
+              <tr>
+                <th className="pr-6">Owner</th>
+                <th className="pr-6">Assets</th>
+                <th>Liabilities</th>
+              </tr>
+            </thead>
+            <tbody>
+              {owners.map((o) => (
+                <tr key={o} className={o === "all" ? "font-bold" : undefined}>
+                  <td className="pr-6">{o === "all" ? "All" : codeLabel(o)}</td>
+                  <td className="pr-6">{money(totals?.assets?.[o])}</td>
+                  <td>{money(totals?.liabilities?.[o])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <p className="text-muted-foreground">A pending case is not a conviction.</p>
+      </section>
+    );
+  }
+  const columns = (WORKED_OUT[kind] ?? []).filter((c) => row[c.key] !== undefined);
+  if (!columns.length) return null;
+  return (
+    <section aria-labelledby="worked-out" className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4 text-note">
+      <h2 id="worked-out" className="text-row-title font-bold">
+        Worked out from the values
+      </h2>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+        {columns.map((c) => {
+          const v = row[c.key];
+          return (
+            <div key={c.key} className="contents">
+              <dt className="text-muted-foreground">{c.title}</dt>
+              <dd>{c.text && v && typeof v === "object" ? c.text(v as Record<string, unknown>) : workedText(v)}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
   );
 }
 

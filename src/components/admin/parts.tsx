@@ -48,12 +48,13 @@ export function useRecordTitle(id: string | undefined) {
 
 /**
  * Drop-down choices from the target kinds (GET /options/{kind}, admin notes A10): live records only, current ones first,
- * ≤ 50 each. An empty `q` lists the first choices, so they show before typing.
+ * ≤ 50 each. An empty `q` lists the first choices, so they show before typing. `filter` narrows them (hints.ts narrowFor).
  */
-export async function searchRecords(targets: string[], q: string, kindName: (code: string) => string): Promise<Option[]> {
+export async function searchRecords(targets: string[], q: string, kindName: (code: string) => string, filter: Record<string, string> = {}): Promise<Option[]> {
+  const query = new URLSearchParams({ ...filter, ...(q && { q }) }).toString();
   const lists = await Promise.all(
     targets.map((t) =>
-      staff<{ options: { id: string; label: string | null; detail: string | null }[] }>(`options/${encodeURIComponent(t)}${q ? `?q=${encodeURIComponent(q)}` : ""}`)
+      staff<{ options: { id: string; label: string | null; detail: string | null }[] }>(`options/${encodeURIComponent(t)}${query ? `?${query}` : ""}`)
         .then((r) =>
           r.options.map((o) => ({
             value: o.id,

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { recordPath, staff } from "@/lib/staff/client";
-import { ErrorNote, Labelled, REASON_MAX, inputClass } from "./parts";
+import { ErrorNote, Labelled, REASON_MAX, inputClass, useKinds } from "./parts";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
 
 type Item = { id: string; label?: string } | string;
@@ -33,6 +33,7 @@ export function BulkAdd({ mode, parent, prefillSource, onDone }: { mode: "contes
   const [busy, setBusy] = useState(false);
   const touch = () => (setPreview(null), setError(null));
   const what = mode === "contests" ? "contests" : "wards";
+  const kinds = useKinds();
 
   const send = async (check: boolean) => {
     const src = readSource(source);
@@ -86,7 +87,7 @@ export function BulkAdd({ mode, parent, prefillSource, onDone }: { mode: "contes
           </Labelled>
         </div>
       )}
-      <SourceBox value={source} editing={false} reason={reason} onChange={(s) => (setSource(s), touch())} />
+      <SourceBox value={source} editing={false} kind={kinds.data?.find((k) => k.kind === (mode === "contests" ? "contest" : "ward"))} reason={reason} onChange={(s) => (setSource(s), touch())} />
       <Labelled id="bulk-reason" label="Reason (required)" hint="Stored with every record added.">
         <textarea id="bulk-reason" className={cn(inputClass, "h-20 py-2")} maxLength={REASON_MAX} value={reason} onChange={(e) => (setReason(e.target.value), touch())} />
       </Labelled>

@@ -55,6 +55,8 @@ export const inMenu = (code: string) => !MENU_HIDDEN.has(code);
 export const addedOnOwnPage = (code: string) => !MENU_HIDDEN.has(code) && !LIST_ONLY.has(code);
 
 /** The kinds whose page a record of `code` is added from, e.g. office_term → ["person"]. */
+/** A section of a record page that is the record's own (added and changed there), not a record that only links back to it. */
+export const ownSection = (parentKind: string, kind: string, via: string) => (CHILDREN[parentKind] ?? []).some((c) => c.kind === kind && c.field === via);
 export const parentKindsOf = (code: string) => Object.keys(CHILDREN).filter((parent) => CHILDREN[parent].some((c) => c.kind === code));
 
 /** Where the menu sends a kind: the Person item opens the People page, which has the completeness bars (N1, N9). */

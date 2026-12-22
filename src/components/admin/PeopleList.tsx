@@ -245,11 +245,37 @@ function RecordLink({ r }: { r: Row }) {
 }
 
 /** One person (GET /staff/v1/people/{id}): sections, affidavits, official IDs, merges and the values still showing ?. */
-function PersonDetail({ id }: { id: string }) {
-  const q = useQuery({
+const usePerson = (id: string) =>
+  useQuery({
     queryKey: ["staff", "people", "one", id],
     queryFn: () => staff<Detail>(`people/${encodeURIComponent(id)}`),
   });
+
+/** A person's completeness and verified bars (N10). */
+function Bars({ d }: { d: Detail }) {
+  return (
+    <div className="flex flex-wrap gap-8 rounded-md border-2 border-border bg-card p-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-row-title font-bold">Completeness</h2>
+        <Meter label="Completeness" value={d.completeness.filled} max={d.completeness.counted} text={`${d.completeness.filled} of ${d.completeness.counted}`} />
+        {d.completeness.missing.length > 0 && <p className="text-row-meta">Missing: {d.completeness.missing.map((m) => m.label).join(", ")}</p>}
+      </div>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-row-title font-bold">Verified</h2>
+        {verifiedMeter(d.verification, "Verified values")}
+      </div>
+    </div>
+  );
+}
+
+/** The two bars at the top of a person's record page (GET /people/{id}); nothing while loading or if it fails. */
+export function PersonBars({ id }: { id: string }) {
+  const q = usePerson(id);
+  return q.data ? <Bars d={q.data} /> : null;
+}
+
+function PersonDetail({ id }: { id: string }) {
+  const q = usePerson(id);
   if (q.isPending) return <Loading />;
   if (q.error)
     return (
@@ -277,17 +303,7 @@ function PersonDetail({ id }: { id: string }) {
         </Link>
       </div>
 
-      <div className="flex flex-wrap gap-8 rounded-md border-2 border-border bg-card p-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-row-title font-bold">Completeness</h2>
-          <Meter label="Completeness" value={d.completeness.filled} max={d.completeness.counted} text={`${d.completeness.filled} of ${d.completeness.counted}`} />
-          {d.completeness.missing.length > 0 && <p className="text-row-meta">Missing: {d.completeness.missing.map((m) => m.label).join(", ")}</p>}
-        </div>
-        <div className="flex flex-col gap-1">
-          <h2 className="text-row-title font-bold">Verified</h2>
-          {verifiedMeter(d.verification, "Verified values")}
-        </div>
-      </div>
+      <Bars d={d} />
 
       <section aria-labelledby="waiting" className="flex flex-col gap-2">
         <h2 id="waiting" className="text-row-title font-bold">

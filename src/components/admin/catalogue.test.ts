@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, addedOnOwnPage, inMenu, kindHref, parentKindsOf } from "./catalogue";
+import { CATEGORIES, addedOnOwnPage, inMenu, kindHref, ownSection, parentKindsOf } from "./catalogue";
 import { CHILDREN } from "./hints";
 import { addRecent, readRecent } from "./RecentRecords";
 
@@ -42,5 +42,16 @@ describe("recently opened", () => {
   it("ignores broken stored data", () => {
     expect(readRecent("not json")).toEqual([]);
     expect(readRecent('[{"id":1}]')).toEqual([]);
+  });
+});
+
+describe("record page sections", () => {
+  it("changes a record's own sections in place, and only lists records that link back to it", () => {
+    expect(ownSection("party", "party_role", "party_id")).toBe(true);
+    expect(ownSection("person", "office_term", "person_id")).toBe(true);
+    // A front's House terms name it as the ruling front: they are changed on the House term's page.
+    expect(ownSection("front", "legislature_term", "ruling_front_id")).toBe(false);
+    // The same kind linked by another field is not the record's own.
+    expect(ownSection("party", "office_term", "party_id")).toBe(false);
   });
 });

@@ -219,6 +219,15 @@ const PHONE = /(^|\D)(\+?91)?[6-9]\d{9}(\D|$)/;
  * The form's text for one field → the value to send, or the problem. "" is no value (`value` undefined); whether a
  * value is required is checked by the caller. The API checks again and its answer wins.
  */
+/** A date typed as staff write it, day first (31-03-2026, 31/3/2026 or 31.03.2026), as the API's YYYY-MM-DD; anything else as typed. */
+export function dmyToIso(text: string): string {
+  const m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(text.trim());
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : text.trim();
+}
+
+/** A stored date (YYYY-MM-DD) as the form shows it: 31-03-2026. */
+export const isoToDmy = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join("-") : iso);
+
 export function parseValue(field: FieldSpec, raw: string): { value?: unknown; error?: string } {
   const text = raw.trim();
   if (text === "") return {};
@@ -231,8 +240,9 @@ export function parseValue(field: FieldSpec, raw: string): { value?: unknown; er
     case "plain":
       return { value: text };
     case "date": {
-      const ok = /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
-      return ok ? { value: text } : { error: "Use a real date as YYYY-MM-DD." };
+      const iso = dmyToIso(text);
+      const ok = /^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(`${iso}T00:00:00Z`).toISOString().startsWith(iso);
+      return ok ? { value: iso } : { error: "Use a real date as DD-MM-YYYY, such as 31-03-2026." };
     }
     case "year":
       return /^\d{4}$/.test(text) ? { value: Number(text) } : { error: "Use a four-digit year." };

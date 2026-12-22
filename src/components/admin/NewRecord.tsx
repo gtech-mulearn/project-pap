@@ -122,7 +122,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
 }
 
 /** The `next` offers of a save (A33): each opens the add page already filled in. */
-function NextOffers({ saved, kinds }: { saved: { id: string; next: NextOffer[] }; kinds: KindSpec[] }) {
+export function NextOffers({ saved, kinds }: { saved: { id: string; next: NextOffer[] }; kinds: KindSpec[] }) {
   return (
     <section aria-label="What to add next" className="flex flex-col gap-3 rounded-md border-2 border-foreground bg-card p-4 text-note">
       <p className="font-bold">Saved. You may want to add these next:</p>

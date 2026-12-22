@@ -1,24 +1,40 @@
 "use client";
 
-import { formatPaise } from "@/lib/api/format";
-import { parseValue, rupeesToPaise, staff, type FieldSpec } from "@/lib/staff/client";
-import { codeLabel, kindLabel } from "./catalogue";
-import { codesFor, fieldHint } from "./hints";
+import Link from "next/link";
+import { formatCount } from "@/lib/api/format";
+import { parseValue, rupeesToPaise, type FieldSpec } from "@/lib/staff/client";
+import { addedOnOwnPage, codeLabel, kindLabel } from "./catalogue";
+import { codesFor, fieldHint, narrowFor } from "./hints";
 import { Labelled, inputClass, searchRecords, useKinds, useRecordTitle } from "./parts";
-import { SearchSelect, type Option } from "./SearchSelect";
+import { SearchSelect } from "./SearchSelect";
+
+/** An amount in words, as staff say it: 12000000000 paise → "12 crore rupees", 350000 → "3,500 rupees". */
+export function amountWords(paise: number): string {
+  const rupees = paise / 100;
+  const n = (v: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(v);
+  if (Math.abs(rupees) >= 1e7) return `${n(rupees / 1e7)} crore rupees`;
+  if (Math.abs(rupees) >= 1e5) return `${n(rupees / 1e5)} lakh rupees`;
+  return `${n(rupees)} rupees`;
+}
+
+/** A valid amount with Indian grouping, as the box shows it after you leave it: 12000000 → "1,20,00,000". */
+export const groupRupees = (raw: string) => {
+  const paise = parseValue({ key: "", type: "paise", label: "", required: false }, rupeesToPaise(raw)).value;
+  return typeof paise === "number" ? (paise % 100 ? new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2 }).format(paise / 100) : formatCount(paise / 100)) : raw;
+};
 
 /** The help under a field: what the value type expects (§29 "Value types"). */
 function typeHint(field: FieldSpec, raw: string): string | undefined {
   switch (field.type) {
     case "paise": {
       const paise = parseValue(field, rupeesToPaise(raw));
-      const words = typeof paise.value === "number" && Number.isSafeInteger(paise.value) ? ` · ${formatPaise(paise.value, "en")}` : "";
+      const words = typeof paise.value === "number" && Number.isSafeInteger(paise.value) ? ` · ${amountWords(paise.value)}` : "";
       return `In rupees, figures only (1,20,00,000 or 1200000.50), not words such as "35 lakh"${words}`;
     }
     case "text":
       return field.language === "ml" ? "In Malayalam script." : undefined;
     case "date":
-      return "Pick the date, or type it as day, month, year.";
+      return "Day, month, year: 31-03-2026.";
     case "year":
       return "Four digits, such as 2026.";
     default:
@@ -42,6 +58,7 @@ export function FieldInput({
   value,
   values = {},
   onChange,
+  onBlur,
   error,
   idPrefix,
 }: {
@@ -50,6 +67,8 @@ export function FieldInput({
   value: string;
   values?: Record<string, string>;
   onChange: (v: string) => void;
+  /** Leaving a typed field: the form checks it then (N15). */
+  onBlur?: () => void;
   error?: string;
   idPrefix: string;
 }) {
@@ -80,25 +99,32 @@ export function FieldInput({
     );
   } else if (field.type === "bool") {
     control = (
-      <select {...common} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Choose yes or no</option>
-        <option value="true">Yes</option>
-        <option value="false">No</option>
-      </select>
+      <SearchSelect
+        id={id}
+        value={value}
+        onChange={onChange}
+        invalid={!!error}
+        describedBy={described}
+        options={[
+          { value: "true", label: "Yes" },
+          { value: "false", label: "No" },
+        ]}
+      />
     );
   } else if (field.type === "ref") {
-    control = <RefInput id={id} field={field} value={value} values={values} onChange={onChange} invalid={!!error} describedBy={described} kindName={(c) => kindLabel(kinds.data, c)} />;
+    control = <RefInput id={id} kind={kind} field={field} value={value} values={values} onChange={onChange} invalid={!!error} describedBy={described} kindName={(c) => kindLabel(kinds.data, c)} />;
   } else {
     const numeric = ["whole", "year"].includes(field.type);
     control = (
       <input
         {...common}
-        type={field.type === "date" ? "date" : field.type === "url" ? "url" : "text"}
+        type={field.type === "url" ? "url" : "text"}
         inputMode={field.type === "paise" || field.type === "number" ? "decimal" : numeric ? "numeric" : undefined}
         lang={field.language}
-        placeholder={placeholder ?? (field.type === "paise" ? "1,20,00,000" : undefined)}
+        placeholder={placeholder ?? (field.type === "paise" ? "1,20,00,000" : field.type === "date" ? "31-03-2026" : undefined)}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
       />
     );
   }
@@ -111,9 +137,14 @@ export function FieldInput({
   );
 }
 
-/** A link to another record: search by name and pick it (no ID typed, N40). Words the API also accepts (literals) are offered too. */
+/**
+ * A link to another record: search by name and pick it (no ID typed, N40). Words the API also accepts (literals) are
+ * offered too. The choices narrow to what fits the rest of the form (hints.ts narrowFor). When the record is not there
+ * yet, a link adds it in a new tab (D11), so this form is kept.
+ */
 function RefInput({
   id,
+  kind,
   field,
   value,
   values,
@@ -123,6 +154,7 @@ function RefInput({
   kindName,
 }: {
   id: string;
+  kind: string;
   field: FieldSpec;
   value: string;
   values: Record<string, string>;
@@ -136,29 +168,33 @@ function RefInput({
   const isLiteral = literals.includes(value);
   const title = useRecordTitle(value && !isLiteral ? value : undefined);
   const names = targets.map(kindName).join(" or ").toLowerCase() || "record";
-  // A party position's role must be one of the same party's roles (A21): offer only those once the party is picked.
-  const party = field.key === "party_role_id" ? values.party_id : "";
+  const filter = narrowFor(kind, field.key, values) ?? {};
+  const addable = targets.length === 1 && addedOnOwnPage(targets[0]);
   return (
-    <SearchSelect
-      id={id}
-      value={value}
-      selectedLabel={isLiteral ? codeLabel(value) : title}
-      onChange={onChange}
-      invalid={invalid}
-      describedBy={describedBy}
-      placeholder={`Search a ${names} by name`}
-      searchKey={[targets, party]}
-      search={async (q) => [
-        ...literals.filter((l) => codeLabel(l).toLowerCase().includes(q.toLowerCase())).map((l) => ({ value: l, label: codeLabel(l) })),
-        ...(await (party ? partyRoles(party, q) : searchRecords(targets, q, kindName))),
-      ]}
-    />
+    <div className="flex flex-col gap-1">
+      <SearchSelect
+        id={id}
+        value={value}
+        selectedLabel={isLiteral ? codeLabel(value) : title}
+        onChange={onChange}
+        invalid={invalid}
+        describedBy={describedBy}
+        placeholder={`Search a ${names} by name`}
+        searchKey={[targets, filter]}
+        search={async (q) => [
+          ...literals.filter((l) => codeLabel(l).toLowerCase().includes(q.toLowerCase())).map((l) => ({ value: l, label: codeLabel(l) })),
+          ...(await searchRecords(targets, q, kindName, filter)),
+        ]}
+      />
+      {addable && (
+        <span className="text-row-meta text-muted-foreground">
+          Not in the list?{" "}
+          <Link className="underline" href={`/admin/new?kind=${encodeURIComponent(targets[0])}`} target="_blank" rel="noreferrer">
+            Add the {names} (new tab)
+          </Link>
+          , then search again.
+        </span>
+      )}
+    </div>
   );
-}
-
-/** One party's roles (GET /options/party_role?party_id=, A10: any field key filters the options). */
-async function partyRoles(party: string, q: string): Promise<Option[]> {
-  const params = new URLSearchParams({ party_id: party, ...(q && { q }) });
-  const r = await staff<{ options: { id: string; label: string | null; detail: string | null }[] }>(`options/party_role?${params}`).catch(() => ({ options: [] }));
-  return r.options.map((o) => ({ value: o.id, label: o.label ?? o.id, hint: o.detail ?? undefined }));
 }
