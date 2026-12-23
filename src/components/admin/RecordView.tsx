@@ -10,10 +10,16 @@ import { StaffError, canEdit, canVerify, formText, recordPath, staff, type Field
 import { useMe } from "./AdminShell";
 import { codeLabel, fieldLabels, splitLabel } from "./catalogue";
 import { CHILDREN } from "./hints";
-import { Badge, ErrorNote, Loading, ReasonAction, recordTitle, useKinds } from "./parts";
+import { Badge, ErrorNote, Loading, ReasonAction, recordTitle, shortList, useKinds, withAccepted } from "./parts";
 import { RecordForm } from "./RecordForm";
+import { CitedBy, LinkedRecords, readable, RecordHistory } from "./RecordSections";
 
 type Panel = null | "edit" | "withdraw" | "restore" | { clear: string };
+/** What else a write does, from its preview answer (admin notes N17). */
+type Effect = { code: string; message: string; links?: { id: string; label: string }[] };
+
+/** An uploaded source's ID holds its file hash; its first 12 characters are the source's short ID (§33). */
+const UPLOADED = "pap-src:sha256:";
 
 /**
  * One record (GET /records/{id}, §29): publication status (live or withdrawn), each value's verification status
@@ -30,13 +36,14 @@ export function RecordView({ id }: { id: string }) {
   const [cascade, setCascade] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [checkError, setCheckError] = useState<unknown>(null);
+  const [effects, setEffects] = useState<Effect[]>([]);
 
   const reload = () => queryClient.invalidateQueries({ queryKey: key });
 
   /** Withdraw, restore and clear: a reason-only write (§29). */
   const action = useMutation({
-    mutationFn: ({ path, method, reason }: { path: string; method: string; reason: string }) =>
-      staff(path, { method, body: { reason, ...(cascade ? { cascade: true } : {}) } }),
+    mutationFn: ({ path, method, reason, accept = [] }: { path: string; method: string; reason: string; accept?: string[] }) =>
+      staff(path, { method, body: withAccepted({ reason, ...(cascade ? { cascade: true } : {}) }, accept) }),
     onSuccess: async () => {
       toast.success("Saved.");
       setPanel(null);
@@ -48,8 +55,11 @@ export function RecordView({ id }: { id: string }) {
   /** The same reason-only write with ?check=1: the server checks it and saves nothing (admin notes N17). */
   const check = async ({ path, method, reason }: { path: string; method: string; reason: string }) => {
     setCheckError(null);
+    setEffects([]);
     try {
-      await staff(path, { method, body: { reason, ...(cascade ? { cascade: true } : {}) }, check: true });
+      const answer = await staff<{ effects?: Effect[] } | null>(path, { method, body: { reason, ...(cascade ? { cascade: true } : {}) }, check: true });
+      setEffects(answer?.effects ?? []);
+      return answer;
     } catch (e) {
       setCheckError(e);
       throw e;
@@ -101,6 +111,11 @@ export function RecordView({ id }: { id: string }) {
         </p>
         <h1 className="text-section-title font-bold break-words">{title}</h1>
         <code className="text-row-meta break-all text-muted-foreground">{r.id}</code>
+        {r.id.startsWith(UPLOADED) && (
+          <a className="self-start text-note underline" href={`/api/staff/documents/${r.id.slice(UPLOADED.length, UPLOADED.length + 12)}/file`} target="_blank" rel="noreferrer">
+            Open the stored file (new tab)
+          </a>
+        )}
         {r.redirected_from && <p className="text-note">Opened from {r.redirected_from}, which was merged into this record.</p>}
         <div className="flex flex-wrap gap-2">
           {r.withdrawn ? <Badge tone="bad">Withdrawn: not on the public site</Badge> : <Badge tone="ok">Live on the public site</Badge>}
@@ -146,20 +161,23 @@ export function RecordView({ id }: { id: string }) {
           cascade={panel === "withdraw" && hasChildren ? { checked: cascade, onChange: setCascade, children } : undefined}
           onCancel={() => setPanel(null)}
           effect={
-            panel === "withdraw" ? (
-              <>
-                <strong>{title}</strong> will be withdrawn: it disappears from the public site{r.kind === "person" ? " (their public page is hidden)" : ""}, and staff can still find it and
-                restore it at any time.{cascade && children.length > 0 && ` The records that belong to it are withdrawn too: ${children.join(", ")}.`}
-              </>
-            ) : (
-              <>
-                <strong>{title}</strong> will be restored and shown on the public site again.
-              </>
-            )
+            <>
+              {panel === "withdraw" ? (
+                <>
+                  <strong>{title}</strong> will be withdrawn: it disappears from the public site{r.kind === "person" ? " (their public page is hidden)" : ""}, and staff can still find it and
+                  restore it at any time.{cascade && children.length > 0 && ` The records that belong to it are withdrawn too: ${shortList(children)}.`}
+                </>
+              ) : (
+                <>
+                  <strong>{title}</strong> will be restored and shown on the public site again.
+                </>
+              )}
+              <EffectList effects={effects} />
+            </>
           }
           onPreview={(reason) => check(panel === "withdraw" ? { path: recordPath(id), method: "DELETE", reason } : { path: recordPath(id, "/restore"), method: "POST", reason })}
-          onSubmit={(reason) =>
-            action.mutate(panel === "withdraw" ? { path: recordPath(id), method: "DELETE", reason } : { path: recordPath(id, "/restore"), method: "POST", reason })
+          onSubmit={(reason, accept) =>
+            action.mutate(panel === "withdraw" ? { path: recordPath(id), method: "DELETE", reason, accept } : { path: recordPath(id, "/restore"), method: "POST", reason, accept })
           }
         />
       )}
@@ -173,10 +191,11 @@ export function RecordView({ id }: { id: string }) {
           effect={
             <>
               The value of <strong>{labels[panel.clear] ?? panel.clear}</strong> on <strong>{title}</strong> will be removed. Its history is kept.
+              <EffectList effects={effects} />
             </>
           }
           onPreview={(reason) => check({ path: recordPath(id, `/fields/${encodeURIComponent(panel.clear)}`), method: "DELETE", reason })}
-          onSubmit={(reason) => action.mutate({ path: recordPath(id, `/fields/${encodeURIComponent(panel.clear)}`), method: "DELETE", reason })}
+          onSubmit={(reason, accept) => action.mutate({ path: recordPath(id, `/fields/${encodeURIComponent(panel.clear)}`), method: "DELETE", reason, accept })}
         />
       )}
 
@@ -197,9 +216,6 @@ export function RecordView({ id }: { id: string }) {
               </Link>
             ))}
           </div>
-          <p className="text-row-meta text-muted-foreground">
-            The records already linked to this one are not listed here yet: the staff API does not return them with the record (admin notes A5, A7, A17–A25).
-          </p>
         </section>
       )}
 
@@ -269,7 +285,7 @@ export function RecordView({ id }: { id: string }) {
                         {f.history.map((h) => (
                           <li key={h.claim_id}>
                             {shownText(f, h.value)} · {h.recorded_at.slice(0, 10)} by {h.recorded_by ?? "?"}
-                            {h.reason ? ` · “${h.reason}”` : ""}
+                            {readable(h.reason) && ` · “${readable(h.reason)}”`}
                           </li>
                         ))}
                       </ol>
@@ -305,6 +321,9 @@ export function RecordView({ id }: { id: string }) {
         </table>
       </section>
 
+      <LinkedRecords id={id} />
+      {r.kind === "source_record" && <CitedBy id={id} />}
+
       {r.withdrawal_history.length > 0 && (
         <section className="text-note">
           <h2 className="text-row-title font-bold">Withdrawals and restores</h2>
@@ -312,13 +331,34 @@ export function RecordView({ id }: { id: string }) {
             {r.withdrawal_history.map((h) => (
               <li key={h.claim_id}>
                 {h.value === true || h.value === "true" ? "Withdrawn" : "Restored"} · {h.recorded_at.slice(0, 10)} by {h.recorded_by ?? "?"}
-                {h.reason ? ` · “${h.reason}”` : ""}
+                {readable(h.reason) && ` · “${readable(h.reason)}”`}
               </li>
             ))}
           </ul>
         </section>
       )}
+
+      <RecordHistory id={id} />
     </article>
+  );
+}
+
+/** The preview's `effects`: what else the change does, in the server's words. */
+function EffectList({ effects }: { effects: Effect[] }) {
+  if (!effects.length) return null;
+  return (
+    <ul aria-label="What else happens" className="mt-2 list-disc pl-5">
+      {effects.map((e) => (
+        <li key={e.code}>
+          {e.message}
+          {e.links?.map((l) => (
+            <Link key={l.id} className="ml-2 underline" href={`/admin/record?id=${encodeURIComponent(l.id)}`} target="_blank" rel="noreferrer">
+              {l.label}
+            </Link>
+          ))}
+        </li>
+      ))}
+    </ul>
   );
 }
 

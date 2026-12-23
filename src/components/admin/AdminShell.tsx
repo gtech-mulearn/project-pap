@@ -9,6 +9,7 @@ import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { SIGNED_OUT_EVENT, StaffError, canAdmin, canUpload, canVerify, roleLabels, staff, type Me } from "@/lib/staff/client";
 import { categorise } from "./catalogue";
+import { GlobalSearch } from "./GlobalSearch";
 import { ErrorNote, Loading, useKinds } from "./parts";
 import { PendingSteps } from "./PendingSteps";
 import { SignIn } from "./SignIn";
@@ -82,6 +83,7 @@ export function AdminShell({ children, kind }: { children: ReactNode; kind?: str
               PAP staff console
             </Link>
           </div>
+          {ready && <GlobalSearch />}
           {ready && <SessionBar me={me.data} />}
         </div>
       </header>
@@ -148,6 +150,7 @@ function ConsoleNav({ me, kind, onNavigate }: { me: Me; kind?: string; onNavigat
     <nav aria-label="Console" className="flex flex-col gap-4 p-3">
       <div className="flex flex-col gap-0.5">
         {item("/admin", "Dashboard", pathname === "/admin" && !kind)}
+        {item("/admin/people", "People", pathname === "/admin/people")}
         {canVerify(me) && item("/admin/queue", "To verify", pathname === "/admin/queue")}
         {canUpload(me) && item("/admin/upload", "Upload a data sheet", pathname === "/admin/upload")}
         {item("/admin/coverage", "Coverage register", pathname === "/admin/coverage")}

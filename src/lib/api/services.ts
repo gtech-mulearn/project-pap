@@ -94,11 +94,15 @@ export const getPerson = cache((personId: string) => apiGetOrNull<PersonDetail>(
 
 // ---- Works, funds, loans, overview (docs §11, §12, §16)
 
-/** Works in a place. `total` and `sanctionedPaise` cover every match, not only the first page. */
+/** Every work in a place (all pages). `total` and `sanctionedPaise` come from the first page's meta. */
 export const listWorks = cache(async (placeId: string) => {
-  const page = await apiGetEnvelope<Work[]>("/works", { place: placeId, limit: 100 });
-  const totals = page.meta.totals as { sanctioned_paise?: number | null } | undefined;
-  return { works: page.data, total: page.meta.total ?? page.data.length, sanctionedPaise: totals?.sanctioned_paise ?? null };
+  // Same URL as apiGetAll's first page, so Next's fetch cache answers it once.
+  const [first, works] = await Promise.all([
+    apiGetEnvelope<Work[]>("/works", { place: placeId, limit: 100, offset: 0 }),
+    apiGetAll<Work>("/works", { place: placeId }),
+  ]);
+  const totals = first.meta.totals as { sanctioned_paise?: number | null } | undefined;
+  return { works, total: first.meta.total ?? works.length, sanctionedPaise: totals?.sanctioned_paise ?? null };
 });
 
 /**

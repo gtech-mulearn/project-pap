@@ -9,7 +9,7 @@ import { CODE_LABELS } from "./hints";
 export const CATEGORIES: { id: string; title: string; blurb: string; kinds: string[] }[] = [
   { id: "people", title: "People and offices", blurb: "Who holds or held a post, and their profile links.", kinds: ["person", "person_link", "office_term", "post", "legislature_term"] },
   { id: "elections", title: "Elections", blurb: "Elections, the seat contests in them and the candidates.", kinds: ["election", "contest", "candidacy"] },
-  { id: "parties", title: "Parties and fronts", blurb: "Parties, alliances, which party is in which front, and party roles.", kinds: ["party", "front", "front_membership", "party_position"] },
+  { id: "parties", title: "Parties and fronts", blurb: "Parties, alliances, which party is in which front, and party roles.", kinds: ["party", "party_role", "front", "front_membership", "party_position"] },
   {
     id: "places",
     title: "Places",

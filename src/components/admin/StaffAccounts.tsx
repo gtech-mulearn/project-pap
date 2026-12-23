@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui";
@@ -9,23 +9,25 @@ import { canAdmin, staff, type StaffRole, type StaffUser } from "@/lib/staff/cli
 import { useMe } from "./AdminShell";
 import { Badge, ErrorNote, Labelled, Loading, REASON_MAX, inputClass } from "./parts";
 
-const ROLES: { role: StaffRole; label: string; what: string }[] = [
-  { role: "extractor", label: "Extractor", what: "Checks and uploads filled data sheets." },
-  { role: "checker", label: "Checker", what: "Verifies values against their sources." },
-  { role: "editor", label: "Editor", what: "Adds and corrects records, withdraws and restores them." },
-  { role: "admin", label: "Admin", what: "Everything, plus staff accounts and roles." },
-];
-const roleLabel = (r: string) => ROLES.find((x) => x.role === r)?.label ?? r;
+/** GET /users/roles: the role and state drop-downs (§28). */
+type Choices = {
+  roles: { code: StaffRole; label: string; description: string; national: boolean; requires_mfa: boolean }[];
+  states: { code: string; label: string }[];
+};
+/** The national choice in GET /users/roles; a grant sends it as `state: null` (§28 "state ... leave it out (or null)"). */
+const NATIONAL = "in";
 
-/**
- * shortcut: the states a role can cover are listed here (only Kerala is loaded); an endpoint with state names waits
- * on admin notes A27. "" is national, which the API allows for admin only.
- */
-const STATES = [
-  { code: "kl", label: "Kerala" },
-  { code: "", label: "National (admin only)" },
-];
-const stateLabel = (s: string | null) => STATES.find((x) => x.code === (s ?? ""))?.label ?? s ?? "National";
+function useChoices() {
+  const found = useQuery({ queryKey: ["staff", "user-roles"], staleTime: Infinity, queryFn: () => staff<Choices>("users/roles") });
+  const data = found.data ?? { roles: [], states: [] };
+  return {
+    ...data,
+    error: found.error,
+    roleLabel: (r: string) => data.roles.find((x) => x.code === r)?.label ?? r,
+    stateLabel: (s: string | null) => data.states.find((x) => x.code === (s ?? NATIONAL))?.label ?? s ?? "National",
+  };
+}
+type ChoiceHelpers = ReturnType<typeof useChoices>;
 
 /** A temporary password to hand over once: 16 characters from letters and digits that are not easily confused. */
 function generatePassword(): string {
@@ -36,21 +38,40 @@ function generatePassword(): string {
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "Never");
 
+type Page = { users: StaffUser[]; total: number; page: number; page_size: number; pages: number };
+const STATUS: Record<string, { label: string; query?: Record<string, string> }> = {
+  "": { label: "Any status" },
+  active: { label: "Active", query: { active: "true" } },
+  inactive: { label: "Deactivated", query: { active: "false" } },
+  locked: { label: "Locked", query: { locked: "true" } },
+  nomfa: { label: "2FA not set up", query: { mfa: "false" } },
+};
+
 /**
  * Staff accounts and roles (admin notes N41), admins only, on GET/POST /staff/v1/users and its account actions. The
- * API has no preview (?check=1) for account actions yet (A27), so each change shows what it will do and asks for a
- * tick before it is sent.
+ * list is searched and paged by the server; every change is previewed with ?check=1 (which runs the server's guards,
+ * such as "the last admin") before it is confirmed.
  */
 export function StaffAccounts() {
   const me = useMe();
-  const users = useQuery({ queryKey: ["staff", "users"], enabled: canAdmin(me), queryFn: () => staff<{ users: StaffUser[] }>("users") });
+  const choices = useChoices();
+  const [filter, setFilter] = useState({ q: "", role: "", status: "" });
+  const [text, setText] = useState("");
+  const [page, setPage] = useState(1);
+  const params = new URLSearchParams({ page: String(page), page_size: "50", ...(filter.q && { q: filter.q }), ...(filter.role && { role: filter.role }), ...STATUS[filter.status].query });
+  const users = useQuery({
+    queryKey: ["staff", "users", params.toString()],
+    enabled: canAdmin(me),
+    placeholderData: keepPreviousData,
+    queryFn: () => staff<Page>(`users?${params}`),
+  });
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const change = (next: Partial<typeof filter>) => (setFilter({ ...filter, ...next }), setPage(1));
 
   if (!canAdmin(me)) return <p className="text-note">Staff accounts can be managed by admins only.</p>;
 
   const list = users.data?.users ?? [];
-  const activeAdmins = list.filter((u) => u.is_active && u.roles.some((g) => g.role === "admin")).length;
 
   return (
     <section className="flex flex-col gap-5">
@@ -61,7 +82,37 @@ export function StaffAccounts() {
         </div>
         {!adding && <Button onClick={() => setAdding(true)}>+ Add account</Button>}
       </div>
-      {adding && <AddAccount onDone={() => setAdding(false)} />}
+      <ErrorNote error={choices.error} />
+      {adding && <AddAccount choices={choices} onDone={() => setAdding(false)} />}
+      <form
+        role="search"
+        className="grid gap-3 md:grid-cols-[1fr_12rem_12rem_auto] md:items-end"
+        onSubmit={(e) => (e.preventDefault(), change({ q: text.trim() }))}
+      >
+        <Labelled id="acc-q" label="Username or name">
+          <input id="acc-q" type="search" className={inputClass} value={text} onChange={(e) => setText(e.target.value)} />
+        </Labelled>
+        <Labelled id="acc-filter-role" label="Role">
+          <select id="acc-filter-role" className={inputClass} value={filter.role} onChange={(e) => change({ role: e.target.value })}>
+            <option value="">Any role</option>
+            {choices.roles.map((r) => (
+              <option key={r.code} value={r.code}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </Labelled>
+        <Labelled id="acc-filter-status" label="Status">
+          <select id="acc-filter-status" className={inputClass} value={filter.status} onChange={(e) => change({ status: e.target.value })}>
+            {Object.entries(STATUS).map(([code, s]) => (
+              <option key={code} value={code}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </Labelled>
+        <Button type="submit">Search</Button>
+      </form>
       {users.isPending && <Loading />}
       <ErrorNote error={users.error} />
       {users.data && (
@@ -79,18 +130,29 @@ export function StaffAccounts() {
             </thead>
             <tbody>
               {list.map((u) => (
-                <AccountRow key={u.id} user={u} self={u.id === me.id} lastAdmin={activeAdmins <= 1} open={open === u.id} onToggle={() => setOpen(open === u.id ? null : u.id)} />
+                <AccountRow key={u.id} user={u} self={u.id === me.id} choices={choices} open={open === u.id} onToggle={() => setOpen(open === u.id ? null : u.id)} />
               ))}
             </tbody>
           </table>
-          {list.length === 0 && <p className="p-2 text-note">No accounts yet.</p>}
+          {list.length === 0 && <p className="p-2 text-note">No accounts match.</p>}
+          <nav aria-label="Pages" className="flex flex-wrap items-center gap-3 p-2 text-note">
+            <span>
+              {users.data.total} account{users.data.total === 1 ? "" : "s"} · page {users.data.page} of {Math.max(users.data.pages, 1)}
+            </span>
+            <Button variant="outline" size="back" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              Previous
+            </Button>
+            <Button variant="outline" size="back" disabled={page >= users.data.pages} onClick={() => setPage(page + 1)}>
+              Next
+            </Button>
+          </nav>
         </div>
       )}
     </section>
   );
 }
 
-function AccountRow({ user, self, lastAdmin, open, onToggle }: { user: StaffUser; self: boolean; lastAdmin: boolean; open: boolean; onToggle: () => void }) {
+function AccountRow({ user, self, choices, open, onToggle }: { user: StaffUser; self: boolean; choices: ChoiceHelpers; open: boolean; onToggle: () => void }) {
   return (
     <>
       <tr className="border-b border-border align-top">
@@ -99,7 +161,15 @@ function AccountRow({ user, self, lastAdmin, open, onToggle }: { user: StaffUser
           <span className="block text-row-meta text-muted-foreground">{user.username}</span>
         </td>
         <td className="p-2">
-          {user.roles.length ? user.roles.map((g) => <span key={g.id} className="block">{roleLabel(g.role)} · {stateLabel(g.state)}</span>) : <span className="text-muted-foreground">No role</span>}
+          {user.roles.length ? (
+            user.roles.map((g) => (
+              <span key={g.id} className="block">
+                {choices.roleLabel(g.role)} · {choices.stateLabel(g.state)}
+              </span>
+            ))
+          ) : (
+            <span className="text-muted-foreground">No role</span>
+          )}
         </td>
         <td className="p-2">
           <div className="flex flex-wrap gap-1">
@@ -119,7 +189,7 @@ function AccountRow({ user, self, lastAdmin, open, onToggle }: { user: StaffUser
       {open && (
         <tr className="border-b border-border">
           <td colSpan={6} className="p-2">
-            <ManageAccount user={user} self={self} lastAdmin={lastAdmin} />
+            <ManageAccount user={user} self={self} choices={choices} />
           </td>
         </tr>
       )}
@@ -127,16 +197,18 @@ function AccountRow({ user, self, lastAdmin, open, onToggle }: { user: StaffUser
   );
 }
 
-type Action = { title: string; effect: ReactNode; warning?: string; needsReason?: boolean; run: (reason: string) => Promise<unknown> };
+/** `run(reason, true)` is the ?check=1 preview: the server runs every guard and saves nothing. */
+type Action = { title: string; effect: ReactNode; warning?: string; needsReason?: boolean; run: (reason: string, check: boolean) => Promise<unknown> };
 
-function ManageAccount({ user, self, lastAdmin }: { user: StaffUser; self: boolean; lastAdmin: boolean }) {
+function ManageAccount({ user, self, choices }: { user: StaffUser; self: boolean; choices: ChoiceHelpers }) {
   const queryClient = useQueryClient();
   const [action, setAction] = useState<Action | null>(null);
   const [password, setPassword] = useState<string | null>(null);
   const [role, setRole] = useState<StaffRole>("editor");
   const [state, setState] = useState("kl");
+  const { roleLabel, stateLabel } = choices;
   const path = `users/${encodeURIComponent(user.id)}`;
-  const isAdmin = user.roles.some((g) => g.role === "admin");
+  const post = (to: string, body: unknown, check: boolean) => staff(`${path}/${to}`, { method: "POST", body, check });
   const done = async () => {
     toast.success("Saved.");
     setAction(null);
@@ -148,25 +220,25 @@ function ManageAccount({ user, self, lastAdmin }: { user: StaffUser; self: boole
       ? {
           title: "Deactivate",
           effect: `${user.display_name} can no longer sign in, and every open session of theirs ends at once.`,
-          warning: self ? "This is your own account: you will be signed out." : isAdmin && lastAdmin ? "This is the last active admin." : undefined,
+          warning: self ? "This is your own account: the server refuses this." : undefined,
           needsReason: true,
-          run: (reason) => staff(`${path}/deactivate`, { method: "POST", body: { reason } }),
+          run: (reason, check) => post("deactivate", { reason }, check),
         }
-      : { title: "Reactivate", effect: `${user.display_name} can sign in again.`, needsReason: true, run: (reason) => staff(`${path}/reactivate`, { method: "POST", body: { reason } }) },
+      : { title: "Reactivate", effect: `${user.display_name} can sign in again.`, needsReason: true, run: (reason, check) => post("reactivate", { reason }, check) },
     {
       title: "Reset password",
       effect: `${user.display_name} gets a new temporary password, shown to you once, to hand over. They change it at their next sign-in; their open sessions end.`,
-      run: async () => {
+      run: async (_, check) => {
         const next = generatePassword();
-        await staff(`${path}/password`, { method: "POST", body: { password: next } });
-        setPassword(next);
+        await post("password", { password: next }, check);
+        if (!check) setPassword(next);
       },
     },
-    ...(user.locked ? [{ title: "Unlock", effect: `${user.display_name} can try to sign in again at once.`, run: () => staff(`${path}/unlock`, { method: "POST" }) }] : []),
+    ...(user.locked ? [{ title: "Unlock", effect: `${user.display_name} can try to sign in again at once.`, run: (_: string, check: boolean) => post("unlock", undefined, check) }] : []),
     {
       title: "Reset 2FA",
       effect: `${user.display_name} sets up two-factor sign-in again at their next sign-in (for a lost phone). Their open sessions end.`,
-      run: () => staff(`${path}/mfa/reset`, { method: "POST" }),
+      run: (_, check) => post("mfa/reset", undefined, check),
     },
   ];
 
@@ -188,14 +260,9 @@ function ManageAccount({ user, self, lastAdmin }: { user: StaffUser; self: boole
                 setAction({
                   title: `Remove ${roleLabel(g.role).toLowerCase()} role`,
                   effect: `${user.display_name} loses the ${roleLabel(g.role).toLowerCase()} role for ${stateLabel(g.state)}.`,
-                  warning:
-                    g.role === "admin" && lastAdmin
-                      ? "This is the last active admin: the server refuses to remove it."
-                      : g.role === "admin" && self
-                        ? "This is your own account: you lose access to staff accounts and roles at once."
-                        : undefined,
+                  warning: g.role === "admin" && self ? "This is your own account: the server refuses to remove your own admin role." : undefined,
                   needsReason: true,
-                  run: (reason) => staff(`${path}/roles/${encodeURIComponent(g.id)}`, { method: "DELETE", body: { reason } }),
+                  run: (reason, check) => staff(`${path}/roles/${encodeURIComponent(g.id)}`, { method: "DELETE", body: { reason }, check }),
                 })
               }
             >
@@ -204,16 +271,16 @@ function ManageAccount({ user, self, lastAdmin }: { user: StaffUser; self: boole
           </div>
         ))}
         <div className="flex flex-wrap items-end gap-2">
-          <RoleChoice id={`role-${user.id}`} role={role} state={state} onRole={setRole} onState={setState} />
+          <RoleChoice id={`role-${user.id}`} choices={choices} role={role} state={state} onRole={setRole} onState={setState} />
           <Button
             variant="outline"
             onClick={() =>
               setAction({
                 title: `Add ${roleLabel(role).toLowerCase()} role`,
-                effect: `${user.display_name} gets the ${roleLabel(role).toLowerCase()} role for ${stateLabel(state)}: ${ROLES.find((r) => r.role === role)?.what}`,
-                warning: !state && role !== "admin" ? "Only the admin role can be national: choose a state." : undefined,
+                effect: `${user.display_name} gets the ${roleLabel(role).toLowerCase()} role for ${stateLabel(state)}: ${choices.roles.find((r) => r.code === role)?.description ?? ""}`,
+                warning: nationalNotAllowed(choices, role, state) ? "Only the admin role can be national: choose a state." : undefined,
                 needsReason: true,
-                run: (reason) => staff(`${path}/roles`, { method: "POST", body: { role, state: state || null, reason } }),
+                run: (reason, check) => post("roles", { role, state: state === NATIONAL ? null : state, reason }, check),
               })
             }
           >
@@ -229,27 +296,71 @@ function ManageAccount({ user, self, lastAdmin }: { user: StaffUser; self: boole
         ))}
       </div>
       {action && <Confirm key={action.title} action={action} onCancel={() => setAction(null)} onDone={done} />}
+      <AccountHistory id={user.id} />
     </div>
   );
 }
 
-function RoleChoice({ id, role, state, onRole, onState }: { id: string; role: StaffRole; state: string; onRole: (r: StaffRole) => void; onState: (s: string) => void }) {
+const nationalNotAllowed = (choices: ChoiceHelpers, role: string, state: string) => state === NATIONAL && !choices.roles.find((r) => r.code === role)?.national;
+
+type HistoryEvent = { at: string; by: string | null; event: string; label: string; details: { reason?: { en?: string }; role?: string; state?: string | null } & Record<string, unknown> };
+
+/** GET /users/{id}/history, read when opened: what happened to the account and which admin did it, newest first. */
+function AccountHistory({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const history = useQuery({
+    queryKey: ["staff", "users", id, "history"],
+    enabled: open,
+    queryFn: () => staff<{ total: number; events: HistoryEvent[] }>(`users/${encodeURIComponent(id)}/history`),
+  });
+  return (
+    <details className="text-note" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer font-bold">Account history</summary>
+      <div className="mt-2 flex flex-col gap-1">
+        {history.isPending && open && <Loading />}
+        <ErrorNote error={history.error} />
+        {history.data?.events.length === 0 && <p>Nothing has happened to this account yet.</p>}
+        {history.data && history.data.events.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {history.data.events.map((ev, i) => (
+              <li key={`${ev.at}-${i}`}>
+                <span className="text-muted-foreground">{when(ev.at)}</span> · {ev.label}
+                {ev.details.role && ` (${ev.details.role}${ev.details.state ? `, ${ev.details.state}` : ""})`}
+                {" · "}
+                {ev.by === null ? "by the account itself" : ev.by === "system" ? "automatic" : `by ${ev.by}`}
+                {ev.details.reason?.en && <span className="block text-row-meta text-muted-foreground">Reason: {ev.details.reason.en}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {history.data && history.data.total > history.data.events.length && (
+          <p className="text-row-meta text-muted-foreground">
+            Showing the newest {history.data.events.length} of {history.data.total} events.
+          </p>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function RoleChoice({ id, choices, role, state, onRole, onState }: { id: string; choices: ChoiceHelpers; role: StaffRole; state: string; onRole: (r: StaffRole) => void; onState: (s: string) => void }) {
   return (
     <>
       <Labelled id={`${id}-role`} label="Role">
         <select id={`${id}-role`} className={inputClass} value={role} onChange={(e) => onRole(e.target.value as StaffRole)}>
-          {ROLES.map((r) => (
-            <option key={r.role} value={r.role}>
-              {r.label}: {r.what}
+          {choices.roles.map((r) => (
+            <option key={r.code} value={r.code}>
+              {r.label}: {r.description}
+              {r.requires_mfa ? " (needs 2FA)" : ""}
             </option>
           ))}
         </select>
       </Labelled>
       <Labelled id={`${id}-state`} label="State it covers">
         <select id={`${id}-state`} className={inputClass} value={state} onChange={(e) => onState(e.target.value)}>
-          {STATES.map((s) => (
+          {choices.states.map((s) => (
             <option key={s.code} value={s.code}>
-              {s.label}
+              {s.code === NATIONAL ? `${s.label} (admin only)` : s.label}
             </option>
           ))}
         </select>
@@ -258,9 +369,10 @@ function RoleChoice({ id, role, state, onRole, onState }: { id: string; role: St
   );
 }
 
-/** What the change will do, a warning if any, a reason when the API stores one, a tick, then the change. */
+/** What the change will do and a reason when the API stores one; "Preview" asks the server (?check=1), then a tick and the change. */
 function Confirm({ action, onCancel, onDone }: { action: Action; onCancel: () => void; onDone: () => void }) {
   const [reason, setReason] = useState("");
+  const [previewed, setPreviewed] = useState(false);
   const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -270,13 +382,15 @@ function Confirm({ action, onCancel, onDone }: { action: Action; onCancel: () =>
       className="flex flex-col gap-3 rounded-md border-2 border-foreground p-3 text-note"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (previewed && !ticked) return;
         if (action.needsReason && !reason.trim()) return setProblem("Give a reason: it is stored with the change.");
         setProblem(undefined);
         setBusy(true);
         setError(null);
         try {
-          await action.run(reason.trim());
-          onDone();
+          await action.run(reason.trim(), !previewed);
+          if (previewed) onDone();
+          else setPreviewed(true);
         } catch (err) {
           setError(err);
         } finally {
@@ -289,16 +403,27 @@ function Confirm({ action, onCancel, onDone }: { action: Action; onCancel: () =>
       {action.warning && <p className="rounded-md bg-verify p-2">Warning: {action.warning}</p>}
       {action.needsReason && (
         <Labelled id="account-reason" label="Reason (required)" error={problem}>
-          <textarea id="account-reason" className={cn(inputClass, "h-16 py-2")} maxLength={REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <textarea
+            id="account-reason"
+            className={cn(inputClass, "h-16 py-2")}
+            maxLength={REASON_MAX}
+            value={reason}
+            onChange={(e) => (setReason(e.target.value), setPreviewed(false), setTicked(false))}
+          />
         </Labelled>
       )}
-      <label className="flex items-center gap-2">
-        <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />I have checked this change.
-      </label>
       <ErrorNote error={error} />
+      {previewed && (
+        <section aria-label="Preview" className="flex flex-col gap-2 rounded-md bg-verify p-2">
+          <p className="font-bold">Preview: the server accepts this change. Nothing is saved yet.</p>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />I have checked this change.
+          </label>
+        </section>
+      )}
       <div className="flex gap-2">
-        <Button type="submit" disabled={busy || !ticked}>
-          {busy ? "Saving…" : "Confirm"}
+        <Button type="submit" disabled={busy || (previewed && !ticked)}>
+          {busy ? (previewed ? "Saving…" : "Checking…") : previewed ? "Confirm" : "Preview"}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
           Cancel
@@ -307,6 +432,7 @@ function Confirm({ action, onCancel, onDone }: { action: Action; onCancel: () =>
     </form>
   );
 }
+
 
 function OneTimePassword({ password, name }: { password: string; name: string }) {
   return (
@@ -325,16 +451,18 @@ function OneTimePassword({ password, name }: { password: string; name: string })
 }
 
 /** POST /users: username, name, email (only its hash is kept), a temporary password and the first role. */
-function AddAccount({ onDone }: { onDone: () => void }) {
+function AddAccount({ choices, onDone }: { choices: ChoiceHelpers; onDone: () => void }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ username: "", display_name: "", email: "", password: generatePassword() });
   const [role, setRole] = useState<StaffRole>("editor");
   const [state, setState] = useState("kl");
+  const [previewed, setPreviewed] = useState(false);
   const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [created, setCreated] = useState<{ name: string; password: string } | null>(null);
-  const set = (k: keyof typeof form, v: string) => (setForm({ ...form, [k]: v }), setTicked(false));
+  const reset = () => (setPreviewed(false), setTicked(false));
+  const set = (k: keyof typeof form, v: string) => (setForm({ ...form, [k]: v }), reset());
 
   if (created) {
     return (
@@ -348,23 +476,32 @@ function AddAccount({ onDone }: { onDone: () => void }) {
   }
 
   const missing = !form.username.trim() || !form.display_name.trim() || !form.email.trim() || !form.password;
-  // The server's own rules (staff accounts API), checked here so a mistake shows before Confirm.
+  // The server's own rules (staff accounts API), checked here so a mistake shows before Preview.
   const badUsername = form.username.trim() !== "" && !/^[a-z][a-z0-9._-]{2,31}$/.test(form.username.trim());
   const badEmail = form.email.trim() !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
   const invalid = badUsername || badEmail;
-  const nationalNonAdmin = !state && role !== "admin";
+  const nationalNonAdmin = nationalNotAllowed(choices, role, state);
   return (
     <form
       className="flex flex-col gap-4 rounded-md border-2 border-border bg-card p-4"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (previewed && !ticked) return;
         setBusy(true);
         setError(null);
         try {
           await staff("users", {
             method: "POST",
-            body: { ...form, username: form.username.trim(), display_name: form.display_name.trim(), email: form.email.trim(), roles: [{ role, state: state || null }] },
+            check: !previewed,
+            body: {
+              ...form,
+              username: form.username.trim(),
+              display_name: form.display_name.trim(),
+              email: form.email.trim(),
+              roles: [{ role, state: state === NATIONAL ? null : state }],
+            },
           });
+          if (!previewed) return setPreviewed(true);
           await queryClient.invalidateQueries({ queryKey: ["staff", "users"] });
           setCreated({ name: form.display_name.trim(), password: form.password });
         } catch (err) {
@@ -398,25 +535,25 @@ function AddAccount({ onDone }: { onDone: () => void }) {
             </Button>
           </div>
         </Labelled>
-        <RoleChoice id="acc" role={role} state={state} onRole={(r) => (setRole(r), setTicked(false))} onState={(s) => (setState(s), setTicked(false))} />
+        <RoleChoice id="acc" choices={choices} role={role} state={state} onRole={(r) => (setRole(r), reset())} onState={(s) => (setState(s), reset())} />
       </div>
       {nationalNonAdmin && <p className="rounded-md bg-verify p-2 text-note">Warning: only the admin role can be national. Choose a state.</p>}
-      {!missing && !invalid && (
+      <ErrorNote error={error} />
+      {previewed && (
         <section aria-label="Preview" className="rounded-md border-2 border-foreground p-3 text-note">
-          <p className="font-bold">Preview: nothing is saved yet.</p>
+          <p className="font-bold">Preview: the server accepts this account. Nothing is saved yet.</p>
           <p>
-            A new account <strong>{form.username.trim()}</strong> for {form.display_name.trim()}, with the {roleLabel(role).toLowerCase()} role for {stateLabel(state)}. They must change the
-            password and set up two-factor sign-in where their role needs it.
+            A new account <strong>{form.username.trim()}</strong> for {form.display_name.trim()}, with the {choices.roleLabel(role).toLowerCase()} role for {choices.stateLabel(state)}. They must
+            change the password and set up two-factor sign-in where their role needs it.
           </p>
           <label className="mt-2 flex items-center gap-2">
             <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />I have checked this change.
           </label>
         </section>
       )}
-      <ErrorNote error={error} />
       <div className="flex gap-2">
-        <Button type="submit" disabled={busy || missing || invalid || !ticked || nationalNonAdmin}>
-          {busy ? "Adding…" : "Confirm and add account"}
+        <Button type="submit" disabled={busy || missing || invalid || nationalNonAdmin || (previewed && !ticked)}>
+          {busy ? (previewed ? "Adding…" : "Checking…") : previewed ? "Confirm and add account" : "Preview"}
         </Button>
         <Button type="button" variant="outline" onClick={onDone} disabled={busy}>
           Cancel

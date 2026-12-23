@@ -3,7 +3,8 @@
  * N26–N39, N40, N46): a placeholder example, short help, when the field applies, readable labels for list codes,
  * and which records are added from inside another one (N50 rule 1).
  *
- * Fields and codes still come from GET /kinds: a field not named here simply has no example. The examples are
+ * Fields and codes still come from GET /kinds, and its own `placeholder`, `help` and code `options` win over these
+ * (A19): this file covers only what the server leaves out. A field named nowhere simply has no example. The examples are
  * illustrations (the notes ask for them to be checked and the Malayalam reviewed by a native speaker).
  */
 
@@ -44,7 +45,6 @@ const BY_FIELD: Record<string, FieldHint> = {
 const BY_KIND: Record<string, Record<string, FieldHint>> = {
   person: {
     "name.en": { placeholder: "Hibi Eden", help: "As on the official record, without a title such as Adv. or Dr. (those go in Title)." },
-    "name.ml": { placeholder: "ഹൈബി ഈഡൻ", help: NAME_ML },
   },
   person_link: {
     url: {

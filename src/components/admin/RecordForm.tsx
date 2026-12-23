@@ -15,20 +15,28 @@ import {
   staff,
   type FieldSpec,
   type KindSpec,
+  type NextOffer,
   type RecordDetail,
 } from "@/lib/staff/client";
-import { codeLabel, fieldLabels } from "./catalogue";
-import { FieldInput } from "./FieldInput";
+import { fieldLabels } from "./catalogue";
+import { FieldInput, optionLabel } from "./FieldInput";
 import { fieldApplies } from "./hints";
-import { ErrorNote, Labelled, REASON_MAX, inputClass, useRecordTitle } from "./parts";
+import { ErrorNote, Labelled, REASON_MAX, WarningList, codesToAccept, inputClass, useRecordTitle, withAccepted, type SaveWarning } from "./parts";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
 
 type Change = { field: string; before: { value: unknown } | null; after: { value: unknown } | null };
 /** A write's answer (§29): `changed`/`unchanged` for a correction, `id`/`values` for a new record. */
-type WriteAnswer = { check: boolean; saved: boolean; id: string; changed?: Change[]; unchanged?: string[]; values?: Record<string, { value: unknown }> };
-
-/** Required by the console on top of the API (admin notes N2: a new person needs the Malayalam name; A2 makes the API agree). */
-const ALSO_REQUIRED_ON_ADD: Record<string, string[]> = { person: ["name.ml"] };
+export type WriteAnswer = {
+  check: boolean;
+  saved: boolean;
+  id: string;
+  changed?: Change[];
+  unchanged?: string[];
+  values?: Record<string, { value: unknown }>;
+  warnings?: SaveWarning[];
+  /** Follow-on records the console can offer after the save (A33). */
+  next?: NextOffer[];
+};
 
 /** A form's text for a stored value (amounts in rupees). */
 const asText = (f: FieldSpec, value: unknown) => (f.type === "paise" ? paiseToRupees(value) : formText(value));
@@ -36,46 +44,64 @@ const asText = (f: FieldSpec, value: unknown) => (f.type === "paise" ? paiseToRu
 /**
  * Add a record (`record` absent: POST /kinds/{kind}/records, a source required) or correct one (PATCH /records/{id}
  * with only the changed fields and, as `expected`, the claim each changed field showed). Both are previewed with
- * ?check=1 first and saved only on "Confirm and save" (admin notes N17). `fixed` holds the fields the page sets
- * itself (a record added from inside its parent, N50): they are sent but not shown.
+ * ?check=1 first and saved only on "Confirm and save" (admin notes N17). Added on its `parent`'s page (A33, N50), it
+ * goes to POST /records/{parent}/add/{kind}: the server fills the parent field, so it is neither shown nor sent.
+ * `prefill` and `prefillSource` start a new record with values (and a source ID) already filled in, such as a `next` offer.
  */
 export function RecordForm({
   kind,
   record,
-  fixed = {},
+  parent,
+  prefill = {},
+  prefillSource,
   onSaved,
 }: {
   kind: KindSpec;
   record?: RecordDetail;
-  fixed?: Record<string, string>;
-  onSaved: (id: string) => void;
+  parent?: { id: string; field: string };
+  prefill?: Record<string, unknown>;
+  prefillSource?: string;
+  onSaved: (id: string, answer: WriteAnswer) => void;
 }) {
   const editing = !!record;
   // A source cites itself: its form has no Source box (admin notes N39, A30).
   const citesItself = kind.kind === "source_record";
   // A correction cannot change the fields that are part of the ID (create_only).
-  const fields = useMemo(() => {
-    const alsoRequired = editing ? [] : (ALSO_REQUIRED_ON_ADD[kind.kind] ?? []);
-    return (editing ? kind.fields.filter((f) => !f.create_only) : kind.fields).map((f) => (alsoRequired.includes(f.key) ? { ...f, required: true } : f));
-  }, [kind, editing]);
+  // A new record must also have every `required_on_create` field (a person's Malayalam name, A2). The parent field is the server's.
+  const fields = useMemo(
+    () =>
+      editing
+        ? kind.fields.filter((f) => !f.create_only)
+        : kind.fields.filter((f) => f.key !== parent?.field).map((f) => (f.required_on_create ? { ...f, required: true } : f)),
+    [kind, editing, parent?.field],
+  );
   const shown = useMemo(() => new Map(record?.fields.map((f) => [f.key, f.shown]) ?? []), [record]);
   const labels = useMemo(() => fieldLabels(kind.fields), [kind]);
   const original = useMemo(() => Object.fromEntries(fields.map((f) => [f.key, asText(f, shown.get(f.key)?.value)])), [fields, shown]);
 
   // A new record starts with any required code that has only one choice (currency_code: INR) already picked.
-  // Read once: the form is opened afresh for each record (and `fixed` comes from the page's address).
+  // Read once: the form is opened afresh for each record (and `prefill` comes from the page's address).
   const [initial] = useState<Record<string, string>>(() =>
-    editing ? original : Object.fromEntries(fields.map((f) => [f.key, fixed[f.key] ?? (f.type === "code" && f.required && f.codes?.length === 1 ? f.codes[0] : "")])),
+    editing
+      ? original
+      : Object.fromEntries(
+          fields.map((f) => [f.key, f.key in prefill ? asText(f, prefill[f.key]) : f.type === "code" && f.required && f.codes?.length === 1 ? f.codes[0] : ""]),
+        ),
   );
   const [values, setValues] = useState<Record<string, string>>(initial);
   const [reason, setReason] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
-  const [source, setSource] = useState(() => emptySource(editing ? "keep" : "link"));
+  const [source, setSource] = useState(() =>
+    prefillSource ? { ...emptySource("existing"), id: prefillSource, idLabel: "The source the earlier record cites" } : emptySource(editing ? "keep" : "link"),
+  );
   const [forceNew, setForceNew] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
   const [preview, setPreview] = useState<WriteAnswer | null>(null);
+  const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The preview's warnings that the save must accept (§29 "Warnings before a save").
+  const toAccept = codesToAccept(preview?.warnings);
 
   // Leaving with unsaved changes asks first (N16).
   const dirty = reason.trim() !== "" || fields.some((f) => (values[f.key] ?? "") !== (initial[f.key] ?? ""));
@@ -91,8 +117,8 @@ export function RecordForm({
     setError(null);
   };
 
-  const visible = fields.filter((f) => !(f.key in fixed) && fieldApplies(kind.kind, f.key, values));
-  const applies = (f: FieldSpec) => f.key in fixed || fieldApplies(kind.kind, f.key, values);
+  const visible = fields.filter((f) => fieldApplies(kind.kind, f.key, values));
+  const applies = (f: FieldSpec) => fieldApplies(kind.kind, f.key, values);
 
   /** The request body, or the problems found before sending. */
   const build = (): { body?: Record<string, unknown>; problems: Record<string, string> } => {
@@ -153,30 +179,44 @@ export function RecordForm({
     setBusy(true);
     setError(null);
     try {
-      const path = editing ? recordPath(record.id) : `kinds/${encodeURIComponent(kind.kind)}/records`;
-      const answer = await staff<WriteAnswer>(path, { method: editing ? "PATCH" : "POST", body, check });
-      if (check) setPreview(answer);
+      const path = editing
+        ? recordPath(record.id)
+        : parent
+          ? recordPath(parent.id, `/add/${encodeURIComponent(kind.kind)}?via=${encodeURIComponent(parent.field)}`)
+          : `kinds/${encodeURIComponent(kind.kind)}/records`;
+      const answer = await staff<WriteAnswer>(path, { method: editing ? "PATCH" : "POST", body: check ? body : withAccepted(body, toAccept), check });
+      if (check) {
+        setPreview(answer);
+        setAccepted(false);
+      }
       else {
         setValues(initial);
         setReason("");
-        onSaved(answer.id);
+        onSaved(answer.id, answer);
       }
     } catch (err) {
       setPreview(null);
       setError(err);
-      if (err instanceof StaffError) setProblems((p) => ({ ...p, ...err.fieldErrors }));
+      if (err instanceof StaffError) {
+        const found = err.fieldErrors;
+        // A refused source detail comes as a 400 whose message names it (`source.title_ml`, details null): show it in the Source box.
+        const sourceProblem = err.message.includes("`source") ? err.message : Object.entries(found).find(([k]) => k === "source" || k.startsWith("source."))?.[1];
+        setProblems((p) => ({ ...p, ...found, ...(sourceProblem && { source: sourceProblem }) }));
+      }
     } finally {
       setBusy(false);
     }
   };
 
   const duplicate = error instanceof StaffError && error.code === "possible_duplicate";
+  // 409 possible_duplicate: ErrorNote links the people in `details.same_name`.
   const exists = error instanceof StaffError && error.code === "exists" ? String(error.details?.id ?? "") : "";
 
-  // Warnings the console can see by itself (N16); the server's own warnings wait on admin notes A12.
+  // Warnings the console can see by itself (N16), used only while the server sends none of its own (A12).
   const warnings: string[] = [];
-  if (editing && kind.kind === "person" && !(values["name.ml"] ?? "").trim()) warnings.push("The Malayalam name is empty. Add it if you can (Name (Malayalam)).");
-  const reVerified = preview?.changed?.filter((c) => shown.get(c.field)?.verified).map((c) => labels[c.field] ?? c.field) ?? [];
+  const serverWarns = !!preview?.warnings;
+  if (!serverWarns && editing && kind.kind === "person" && !(values["name.ml"] ?? "").trim()) warnings.push("The Malayalam name is empty. Add it if you can (Name (Malayalam)).");
+  const reVerified = serverWarns ? [] : (preview?.changed?.filter((c) => shown.get(c.field)?.verified).map((c) => labels[c.field] ?? c.field) ?? []);
   if (reVerified.length) warnings.push(`A checker already verified ${reVerified.join(", ")}. After saving, the new value shows ? again until a checker verifies it.`);
 
   return (
@@ -274,12 +314,18 @@ export function RecordForm({
       )}
 
       {preview && <Preview answer={preview} editing={editing} fields={kind.fields} labels={labels} />}
+      <WarningList warnings={preview?.warnings} />
+      {toAccept.length > 0 && (
+        <label className="flex items-center gap-2 text-note">
+          <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />I have read the warnings and want to save anyway.
+        </label>
+      )}
 
       <div className="sticky bottom-0 flex flex-wrap gap-2 border-t-2 border-border bg-background py-3">
         <Button type="submit" variant={preview ? "outline" : "default"} disabled={busy}>
           {busy && !preview ? "Checking…" : preview ? "Preview again" : "Preview change"}
         </Button>
-        <Button type="button" disabled={busy || !preview} onClick={() => void send(false)}>
+        <Button type="button" disabled={busy || !preview || (toAccept.length > 0 && !accepted)} onClick={() => void send(false)}>
           {busy && preview ? "Saving…" : "Confirm and save"}
         </Button>
         {!preview && <span className="self-center text-row-meta text-muted-foreground">Nothing is saved until you confirm the preview.</span>}
@@ -295,7 +341,7 @@ function Value({ field, value }: { field?: FieldSpec; value: unknown }) {
   const title = useRecordTitle(ref);
   if (value === null || value === undefined || value === "") return <>—</>;
   if (ref) return <>{title ?? "…"}</>;
-  if (field?.type === "code" && typeof value === "string") return <>{codeLabel(value)}</>;
+  if (field?.type === "code" && typeof value === "string") return <>{optionLabel(field, value)}</>;
   if (field?.type === "bool") return <>{value === true || value === "true" ? "Yes" : "No"}</>;
   if (field?.type === "paise" && typeof value === "number") return <>{formatPaise(value, "en")}</>;
   return <>{formText(value)}</>;

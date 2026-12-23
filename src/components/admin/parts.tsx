@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -44,12 +45,22 @@ export function useRecordTitle(id: string | undefined) {
   return id && found.error ? "A record that could not be read" : found.data && recordTitle(found.data);
 }
 
-/** Live records of the target kinds whose shown text contains `q` (GET /kinds/{kind}/records?q=, 2+ letters, ≤ 50 each). */
+/**
+ * Drop-down choices from the target kinds (GET /options/{kind}, admin notes A10): live records only, current ones first,
+ * ≤ 50 each. An empty `q` lists the first choices, so they show before typing.
+ */
 export async function searchRecords(targets: string[], q: string, kindName: (code: string) => string): Promise<Option[]> {
   const lists = await Promise.all(
     targets.map((t) =>
-      staff<{ records: { id: string; title: string | null; withdrawn: boolean }[] }>(`kinds/${encodeURIComponent(t)}/records?q=${encodeURIComponent(q)}`)
-        .then((r) => r.records.filter((rec) => !rec.withdrawn).map((rec) => ({ value: rec.id, label: rec.title ?? rec.id, hint: targets.length > 1 ? kindName(t) : undefined })))
+      staff<{ options: { id: string; label: string | null; detail: string | null }[] }>(`options/${encodeURIComponent(t)}${q ? `?q=${encodeURIComponent(q)}` : ""}`)
+        .then((r) =>
+          r.options.map((o) => ({
+            value: o.id,
+            label: o.label ?? o.id,
+            // A link-only source's detail repeats its label (the URL): show it once.
+            hint: [targets.length > 1 ? kindName(t) : null, o.detail !== o.label ? o.detail : null].filter(Boolean).join(" · ") || undefined,
+          })),
+        )
         .catch(() => [] as Option[]),
     ),
   );
@@ -61,10 +72,13 @@ export function ErrorNote({ error, className, labels }: { error: unknown; classN
   if (!error) return null;
   const e = error instanceof StaffError ? error : null;
   const fields = e ? Object.entries(e.fieldErrors) : [];
-  const other = e?.details ? Object.entries(e.details).filter(([k]) => k !== "fields") : [];
+  // New warnings came up between the preview and the save (someone changed the data meanwhile).
+  const unaccepted = e?.code === "warnings_not_accepted" ? ((e.details?.warnings ?? []) as SaveWarning[]) : null;
+  const other = e?.details && !unaccepted ? Object.entries(e.details).filter(([k]) => k !== "fields") : [];
   return (
     <div role="alert" className={cn("rounded-md border-2 border-destructive bg-card p-3 text-note", className)}>
-      <p className="font-bold">{e ? e.message : "Something went wrong."}</p>
+      <p className="font-bold">{unaccepted ? "Nothing was saved: there are warnings to read. Preview again, then accept them." : e ? e.message : "Something went wrong."}</p>
+      {unaccepted && <WarningList warnings={unaccepted} className="mt-2" />}
       {e && <p className="text-row-meta text-muted-foreground">Code: {e.code}{e.status ? ` · HTTP ${e.status}` : ""}</p>}
       {fields.length > 0 && (
         <ul className="mt-1 list-disc pl-5">
@@ -76,11 +90,72 @@ export function ErrorNote({ error, className, labels }: { error: unknown; classN
         </ul>
       )}
       {other.length > 0 && (
-        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-row-meta">{JSON.stringify(Object.fromEntries(other), null, 2)}</pre>
+        <ul className="mt-1 list-disc pl-5">
+          {other.map(([k, v]) => (
+            <li key={k}>
+              <strong>{k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ")}</strong>: <DetailValue value={v} />
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
 }
+
+/** One `details` value in words: records as links, long lists cut short, anything else as compact JSON. */
+function DetailValue({ value }: { value: unknown }) {
+  const SHOWN = 5;
+  if (!Array.isArray(value)) return <>{typeof value === "object" && value !== null ? JSON.stringify(value) : String(value)}</>;
+  const more = value.length > SHOWN ? ` and ${value.length - SHOWN} more` : "";
+  return (
+    <>
+      {value.slice(0, SHOWN).map((item, i) => {
+        const rec = typeof item === "object" && item !== null && "id" in item ? (item as { id: string; label?: string; name?: string }) : null;
+        return (
+          <span key={i}>
+            {i > 0 && ", "}
+            {rec ? (
+              <Link className="underline" href={`/admin/record?id=${encodeURIComponent(rec.id)}`} target="_blank" rel="noreferrer">
+                {rec.label ?? rec.name ?? rec.id}
+              </Link>
+            ) : typeof item === "object" ? JSON.stringify(item) : String(item)}
+          </span>
+        );
+      })}
+      {more}
+    </>
+  );
+}
+
+/** A warning a write answers before saving (§29 "Warnings before a save"). */
+export type SaveWarning = { code: string; field: string | null; message: string; links?: { id: string; label: string }[]; needs_accepting: boolean };
+
+/** The codes a save must send in `accept_warnings`, or it answers 409 warnings_not_accepted. */
+export const codesToAccept = (warnings: SaveWarning[] = []) => warnings.filter((w) => w.needs_accepting).map((w) => w.code);
+
+/** A write's body plus `accept_warnings`, sent only when there is something to accept. */
+export const withAccepted = <T extends object>(body: T, codes: string[]) => (codes.length ? { ...body, accept_warnings: codes } : body);
+
+export function WarningList({ warnings, className }: { warnings?: SaveWarning[]; className?: string }) {
+  if (!warnings?.length) return null;
+  return (
+    <ul role="note" aria-label="Warnings" className={cn("flex flex-col gap-1 rounded-md border-2 border-foreground bg-verify p-3 text-note", className)}>
+      {warnings.map((w) => (
+        <li key={`${w.code}/${w.field ?? ""}`}>
+          {w.needs_accepting ? "Warning" : "Note"}: {w.message}
+          {w.links?.map((l) => (
+            <Link key={l.id} className="ml-2 underline" href={`/admin/record?id=${encodeURIComponent(l.id)}`} target="_blank" rel="noreferrer">
+              {l.label}
+            </Link>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "a, b, c, d, e and 120 more": a long list of IDs stays readable. */
+export const shortList = (items: string[], shown = 5) => items.slice(0, shown).join(", ") + (items.length > shown ? ` and ${items.length - shown} more` : "");
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
@@ -138,8 +213,9 @@ export function ReasonAction({
 }: {
   label: string;
   busyLabel: string;
-  onSubmit: (reason: string) => void;
-  /** Resolves when the server accepts the change in check mode; throws its refusal. */
+  /** `acceptWarnings`: the codes of the preview's warnings that need accepting (the tick accepts them). */
+  onSubmit: (reason: string, acceptWarnings: string[]) => void;
+  /** Resolves with the check-mode answer (its `warnings` are shown) when the server accepts the change; throws its refusal. */
   onPreview?: (reason: string) => Promise<unknown>;
   /** What the change will do, in words (shown in the preview). */
   effect: ReactNode;
@@ -154,7 +230,14 @@ export function ReasonAction({
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState<unknown>(null);
   const [ticked, setTicked] = useState(false);
+  const [warnings, setWarnings] = useState<SaveWarning[]>([]);
   const reset = () => (setPreviewed(false), setTicked(false));
+  // A save refused for new warnings goes back to the Preview step (state adjusted during render, not in an effect).
+  const [seenError, setSeenError] = useState(error);
+  if (error !== seenError) {
+    setSeenError(error);
+    if (error instanceof StaffError && error.code === "warnings_not_accepted") reset();
+  }
 
   const preview = async () => {
     const text = reason.trim();
@@ -165,7 +248,8 @@ export function ReasonAction({
     if (onPreview) {
       setChecking(true);
       try {
-        await onPreview(text);
+        const answer = (await onPreview(text)) as { warnings?: SaveWarning[] } | null | undefined;
+        setWarnings(answer?.warnings ?? []);
       } catch (e) {
         setCheckError(e);
         setChecking(false);
@@ -182,7 +266,7 @@ export function ReasonAction({
       onSubmit={(e) => {
         e.preventDefault();
         if (!previewed) return void preview();
-        if (ticked) onSubmit(reason.trim());
+        if (ticked) onSubmit(reason.trim(), codesToAccept(warnings));
       }}
     >
       <Labelled id="action-reason" label="Reason (required)" error={problem}>
@@ -193,7 +277,7 @@ export function ReasonAction({
           <input type="checkbox" checked={cascade.checked} onChange={(e) => (cascade.onChange(e.target.checked), reset())} />
           <span>
             Also withdraw the records that belong to this one:
-            <span className="block text-row-meta text-muted-foreground">{cascade.children.join(", ")}</span>
+            <span className="block text-row-meta text-muted-foreground">{shortList(cascade.children)}</span>
           </span>
         </label>
       )}
@@ -202,8 +286,10 @@ export function ReasonAction({
         <section aria-label="Preview" className="flex flex-col gap-2 rounded-md border-2 border-foreground p-3 text-note">
           <p className="font-bold">Preview: nothing is saved yet.</p>
           <div>{effect}</div>
+          <WarningList warnings={warnings} />
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />I have checked this change.
+            <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
+            {codesToAccept(warnings).length ? "I have read the warnings and checked this change." : "I have checked this change."}
           </label>
         </section>
       )}
