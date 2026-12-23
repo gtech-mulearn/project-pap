@@ -58,6 +58,8 @@ export type PersonPromise = {
   evidence: LangMap | null;
   /** Election year the promise was made for (the term chips); null when unknown. */
   year: number | null;
+  /** The front whose manifesto this promise is from ("UDF"), when the person stood on a front's; else absent. */
+  front?: LangMap | null;
 };
 
 /** One work in the MLA's seat as the Projects tab (Figma 13c) shows it. */

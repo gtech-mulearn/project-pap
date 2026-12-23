@@ -245,11 +245,15 @@ export function coverageText(coverage: CoverageEntry[] | undefined, datasets: st
 }
 
 /**
- * The published manifestos a person stood on: those of an election they contested, issued by them or by the party they
- * contested it for (GET /people/{id} `elections` names that party). A front's manifesto is not matched: the public API
- * does not say which fronts a party belongs to (staff kind front_membership is not published).
+ * The published manifestos a person stood on: GET /people/{id} `manifestos`, which names their own, their party's and
+ * their front's (`via`; a front's is matched only there, as front membership is not public). An older answer without
+ * that field falls back to those of an election they contested, issued by them or by the party they contested it for.
  */
-export function theirManifestos(person: Pick<PersonDetail, "id" | "elections">, manifestos: ManifestoApi[]): ManifestoApi[] {
+export function theirManifestos(
+  person: Pick<PersonDetail, "id" | "elections" | "manifestos">,
+  manifestos: ManifestoApi[],
+): ManifestoApi[] {
+  if (person.manifestos) return person.manifestos;
   const partyIn = new Map(person.elections.map((e) => [e.election.id, factValue(e.party)?.id ?? null]));
   return manifestos.filter(
     (m) => m.election && partyIn.has(m.election.id) && !!m.issuer.id && [person.id, partyIn.get(m.election.id)].includes(m.issuer.id),

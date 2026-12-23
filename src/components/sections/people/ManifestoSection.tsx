@@ -32,6 +32,8 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
 
   const inTerm = year === null ? promises : promises.filter((item) => item.year === year);
   const counts = countByStatus(inTerm);
+  // A front's manifesto is the front's promises, not the person's own: say whose they are.
+  const front = inTerm.find((item) => item.front)?.front;
   const listed = filter ? inTerm.filter((item) => item.status === filter) : inTerm;
 
   return (
@@ -58,7 +60,12 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
         </ToggleGroup>
       )}
 
-      <h2 className="mt-6 text-section-heading">
+      {front && (
+        <p className="mt-6 text-row-meta text-muted-foreground">
+          {t(lang, "person.stood_on_front_manifesto", { front: pick(front, lang) ?? "" })}
+        </p>
+      )}
+      <h2 className={front ? "mt-1 text-section-heading" : "mt-6 text-section-heading"}>
         {person.level === "mp"
           ? t(lang, inTerm.length === 1 ? "person.promises_for_seat_one" : "person.promises_for_seat", {
               count: inTerm.length,

@@ -75,4 +75,17 @@ describe("ManifestoSection", () => {
     const { container } = render(<ManifestoSection lang="en" person={person} promises={promises} />);
     expect(container.querySelector('img[src="/art/glyphs/sadya.svg"]')).toBeTruthy();
   });
+
+  it("says whose manifesto a front's promises are, in both languages (#38)", () => {
+    const udf = { ...promise("u", "no_record", 2026), front: { en: "UDF" } };
+    const { rerender } = render(<ManifestoSection lang="en" person={person} promises={[udf]} />);
+    expect(screen.getByText("Stood on the UDF manifesto")).toBeTruthy();
+    rerender(<ManifestoSection lang="ml" person={person} promises={[udf]} />);
+    expect(screen.getByText("UDF പ്രകടനപത്രികയുമായാണ് മത്സരിച്ചത്")).toBeTruthy();
+  });
+
+  it("adds no front line for the person's own or party's manifesto", () => {
+    render(<ManifestoSection lang="en" person={person} promises={promises} />);
+    expect(screen.queryByText(/Stood on the/)).toBeNull();
+  });
 });

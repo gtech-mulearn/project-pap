@@ -200,6 +200,7 @@
   "person.promises_summary_one": "1 promise, {done} completed",
   "person.promises_for_seat": "{count} promises for {seat}",
   "person.promises_for_seat_one": "1 promise for {seat}",
+  "person.stood_on_front_manifesto": "Stood on the {front} manifesto",
   "person.projects_all": "All {count}",
   "person.mp_fund_works": "MP fund works · {count}",
   "person.mp_fund": "MP fund",
