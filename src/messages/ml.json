@@ -65,6 +65,8 @@
   "district.later": "{name} പൈലറ്റിന് ശേഷം",
   "district.kerala": "കേരളം",
   "district.kind": "ജില്ല",
+  "district.pilotKind": "ലോക്സഭാ മണ്ഡലം · പൈലറ്റ് മേഖല",
+  "district.pilotTitle": "{name} ലോക്സഭാ മണ്ഡലം (പൈലറ്റ് മേഖല)",
   "district.pilot": "പൈലറ്റ്",
   "district.picker": "ജില്ല",
   "footer.note": "ഔദ്യോഗിക പൊതുരേഖകൾ മാത്രം. {mark} സ്വതന്ത്ര പരിശോധന കാത്തിരിക്കുന്ന കണക്ക്.",

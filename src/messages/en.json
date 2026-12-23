@@ -70,6 +70,8 @@
   "district.breadcrumb": "Where you are",
   "district.kerala": "Kerala",
   "district.kind": "District",
+  "district.pilotKind": "Lok Sabha constituency · pilot area",
+  "district.pilotTitle": "{name} Lok Sabha constituency (pilot area)",
   "district.liveNow": "Pilot · live now",
   "district.pilot": "Pilot",
   "district.artHint": "tap the picture to bring in the catch",
