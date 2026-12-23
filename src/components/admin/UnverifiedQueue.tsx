@@ -8,6 +8,7 @@ import { Button } from "@/components/ui";
 import { canVerify, isoToDmy, recordPath, staff, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { categorise, kindLabel } from "./catalogue";
+import { FieldInput } from "./FieldInput";
 import { Crumbs, ErrorNote, Labelled, Loading, inputClass, recordTitle, useKinds } from "./parts";
 
 type Queue = { more: boolean; records: { id: string; kind: string; unverified: number; waiting_since: string }[] };
@@ -78,16 +79,21 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
   const kinds = useKinds();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
+  /** With a kind chosen: its link fields as filters (person, seat, election…), field key → record ID. */
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const linkFilters = Object.fromEntries(Object.entries(links).filter(([, v]) => v));
+  const filtered = Object.keys(linkFilters).length > 0;
+  const refFields = (kinds.data?.find((k) => k.kind === kind)?.fields ?? []).filter((f) => f.type === "ref");
   const queue = useQuery({
     queryKey: ["staff", "unverified", ""],
     enabled: !kind,
     queryFn: () => staff<Queue>(`unverified?limit=${LIMIT}`),
   });
   const table = useQuery({
-    queryKey: ["staff", "table", kind, "to-verify", page],
+    queryKey: ["staff", "table", kind, "to-verify", page, linkFilters],
     enabled: !!kind,
     placeholderData: keepPreviousData,
-    queryFn: () => staff<Table>(`kinds/${encodeURIComponent(kind)}/records?${new URLSearchParams({ unverified: "true", withdrawn: "false", page: String(page), page_size: String(TABLE_PAGE) })}`),
+    queryFn: () => staff<Table>(`kinds/${encodeURIComponent(kind)}/records?${new URLSearchParams({ ...linkFilters, unverified: "true", withdrawn: "false", page: String(page), page_size: String(TABLE_PAGE) })}`),
   });
   const label = (code: string) => kindLabel(kinds.data, code);
   const checker = canVerify(me);
@@ -143,6 +149,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
               setTicked(new Map());
               setPreview(null);
               setPage(1);
+              setLinks({});
               router.push(e.target.value ? `/admin/queue?kind=${encodeURIComponent(e.target.value)}` : "/admin/queue");
             }}
           >
@@ -160,6 +167,34 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
           </select>
         </Labelled>
       </div>
+      {kind && refFields.length > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-note font-bold">Only records linked to</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {refFields.map((f) => (
+              <FieldInput
+                key={f.key}
+                kind={kind}
+                idPrefix="queue-filter"
+                filter
+                field={{ ...f, required: false }}
+                value={links[f.key] ?? ""}
+                values={links}
+                onChange={(v) => {
+                  setLinks((was) => ({ ...was, [f.key]: v }));
+                  setPage(1);
+                  setPreview(null);
+                }}
+              />
+            ))}
+          </div>
+          {filtered && (
+            <Button type="button" variant="ghost" className="self-start" onClick={() => (setLinks({}), setPage(1), setPreview(null))}>
+              Clear these filters
+            </Button>
+          )}
+        </fieldset>
+      )}
 
       {result && <VerifyReport answer={result} />}
       <ErrorNote error={error} />
@@ -181,16 +216,20 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
                 <Button type="button" variant="outline" disabled={busy || ticked.size === 0 || ticked.size > VERIFY_MAX} onClick={() => void send("items", true)}>
                   Preview: verify selected
                 </Button>
-                <Button type="button" variant="outline" disabled={busy} onClick={() => void send("all", true)}>
-                  {kind ? `Preview: verify every ${label(kind).toLowerCase()} waiting (${total})` : "Preview: verify every record waiting"}
-                </Button>
+                {/* "Every record waiting" is the whole kind on the server: hidden while filtered, so it never verifies more than is shown. */}
+                {!filtered && (
+                  <Button type="button" variant="outline" disabled={busy} onClick={() => void send("all", true)}>
+                    {kind ? `Preview: verify every ${label(kind).toLowerCase()} waiting (${total})` : "Preview: verify every record waiting"}
+                  </Button>
+                )}
                 {ticked.size > 0 && (
                   <Button type="button" variant="ghost" disabled={busy} onClick={() => (setTicked(new Map()), setPreview(null))}>
                     Clear selection
                   </Button>
                 )}
               </div>
-              {total > VERIFY_MAX && <p className="text-row-meta text-muted-foreground">At most {VERIFY_MAX} records are verified at once: the longest waiting first. Run it again for the rest.</p>}
+              {filtered && <p className="text-row-meta text-muted-foreground">With filters on, tick the records to verify: “verify every one waiting” would also take records these filters hide.</p>}
+              {!filtered && total > VERIFY_MAX && <p className="text-row-meta text-muted-foreground">At most {VERIFY_MAX} records are verified at once: the longest waiting first. Run it again for the rest.</p>}
               {preview && target && <VerifyPreview preview={preview} busy={busy} onConfirm={() => void send(target, false)} onCancel={() => setPreview(null)} />}
             </div>
           )}

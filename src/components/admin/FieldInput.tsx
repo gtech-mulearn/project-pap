@@ -61,6 +61,7 @@ export function FieldInput({
   onBlur,
   error,
   idPrefix,
+  filter = false,
 }: {
   kind: string;
   field: FieldSpec;
@@ -71,6 +72,8 @@ export function FieldInput({
   onBlur?: () => void;
   error?: string;
   idPrefix: string;
+  /** A filter, not a form: no "Not in the list? Add…" link. */
+  filter?: boolean;
 }) {
   const kinds = useKinds();
   const id = `${idPrefix}-${field.key}`;
@@ -112,7 +115,7 @@ export function FieldInput({
       />
     );
   } else if (field.type === "ref") {
-    control = <RefInput id={id} kind={kind} field={field} value={value} values={values} onChange={onChange} invalid={!!error} describedBy={described} kindName={(c) => kindLabel(kinds.data, c)} />;
+    control = <RefInput id={id} kind={kind} field={field} value={value} values={values} onChange={onChange} invalid={!!error} describedBy={described} kindName={(c) => kindLabel(kinds.data, c)} asFilter={filter} />;
   } else {
     const numeric = ["whole", "year"].includes(field.type);
     control = (
@@ -152,6 +155,7 @@ function RefInput({
   invalid,
   describedBy,
   kindName,
+  asFilter,
 }: {
   id: string;
   kind: string;
@@ -162,6 +166,7 @@ function RefInput({
   invalid: boolean;
   describedBy?: string;
   kindName: (code: string) => string;
+  asFilter: boolean;
 }) {
   const targets = field.targets ?? [];
   const literals = field.literals ?? [];
@@ -169,7 +174,7 @@ function RefInput({
   const title = useRecordTitle(value && !isLiteral ? value : undefined);
   const names = targets.map(kindName).join(" or ").toLowerCase() || "record";
   const filter = narrowFor(kind, field.key, values) ?? {};
-  const addable = targets.length === 1 && addedOnOwnPage(targets[0]);
+  const addable = !asFilter && targets.length === 1 && addedOnOwnPage(targets[0]);
   return (
     <div className="flex flex-col gap-1">
       <SearchSelect

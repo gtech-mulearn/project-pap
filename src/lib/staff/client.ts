@@ -200,6 +200,8 @@ const hasRole = (me: Me, ...roles: StaffRole[]) => me.roles.some((r) => r.role =
 
 /** Add, correct, withdraw, restore records; clear a field. */
 export const canEdit = (me: Me) => hasRole(me, "editor");
+/** Import CSV on a kind's page (§29): editors, and extractors too (backend answer, 23-12-2026). */
+export const canImport = (me: Me) => hasRole(me, "editor", "extractor");
 /** The Verified action. */
 export const canVerify = (me: Me) => hasRole(me, "checker");
 /** Staff accounts and roles (GET /users): admins only. */

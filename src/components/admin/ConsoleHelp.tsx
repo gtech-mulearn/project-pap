@@ -57,6 +57,7 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
       "Each row is a record with values a checker has not yet confirmed, with the sources to check them against.",
       "Open the source, compare, then tick the records and preview before you verify.",
       "With a kind chosen, a record changed after you loaded the page is skipped, not verified.",
+      "With a kind chosen, you can also show only the records linked to one person, seat, election or other record.",
     ],
   },
   {

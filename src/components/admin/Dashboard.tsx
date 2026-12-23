@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { STATE_NAMES, canEdit, canVerify, staff, type Me } from "@/lib/staff/client";
+import { STATE_NAMES, canEdit, canImport, canVerify, staff, type Me } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { categorise, kindLabel } from "./catalogue";
 import { CHART_COLOURS, Legend, LineChart, StackedBars, TableView, Tile, coverageColour, type BarRow } from "./DashboardCharts";
@@ -57,6 +57,7 @@ export function Dashboard() {
   const can = [
     { ok: true, text: "Find and open any record, with each value's source, history and verification" },
     { ok: canEdit(me), text: "Add records, correct values, clear optional values, withdraw and restore records", role: "editor" },
+    { ok: canImport(me), text: "Import records from a CSV file, with Import CSV on each kind's page", role: "editor or extractor" },
     { ok: canVerify(me), text: "Verify values against their sources", role: "checker", href: "/admin/queue" },
   ];
 

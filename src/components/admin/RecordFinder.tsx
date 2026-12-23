@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui";
 import { formatCount, formatPaise } from "@/lib/api/format";
 import { formatDate } from "@/lib/dates";
-import { canEdit, canVerify, staff, type FieldSpec } from "@/lib/staff/client";
+import { canEdit, canImport, canVerify, staff, type FieldSpec } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { addedOnOwnPage, kindLabel, parentKindsOf, splitLabel } from "./catalogue";
 import { CsvTransfer } from "./CsvTransfer";
@@ -222,7 +222,7 @@ export function RecordFinder({ kind }: { kind: string }) {
         {spec.can_create && !canEdit(me) && <p className="text-note text-muted-foreground">Adding and correcting records needs the editor role.</p>}
       </div>
 
-      <CsvTransfer kind={kind} filters={filters} canImport={canEdit(me)} />
+      <CsvTransfer kind={kind} filters={filters} canImport={canImport(me)} />
 
       <form
         className="flex flex-col gap-3 rounded-md border-2 border-border bg-card p-4"
