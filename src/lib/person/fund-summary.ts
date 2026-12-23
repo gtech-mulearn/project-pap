@@ -13,6 +13,21 @@ export function fundYearLabel(year: number): string {
 /** The API's fund group of the MP Local Area Development Scheme. */
 export const MP_FUND = "mp_fund";
 
+/** Newest statement first: by `asOf`, then by financial year (a missing date sorts last). */
+const newestFirst = (a: PersonFund, b: PersonFund) =>
+  (b.asOf ?? "").localeCompare(a.asOf ?? "") || b.year - a.year;
+
+/**
+ * An MP's MPLADS statements for the Funds tab (14d). Its allocation is a running total for the term, so it is never
+ * added up or split by year: `current` is the newest statement the API marks latest, `earlier` every other one,
+ * newest first. Other fund groups are not read here.
+ */
+export function mpFundStatements(funds: PersonFund[]): { current: PersonFund | null; earlier: PersonFund[] } {
+  const statements = funds.filter((item) => item.fund.group === MP_FUND).sort(newestFirst);
+  const current = statements.find((item) => item.isLatest !== false) ?? null;
+  return { current, earlier: statements.filter((item) => item !== current) };
+}
+
 function share(part: number | null, allocatedPaise: number | null): number | null {
   if (!allocatedPaise || part === null) return null;
   return Math.min(100, Math.max(0, (part / allocatedPaise) * 100));

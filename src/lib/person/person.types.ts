@@ -79,6 +79,10 @@ export type PersonFund = {
   allocatedPaise: number | null;
   sanctionedPaise: number | null;
   releasedPaise: number | null;
+  /** The statement's date; a fund keeps every statement (history), so one fund and year can have several. */
+  asOf?: string | null;
+  /** False on a statement a newer one replaced (API `is_latest`, per fund, year and place). */
+  isLatest?: boolean;
 };
 
 /** One official record behind a person's facts, as the Sources tab (Figma 13e) shows it. */

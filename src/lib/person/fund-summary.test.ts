@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fundYearLabel, fundYears, meterShare, sanctionedShare } from "./fund-summary";
+import { fundYearLabel, fundYears, meterShare, mpFundStatements, sanctionedShare } from "./fund-summary";
 import type { PersonFund } from "./person.types";
 
 const fund = (year: number, allocatedPaise: number | null, sanctionedPaise: number | null): PersonFund => ({
@@ -38,5 +38,44 @@ describe("fund summary", () => {
     expect(meterShare(mplads)).toBe(50);
     expect(meterShare({ ...mplads, releasedPaise: null })).toBeNull();
     expect(meterShare(fund(2026, 500, 420))).toBe(84);
+  });
+});
+
+/** An MPLADS statement: a running total for the term as of its date. */
+const mplads = (id: string, year: number, asOf: string, allocatedPaise: number, isLatest = true): PersonFund => ({
+  id,
+  year,
+  fund: { id: "pap-scheme:in/mplads", group: "mp_fund", name: { en: "MPLADS" } },
+  allocatedPaise,
+  sanctionedPaise: null,
+  releasedPaise: null,
+  asOf,
+  isLatest,
+});
+
+describe("mpFundStatements", () => {
+  it("keeps one current statement when a year has two: the latest, newest one (#37)", () => {
+    const older = mplads("4dec", 2026, "2026-12-04", 14_700_000_000, false);
+    const newer = mplads("12dec", 2026, "2026-12-12", 14_952_977_400);
+    const { current, earlier } = mpFundStatements([older, newer]);
+    expect(current?.id).toBe("12dec");
+    expect(current?.allocatedPaise).toBe(14_952_977_400);
+    expect(earlier.map((item) => item.id)).toEqual(["4dec"]);
+  });
+
+  it("takes the newer year's statement across years and never adds them up", () => {
+    const fy2026 = mplads("fy26", 2026, "2026-12-12", 16_545_431_200);
+    const fy2027 = mplads("fy27", 2027, "2027-05-02", 20_000_000_000);
+    const { current, earlier } = mpFundStatements([fy2026, fy2027]);
+    expect(current?.id).toBe("fy27");
+    expect(current?.allocatedPaise).toBe(20_000_000_000);
+    expect(earlier.map((item) => item.id)).toEqual(["fy26"]);
+  });
+
+  it("reads only the MP fund, and has no current statement when none is marked latest", () => {
+    expect(mpFundStatements([fund(2026, 500, 420)])).toEqual({ current: null, earlier: [] });
+    const { current, earlier } = mpFundStatements([mplads("old", 2026, "2026-12-04", 1, false)]);
+    expect(current).toBeNull();
+    expect(earlier).toHaveLength(1);
   });
 });

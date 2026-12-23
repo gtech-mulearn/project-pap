@@ -1,6 +1,7 @@
 import { Glyph } from "@/components/art";
 import { Card } from "@/components/ui";
 import { formatPaise, pick } from "@/lib/api/format";
+import { formatDate } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { MP_FUND, meterShare } from "@/lib/person/fund-summary";
@@ -16,7 +17,13 @@ export function FundMeter({ lang, fund, glyph = false }: FundMeterProps) {
   const mplads = fund.fund.group === MP_FUND;
   const headline = fund.allocatedPaise ?? fund.sanctionedPaise;
   const figures = [
-    fund.allocatedPaise !== null && t(lang, "person.amount_allocated", { amount: formatPaise(fund.allocatedPaise, lang) }),
+    fund.allocatedPaise !== null &&
+      (mplads
+        ? // MPLADS: a running total for the term, never a year's figure.
+          fund.asOf
+          ? t(lang, "person.mp_allocated_so_far", { amount: formatPaise(fund.allocatedPaise, lang), date: formatDate(fund.asOf, lang) })
+          : t(lang, "person.mp_allocated_so_far_undated", { amount: formatPaise(fund.allocatedPaise, lang) })
+        : t(lang, "person.amount_allocated", { amount: formatPaise(fund.allocatedPaise, lang) })),
     fund.sanctionedPaise !== null && t(lang, "person.amount_sanctioned", { amount: formatPaise(fund.sanctionedPaise, lang) }),
     fund.releasedPaise !== null && t(lang, "person.amount_released", { amount: formatPaise(fund.releasedPaise, lang) }),
   ].filter(Boolean);

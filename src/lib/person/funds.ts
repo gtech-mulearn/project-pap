@@ -13,6 +13,8 @@ export function toPersonFund(position: Funds["positions"][number]): PersonFund {
     allocatedPaise: factValue(position.allocated_paise),
     sanctionedPaise: factValue(position.sanctioned_paise),
     releasedPaise: factValue(position.released_paise),
+    asOf: position.as_of,
+    isLatest: position.is_latest,
   };
 }
 
