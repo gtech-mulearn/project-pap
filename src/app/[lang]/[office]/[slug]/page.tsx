@@ -1,9 +1,9 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import type { Metadata } from "next";
-import { LocalOfficeView, PersonOverviewView } from "@/components/sections/people";
+import { LocalOfficeView, PersonOverviewView, SharedSlugView } from "@/components/sections/people";
 import { pick } from "@/lib/api/format";
 import { isLang, t } from "@/lib/i18n";
-import { isLocalOffice, isOffice, loadOfficePage, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
+import { isLocalOffice, isOffice, loadOfficePage, loadSharedSlugPeople, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
 
 type Params = Promise<OfficePageParams>;
 
@@ -13,6 +13,7 @@ export const revalidate = 60;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, office, slug } = await params;
   if (!isLang(lang) || !isOffice(office)) return {};
+  if (await loadSharedSlugPeople(slug)) return { title: `${t(lang, "person.shared_slug_title")} · ${t(lang, "site.name")}` };
   const { person } = await prefetchPersonOverview(slug);
   if (!person) return {};
   return { title: `${pick(person.name, lang)} · ${t(lang, "site.name")}` };
@@ -22,9 +23,19 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * Desktop and Phone · 13 · MLA and 14 · MP · Overview (Figma 595:69565, 595:70142; 595:81946, 595:82520), and the one
  * page of a local body office: 15 · Mayor (595:92269, 595:92839), 15a · Chairperson, 15b · Councillor (595:96108,
  * 595:96489) and a panchayat's ward member, 15c · President. From the live PAP API.
+ * A slug several people share answers "Which person?" with a link to each, never a 404 or one of them (#42).
  */
 export default async function PersonPage({ params }: { params: Params }) {
-  const { lang, queryClient, person } = await loadOfficePage(await params, "");
+  const page = await params;
+  const shared = isLang(page.lang) && isOffice(page.office) ? await loadSharedSlugPeople(page.slug) : null;
+  if (shared && isLang(page.lang)) {
+    return (
+      <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
+        <SharedSlugView lang={page.lang} people={shared} />
+      </main>
+    );
+  }
+  const { lang, queryClient, person } = await loadOfficePage(page, "");
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">

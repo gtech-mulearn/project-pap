@@ -203,6 +203,8 @@
   "person.projects_all": "All {count}",
   "person.mp_fund_works": "MP fund works · {count}",
   "person.mp_fund": "MP fund",
+  "person.shared_slug_title": "Which person?",
+  "person.shared_slug_lead": "{count} people in office share this name. Pick the one you mean.",
   "person.mp_fund_heading": "MP fund, {year}",
   "person.mplads": "MPLADS",
   "person.mplads_is_5_cr_a_year": "MPLADS is ₹5 Cr a year for each MP, released by the Union government in two instalments of ₹2.5 Cr. The District Collector sanctions and carries out the works the MP recommends.",
