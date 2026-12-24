@@ -435,11 +435,14 @@
   "reader.messages.deleted": "നിങ്ങളുടെ വിവരങ്ങൾ മായ്ച്ചു.",
   "reader.messages.signedOut": "സൈൻ ഔട്ട് ചെയ്തു.",
   "reader.messages.reply": "ഞങ്ങളുടെ മറുപടി",
-  "reader.messages.on": "{path} സംബന്ധിച്ച്",
+  "reader.messages.on": "{name} സംബന്ധിച്ച്",
   "reader.type.comment": "അഭിപ്രായം",
   "reader.type.error": "തെറ്റ് റിപ്പോർട്ട്",
   "reader.type.right_of_reply": "മറുപടി അവകാശം",
   "reader.state.received": "ലഭിച്ചു",
   "reader.state.checked": "പരിശോധിക്കുന്നു",
-  "reader.state.closed": "അവസാനിപ്പിച്ചു"
+  "reader.state.closed": "അവസാനിപ്പിച്ചു",
+  "reader.messages.viewProject": "പ്രവൃത്തി കാണുക",
+  "reader.messages.viewProfile": "പ്രൊഫൈൽ കാണുക",
+  "reader.messages.viewPage": "ബന്ധപ്പെട്ട പേജ് കാണുക"
 }

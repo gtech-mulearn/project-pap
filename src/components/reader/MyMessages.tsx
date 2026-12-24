@@ -5,21 +5,26 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
-import { t, type Lang } from "@/lib/i18n";
+import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import { ISSUE_KINDS, errorText, reader, type ReaderMessage } from "@/lib/reader";
+import { fetchRecordNames } from "@/lib/reader-names";
 import { ME_KEY, useReaderMe } from "./hooks";
 import { VerifyStep } from "./VerifyStep";
 
 const MESSAGES_KEY = ["reader", "messages"] as const;
 /** Only a path on this site is linked (the API stores the path the form sent). */
 const sitePath = (path: string | null) => (path && path.startsWith("/") && !path.startsWith("//") ? path : null);
-/** "/projects/pap-work%3Akl%2F…" as the reader reads it ("/projects/pap-work:kl/…"). */
-function readable(path: string) {
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
+/** The link's words when the record has no name (yet): what kind of page it opens, never its address or ID. */
+function pageLabel(m: ReaderMessage, path: string): MessageKey {
+  const page = path.replace(/^\/ml(?=\/)/, "");
+  if (m.record_id?.startsWith("pap-work:") || page.startsWith("/projects/")) return "reader.messages.viewProject";
+  if (
+    m.record_id?.startsWith("pap-person:") ||
+    /^\/(mla|mp|mayor|chairperson|president|councillor|member|candidate)\//.test(page)
+  ) {
+    return "reader.messages.viewProfile";
   }
+  return "reader.messages.viewPage";
 }
 
 const issueLabel = (lang: Lang, kind: string) =>
@@ -34,6 +39,14 @@ export function MyMessages({ lang }: { lang: Lang }) {
     queryKey: MESSAGES_KEY,
     queryFn: () => reader<ReaderMessage[]>("messages"),
     enabled: signedIn,
+    retry: false,
+  });
+  const ids = [...new Set((list.data ?? []).flatMap((m) => (m.record_id ? [m.record_id] : [])))].sort();
+  const names = useQuery({
+    queryKey: ["reader", "names", ids],
+    queryFn: () => fetchRecordNames(ids),
+    enabled: ids.length > 0,
+    staleTime: Infinity,
     retry: false,
   });
   const [confirming, setConfirming] = useState(false);
@@ -131,6 +144,7 @@ export function MyMessages({ lang }: { lang: Lang }) {
         <ul className="flex flex-col gap-3">
           {list.data.map((m) => {
             const path = sitePath(m.page_path);
+            const name = m.record_id ? names.data?.[m.record_id]?.[lang] : undefined;
             return (
               <li
                 key={m.reference}
@@ -147,8 +161,8 @@ export function MyMessages({ lang }: { lang: Lang }) {
                 </p>
                 <p className="text-body break-words whitespace-pre-wrap">{m.text}</p>
                 {path && (
-                  <Link href={path} className="w-fit text-row-meta font-bold break-all text-emphasis hover:underline">
-                    {t(lang, "reader.messages.on", { path: readable(path) })}
+                  <Link href={path} className="w-fit text-row-meta font-bold break-words text-emphasis hover:underline">
+                    {name ? t(lang, "reader.messages.on", { name }) : t(lang, pageLabel(m, path))}
                   </Link>
                 )}
                 {m.replies.map((r, i) => (

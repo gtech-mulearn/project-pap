@@ -468,11 +468,14 @@
   "reader.messages.deleted": "Your data was deleted.",
   "reader.messages.signedOut": "You are signed out.",
   "reader.messages.reply": "Our reply",
-  "reader.messages.on": "About {path}",
+  "reader.messages.on": "About {name}",
   "reader.type.comment": "Comment",
   "reader.type.error": "Error report",
   "reader.type.right_of_reply": "Right of reply",
   "reader.state.received": "Received",
   "reader.state.checked": "Being checked",
-  "reader.state.closed": "Closed"
+  "reader.state.closed": "Closed",
+  "reader.messages.viewProject": "View project",
+  "reader.messages.viewProfile": "View profile",
+  "reader.messages.viewPage": "View related page"
 }
