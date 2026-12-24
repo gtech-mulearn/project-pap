@@ -444,5 +444,6 @@
   "reader.state.closed": "അവസാനിപ്പിച്ചു",
   "reader.messages.viewProject": "പ്രവൃത്തി കാണുക",
   "reader.messages.viewProfile": "പ്രൊഫൈൽ കാണുക",
-  "reader.messages.viewPage": "ബന്ധപ്പെട്ട പേജ് കാണുക"
+  "reader.messages.viewPage": "ബന്ധപ്പെട്ട പേജ് കാണുക",
+  "reader.messages.more": "കൂടുതൽ കാണിക്കുക"
 }

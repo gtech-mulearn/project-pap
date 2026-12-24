@@ -81,12 +81,20 @@ export class ReaderError extends Error {
   get needsVerify() {
     return this.code === "sign_in_needed" || this.code === "verification_needed";
   }
+
+  /** The one field a 400 is about (`details.field`, the request's own name), so the form shows it there. */
+  get field(): string | undefined {
+    return typeof this.details?.field === "string" ? this.details.field : undefined;
+  }
 }
 
-export async function reader<T>(
-  path: string,
-  { method = "GET", body }: { method?: string; body?: unknown } = {},
-): Promise<T> {
+type Envelope<T> = {
+  data: T | null;
+  meta?: { total?: number };
+  error: { code: string; message: string; details: Record<string, unknown> | null } | null;
+};
+
+async function call<T>(path: string, { method = "GET", body }: { method?: string; body?: unknown }) {
   let res: Response;
   try {
     res = await fetch(`/api/reader/${path}`, {
@@ -98,14 +106,7 @@ export async function reader<T>(
   } catch {
     throw new ReaderError(0, "network", "Could not reach the server. Check your connection and try again.", null);
   }
-  const json = (await res.json().catch(() => null)) as {
-    data: T | null;
-    error: {
-      code: string;
-      message: string;
-      details: Record<string, unknown> | null;
-    } | null;
-  } | null;
+  const json = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !json || json.error) {
     throw new ReaderError(
       res.status,
@@ -114,7 +115,17 @@ export async function reader<T>(
       json?.error?.details ?? null,
     );
   }
-  return json.data as T;
+  return json;
+}
+
+export async function reader<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  return (await call<T>(path, options)).data as T;
+}
+
+/** One page of a paged GET (`messages?limit=&offset=`) and `meta.total`, the count of all rows. */
+export async function readerPage<T>(path: string): Promise<{ data: T[]; total: number }> {
+  const json = await call<T[]>(path, {});
+  return { data: json.data ?? [], total: json.meta?.total ?? 0 };
 }
 
 /** A work's ID keeps its "/" in the path (the API reads it whole); each part is encoded. */

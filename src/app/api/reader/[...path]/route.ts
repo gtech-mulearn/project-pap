@@ -94,7 +94,8 @@ async function handle(request: Request, { params }: Params) {
 
   let res: Response;
   try {
-    res = await fetch(`${apiBaseUrl()}/reader/${path}`, {
+    // The query (messages?limit=&offset=) goes on as it came: the path is already one of ALLOWED.
+    res = await fetch(`${apiBaseUrl()}/reader/${path}${new URL(request.url).search}`, {
       method,
       body: body || undefined,
       cache: "no-store",

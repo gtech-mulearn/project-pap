@@ -32,17 +32,22 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
   const [url, setUrl] = useState("");
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // `field`: the request field the error is about (the API's details.field), shown by that field.
+  const [error, setError] = useState<{ text: string; field?: string } | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [sent, setSent] = useState(false);
   const needsUrl = type === "right_of_reply";
+  const fields = ["text", type === "error" && "issue_kind", needsUrl && "sender_role", type !== "comment" && "document_url"];
+  const errorAt = (field: string) => (error?.field === field ? error.text : null);
+  const invalid = (field: string) => error?.field === field || undefined;
 
   async function send(event?: FormEvent) {
     event?.preventDefault();
     if (busy) return;
     const link = url.trim();
-    if (!text.trim()) return setError(t(lang, "reader.form.needText"));
-    if ((needsUrl || link) && !WEB_LINK.test(link)) return setError(t(lang, "reader.form.needDocument"));
+    if (!text.trim()) return setError({ text: t(lang, "reader.form.needText"), field: "text" });
+    if ((needsUrl || link) && !WEB_LINK.test(link))
+      return setError({ text: t(lang, "reader.form.needDocument"), field: "document_url" });
     setBusy(true);
     setError(null);
     try {
@@ -72,7 +77,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
         if (err instanceof ReaderError && err.code === "exists") setKey(crypto.randomUUID());
         if (err instanceof ReaderError && SWITCHED_OFF.has(err.code))
           void qc.invalidateQueries({ queryKey: SETTINGS_KEY });
-        setError(errorText(err));
+        setError({ text: errorText(err), field: err instanceof ReaderError ? err.field : undefined });
       }
     } finally {
       setBusy(false);
@@ -105,6 +110,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
             <select
               value={issue}
               onChange={(e) => setIssue(e.target.value as typeof issue)}
+              aria-invalid={invalid("issue_kind")}
               className={`${fieldClass} h-11`}
             >
               {ISSUE_KINDS.map((k) => (
@@ -113,6 +119,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
                 </option>
               ))}
             </select>
+            <FieldError text={errorAt("issue_kind")} />
           </label>
         )}
         {type === "right_of_reply" && (
@@ -121,6 +128,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as typeof role)}
+              aria-invalid={invalid("sender_role")}
               className={`${fieldClass} h-11`}
             >
               {SENDER_ROLES.map((r) => (
@@ -129,6 +137,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
                 </option>
               ))}
             </select>
+            <FieldError text={errorAt("sender_role")} />
           </label>
         )}
         <label className="flex flex-col gap-1.5">
@@ -139,6 +148,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
             maxLength={MAX_TEXT}
             rows={4}
             required
+            aria-invalid={invalid("text")}
             className={`${fieldClass} min-h-28 resize-y py-3`}
           />
           <span className="flex justify-between gap-3 text-row-meta text-muted-foreground">
@@ -147,6 +157,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
               {t(lang, "reader.form.count", { n: text.length, max: MAX_TEXT })}
             </span>
           </span>
+          <FieldError text={errorAt("text")} />
         </label>
         {type !== "comment" && (
           <label className="flex flex-col gap-1.5">
@@ -159,10 +170,12 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               required={needsUrl}
+              aria-invalid={invalid("document_url")}
               placeholder="https://"
               className={`${fieldClass} h-11`}
             />
             <span className="text-row-meta text-muted-foreground">{t(lang, "reader.form.documentHint")}</span>
+            <FieldError text={errorAt("document_url")} />
           </label>
         )}
         {!verifying && (
@@ -170,11 +183,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
             {busy ? t(lang, "reader.form.sending") : t(lang, "reader.form.send")}
           </Button>
         )}
-        {error && (
-          <p role="alert" className="text-note font-bold text-destructive">
-            {error}
-          </p>
-        )}
+        {error && !fields.includes(error.field ?? "") && <FieldError text={error.text} />}
       </form>
       {verifying && (
         <VerifyStep
@@ -185,4 +194,13 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
       )}
     </div>
   );
+}
+
+/** An error line: by its field, or under the form when no field on it is to blame. */
+function FieldError({ text }: { text: string | null }) {
+  return text ? (
+    <p role="alert" className="text-note font-bold text-destructive">
+      {text}
+    </p>
+  ) : null;
 }

@@ -477,5 +477,6 @@
   "reader.state.closed": "Closed",
   "reader.messages.viewProject": "View project",
   "reader.messages.viewProfile": "View profile",
-  "reader.messages.viewPage": "View related page"
+  "reader.messages.viewPage": "View related page",
+  "reader.messages.more": "Show more"
 }

@@ -1,17 +1,19 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
-import { ISSUE_KINDS, errorText, reader, type ReaderMessage } from "@/lib/reader";
+import { ISSUE_KINDS, errorText, reader, readerPage, type ReaderMessage } from "@/lib/reader";
 import { fetchRecordNames } from "@/lib/reader-names";
 import { ME_KEY, useReaderMe } from "./hooks";
 import { VerifyStep } from "./VerifyStep";
 
 const MESSAGES_KEY = ["reader", "messages"] as const;
+/** The API's default page (1 to 100); newest first, "Show more" reads the next. */
+const PAGE = 50;
 /** Only a path on this site is linked (the API stores the path the form sent). */
 const sitePath = (path: string | null) => (path && path.startsWith("/") && !path.startsWith("//") ? path : null);
 /** The link's words when the record has no name (yet): what kind of page it opens, never its address or ID. */
@@ -35,18 +37,25 @@ export function MyMessages({ lang }: { lang: Lang }) {
   const qc = useQueryClient();
   const me = useReaderMe();
   const signedIn = !!me.data?.signed_in;
-  const list = useQuery({
+  const list = useInfiniteQuery({
     queryKey: MESSAGES_KEY,
-    queryFn: () => reader<ReaderMessage[]>("messages"),
+    queryFn: ({ pageParam }) => readerPage<ReaderMessage>(`messages?limit=${PAGE}&offset=${pageParam}`),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const shown = pages.reduce((n, p) => n + p.data.length, 0);
+      return last.data.length > 0 && shown < last.total ? shown : undefined;
+    },
     enabled: signedIn,
     retry: false,
   });
-  const ids = [...new Set((list.data ?? []).flatMap((m) => (m.record_id ? [m.record_id] : [])))].sort();
+  const messages = list.data?.pages.flatMap((p) => p.data) ?? [];
+  const ids = [...new Set(messages.flatMap((m) => (m.record_id ? [m.record_id] : [])))].sort();
   const names = useQuery({
     queryKey: ["reader", "names", ids],
     queryFn: () => fetchRecordNames(ids),
     enabled: ids.length > 0,
     staleTime: Infinity,
+    placeholderData: keepPreviousData,
     retry: false,
   });
   const [confirming, setConfirming] = useState(false);
@@ -136,13 +145,13 @@ export function MyMessages({ lang }: { lang: Lang }) {
 
       {list.isPending ? (
         <p className="text-note text-muted-foreground">{t(lang, "reader.loading")}</p>
-      ) : list.isError ? (
+      ) : !list.data ? (
         <Failed lang={lang} text={errorText(list.error)} retry={() => list.refetch()} />
-      ) : list.data.length === 0 ? (
+      ) : messages.length === 0 ? (
         <p className="text-body text-muted-foreground">{t(lang, "reader.messages.empty")}</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {list.data.map((m) => {
+          {messages.map((m) => {
             const path = sitePath(m.page_path);
             const name = m.record_id ? names.data?.[m.record_id]?.[lang] : undefined;
             return (
@@ -178,6 +187,21 @@ export function MyMessages({ lang }: { lang: Lang }) {
             );
           })}
         </ul>
+      )}
+      {list.isFetchNextPageError ? (
+        <Failed lang={lang} text={errorText(list.error)} retry={() => list.fetchNextPage()} />
+      ) : (
+        list.hasNextPage && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={list.isFetchingNextPage}
+            onClick={() => list.fetchNextPage()}
+            className="self-start"
+          >
+            {list.isFetchingNextPage ? t(lang, "reader.loading") : t(lang, "reader.messages.more")}
+          </Button>
+        )
       )}
     </div>
   );

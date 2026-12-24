@@ -35,7 +35,8 @@ export function VerifyStep({ lang, onVerified, onCancel }: VerifyStepProps) {
   } | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // `field` "contact": the API refused the email or phone itself (details.field), so it shows under that box.
+  const [error, setError] = useState<{ text: string; field?: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -68,7 +69,7 @@ export function VerifyStep({ lang, onVerified, onCancel }: VerifyStepProps) {
       setNow(Date.now());
       setCode("");
     } catch (err) {
-      setError(errorText(err));
+      setError({ text: errorText(err), field: err instanceof ReaderError ? err.field : undefined });
     } finally {
       setBusy(false);
     }
@@ -94,11 +95,11 @@ export function VerifyStep({ lang, onVerified, onCancel }: VerifyStepProps) {
       onVerified();
     } catch (err) {
       const tries = err instanceof ReaderError ? Number(err.details?.tries_left) : NaN;
-      setError(
-        Number.isFinite(tries)
+      setError({
+        text: Number.isFinite(tries)
           ? `${errorText(err)} ${t(lang, "reader.verify.triesLeft", { n: tries })}`
           : errorText(err),
-      );
+      });
       setCode("");
     } finally {
       setBusy(false);
@@ -122,7 +123,13 @@ export function VerifyStep({ lang, onVerified, onCancel }: VerifyStepProps) {
               required
               value={contact}
               onChange={(e) => setContact(e.target.value)}
+              aria-invalid={error?.field === "contact" || undefined}
             />
+            {error?.field === "contact" && (
+              <p role="alert" className="text-note font-bold text-destructive">
+                {error.text}
+              </p>
+            )}
           </label>
           {!signedIn && (
             <label className="flex items-start gap-2.5 text-note">
@@ -180,9 +187,9 @@ export function VerifyStep({ lang, onVerified, onCancel }: VerifyStepProps) {
           </button>
         </form>
       )}
-      {error && (
+      {error && !(error.field === "contact" && !challenge) && (
         <p role="alert" className="text-note font-bold text-destructive">
-          {error}
+          {error.text}
         </p>
       )}
     </div>
