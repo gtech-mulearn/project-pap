@@ -9,6 +9,8 @@ import { apiBaseUrl } from "@/lib/api/client";
 
 export const ACCESS_COOKIE = "pap_staff_access";
 export const REFRESH_COOKIE = "pap_staff_refresh";
+/** When the 12-hour session ends (an ISO time, not a secret): readable by the page, for its "session ends soon" warning (D35). */
+export const SESSION_END_COOKIE = "pap_staff_session_end";
 const COOKIE_PATH = "/api/staff";
 /** The API's own refresh cookie, read from its Set-Cookie and sent back on refresh and logout. */
 const API_REFRESH_COOKIE = "pap_refresh";
@@ -48,13 +50,14 @@ export function tokenCookies(tokens: Tokens): string[] {
   return [
     `${ACCESS_COOKIE}=${tokens.access}; ${base}; Expires=${new Date(tokens.accessExpiresAt).toUTCString()}`,
     `${REFRESH_COOKIE}=${tokens.refresh}; ${base}; Expires=${new Date(tokens.sessionExpiresAt).toUTCString()}`,
+    `${SESSION_END_COOKIE}=${encodeURIComponent(tokens.sessionExpiresAt)}; Path=/admin; SameSite=Strict${secure}; Expires=${new Date(tokens.sessionExpiresAt).toUTCString()}`,
   ];
 }
 
 /** Set-Cookie headers that remove both tokens. */
 export function clearedCookies(): string[] {
   const base = `Path=${COOKIE_PATH}; HttpOnly; SameSite=Strict; Max-Age=0`;
-  return [`${ACCESS_COOKIE}=; ${base}`, `${REFRESH_COOKIE}=; ${base}`];
+  return [`${ACCESS_COOKIE}=; ${base}`, `${REFRESH_COOKIE}=; ${base}`, `${SESSION_END_COOKIE}=; Path=/admin; SameSite=Strict; Max-Age=0`];
 }
 
 /**

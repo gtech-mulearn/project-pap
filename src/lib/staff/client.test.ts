@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { StaffError, offerTarget, paiseToRupees, parseValue, rupeesToPaise, type FieldSpec } from "./client";
+import { StaffError, isoToDmy, offerTarget, paiseToRupees, parseValue, rupeesToPaise, type FieldSpec } from "./client";
 
 const field = (type: string, extra: Partial<FieldSpec> = {}): FieldSpec => ({ key: "k", label: "K", required: false, type, ...extra });
 
@@ -16,6 +16,11 @@ describe("parseValue (API reference §29 value types)", () => {
   it("checks dates, years, booleans and codes", () => {
     expect(parseValue(field("date"), "2026-03-31")).toEqual({ value: "2026-03-31" });
     expect(parseValue(field("date"), "2026-02-30").error).toBeTruthy();
+    // Staff type dates day first (guideline 4); the API still gets YYYY-MM-DD.
+    expect(parseValue(field("date"), "31-03-2026")).toEqual({ value: "2026-03-31" });
+    expect(parseValue(field("date"), "4/10/2026")).toEqual({ value: "2026-10-04" });
+    expect(parseValue(field("date"), "30-02-2026").error).toBeTruthy();
+    expect(isoToDmy("2026-03-31")).toBe("31-03-2026");
     expect(parseValue(field("year"), "2025")).toEqual({ value: 2025 });
     expect(parseValue(field("bool"), "false")).toEqual({ value: false });
     expect(parseValue(field("code", { codes: ["gp", "mty"] }), "mty")).toEqual({ value: "mty" });

@@ -1,5 +1,5 @@
 import type { FieldSpec, KindSpec } from "@/lib/staff/client";
-import { CODE_LABELS } from "./hints";
+import { CHILDREN, CODE_LABELS } from "./hints";
 
 /**
  * The console's grouping of the API's record kinds (API reference Appendix B, in its order). Labels, fields and
@@ -9,7 +9,7 @@ import { CODE_LABELS } from "./hints";
 export const CATEGORIES: { id: string; title: string; blurb: string; kinds: string[] }[] = [
   { id: "people", title: "People and offices", blurb: "Who holds or held a post, and their profile links.", kinds: ["person", "person_link", "office_term", "post", "legislature_term"] },
   { id: "elections", title: "Elections", blurb: "Elections, the seat contests in them and the candidates.", kinds: ["election", "contest", "candidacy"] },
-  { id: "parties", title: "Parties and fronts", blurb: "Parties, alliances, which party is in which front, and party roles.", kinds: ["party", "party_role", "front", "front_membership", "party_position"] },
+  { id: "parties", title: "Parties and fronts", blurb: "Parties, alliances, which party is in which front, and party roles.", kinds: ["front", "party", "party_role", "front_membership", "party_position"] },
   {
     id: "places",
     title: "Places",
@@ -33,6 +33,34 @@ export const CATEGORIES: { id: string; title: string; blurb: string; kinds: stri
   { id: "councils", title: "Councils", blurb: "Local council meetings and the decisions in their minutes.", kinds: ["council_meeting", "council_decision"] },
   { id: "sources", title: "Sources and reference", blurb: "Source documents and links, images, and organisations such as departments and lenders.", kinds: ["source_record", "entity_image", "organisation"] },
 ];
+
+/**
+ * Kinds left out of the side menu (admin notes D11–D25, N44 summary): each is added inside its parent's page instead
+ * (hints.ts CHILDREN), or uploaded there (images, boundaries). Their tables still open from links and search.
+ */
+const MENU_HIDDEN = new Set([
+  "person_link", "contest", "candidacy", "front_membership", "party_role", "party_position",
+  "ward", "local_body_district", "place_overlap", "pin_code_ward", "boundary",
+  "promise_place", "evidence_link", "money_event", "work_place",
+  "affidavit_education", "affidavit_asset", "affidavit_liability", "affidavit_case",
+  "council_decision", "entity_image",
+]);
+
+/** Menu pages that list records but have no Add button: their records are added from another page (D11, D21, D23, D24, D29). */
+const LIST_ONLY = new Set(["office_term", "promise", "affidavit", "council_meeting", "source_record"]);
+
+export const inMenu = (code: string) => !MENU_HIDDEN.has(code);
+
+/** Whether a kind's own table page offers "+ Add" (otherwise it is added from a parent's page or a Source box). */
+export const addedOnOwnPage = (code: string) => !MENU_HIDDEN.has(code) && !LIST_ONLY.has(code);
+
+/** The kinds whose page a record of `code` is added from, e.g. office_term → ["person"]. */
+/** A section of a record page that is the record's own (added and changed there), not a record that only links back to it. */
+export const ownSection = (parentKind: string, kind: string, via: string) => (CHILDREN[parentKind] ?? []).some((c) => c.kind === kind && c.field === via);
+export const parentKindsOf = (code: string) => Object.keys(CHILDREN).filter((parent) => CHILDREN[parent].some((c) => c.kind === code));
+
+/** Where the menu sends a kind: the Person item opens the People page, which has the completeness bars (N1, N9). */
+export const kindHref = (code: string) => (code === "person" ? "/admin/people" : `/admin?kind=${encodeURIComponent(code)}`);
 
 export type Category = { id: string; title: string; blurb: string; kinds: KindSpec[] };
 

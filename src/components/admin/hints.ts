@@ -23,6 +23,7 @@ const BY_FIELD: Record<string, FieldHint> = {
   "observation.ml": { help: NAME_ML },
   "subject.ml": { help: NAME_ML },
   "decision.ml": { help: NAME_ML },
+  "symbol.ml": { help: NAME_ML },
   "promise_text.ml": { help: NAME_ML },
   "role.ml": { placeholder: "സംസ്ഥാന സെക്രട്ടറി", help: NAME_ML },
   "alt.ml": { placeholder: "ഹൈബി ഈഡന്റെ ഛായാചിത്രം", help: NAME_ML },
@@ -85,7 +86,7 @@ const BY_KIND: Record<string, Record<string, FieldHint>> = {
     votes_postal: { placeholder: "12197" },
     votes_total: { placeholder: "482317" },
   },
-  party: { "short_name.en": { placeholder: "CPI(M)" }, "name.en": { placeholder: "Communist Party of India (Marxist)" }, colour_hex: { placeholder: "#E3000F" } },
+  party: { "short_name.en": { placeholder: "CPI(M)" }, "name.en": { placeholder: "Communist Party of India (Marxist)" }, colour_hex: { placeholder: "#E3000F" }, "symbol.en": { placeholder: "Hammer, sickle and star" } },
   front: { "short_name.en": { placeholder: "LDF" }, "name.en": { placeholder: "Left Democratic Front" }, "name.ml": { placeholder: "ഇടതുപക്ഷ ജനാധിപത്യ മുന്നണി", help: NAME_ML } },
   front_membership: { from_on: { help: "The date the party joined the front." }, to_on: { help: "Leave empty while the party is still in the front." } },
   party_position: { "role.en": { placeholder: "State Secretary" }, end_on: { help: "Leave empty if they still hold it." } },
@@ -130,6 +131,7 @@ const BY_KIND: Record<string, Record<string, FieldHint>> = {
     "implementing_office_name.en": { placeholder: "PWD Roads Division, Ernakulam" },
     "location_description.en": { placeholder: "Vyttila junction to Petta" },
     is_multi_seat: { help: "A statewide or multi-seat project: left out of per-seat totals." },
+    proposed_by_name: { placeholder: "Hibi Eden, MP", help: "Exactly as the document names them." },
   },
   money_event: { order_reference: { placeholder: "G.O.(Rt) No. 1234/2026/LSGD" } },
   field_observation: {
@@ -146,15 +148,44 @@ const BY_KIND: Record<string, Record<string, FieldHint>> = {
     declared_conviction_count: { placeholder: "0" },
   },
   affidavit_education: { "qualification.en": { placeholder: "LLB" }, "institution.en": { placeholder: "Government Law College, Ernakulam" }, year: { placeholder: "1990" } },
-  affidavit_asset: { line_key: { placeholder: "7(i)" }, is_subtotal: { help: "Subtotal lines are left out of the totals." } },
-  affidavit_liability: { line_key: { placeholder: "7(i)" } },
+  affidavit_asset: {
+    line_key: { placeholder: "7(i)" },
+    is_subtotal: { help: "Subtotal lines are left out of the totals." },
+    "description.en": { placeholder: "Savings deposit, State Bank of India, Ernakulam", help: "As written in the affidavit." },
+  },
+  affidavit_liability: {
+    line_key: { placeholder: "7(i)" },
+    "description.en": { placeholder: "Housing loan, Canara Bank", help: "As written in the affidavit." },
+  },
   affidavit_case: {
     case_number: { placeholder: "Crime No. 123/2019" },
     sections: { placeholder: "IPC 143, 147" },
     declared_status_code: { help: "A pending case is not a conviction." },
+    "court.en": { placeholder: "Judicial First Class Magistrate Court, Ernakulam" },
+    "police_station.en": { placeholder: "Ernakulam Town North" },
+    "sentence.en": { placeholder: "Fine of ₹1,000", help: "As declared in the affidavit; leave empty when there is none." },
   },
-  council_meeting: { sitting_number: { placeholder: "45/2026", help: "As in the minutes." } },
-  council_decision: { item_number: { placeholder: "7", help: "As in the minutes." }, "subject.en": { placeholder: "Repair of Ward 12 drainage" } },
+  council_meeting: {
+    sitting_number: { placeholder: "45/2026", help: "As in the minutes." },
+    "summary.en": { placeholder: "Passed the 2026–27 budget; took up 12 agenda items." },
+  },
+  council_decision: {
+    item_number: { placeholder: "7", help: "As in the minutes." },
+    "subject.en": { placeholder: "Repair of Ward 12 drainage" },
+    "decision.en": { placeholder: "Approved ₹12 lakh from own funds for the repair." },
+  },
+  fund_scheme: {
+    scheme_code: { placeholder: "MPLADS", help: "The scheme's short code, as the government writes it." },
+    "administering_body_name.en": { placeholder: "Ministry of Statistics and Programme Implementation" },
+  },
+  fund_position: { financial_year_start: { placeholder: "2025", help: "The year it starts: 2025 means 2025–26." } },
+  loan: {
+    "lender_name.en": { placeholder: "Kerala Infrastructure Investment Fund Board (KIIFB)" },
+    agreement_reference: { placeholder: "KIIFB/2024/117" },
+    "purpose.en": { placeholder: "Ward 12 drainage" },
+    interest_rate_pct: { placeholder: "8.5", help: "A yearly rate, without the % sign." },
+    last_repayment_year: { placeholder: "2040" },
+  },
   organisation: { "name.en": { placeholder: "PWD Roads Division, Ernakulam" }, "short_name.en": { placeholder: "PWD Roads EKM" } },
   source_record: {
     url: { placeholder: "https://www.niyamasabha.org/codes/members/m587.htm", help: "The web address of the document." },
@@ -181,6 +212,29 @@ export function codesFor(kind: string, key: string, codes: string[], values: Val
     return codes.filter((c) => (values.authority_code === "sec" ? c.startsWith("lb_") : !c.startsWith("lb_")));
   }
   return codes;
+}
+
+/**
+ * How a link field's choices narrow to what fits the rest of the form (admin notes N21–N23, A10, A21): the filter
+ * sent to GET /options/{kind} (any field key, `for_post`, `for_election`), from the values already filled in. Null
+ * while the value it depends on is still empty: then every record of the kind is offered.
+ */
+export function narrowFor(kind: string, key: string, values: Values): Record<string, string> | null {
+  const rule: Record<string, () => Record<string, string> | null> = {
+    // A House term of the post's own House (the current one is picked for you).
+    "office_term/legislature_term_id": () => (values.post_id ? { for_post: values.post_id } : null),
+    // A seat that fits the election's type (Assembly seats for an Assembly election, wards for a local one).
+    "contest/seat_id": () => (values.election_id ? { for_election: values.election_id } : null),
+    // A party position's role is one of the same party's roles.
+    "party_position/party_role_id": () => (values.party_id ? { party_id: values.party_id } : null),
+    // An Assembly seat sits in a Lok Sabha seat of the same delimitation.
+    "constituency/parent_pc_id": () => ({ seat_type_code: "pc", ...(values.delimitation_year && { delimitation_year: values.delimitation_year }) }),
+    // A grama panchayat belongs to a block panchayat.
+    "local_body/block_panchayat_id": () => ({ type_code: "bp" }),
+    "work/assembly_seat_id": () => ({ seat_type_code: "ac" }),
+    "place_overlap/assembly_seat_id": () => ({ seat_type_code: "ac" }),
+  };
+  return rule[`${kind}/${key}`]?.() ?? null;
 }
 
 /** Readable labels for list codes (N40: "By-election", not by_election). Codes not named here are turned into words. */
@@ -237,6 +291,7 @@ export const CHILDREN: Record<string, { kind: string; field: string }[]> = {
   ],
   candidacy: [{ kind: "affidavit", field: "candidacy_id" }],
   election: [{ kind: "contest", field: "election_id" }],
+  party: [{ kind: "party_role", field: "party_id" }],
   front: [{ kind: "front_membership", field: "front_id" }],
   local_body: [
     { kind: "ward", field: "local_body_id" },
