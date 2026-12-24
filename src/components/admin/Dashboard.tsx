@@ -1,14 +1,15 @@
 "use client";
 
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { canEdit, canUpload, canVerify, staff } from "@/lib/staff/client";
+import { STATE_NAMES, canEdit, canImport, canVerify, staff, type Me } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { categorise, kindLabel } from "./catalogue";
+import { CHART_COLOURS, Legend, LineChart, StackedBars, TableView, Tile, coverageColour, type BarRow } from "./DashboardCharts";
 import { ErrorNote, Labelled, Loading, inputClass, useKinds } from "./parts";
 
 type Queue = { more: boolean; records: { id: string; kind: string }[] };
@@ -26,9 +27,12 @@ type Overview = {
   queues: { merge_cases_open: number; reports_open: number; rti_requests_open: number };
 };
 
-/** Days of activity the dashboard shows. */
-const ACTIVITY_DAYS = 14;
+/** The activity ranges offered (N48); the API takes 7 to 365 days. */
+const RANGES = [30, 90];
 const num = (n: number) => n.toLocaleString("en-IN");
+
+/** The states a person can pick: those of their roles, and Kerala (the only state loaded so far). */
+export const stateChoices = (me: Me) => [...new Set([...me.roles.map((r) => r.state).filter((x): x is string => !!x), "kl"])].sort();
 
 /** How many queued records the dashboard reads (GET /unverified caps its answer; `more` says there are others). */
 const QUEUE_LIMIT = 200;
@@ -41,14 +45,20 @@ export function Dashboard() {
   const me = useMe();
   const kinds = useKinds();
   const queue = useQuery({ queryKey: ["staff", "unverified", "dashboard"], queryFn: () => staff<Queue>(`unverified?limit=${QUEUE_LIMIT}`) });
-  const overview = useQuery({ queryKey: ["staff", "overview", ACTIVITY_DAYS], queryFn: () => staff<Overview>(`overview?days=${ACTIVITY_DAYS}`) });
+  const [days, setDays] = useState(RANGES[0]);
+  const [state, setState] = useState("");
+  const overview = useQuery({
+    queryKey: ["staff", "overview", days, state],
+    placeholderData: keepPreviousData,
+    queryFn: () => staff<Overview>(`overview?${new URLSearchParams({ days: String(days), ...(state && { state }) })}`),
+  });
   const counts = new Map(overview.data?.sections.flatMap((s) => s.kinds.map((k) => [k.kind, k] as const)));
 
   const can = [
     { ok: true, text: "Find and open any record, with each value's source, history and verification" },
     { ok: canEdit(me), text: "Add records, correct values, clear optional values, withdraw and restore records", role: "editor" },
+    { ok: canImport(me), text: "Import records from a CSV file, with Import CSV on each kind's page", role: "editor or extractor" },
     { ok: canVerify(me), text: "Verify values against their sources", role: "checker", href: "/admin/queue" },
-    { ok: canUpload(me), text: "Check and upload filled data sheets", role: "extractor", href: "/admin/upload" },
   ];
 
   const waiting = new Map<string, number>();
@@ -115,7 +125,34 @@ export function Dashboard() {
         </section>
       </div>
 
-      <Statistics overview={overview} queueHref={canVerify(me) ? "/admin/queue" : undefined} />
+      {/* One row of filters above everything it scopes (N48): the statistics, the charts and the counts by group. */}
+      <div className="flex flex-wrap items-end gap-4 rounded-md border-2 border-border bg-card p-3">
+        <div className="w-48">
+          <Labelled id="dash-state" label="State">
+            <select id="dash-state" className={inputClass} value={state} onChange={(e) => setState(e.target.value)}>
+              <option value="">All states</option>
+              {stateChoices(me).map((c) => (
+                <option key={c} value={c}>
+                  {STATE_NAMES[c] ?? c.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </Labelled>
+        </div>
+        <fieldset className="flex items-center gap-3 pb-2 text-note">
+          <legend className="sr-only">Activity over</legend>
+          <span className="text-muted-foreground">Activity over</span>
+          {RANGES.map((d) => (
+            <label key={d} className="flex items-center gap-1.5">
+              <input type="radio" name="dash-days" checked={days === d} onChange={() => setDays(d)} />
+              {d} days
+            </label>
+          ))}
+        </fieldset>
+        {overview.isFetching && <span className="pb-2 text-row-meta text-muted-foreground">Loading…</span>}
+      </div>
+
+      <Statistics overview={overview} state={state} queueHref={canVerify(me) ? "/admin/queue" : undefined} />
 
       <QuickFind />
 
@@ -156,23 +193,43 @@ export function Dashboard() {
   );
 }
 
-function Tile({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
-  return (
-    <div className="flex flex-col rounded-md border-2 border-border bg-card p-3">
-      <dt className="text-row-meta text-muted-foreground">{label}</dt>
-      <dd className="text-section-title font-bold">{value}</dd>
-      {note && <dd className="text-row-meta text-muted-foreground">{note}</dd>}
-    </div>
-  );
-}
-
 const cell = "border-b border-border p-2";
 
-/** The figures of GET /overview: headline tiles, people, open queues, the kinds waiting most, activity and coverage. */
-function Statistics({ overview, queueHref }: { overview: UseQueryResult<Overview>; queueHref?: string }) {
+/** A kind's table, filtered (the table keeps its filters in the address, Step 2). */
+const tableHref = (kind: string, filters: Record<string, string>) => `/admin?${new URLSearchParams({ kind, ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) })}`;
+
+/** A kind's verified and waiting values as one bar: each part opens the kind's table, the ? part filtered to "waiting". */
+export function verificationRow(k: KindCount, state: string): BarRow {
+  const total = k.verified_values + k.unverified_values;
+  return {
+    key: k.kind,
+    label: k.label,
+    href: tableHref(k.kind, { state }),
+    segments: [
+      { name: "Verified", value: k.verified_values, colour: CHART_COLOURS.verified, href: tableHref(k.kind, { state, unverified: "false" }) },
+      { name: "Not verified yet", value: k.unverified_values, colour: CHART_COLOURS.waiting, href: tableHref(k.kind, { state, unverified: "true" }) },
+    ],
+    note: total ? `${num(k.verified_values)} of ${num(total)} verified` : "No values yet",
+  };
+}
+
+/** The figures of GET /overview (N48): headline tiles, charts of verification, activity, coverage and people, each linked to its list. */
+function Statistics({ overview, state, queueHref }: { overview: UseQueryResult<Overview>; state: string; queueHref?: string }) {
   const o = overview.data;
+  // How complete people's records are: the People list's own counts (GET /people?complete=, A1).
+  const complete = useQuery({
+    queryKey: ["staff", "people", "complete-counts"],
+    queryFn: async () => {
+      const count = (c: string) => staff<{ total: number }>(`people?complete=${c}&page_size=1`).then((r) => r.total);
+      const [yes, no] = await Promise.all([count("true"), count("false")]);
+      return { yes, no };
+    },
+  });
+  const states = o?.coverage.states ?? [];
+  // Eight colours at most: any further coverage state is folded into "Other".
+  const shown = states.slice(0, states.length > 8 ? 7 : 8);
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="stats-title">
+    <section className={cn("flex flex-col gap-4", overview.isFetching && overview.isPlaceholderData && "opacity-60")} aria-labelledby="stats-title">
       <h2 id="stats-title" className="text-panel-title font-bold">
         Statistics
       </h2>
@@ -184,29 +241,136 @@ function Statistics({ overview, queueHref }: { overview: UseQueryResult<Overview
             <Tile label="Live records" value={num(o.totals.records)} />
             <Tile label="Withdrawn records" value={num(o.totals.withdrawn)} />
             <Tile label="Verified values" value={num(o.totals.verified_values)} />
-            <Tile label="Values showing ?" value={num(o.totals.unverified_values)} />
+            <Tile label="Values showing ?" value={num(o.totals.unverified_values)} href={queueHref} />
             <Tile label="Share verified" value={o.totals.verified_share === null ? "–" : `${Math.round(o.totals.verified_share * 10) / 10}%`} />
           </dl>
+
+          <section className="flex flex-col gap-3 rounded-md border-2 border-border bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-row-title font-bold">Verified and not verified yet, by section</h3>
+              <Legend
+                items={[
+                  { colour: CHART_COLOURS.verified, name: "Verified" },
+                  { colour: CHART_COLOURS.waiting, name: "Not verified yet (?)" },
+                ]}
+              />
+            </div>
+            <p className="text-row-meta text-muted-foreground">Values shown now. Open a kind, or its ? part for the records still waiting.</p>
+            <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+              {o.sections.map((g) => (
+                <div key={g.group} className="flex flex-col gap-2">
+                  <h4 className="text-note font-bold">{g.group}</h4>
+                  <StackedBars title={`${g.group}: verified and not verified values`} rows={g.kinds.map((k) => verificationRow(k, state))} />
+                </div>
+              ))}
+            </div>
+            <TableView
+              head={["Kind", "Records", "Withdrawn", "Verified values", "Values showing ?"]}
+              rows={o.sections.flatMap((g) => g.kinds.map((k) => [`${g.group} · ${k.label}`, num(k.records), num(k.withdrawn), num(k.verified_values), num(k.unverified_values)]))}
+            />
+          </section>
+
           <div className="grid gap-4 lg:grid-cols-2">
-            <section className="flex flex-col gap-2">
+            <section className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-row-title font-bold">Activity, last {o.activity.days} days</h3>
+                <Legend
+                  line
+                  items={[
+                    { colour: CHART_COLOURS.changed, name: "Values changed" },
+                    { colour: CHART_COLOURS.verified, name: "Values verified" },
+                  ]}
+                />
+              </div>
+              <LineChart
+                title={`Activity, last ${o.activity.days} days`}
+                days={o.activity.series.map((d) => d.date)}
+                series={[
+                  { name: "Changed", colour: CHART_COLOURS.changed, values: o.activity.series.map((d) => d.values_changed) },
+                  { name: "Verified", colour: CHART_COLOURS.verified, values: o.activity.series.map((d) => d.values_verified) },
+                ]}
+              />
+              <TableView
+                head={["Day", "Values changed", "Values verified"]}
+                rows={[...o.activity.series].reverse().map((d) => [new Date(d.date).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "UTC" }), num(d.values_changed), num(d.values_verified)])}
+              />
+            </section>
+
+            <section className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
               <h3 className="text-row-title font-bold">People</h3>
+              {complete.data && (
+                <>
+                  <Legend
+                    items={[
+                      { colour: CHART_COLOURS.verified, name: "Complete" },
+                      { colour: CHART_COLOURS.rest, name: "Not complete" },
+                    ]}
+                  />
+                  <StackedBars
+                    title="People: complete and not complete records"
+                    rows={[
+                      {
+                        key: "people",
+                        label: "Every person",
+                        href: "/admin/people",
+                        segments: [
+                          { name: "Complete", value: complete.data.yes, colour: CHART_COLOURS.verified, href: "/admin/people" },
+                          { name: "Not complete", value: complete.data.no, colour: CHART_COLOURS.rest, href: "/admin/people" },
+                        ],
+                        note: `${num(complete.data.yes)} of ${num(complete.data.yes + complete.data.no)} complete`,
+                      },
+                    ]}
+                  />
+                  <p className="text-row-meta text-muted-foreground">Counted for every state: the People list has no state filter.</p>
+                </>
+              )}
+              <ErrorNote error={complete.error} />
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Tile label="People" value={num(o.people.total)} />
+                <Tile label="People" value={num(o.people.total)} href="/admin/people" />
                 <Tile label="Published" value={num(o.people.published)} />
                 <Tile label="Not published" value={num(o.people.not_published)} />
                 <Tile label="Missing a Malayalam name" value={num(o.people.malayalam_name_missing)} />
                 <Tile label="With a portrait" value={num(o.people.with_portrait)} />
               </dl>
             </section>
-            <section className="flex flex-col gap-2">
-              <h3 className="text-row-title font-bold">Open cases</h3>
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Tile label="Merge cases" value={num(o.queues.merge_cases_open)} />
-                <Tile label="Readers' reports" value={num(o.queues.reports_open)} />
-                <Tile label="RTI requests" value={num(o.queues.rti_requests_open)} />
-              </dl>
-            </section>
           </div>
+
+          <section className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-row-title font-bold">
+                <Link href="/admin/coverage" className="underline-offset-4 hover:underline">
+                  Coverage by dataset
+                </Link>
+              </h3>
+              {states.length > 0 && <Legend items={[...shown.map((st, i) => ({ colour: coverageColour(i), name: st.label })), ...(states.length > shown.length ? [{ colour: "#8a8a8a", name: "Other" }] : [])]} />}
+            </div>
+            {o.coverage.datasets.length === 0 ? (
+              <p className="text-note">No coverage is recorded yet.</p>
+            ) : (
+              <>
+                <StackedBars
+                  title="Coverage by dataset: places in each state"
+                  rows={o.coverage.datasets.map((d) => ({
+                    key: d.dataset,
+                    label: d.label,
+                    href: "/admin/coverage",
+                    segments: [
+                      ...shown.map((st, i) => ({ name: st.label, value: d.counts[st.code] ?? 0, colour: coverageColour(i) })),
+                      ...(states.length > shown.length
+                        ? [{ name: "Other", value: states.slice(shown.length).reduce((n, st) => n + (d.counts[st.code] ?? 0), 0), colour: "#8a8a8a" }]
+                        : []),
+                    ],
+                    note: `${num(d.places)} places`,
+                  }))}
+                />
+                <TableView
+                  head={["Dataset", "Places", ...states.map((st) => st.label)]}
+                  rows={o.coverage.datasets.map((d) => [d.label, num(d.places), ...states.map((st) => num(d.counts[st.code] ?? 0))])}
+                />
+              </>
+            )}
+          </section>
+
           <div className="grid gap-4 lg:grid-cols-2">
             <section className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
               <h3 className="text-row-title font-bold">Kinds waiting most for a checker</h3>
@@ -224,13 +388,9 @@ function Statistics({ overview, queueHref }: { overview: UseQueryResult<Overview
                     {o.waiting_for_checker.map((k) => (
                       <tr key={k.kind}>
                         <td className={cell}>
-                          {queueHref ? (
-                            <Link href={`${queueHref}?kind=${encodeURIComponent(k.kind)}`} className="underline-offset-4 hover:underline">
-                              {k.label}
-                            </Link>
-                          ) : (
-                            k.label
-                          )}
+                          <Link href={queueHref ? `${queueHref}?kind=${encodeURIComponent(k.kind)}` : tableHref(k.kind, { state, unverified: "true" })} className="underline-offset-4 hover:underline">
+                            {k.label}
+                          </Link>
                         </td>
                         <td className={cn(cell, "text-right")}>{num(k.unverified_values)}</td>
                       </tr>
@@ -239,63 +399,15 @@ function Statistics({ overview, queueHref }: { overview: UseQueryResult<Overview
                 </table>
               )}
             </section>
-            <section className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
-              <h3 className="text-row-title font-bold">Daily activity (last {o.activity.days} days)</h3>
-              <table className="w-full border-collapse text-left text-note">
-                <thead>
-                  <tr className="text-row-meta text-muted-foreground">
-                    <th className={cell}>Day</th>
-                    <th className={cn(cell, "text-right")}>Values changed</th>
-                    <th className={cn(cell, "text-right")}>Values verified</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...o.activity.series].reverse().map((d) => (
-                    <tr key={d.date}>
-                      <td className={cell}>{new Date(d.date).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "UTC" })}</td>
-                      <td className={cn(cell, "text-right")}>{num(d.values_changed)}</td>
-                      <td className={cn(cell, "text-right")}>{num(d.values_verified)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <section className="flex flex-col gap-2">
+              <h3 className="text-row-title font-bold">Open cases</h3>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <Tile label="Merge cases" value={num(o.queues.merge_cases_open)} />
+                <Tile label="Readers' reports" value={num(o.queues.reports_open)} />
+                <Tile label="RTI requests" value={num(o.queues.rti_requests_open)} href="/admin/coverage" />
+              </dl>
             </section>
           </div>
-          <section className="flex flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
-            <h3 className="text-row-title font-bold">Coverage by dataset</h3>
-            {o.coverage.datasets.length === 0 ? (
-              <p className="text-note">No coverage is recorded yet.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-note">
-                  <thead>
-                    <tr className="text-row-meta text-muted-foreground">
-                      <th className={cell}>Dataset</th>
-                      <th className={cn(cell, "text-right")}>Places</th>
-                      {o.coverage.states.map((st) => (
-                        <th key={st.code} className={cn(cell, "text-right")}>
-                          {st.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {o.coverage.datasets.map((d) => (
-                      <tr key={d.dataset}>
-                        <td className={cell}>{d.label}</td>
-                        <td className={cn(cell, "text-right")}>{num(d.places)}</td>
-                        {o.coverage.states.map((st) => (
-                          <td key={st.code} className={cn(cell, "text-right")}>
-                            {num(d.counts[st.code] ?? 0)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
         </>
       )}
     </section>
