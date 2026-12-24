@@ -7,7 +7,7 @@ import { councillorFixture, headFixture } from "@/lib/person/person.fixture";
 const overview = vi.hoisted(() => ({ data: null as PersonOverview | null }));
 vi.mock("@/hooks", () => ({ usePersonOverview: () => overview }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/components/reader", () => ({ FeedbackLink: () => null, ReaderLinks: () => null }));
+vi.mock("@/components/reader", () => ({ FeedbackLink: () => null }));
 
 const { LocalOfficeView } = await import("./LocalOfficeView");
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ReaderLinks } from "@/components/reader";
+import { FeedbackLink } from "@/components/reader";
 import { localePath, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { PlaceFootnoteProps } from "./places.types";
@@ -24,7 +24,7 @@ export function PlaceFootnote({ lang, className, recordId }: PlaceFootnoteProps)
         </Link>
         {/* Why this exists (02) and Design system (23) come back when those V6 pages are built. */}
       </p>
-      <ReaderLinks lang={lang} recordId={recordId} className="mt-3" />
+      <FeedbackLink lang={lang} type="error" targetId={recordId} className="mt-3" />
     </footer>
   );
 }
