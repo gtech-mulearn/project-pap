@@ -2,6 +2,7 @@ import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import type { LocalBodyPlace } from "@/data/places";
 import type { SourceRecord } from "@/data/records";
+import type { WorkRating } from "@/lib/reader";
 import { liveCopy } from "@/data/live-copy";
 import { awaitsCheck, factValue, localize, localizeFact } from "../format";
 import {
@@ -12,6 +13,7 @@ import {
   getLoans,
   getPromise,
   getWork,
+  getWorkRating,
   listAffidavits,
   listManifestos,
   listObservations,
@@ -234,6 +236,10 @@ export function siteCheck(o: Observation): SiteCheck {
 }
 
 export type LiveProject = {
+  /** The API work ID (absent on Figma samples): ratings and comments are about it. */
+  id?: string;
+  /** The public opinion summary; null when it could not be read or is switched off (the box is hidden). */
+  rating?: WorkRating | null;
   title: Localized;
   status: RecordStatus;
   statusLabel: Localized;
@@ -260,13 +266,17 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
   if (!work) return null;
   const cards = sourcesFromCards(work.sources ?? []);
   // An answer cached before v1.2 has no site_checks: read them from GET /observations?work=.
-  const [checks, place] = await Promise.all([
+  const [checks, place, rating] = await Promise.all([
     work.site_checks ?? listObservations("work", workId, "work_site_check"),
     projectPlace(work.places ?? []),
+    // Opinion never holds the page up: any failure hides the box.
+    getWorkRating(workId).catch(() => null),
   ]);
   // "Approved by": the office that issued the administrative sanction in the paper trail.
   const approver = work.paper_trail?.find((e) => e.type === "administrative_sanction")?.source_card?.issued_by;
   return {
+    id: work.id,
+    rating: rating?.shown ? rating : null,
     place,
     steps: {
       recommended: work.proposed_by ? localize(work.proposed_by.name) : null,
