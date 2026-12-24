@@ -34,6 +34,16 @@ describe("toGlanceValues", () => {
     expect(values.mpFunds).toBe("₹50");
     expect([values.plan, values.planNote]).toEqual([GLANCE_MISSING, "Could not load"]);
   });
+
+  it("labels an MP fund's figure as allocated so far this term, with its date, in both languages", () => {
+    const dated = { ...glance, mpFundsPaise: 16_545_431_200, mpFundsAsOf: "2026-12-12" };
+    expect(toGlanceValues(dated, "Ernakulam", "en", CURRENT_TERMS).mpFundsNote).toBe(
+      "Allocated so far this term: ₹16.55 Cr, as of 12 Dec 2026",
+    );
+    expect(toGlanceValues(dated, "Ernakulam", "ml", CURRENT_TERMS).mpFundsNote).toMatch(/^ഈ കാലാവധിയിൽ ഇതുവരെ അനുവദിച്ചത്: ₹16.55 കോടി, 12 .+ 2026 വരെ$/);
+    expect(toGlanceValues(glance, "Ernakulam", "en", CURRENT_TERMS).mpFundsNote).toBe("");
+    expect(toGlanceValues({ ...dated, mpFundsPaise: "error" }, "Ernakulam", "en", CURRENT_TERMS).mpFundsNote).toBe("");
+  });
 });
 
 describe("placeMeta", () => {
