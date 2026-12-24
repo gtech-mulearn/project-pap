@@ -69,6 +69,13 @@ describe("recordPageKey", () => {
     expect(recordPageKey("/ward/kalamassery-municipality-ward-1")).toEqual({ kind: "ward", key: "kalamassery-municipality-ward-1" });
   });
 
+  it("reads source pages by their 12-character hash", () => {
+    expect(recordPageKey("/source/afc322dfed26")).toEqual({ kind: "source", key: "afc322dfed26" });
+    expect(recordPageKey("/ml/source/AFC322DFED26/")).toEqual({ kind: "source", key: "afc322dfed26" });
+    expect(recordPageKey("/source/kwa-alv-wo-2026-88")).toBeNull();
+    expect(recordPageKey("/source/afc322dfed2")).toBeNull();
+  });
+
   it("ignores other pages", () => {
     expect(recordPageKey("/district/ernakulam")).toBeNull();
     expect(recordPageKey("/mla")).toBeNull();
