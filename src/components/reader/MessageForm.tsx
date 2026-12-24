@@ -34,7 +34,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
-  const [sent, setSent] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
   const needsUrl = type === "right_of_reply";
 
   async function send(event?: FormEvent) {
@@ -46,7 +46,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
     setBusy(true);
     setError(null);
     try {
-      const res = await reader<{ reference: string }>("messages", {
+      await reader("messages", {
         method: "POST",
         body: {
           type,
@@ -60,7 +60,7 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
           ...(type !== "comment" && link ? { document_url: link } : {}),
         },
       });
-      setSent(res.reference);
+      setSent(true);
       setVerifying(false);
       setText("");
       setUrl("");
@@ -81,14 +81,13 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
 
   if (sent) {
     return (
-      <div role="status" className="flex max-w-2xl flex-col gap-2 rounded-md border-2 border-border bg-card p-4">
-        <p className="text-row-title">{t(lang, "reader.form.sent", { ref: sent })}</p>
-        <p className="text-note text-muted-foreground">{t(lang, "reader.form.sentNote")}</p>
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div role="status" className="flex flex-col gap-3">
+        <p className="text-row-title">{t(lang, "reader.form.sent")}</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link href={localePath(lang, "/messages")} className="text-note font-bold text-emphasis hover:underline">
             {t(lang, "reader.messages.title")}
           </Link>
-          <Button type="button" variant="outline" onClick={() => setSent(null)}>
+          <Button type="button" variant="outline" onClick={() => setSent(false)}>
             {t(lang, "reader.form.another")}
           </Button>
         </div>
