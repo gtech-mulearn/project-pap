@@ -1,11 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui";
-import { localePath, t, type Lang } from "@/lib/i18n";
+import { t, type Lang } from "@/lib/i18n";
 import { ISSUE_KINDS, MAX_TEXT, ReaderError, SENDER_ROLES, errorText, reader, type MessageType } from "@/lib/reader";
 import { SETTINGS_KEY } from "./hooks";
 import { VerifyStep } from "./VerifyStep";
@@ -16,14 +15,14 @@ const WEB_LINK = /^https?:\/\/\S+$/i;
 /** Switched off while the form was open (§25): load the switches again so the form goes away. */
 const SWITCHED_OFF = new Set(["feature_off", "channel_off", "sending_closed", "unavailable"]);
 
-type MessageFormProps = { lang: Lang; type: MessageType; targetId?: string };
+type MessageFormProps = { lang: Lang; type: MessageType; targetId?: string; onClose: () => void };
 
 /**
  * A private message to staff (POST /reader/messages): a comment on a work, an error report or a right of reply.
  * The reader verifies only when the API asks (401/403), and what they typed stays. One submission key per draft, so a
  * double tap or a retry after a lost answer stores one message.
  */
-export function MessageForm({ lang, type, targetId }: MessageFormProps) {
+export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps) {
   const qc = useQueryClient();
   const pathname = usePathname();
   const [text, setText] = useState("");
@@ -88,12 +87,12 @@ export function MessageForm({ lang, type, targetId }: MessageFormProps) {
     return (
       <div role="status" className="flex flex-col gap-3">
         <p className="text-row-title">{t(lang, "reader.form.sent")}</p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Link href={localePath(lang, "/messages")} className="text-note font-bold text-emphasis hover:underline">
-            {t(lang, "reader.messages.title")}
-          </Link>
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={() => setSent(false)}>
             {t(lang, "reader.form.another")}
+          </Button>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {t(lang, "reader.form.close")}
           </Button>
         </div>
       </div>

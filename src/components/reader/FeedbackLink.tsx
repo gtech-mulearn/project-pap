@@ -40,7 +40,7 @@ export function FeedbackLink({ lang, type, targetId, className }: FeedbackLinkPr
       >
         {open ? t(lang, "reader.form.close") : t(lang, LABEL[type])}
       </button>
-      {open && <MessageForm lang={lang} type={type} targetId={targetId} />}
+      {open && <MessageForm lang={lang} type={type} targetId={targetId} onClose={() => setOpen(false)} />}
     </div>
   );
 }
