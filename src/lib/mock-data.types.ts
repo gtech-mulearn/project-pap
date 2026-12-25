@@ -43,6 +43,8 @@ export type DistrictGlance = {
   works: GlanceFigure;
   mlaFundsPaise: GlanceFigure;
   mpFundsPaise: GlanceFigure;
+  /** The MP fund statement's date, only when mpFundsPaise is an MP fund's running total for the term (`mp_fund`). */
+  mpFundsAsOf?: string;
   planFundPaise: GlanceFigure;
 };
 

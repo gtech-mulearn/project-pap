@@ -152,12 +152,35 @@ async function figure<T>(request: Promise<T>, read: (value: T) => GlanceFigure):
   }
 }
 
+/**
+ * The statements a seat's allocation is read from: each fund's newest statement (`is_latest`, set per fund, year and
+ * place), in the latest financial year among them. Older statements stay in the API as history; counting them too,
+ * or a fund's earlier years, would count the same money twice (an MP fund's figure is a running total for the term).
+ */
+function countedPositions(funds: Funds): Funds["positions"] {
+  const latest = funds.positions.filter((p) => p.is_latest);
+  if (funds.coverage.funds !== "available" || latest.length === 0) return [];
+  const year = Math.max(...latest.map((p) => p.financial_year_start));
+  return latest.filter((p) => p.financial_year_start === year);
+}
+
 /** The latest financial year's allocation at a seat (every fund the seat holds), or "notAdded" when none is loaded. */
-function yearAllocation(funds: Funds): GlanceFigure {
-  if (funds.coverage.funds !== "available" || funds.positions.length === 0) return "notAdded";
-  const year = Math.max(...funds.positions.map((p) => p.financial_year_start));
-  const amounts = funds.positions.filter((p) => p.financial_year_start === year).map((p) => factValue(p.allocated_paise));
+export function yearAllocation(funds: Funds): GlanceFigure {
+  const counted = countedPositions(funds);
+  if (counted.length === 0) return "notAdded";
+  const amounts = counted.map((p) => factValue(p.allocated_paise));
   return amounts.every((a): a is number => a !== null) ? amounts.reduce((sum, a) => sum + a, 0) : "notAdded";
+}
+
+/**
+ * The statement date of the figure yearAllocation counted, only when every counted row is an MP fund
+ * (`fund.group` "mp_fund": allocated so far this term, filed under the year of its `as_of`). Other funds' figures may
+ * mean something else, so they get no date and no "so far this term" label.
+ */
+export function mpFundAsOf(funds: Funds): string | undefined {
+  const counted = countedPositions(funds);
+  if (counted.length === 0 || !counted.every((p) => p.fund.group === "mp_fund" && p.as_of)) return undefined;
+  return counted.map((p) => p.as_of as string).sort().at(-1);
 }
 
 /** A total of several figures: an error anywhere is an error, a missing part leaves the total "notAdded". */
@@ -198,7 +221,7 @@ export async function loadDistrict(slug: string): Promise<DistrictDetail | null>
   if (!pc) return null;
 
   // Everything that needs only the Lok Sabha seat at once; then the seats' funds.
-  const [children, bodies, mpPast, mlaPastRows, works, mpFunds] = await Promise.all([
+  const [children, bodies, mpPast, mlaPastRows, works, mpFunds, mpFundsAsOf] = await Promise.all([
     listChildPlaces(pc.id),
     listPlacesWithin(pc.id, "local_body"),
     earlierHolder(pc.id, "mp", "ls17"),
@@ -207,6 +230,8 @@ export async function loadDistrict(slug: string): Promise<DistrictDetail | null>
       o.coverage.works === "available" ? Object.values(o.works_by_status).reduce((n: number, v) => n + (v ?? 0), 0) : "notAdded",
     ),
     figure(getFunds(pc.id), yearAllocation),
+    // Same cached request as the line above; a failure leaves the figure "error" there and no date here.
+    getFunds(pc.id).then(mpFundAsOf, () => undefined),
   ]);
   const seats = children.filter((p) => p.type === "assembly_constituency");
   const corporations = bodies.filter((b) => b.local_body_type === "mcorp");
@@ -250,6 +275,7 @@ export async function loadDistrict(slug: string): Promise<DistrictDetail | null>
       seats: seats.length,
       works,
       mpFundsPaise: mpFunds,
+      ...(mpFundsAsOf && { mpFundsAsOf }),
       mlaFundsPaise: mlaFunds,
       // No endpoint publishes plan fund to local bodies yet.
       planFundPaise: "notAdded",
