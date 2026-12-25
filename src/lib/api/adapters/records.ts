@@ -39,7 +39,6 @@ const statusOf: Record<string, RecordStatus> = {
   modified: "going",
   stalled: "stalled",
   dropped: "stalled",
-  not_started: "idle",
   no_record: "idle",
 };
 
@@ -49,7 +48,7 @@ export function recordStatus(status: string): RecordStatus {
 
 /** API status → its label; an unknown status shows "No official record yet", never a guess. */
 function statusLabel(status: string): Localized {
-  return liveCopy.projects.status[status] ?? (status === "not_started" ? liveCopy.records.notStarted : liveCopy.projects.status.no_record);
+  return liveCopy.projects.status[status] ?? liveCopy.projects.status.no_record;
 }
 
 /** A topic: the API's label when it sends one (it may be null, §2.6), else the code as words. */

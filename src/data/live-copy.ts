@@ -20,7 +20,7 @@ const liveCopyElectionKinds = {
   lok_sabha: { en: "Lok Sabha election", ml: "ലോക്സഭാ തിരഞ്ഞെടുപ്പ്" },
 } satisfies Record<PastElectionKind, Localized>;
 
-const noOfficialRecord: Localized = { en: "No official record yet", ml: "ഇതുവരെ ഔദ്യോഗിക രേഖയില്ല" };
+const noOfficialRecord: Localized = { en: "No official record yet", ml: "ഔദ്യോഗിക രേഖ ഇതുവരെ ഇല്ല" };
 
 export const liveCopy = {
   notAddedYet: { en: "Not added yet", ml: "ഇതുവരെ ചേർത്തിട്ടില്ല" },
@@ -181,7 +181,6 @@ export const liveCopy = {
     } as Record<string, Localized>,
   },
   records: {
-    notStarted: { en: "Not started", ml: "തുടങ്ങിയിട്ടില്ല" },
     received: { en: "received", ml: "ലഭിച്ചു" },
     /** v1.2 `case_status` codes (declared status and court record). */
     caseStatus: {
