@@ -23,6 +23,11 @@ export function GlancePanel({ lang, values, className }: GlancePanelProps) {
           <GlanceCard key={kind} lang={lang} kind={kind} values={values} />
         ))}
       </div>
+      {values.mpFundsNote && (
+        <p className="mt-3 ml-0.75 text-badge text-glance-foreground">
+          {t(lang, "glance.funds.mpLead")} · {values.mpFundsNote}
+        </p>
+      )}
     </Card>
   );
 }

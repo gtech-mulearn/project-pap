@@ -12,6 +12,8 @@ export type GlanceValues = {
   fundsNote: string;
   mlaFunds: string;
   mpFunds: string;
+  /** "Allocated so far this term: ₹16.55 Cr, as of 12 Dec 2026" for an MP fund's running total, "" otherwise. */
+  mpFundsNote: string;
   plan: string;
   planNote: string;
 };
