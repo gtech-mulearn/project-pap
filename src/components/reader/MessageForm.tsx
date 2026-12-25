@@ -1,10 +1,11 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui";
-import { t, type Lang } from "@/lib/i18n";
+import { localePath, t, type Lang } from "@/lib/i18n";
 import { ISSUE_KINDS, MAX_TEXT, ReaderError, SENDER_ROLES, errorText, reader, type MessageType } from "@/lib/reader";
 import { SETTINGS_KEY } from "./hooks";
 import { VerifyStep } from "./VerifyStep";
@@ -88,6 +89,9 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
       <div role="status" className="flex flex-col gap-3">
         <p className="text-row-title">{t(lang, "reader.form.sent")}</p>
         <div className="flex flex-wrap items-center gap-2">
+          <Link href={localePath(lang, "/messages")} className="mr-2 text-note font-bold text-emphasis hover:underline">
+            {t(lang, "reader.messages.title")}
+          </Link>
           <Button type="button" variant="outline" onClick={() => setSent(false)}>
             {t(lang, "reader.form.another")}
           </Button>

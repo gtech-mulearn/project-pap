@@ -42,6 +42,19 @@ export type WorkRating = {
 
 export type MessageType = "comment" | "error" | "right_of_reply";
 
+export type ReaderMessage = {
+  reference: string;
+  type: MessageType;
+  issue_kind: string | null;
+  text: string;
+  page_path: string | null;
+  document_url: string | null;
+  record_id: string | null;
+  state: "received" | "checked" | "closed";
+  sent_at: string;
+  replies: { text: string; sent_at: string }[];
+};
+
 export const ISSUE_KINDS = [
   "number_wrong",
   "wrong_person_or_party",
@@ -77,6 +90,7 @@ export class ReaderError extends Error {
 
 type Envelope<T> = {
   data: T | null;
+  meta?: { total?: number };
   error: { code: string; message: string; details: Record<string, unknown> | null } | null;
 };
 
@@ -106,6 +120,12 @@ async function call<T>(path: string, { method = "GET", body }: { method?: string
 
 export async function reader<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   return (await call<T>(path, options)).data as T;
+}
+
+/** One page of a paged GET (`messages?limit=&offset=`) and `meta.total`, the count of all rows. */
+export async function readerPage<T>(path: string): Promise<{ data: T[]; total: number }> {
+  const json = await call<T[]>(path, {});
+  return { data: json.data ?? [], total: json.meta?.total ?? 0 };
 }
 
 /** A work's ID keeps its "/" in the path (the API reads it whole); each part is encoded. */

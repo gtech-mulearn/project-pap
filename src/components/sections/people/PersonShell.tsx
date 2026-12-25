@@ -1,5 +1,5 @@
 import { PersonSky } from "@/components/art";
-import { FeedbackLink } from "@/components/reader";
+import { FeedbackLink, ReaderLinks } from "@/components/reader";
 import { PageCrumbs, PersonTabs, ShareButton } from "@/components/navigation";
 import type { PersonTabId } from "@/components/navigation";
 import { InChargeLadder, PersonHeader } from "@/components/people";
@@ -93,7 +93,7 @@ export function PersonShell({ lang, person, active, children }: PersonShellProps
       {/* Report an error, and the right of reply (§25): the person or their office answers what the page says. Hidden
           (empty) while the reader features are off. */}
       <footer className="mt-14 flex flex-col gap-3 border-t-2 border-dashed border-line pt-6 empty:hidden">
-        <FeedbackLink lang={lang} type="error" targetId={person.id} />
+        <ReaderLinks lang={lang} recordId={person.id} />
         <FeedbackLink lang={lang} type="right_of_reply" targetId={person.id} />
       </footer>
     </div>

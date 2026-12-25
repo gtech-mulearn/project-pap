@@ -80,8 +80,7 @@ async function handle(request: Request, { params }: Params) {
   const path = segments.map(encodeURIComponent).join("/");
   const method = request.method;
   // A "." or ".." part would leave /reader/ once fetch resolves the URL, carrying the session and the proxy key.
-  // GET messages (a reader's own list) is not offered: messages and staff replies are read only in the staff console.
-  if (!ALLOWED.test(path) || segments.some((s) => s === "." || s === "..") || (path === "messages" && method !== "POST")) {
+  if (!ALLOWED.test(path) || segments.some((s) => s === "." || s === "..")) {
     return answer(404, envelope(404, "not_found", "Not available."));
   }
   if (method !== "GET" && method !== "HEAD" && !sameOrigin(request)) {
@@ -95,7 +94,8 @@ async function handle(request: Request, { params }: Params) {
 
   let res: Response;
   try {
-    res = await fetch(`${apiBaseUrl()}/reader/${path}`, {
+    // The query (messages?limit=&offset=) goes on as it came: the path is already one of ALLOWED.
+    res = await fetch(`${apiBaseUrl()}/reader/${path}${new URL(request.url).search}`, {
       method,
       body: body || undefined,
       cache: "no-store",
