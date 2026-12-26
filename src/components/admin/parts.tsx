@@ -6,12 +6,13 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { StaffError, recordPath, staff, type KindSpec, type RecordDetail } from "@/lib/staff/client";
+import { categoryOf, kindHref, kindLabel, splitLabel } from "./catalogue";
 import type { Option } from "./SearchSelect";
 
 /** Small building blocks of the staff console. */
 
 export const inputClass =
-  "h-10 w-full rounded-md border-2 border-input bg-card px-3 text-body outline-none focus-visible:border-foreground aria-invalid:border-destructive";
+  "h-10 w-full rounded-md border-2 border-input bg-card px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label aria-invalid:border-destructive";
 
 /** GET /kinds once per tab: the console's form schema. */
 export function useKinds() {
@@ -47,12 +48,13 @@ export function useRecordTitle(id: string | undefined) {
 
 /**
  * Drop-down choices from the target kinds (GET /options/{kind}, admin notes A10): live records only, current ones first,
- * ≤ 50 each. An empty `q` lists the first choices, so they show before typing.
+ * ≤ 50 each. An empty `q` lists the first choices, so they show before typing. `filter` narrows them (hints.ts narrowFor).
  */
-export async function searchRecords(targets: string[], q: string, kindName: (code: string) => string): Promise<Option[]> {
+export async function searchRecords(targets: string[], q: string, kindName: (code: string) => string, filter: Record<string, string> = {}): Promise<Option[]> {
+  const query = new URLSearchParams({ ...filter, ...(q && { q }) }).toString();
   const lists = await Promise.all(
     targets.map((t) =>
-      staff<{ options: { id: string; label: string | null; detail: string | null }[] }>(`options/${encodeURIComponent(t)}${q ? `?q=${encodeURIComponent(q)}` : ""}`)
+      staff<{ options: { id: string; label: string | null; detail: string | null }[] }>(`options/${encodeURIComponent(t)}${query ? `?${query}` : ""}`)
         .then((r) =>
           r.options.map((o) => ({
             value: o.id,
@@ -156,6 +158,38 @@ export function WarningList({ warnings, className }: { warnings?: SaveWarning[];
 
 /** "a, b, c, d, e and 120 more": a long list of IDs stays readable. */
 export const shortList = (items: string[], shown = 5) => items.slice(0, shown).join(", ") + (items.length > shown ? ` and ${items.length - shown} more` : "");
+
+/** One step of a page's trail; a step without `href` is plain text (a group, or the page itself). */
+export type Crumb = { label: string; href?: string };
+
+/** "Dashboard › People and offices › Person › Hibi Eden": every console page's trail (admin notes, guideline 2). */
+export function Crumbs({ items }: { items: Crumb[] }) {
+  const all = [{ label: "Dashboard", href: "/admin" }, ...items];
+  return (
+    <nav aria-label="Breadcrumb" className="text-row-meta text-muted-foreground">
+      <ol className="flex flex-wrap gap-1">
+        {all.map((c, i) => (
+          <li key={i} className="flex gap-1" aria-current={i === all.length - 1 ? "page" : undefined}>
+            {i > 0 && <span aria-hidden>›</span>}
+            {c.href && i < all.length - 1 ? (
+              <Link href={c.href} className="underline-offset-4 hover:underline">
+                {c.label}
+              </Link>
+            ) : (
+              <span>{c.label}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/** The group and kind steps of a trail: "People and offices › Person". */
+export function kindCrumbs(kinds: KindSpec[] | undefined, code: string): Crumb[] {
+  const group = categoryOf(code);
+  return [...(group ? [{ label: group.title }] : []), { label: splitLabel(kindLabel(kinds, code)).name, href: kindHref(code) }];
+}
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (

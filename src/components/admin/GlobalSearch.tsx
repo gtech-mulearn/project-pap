@@ -52,7 +52,7 @@ export function GlobalSearch() {
   };
 
   return (
-    <div className="relative w-full max-w-md flex-1">
+    <div className="relative w-full max-w-md min-w-56 flex-1">
       <label htmlFor={`${listId}-input`} className="sr-only">
         Search every record
       </label>

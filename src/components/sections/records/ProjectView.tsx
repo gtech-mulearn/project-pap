@@ -1,5 +1,7 @@
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { Glyph } from "@/components/sections/places/Glyph";
 import { PlaceSection } from "@/components/sections/places/PlaceSection";
+import { OpinionBox } from "@/components/reader";
 import { liveCopy } from "@/data/live-copy";
 import { formatPaise } from "@/lib/api/format";
 import { v6Href } from "@/lib/district";
@@ -16,6 +18,7 @@ import type { ProjectViewProps } from "./records.types";
  * source. A step the API does not name for a work (who proposed, approved or carries it out) says "Not added yet".
  * The place (crumbs, chain) renders only when the work names a seat or local body with a page.
  * Site checks (v1.2 observations) sit beside the money, labelled as what the team saw, never as official figures.
+ * Public opinion (residents' ratings and private comments) comes last, in its own box, apart from the record.
  */
 export function ProjectView({ lang, project }: ProjectViewProps) {
   const notAdded = liveCopy.notAddedYet[lang];
@@ -40,6 +43,7 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
     <RecordShell
       lang={lang}
       preview={project.preview}
+      recordId={project.id}
       trail={[
         { label: t(lang, "district.kerala"), href: localePath(lang, "/") },
         ...(place
@@ -53,9 +57,15 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
       chain={place?.chain}
       eyebrow={t(lang, "records.project.eyebrow")}
       title={title}
+      titleAwaiting={project.titleAwaiting}
       summary={
         <>
-          {project.location && <span>{project.location[lang]}</span>}
+          {project.location && (
+            <span className="inline-flex items-center gap-1.5">
+              {project.location[lang]}
+              {project.locationAwaiting && <VerifyMark lang={lang} />}
+            </span>
+          )}
           <RecordBadge status={project.status} label={project.statusLabel[lang]} />
           {/* Figma: the steaming puttu perches on "In progress" only */}
           {project.status === "going" && <Glyph name="puttu-steam" size={58} className="-my-4" />}
@@ -88,7 +98,10 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
               <ul className="flex flex-col gap-2">
                 {project.siteChecks.map((c) => (
                   <li key={c.id} className="rounded-md border-2 border-dashed border-border bg-card px-3.5 py-3">
-                    <p className="text-row-title">{c.text[lang]}</p>
+                    <p className="text-row-title">
+                      {c.text[lang]}
+                      {c.awaiting && <> <VerifyMark lang={lang} /></>}
+                    </p>
                     <p className="text-row-meta text-muted-foreground">
                       {[
                         c.on,
@@ -108,6 +121,7 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
               <SourceCard lang={lang} record={project.sources[0]} />
             </PlaceSection>
           )}
+          {project.id && <OpinionBox lang={lang} workId={project.id} initial={project.rating ?? null} />}
         </aside>
       </div>
     </RecordShell>
