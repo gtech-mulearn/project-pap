@@ -21,9 +21,11 @@ export function PromiseRow({ lang, promise, href }: PromiseRowProps) {
       )}
       <ItemContent className="min-w-48">
         <ItemTitle>{pick(promise.title, lang)}</ItemTitle>
-        <ItemDescription>
-          {evidence ? t(lang, "person.evidence", { document: evidence }) : t(lang, "mla.no_official_record_yet")}
-        </ItemDescription>
+        {(evidence || promise.status !== "no_record") && (
+          <ItemDescription>
+            {evidence ? t(lang, "person.evidence", { document: evidence }) : t(lang, "mla.no_official_record_yet")}
+          </ItemDescription>
+        )}
       </ItemContent>
       <ItemActions className="ml-auto">
         <RecordStatusBadge lang={lang} status={promise.status} />
