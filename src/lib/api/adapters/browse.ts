@@ -6,7 +6,7 @@ import { findElection } from "@/lib/elections";
 import { TERM_ELECTION } from "@/lib/mock-data";
 import type { DistrictDetail, GlanceFigure, PlaceSummary, TermId } from "@/lib/mock-data.types";
 import { electionView } from "../elections";
-import { factValue, localize, localizeFact } from "../format";
+import { awaitsCheck, factValue, localize, localizeFact } from "../format";
 import { placeSlug } from "../slugs";
 import { getFunds, getOverview, getRepresentatives, listChildPlaces, listPeople, listPlaces, listPlacesWithin, placeIndex } from "../services";
 import type { ElectionView, Funds, PersonListItem, PlaceListItem, Representative } from "../types";
@@ -248,6 +248,7 @@ export async function loadDistrict(slug: string): Promise<DistrictDetail | null>
     slug: s.slug,
     kind: "assembly",
     name: localizeFact(s.name),
+    nameAwaiting: awaitsCheck(s.name),
     holders: holders(headName(s), "a16", mlaPast[i], "a15"),
     localBodyCount: s.local_body_count || undefined,
   }));
@@ -259,6 +260,7 @@ export async function loadDistrict(slug: string): Promise<DistrictDetail | null>
       slug: pc.slug,
       kind: "lokSabha",
       name: localizeFact(pc.name),
+      nameAwaiting: awaitsCheck(pc.name),
       holders: holders(headName(pc), "ls18", mpPast, "ls17"),
       assemblyCount: seats.length || undefined,
     },
@@ -267,6 +269,7 @@ export async function loadDistrict(slug: string): Promise<DistrictDetail | null>
       slug: c.slug,
       kind: "corporation",
       name: localizeFact(c.name),
+      nameAwaiting: awaitsCheck(c.name),
       holders: holders(headName(c), "c2025", undefined, "c2020"),
     })),
     glance: {

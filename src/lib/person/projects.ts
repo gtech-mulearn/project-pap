@@ -1,4 +1,4 @@
-import { factValue } from "@/lib/api/format";
+import { awaitsCheck, factValue } from "@/lib/api/format";
 import { listWorks } from "@/lib/api/services";
 import type { Work } from "@/lib/api/types";
 import { findOffice } from "./person";
@@ -12,6 +12,7 @@ export function toPersonProject(work: Work): PersonProject {
     status: work.status,
     fund: work.fund ? { group: work.fund.group, name: work.fund.name } : null,
     sanctionedPaise: work.sanctioned_paise,
+    titleAwaiting: awaitsCheck(work.title),
   };
 }
 

@@ -6,6 +6,7 @@ import { RecordStatusBadge } from "@/components/badges";
 import { CorporationIcon } from "@/components/icons";
 import { OfficeRow } from "@/components/rows";
 import { Card, ToggleGroup, ToggleGroupItem } from "@/components/ui";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { formatPaise, pick } from "@/lib/api/format";
 import { localePath, t, type Lang } from "@/lib/i18n";
 import type { PersonProject } from "@/lib/person";
@@ -104,6 +105,7 @@ function ProjectRows({
           <OfficeRow
             media={<CorporationIcon className="size-9.5 rounded-sm bg-secondary" />}
             title={pick(item.title, lang) ?? t(lang, "person.project_untitled")}
+            titleMark={item.titleAwaiting ? <VerifyMark lang={lang} /> : undefined}
             meta={[
               fundName(item),
               item.sanctionedPaise !== null &&

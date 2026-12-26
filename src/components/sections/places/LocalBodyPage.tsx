@@ -69,7 +69,7 @@ export function LocalBodyPage({ lang, kind, place }: LocalBodyPageProps) {
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-12">
       <MiniHero lang={lang} />
       <PlaceCrumbs lang={lang} trail={placeTrail(lang, name, place.parent ? [place.parent] : [])} className="mt-4.75" />
-      <PlaceTitle lang={lang} eyebrow={place.header.eyebrow[lang]} title={name} summary={place.header.summary[lang]} />
+      <PlaceTitle lang={lang} eyebrow={place.header.eyebrow[lang]} title={name} titleAwaiting={place.nameAwaiting} summary={place.header.summary[lang]} />
       <TermPill lang={lang} {...termMenu(lang, "council", place.slug, null).pill} className="mt-5" />
       <InCharge lang={lang} rungs={place.chain} className="mt-5" />
       <div className="mt-8 flex flex-col gap-6 desk:mt-6 desk:flex-row desk:items-start desk:gap-6">

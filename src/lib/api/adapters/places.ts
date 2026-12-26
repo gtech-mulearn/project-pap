@@ -128,6 +128,7 @@ async function lokSabhaView(detail: PlaceDetail, slug: string, view: ElectionVie
   return {
     slug,
     name,
+    nameAwaiting: awaitsCheck(detail.name),
     hero: {
       eyebrow: liveCopy.placeTypes.lok_sabha_constituency,
       summary: joinParts([
@@ -192,6 +193,7 @@ async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionVie
   return {
     slug,
     name,
+    nameAwaiting: awaitsCheck(detail.name),
     hero: {
       eyebrow: liveCopy.placeTypes.assembly_constituency,
       summary: joinParts(summary),
@@ -225,6 +227,7 @@ async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionVie
       id: lb.id,
       icon: "building" as const,
       title: localizeFact(lb.name),
+      awaiting: awaitsCheck(lb.name),
       caption: liveCopy.localBodyTypes[lb.local_body_type ?? ""] ?? liveCopy.localBody,
       href: routes.place(placeSlug(lb)),
     })),
@@ -319,6 +322,7 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
   return {
     slug,
     name,
+    nameAwaiting: awaitsCheck(detail.name),
     header: { eyebrow: liveCopy.localBodyEyebrows[type] ?? liveCopy.localBody, summary: joinParts(summary) },
     chain,
     parent: seat ? { name: localizeFact(seat.name), href: routes.place(placeSlug(seat)) } : undefined,
@@ -378,6 +382,7 @@ export async function loadWard(slug: string): Promise<Ward | null> {
   return {
     slug,
     name,
+    nameAwaiting: awaitsCheck(detail.name),
     header: { eyebrow: liveCopy.placeTypes.ward, summary: joinParts(summary) },
     chain,
     parents: [

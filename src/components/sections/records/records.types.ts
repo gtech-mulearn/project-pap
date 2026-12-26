@@ -21,6 +21,8 @@ export type RecordShellProps = {
   chain?: ChainRung[];
   eyebrow: string;
   title: string;
+  /** The title awaits a check: the "?" mark follows it. */
+  titleAwaiting?: boolean;
   /** Perched on the title (16: the kathakali, 150 px). */
   glyph?: GlyphName;
   /** The line under the title: text, a status badge, a glyph. */
