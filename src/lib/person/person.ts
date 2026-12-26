@@ -1,4 +1,4 @@
-import { factValue, officeTermRange, pick } from "@/lib/api/format";
+import { awaitsCheck, factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
 import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, placeIndex, sharedPersonSlugs } from "@/lib/api/services";
 import type { LangMap, Level, ManifestoApi, PlaceDetail, Representative } from "@/lib/api/types";
@@ -68,6 +68,7 @@ function personLink(rep: Representative): PersonLink {
     slug: rep.person.slug ?? null,
     photo: rep.person.photo ?? null,
     party: pick(factValue(rep.party)?.short_name, "en"),
+    partyAwaiting: awaitsCheck(rep.party),
   };
 }
 
@@ -149,6 +150,12 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     ...promiseTotals(theirManifestos(person, manifestos)),
     sourceCount: person.sources ? person.sources.length : countSources(person),
     projectCount: seat?.summary.work_count || null,
+    awaiting: {
+      name: Object.values(person.name).some((fact) => awaitsCheck(fact)),
+      party: awaitsCheck(office.party),
+      // The term is worked out from the office's start date (the only fact behind it).
+      term: awaitsCheck(office.start_on),
+    },
   };
 }
 

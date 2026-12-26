@@ -21,6 +21,8 @@ export type PlaceSummary = {
   slug: string;
   kind: PlaceKind;
   name: Localized;
+  /** The name awaits a check (the "?" mark). */
+  nameAwaiting?: boolean;
   /** The member in each term the records hold; a term missing here has no one recorded (shown as no name). */
   holders: Partial<Record<TermId, Localized>>;
   /** Lok Sabha seat: assembly seats inside it. */

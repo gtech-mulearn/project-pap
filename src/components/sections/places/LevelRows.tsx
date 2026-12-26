@@ -2,6 +2,7 @@ import Link from "next/link";
 import { v6Href } from "@/lib/district";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./Avatar";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { PartyTag } from "./PartyTag";
 import type { LevelRowsProps } from "./places.types";
 
@@ -21,7 +22,10 @@ export function LevelRows({ lang, people, className }: LevelRowsProps) {
               <span className="block text-row-title">{person.name[lang]}</span>
               <span className="block text-[13.33px] leading-snug text-muted-foreground">{person.role[lang]}</span>
             </span>
-            <PartyTag party={person.party} />
+            <span className="flex items-center gap-2">
+              <PartyTag party={person.party} />
+              {person.partyAwaiting && <VerifyMark lang={lang} />}
+            </span>
           </Link>
         </li>
       ))}

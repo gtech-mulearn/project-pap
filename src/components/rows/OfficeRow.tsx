@@ -3,12 +3,15 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle }
 import type { OfficeRowProps } from "./rows.types";
 
 /** Figma a.row.tilt (Political position, "Other representatives"): one office for the same area. */
-export function OfficeRow({ media, title, meta, end, href, className }: OfficeRowProps) {
+export function OfficeRow({ media, title, titleMark, meta, end, href, className }: OfficeRowProps) {
   const body = (
     <>
       <ItemMedia>{media}</ItemMedia>
       <ItemContent>
-        <ItemTitle>{title}</ItemTitle>
+        <ItemTitle>
+          {title}
+          {titleMark && <> {titleMark}</>}
+        </ItemTitle>
         {meta && <ItemDescription>{meta}</ItemDescription>}
       </ItemContent>
       {end ? (

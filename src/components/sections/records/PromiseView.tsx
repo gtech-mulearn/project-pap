@@ -1,3 +1,4 @@
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import Link from "next/link";
 import { CorporationIcon } from "@/components/icons";
 import { Glyph } from "@/components/sections/places/Glyph";
@@ -33,6 +34,7 @@ export function PromiseView({ lang, entry }: PromiseViewProps) {
       chain={person.chain}
       eyebrow={promise.topic?.[lang] ?? manifesto}
       title={title}
+      titleAwaiting={promise.titleAwaiting}
       summary={
         <>
           {entry.source && <span>{entry.source[lang]}</span>}
@@ -73,7 +75,10 @@ export function PromiseView({ lang, entry }: PromiseViewProps) {
               <ul className="flex flex-col gap-2">
                 {statements.map((g) => (
                   <li key={g.id} className="rounded-md border-2 border-dashed border-border bg-card px-3.5 py-3">
-                    <p className="text-row-title">{g.text[lang]}</p>
+                    <p className="text-row-title">
+                      {g.text[lang]}
+                      {g.awaiting && <> <VerifyMark lang={lang} /></>}
+                    </p>
                     <p className="text-row-meta text-muted-foreground">{[g.by?.[lang], g.on].filter(Boolean).join(" · ")}</p>
                     {g.source && <SourceCard lang={lang} record={g.source} className="mt-2" />}
                   </li>

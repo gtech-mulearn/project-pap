@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { v6Href } from "@/lib/district";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./Avatar";
@@ -21,6 +22,7 @@ export function PersonRow({ lang, person, former = false, className }: PersonRow
         </ItemContent>
         <ItemActions>
           <PartyTag party={person.party} />
+          {person.partyAwaiting && <VerifyMark lang={lang} />}
         </ItemActions>
       </Link>
     </Item>

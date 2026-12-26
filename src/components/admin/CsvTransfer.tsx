@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { StaffError, staff } from "@/lib/staff/client";
-import { ErrorNote, Labelled, REASON_MAX, inputClass } from "./parts";
+import { ErrorNote, Labelled, REASON_MAX, inputClass, useKinds } from "./parts";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
 
 /** POST /kinds/{kind}/import (§29, A29): what the file adds, changes and leaves, and its problems by row and column. */
@@ -52,6 +52,7 @@ export function CsvTransfer({ kind, filters, canImport }: { kind: string; filter
 
 function CsvImport({ kind, onClose }: { kind: string; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const kinds = useKinds();
   const [file, setFile] = useState<File | null>(null);
   const [reason, setReason] = useState("");
   // "keep": no source sent, which is fine for rows that only change records.
@@ -122,7 +123,7 @@ function CsvImport({ kind, onClose }: { kind: string; onClose: () => void }) {
           onChange={(e) => (setFile(e.target.files?.[0] ?? null), touch())}
         />
       </Labelled>
-      <SourceBox value={source} editing reason={reason} onChange={(s) => (setSource(s), touch())} />
+      <SourceBox value={source} editing kind={kinds.data?.find((k) => k.kind === kind)} reason={reason} onChange={(s) => (setSource(s), touch())} />
       <p className="-mt-2 text-row-meta text-muted-foreground">Needed when the file adds records. For rows that only change records, each value keeps the source of the value it corrects.</p>
       <Labelled id="csv-reason" label="Reason (required)" hint="Stored with every change.">
         <textarea id="csv-reason" className={cn(inputClass, "h-20 py-2")} maxLength={REASON_MAX} value={reason} onChange={(e) => (setReason(e.target.value), touch())} />
@@ -173,7 +174,7 @@ function ImportResult({ report }: { report: ImportReport }) {
       </p>
       {saved && report.added.length + report.changed.length > 0 && <p>The values show a ? until a checker verifies them.</p>}
       {bad && (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-left">
             <caption className="sr-only">Problems in the file</caption>
             <thead>

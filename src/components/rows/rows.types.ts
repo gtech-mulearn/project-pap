@@ -15,6 +15,8 @@ export type LadderRungProps = {
 export type OfficeRowProps = {
   media: ReactNode;
   title: string;
+  /** Beside the title: the "?" mark of a title awaiting a check. */
+  titleMark?: ReactNode;
   /** The office, or what the row covers. */
   meta?: string;
   /** Right-hand end: a party chip, or nothing (a link row then shows "›"). */
