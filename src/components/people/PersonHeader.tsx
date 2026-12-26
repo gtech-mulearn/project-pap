@@ -1,4 +1,5 @@
 import { PartyChip } from "@/components/badges";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { pick } from "@/lib/api/format";
 import { t, type Lang } from "@/lib/i18n";
 import type { PersonOverview } from "@/lib/person";
@@ -36,12 +37,25 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
       />
       <div className="flex min-w-0 flex-col">
         <p className="text-eyebrow text-emphasis uppercase">{eyebrow}</p>
-        <h1 className="text-person-name-phone desk:text-person-name">{name}</h1>
+        <h1 className="flex flex-wrap items-center gap-x-2.5 text-person-name-phone desk:text-person-name">
+          {name}
+          {person.awaiting?.name && <VerifyMark lang={lang} />}
+        </h1>
         <p className="mt-2 text-body font-bold text-copy">{role}</p>
         {(person.term || person.party) && (
           <p className="mt-1 flex flex-wrap items-center gap-2.5 text-body font-bold text-copy">
-            {person.term && <span>{t(lang, "person.term", person.term)}</span>}
-            {person.party && <PartyChip party={person.party} />}
+            {person.term && (
+              <span className="inline-flex items-center gap-1.5">
+                {t(lang, "person.term", person.term)}
+                {person.awaiting?.term && <VerifyMark lang={lang} />}
+              </span>
+            )}
+            {person.party && (
+              <span className="inline-flex items-center gap-1.5">
+                <PartyChip party={person.party} />
+                {person.awaiting?.party && <VerifyMark lang={lang} />}
+              </span>
+            )}
           </p>
         )}
       </div>

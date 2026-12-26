@@ -1,7 +1,8 @@
 import type { LangMap, LocalBodyType, PromiseStatus, WorkStatus } from "@/lib/api/types";
 import type { LocalHead, Office } from "@/lib/routes";
 
-export type PersonLink = { name: LangMap; slug: string | null; photo: string | null; party: string | null };
+/** `partyAwaiting`: the party awaits a check (the "?" mark). */
+export type PersonLink = { name: LangMap; slug: string | null; photo: string | null; party: string | null; partyAwaiting?: boolean };
 
 /**
  * Everything the person overview (Figma 13, 14, 15) shows, in both languages; a missing value stays null and is not
@@ -45,6 +46,8 @@ export type PersonOverview = {
   sourceCount: number;
   /** Works recorded for the seat; null until the API has added them. */
   projectCount: number | null;
+  /** Values no second person has checked yet: each shows the "?" mark. Absent: all checked. */
+  awaiting?: { name: boolean; party: boolean; term: boolean };
 };
 
 /** One manifesto promise as the Manifesto tab (Figma 13b) shows it. */
@@ -58,6 +61,8 @@ export type PersonPromise = {
   evidence: LangMap | null;
   /** Election year the promise was made for (the term chips); null when unknown. */
   year: number | null;
+  /** The promise text awaits a check (the "?" mark). */
+  titleAwaiting?: boolean;
 };
 
 /** One work in the MLA's seat as the Projects tab (Figma 13c) shows it. */
@@ -68,6 +73,8 @@ export type PersonProject = {
   /** The fund it is paid from; `group` keys the fund chips (MLA fund, MP fund, State budget, CSR). */
   fund: { group: string | null; name: LangMap } | null;
   sanctionedPaise: number | null;
+  /** The title awaits a check (the "?" mark). */
+  titleAwaiting?: boolean;
 };
 
 /** One fund's money for one financial year in the MLA's seat, as the Funds tab (Figma 13d) shows it. */
@@ -79,6 +86,8 @@ export type PersonFund = {
   allocatedPaise: number | null;
   sanctionedPaise: number | null;
   releasedPaise: number | null;
+  /** One of the amounts awaits a check (the "?" mark beside the headline). */
+  awaiting?: boolean;
 };
 
 /** One official record behind a person's facts, as the Sources tab (Figma 13e) shows it. */

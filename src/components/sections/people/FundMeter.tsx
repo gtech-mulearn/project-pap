@@ -1,5 +1,6 @@
 import { Glyph } from "@/components/art";
 import { Card } from "@/components/ui";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { formatPaise, pick } from "@/lib/api/format";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,12 @@ export function FundMeter({ lang, fund, glyph = false }: FundMeterProps) {
       <li>
         <div className="flex items-baseline justify-between gap-3 text-row-title">
           <h3>{mplads ? t(lang, "person.mplads") : pick(fund.fund.name, lang)}</h3>
-          {headline !== null && <span className="shrink-0">{formatPaise(headline, lang)}</span>}
+          {headline !== null && (
+            <span className="flex shrink-0 items-center gap-1.5">
+              {formatPaise(headline, lang)}
+              {fund.awaiting && <VerifyMark lang={lang} />}
+            </span>
+          )}
         </div>
         <div className="relative mt-6">
           {glyph && share !== null && (

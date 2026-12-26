@@ -1,4 +1,4 @@
-import { factValue } from "@/lib/api/format";
+import { awaitsCheck, factValue } from "@/lib/api/format";
 import { getFunds } from "@/lib/api/services";
 import type { Funds } from "@/lib/api/types";
 import { findOffice } from "./person";
@@ -13,6 +13,7 @@ export function toPersonFund(position: Funds["positions"][number]): PersonFund {
     allocatedPaise: factValue(position.allocated_paise),
     sanctionedPaise: factValue(position.sanctioned_paise),
     releasedPaise: factValue(position.released_paise),
+    awaiting: [position.allocated_paise, position.sanctioned_paise, position.released_paise].some((f) => awaitsCheck(f)),
   };
 }
 

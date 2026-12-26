@@ -1,5 +1,6 @@
 import { otherLang, t } from "@/lib/i18n";
 import { placeCopy } from "@/data/places";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { InCharge } from "./InCharge";
 import { LinkRow, LinkRows } from "./LinkRows";
 import { MiniHero } from "./MiniHero";
@@ -51,7 +52,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
       <div className={`${wrap} max-w-page pt-6 desk:pt-12`}>
         <MiniHero lang={lang} />
         <PlaceCrumbs lang={lang} trail={placeTrail(lang, name)} className="mt-4.75" />
-        <PlaceTitle lang={lang} eyebrow={place.hero.eyebrow[lang]} title={name} summary={place.hero.summary[lang]} />
+        <PlaceTitle lang={lang} eyebrow={place.hero.eyebrow[lang]} title={name} titleAwaiting={place.nameAwaiting} summary={place.hero.summary[lang]} />
         <TermPill lang={lang} {...menu.pill} className="mt-5" />
         <div className="mt-6 flex flex-col gap-6 desk:flex-row desk:items-start desk:justify-between">
           <RipeningCard
@@ -76,8 +77,9 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
         <p className="text-chip text-emphasis">
           {t(lang, `district.${PILOT_DISTRICT}.name`)} › {place.hero.eyebrow[lang]}
         </p>
-        <h1 id="place-name" className="text-district-title-phone desk:-mt-3 desk:text-district-title">
+        <h1 id="place-name" className="flex flex-wrap items-center gap-x-4 text-district-title-phone desk:-mt-3 desk:text-district-title">
           {name}
+          {place.nameAwaiting && <VerifyMark lang={lang} />}
         </h1>
         {/* The name in the other language; the API sometimes has only one, then it is not repeated. */}
         {place.name[otherLang(lang)] !== name && (

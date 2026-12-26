@@ -3,7 +3,7 @@ import { routes } from "@/lib/routes";
 import { partyFromApi, partyStyle, type PartyRef } from "@/data/parties";
 import { committeeLabel, liveCopy, roleLabel } from "@/data/live-copy";
 import type { TileIconName } from "@/components/ui/TileIcon";
-import { factValue, formatCount, localize, officeTermRange } from "../format";
+import { awaitsCheck, factValue, formatCount, localize, officeTermRange } from "../format";
 import { getPerson, getPlace, getRepresentatives, getSourceRecord, placeIndex } from "../services";
 import type { Level, Office, PersonDetail } from "../types";
 import { isExecutiveLevel, isSeatOffice, officesInOrder, primaryOffice, SEAT_LEVELS } from "./offices";
@@ -29,13 +29,18 @@ export type LivePerson = {
   photo: string | null;
   party: PartyRef;
   name: Localized;
+  /** The name awaits a check (the "?" mark). */
+  nameAwaiting?: boolean;
   eyebrow: Localized;
   role: Localized;
   term: Localized;
+  /** The term's start date awaits a check (the "?" mark after the line under the name). */
+  termAwaiting?: boolean;
   chain: ChainEntry[];
   parents: { name: Localized; href: string }[];
-  offices: { id: string; icon: TileIconName; label: Localized; title: Localized; caption: Localized; href?: string }[];
-  elections: { id: string; label: Localized; title: Localized; caption: Localized; href?: string }[];
+  /** `awaiting`: a value of the row (party, portfolio, start date; votes) awaits a check (the "?" mark). */
+  offices: { id: string; icon: TileIconName; label: Localized; title: Localized; caption: Localized; href?: string; awaiting?: boolean }[];
+  elections: { id: string; label: Localized; title: Localized; caption: Localized; href?: string; awaiting?: boolean }[];
   /** Profile caption: declaration added or not, from v1.2 `declaration` / `affidavits`. */
   declaration: Localized;
   /** The latest affidavit's ID (v1.2 `declaration.id`), or null until one is loaded. */
@@ -81,6 +86,7 @@ function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeI
     caption: { en: caption.map((c) => c.en).join(" · "), ml: caption.map((c) => c.ml).join(" · ") },
     // The state has no place page: its office opens Home (the Kerala map), as the "Kerala" crumb does.
     href: seat ? placeHref(o.place.id, o.place.type, index.byId) : routes.home,
+    awaiting: [o.party, showPortfolio ? o.portfolio : null, range ? o.start_on : null].some((f) => awaitsCheck(f)),
   };
 }
 
@@ -145,9 +151,11 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
     photo: person.photo ?? null,
     party,
     name,
+    nameAwaiting: Object.values(person.name).some((f) => awaitsCheck(f)),
     eyebrow: where ? { en: `${role.en} · ${where.en}`, ml: `${role.ml} · ${where.ml}` } : role,
     role: portfolio ? localize(portfolio) : where ? { en: `${role.en}, ${where.en}`, ml: `${role.ml}, ${where.ml}` } : liveCopy.person.notInOffice,
     term: termText ? liveCopy.term(termText) : liveCopy.person.notInOffice,
+    termAwaiting: !!termText && awaitsCheck(office?.start_on),
     chain,
     parents,
     offices: officesInOrder(person.offices).map((o, i) => officeRow(o, i, index, executivePortfolios)),
@@ -167,6 +175,7 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
           caption: { en: parts.map((p) => p.en).join(" · "), ml: parts.map((p) => p.ml).join(" · ") },
           // The vote count's source record (Form 20 / ECI report); else the seat's page.
           href: e.votes ? routes.record(e.votes.source) : placeHref(e.seat.id, seatType, index.byId),
+          awaiting: awaitsCheck(e.votes) || awaitsCheck(e.party),
         };
       }),
     declaration:

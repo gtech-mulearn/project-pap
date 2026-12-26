@@ -40,4 +40,13 @@ describe("PersonHeader", () => {
     expect(screen.getByText("കൗൺസിലർ · വാർഡ് 12")).toBeTruthy();
     expect(screen.getByText("വാർഡ് 12, Kalamassery Municipality")).toBeTruthy();
   });
+
+  it("marks the name, term and party that await a check, and only those", () => {
+    render(<PersonHeader lang="en" person={mpFixture} />);
+    expect(screen.queryByText("Awaiting independent verification")).toBeNull();
+    cleanup();
+    render(<PersonHeader lang="en" person={{ ...mpFixture, awaiting: { name: true, party: false, term: true } }} />);
+    expect(screen.getAllByText("Awaiting independent verification")).toHaveLength(2);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Awaiting independent verification");
+  });
 });

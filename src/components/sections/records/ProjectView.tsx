@@ -1,3 +1,4 @@
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { Glyph } from "@/components/sections/places/Glyph";
 import { PlaceSection } from "@/components/sections/places/PlaceSection";
 import { OpinionBox } from "@/components/reader";
@@ -56,9 +57,15 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
       chain={place?.chain}
       eyebrow={t(lang, "records.project.eyebrow")}
       title={title}
+      titleAwaiting={project.titleAwaiting}
       summary={
         <>
-          {project.location && <span>{project.location[lang]}</span>}
+          {project.location && (
+            <span className="inline-flex items-center gap-1.5">
+              {project.location[lang]}
+              {project.locationAwaiting && <VerifyMark lang={lang} />}
+            </span>
+          )}
           <RecordBadge status={project.status} label={project.statusLabel[lang]} />
           {/* Figma: the steaming puttu perches on "In progress" only */}
           {project.status === "going" && <Glyph name="puttu-steam" size={58} className="-my-4" />}
@@ -91,7 +98,10 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
               <ul className="flex flex-col gap-2">
                 {project.siteChecks.map((c) => (
                   <li key={c.id} className="rounded-md border-2 border-dashed border-border bg-card px-3.5 py-3">
-                    <p className="text-row-title">{c.text[lang]}</p>
+                    <p className="text-row-title">
+                      {c.text[lang]}
+                      {c.awaiting && <> <VerifyMark lang={lang} /></>}
+                    </p>
                     <p className="text-row-meta text-muted-foreground">
                       {[
                         c.on,
