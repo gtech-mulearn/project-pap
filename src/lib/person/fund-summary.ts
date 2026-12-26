@@ -13,9 +13,9 @@ export function fundYearLabel(year: number): string {
 /** The API's fund group of the MP Local Area Development Scheme. */
 export const MP_FUND = "mp_fund";
 
-/** Newest statement first: by `asOf`, then by financial year (a missing date sorts last). */
+/** Newest statement first: by financial year, then by `asOf` (a missing date sorts last within a year). */
 const newestFirst = (a: PersonFund, b: PersonFund) =>
-  (b.asOf ?? "").localeCompare(a.asOf ?? "") || b.year - a.year;
+  b.year - a.year || (b.asOf ?? "").localeCompare(a.asOf ?? "");
 
 /**
  * An MP's MPLADS statements for the Funds tab (14d). Its allocation is a running total for the term, so it is never

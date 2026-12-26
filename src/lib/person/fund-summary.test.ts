@@ -72,6 +72,14 @@ describe("mpFundStatements", () => {
     expect(earlier.map((item) => item.id)).toEqual(["fy26"]);
   });
 
+  it("puts a newer financial year first even when its statement has no date", () => {
+    const fy2026 = mplads("fy26", 2026, "2026-12-12", 16_545_431_200);
+    const fy2027 = { ...mplads("fy27", 2027, "", 20_000_000_000), asOf: null };
+    const { current, earlier } = mpFundStatements([fy2026, fy2027]);
+    expect(current?.id).toBe("fy27");
+    expect(earlier.map((item) => item.id)).toEqual(["fy26"]);
+  });
+
   it("reads only the MP fund, and has no current statement when none is marked latest", () => {
     expect(mpFundStatements([fund(2026, 500, 420)])).toEqual({ current: null, earlier: [] });
     const { current, earlier } = mpFundStatements([mplads("old", 2026, "2026-12-04", 1, false)]);
