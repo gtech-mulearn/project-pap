@@ -11,7 +11,7 @@ import { useMe } from "./AdminShell";
 import { BulkAdd } from "./BulkAdd";
 import { fieldLabels, splitLabel } from "./catalogue";
 import { CHILDREN } from "./hints";
-import { ErrorNote, Loading, useKinds, useRecordTitle } from "./parts";
+import { Crumbs, ErrorNote, Loading, kindCrumbs, useKinds, useRecordTitle } from "./parts";
 import { RecordForm } from "./RecordForm";
 
 const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
@@ -68,21 +68,12 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
 
   return (
     <section className="flex flex-col gap-5">
-      <p className="text-row-meta text-muted-foreground">
-        <Link href="/admin" className="underline-offset-4 hover:underline">
-          Dashboard
-        </Link>
-        {" › "}
-        {field && parent ? (
-          <Link href={recordHref(parent)} className="underline-offset-4 hover:underline">
-            {parentTitle ?? "…"}
-          </Link>
-        ) : (
-          <Link href={`/admin?kind=${encodeURIComponent(kind)}`} className="underline-offset-4 hover:underline">
-            {spec.label}
-          </Link>
-        )}
-      </p>
+      <Crumbs
+        items={[
+          ...(field && parent && parentRecord.data ? [...kindCrumbs(kinds.data, parentRecord.data.kind), { label: parentTitle ?? "…", href: recordHref(parent) }] : kindCrumbs(kinds.data, kind)),
+          { label: `Add ${name.toLowerCase()}` },
+        ]}
+      />
       <h1 className="text-section-title font-bold">Add {name.toLowerCase()}</h1>
 
       {saved ? (
@@ -131,7 +122,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
 }
 
 /** The `next` offers of a save (A33): each opens the add page already filled in. */
-function NextOffers({ saved, kinds }: { saved: { id: string; next: NextOffer[] }; kinds: KindSpec[] }) {
+export function NextOffers({ saved, kinds }: { saved: { id: string; next: NextOffer[] }; kinds: KindSpec[] }) {
   return (
     <section aria-label="What to add next" className="flex flex-col gap-3 rounded-md border-2 border-foreground bg-card p-4 text-note">
       <p className="font-bold">Saved. You may want to add these next:</p>

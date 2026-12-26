@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui";
 import { formatPaise } from "@/lib/api/format";
 import { cn } from "@/lib/utils";
 import {
   StaffError,
   formText,
+  isoToDmy,
   paiseToRupees,
   parseValue,
   recordPath,
@@ -19,7 +21,7 @@ import {
   type RecordDetail,
 } from "@/lib/staff/client";
 import { fieldLabels } from "./catalogue";
-import { FieldInput, optionLabel } from "./FieldInput";
+import { FieldInput, groupRupees, optionLabel } from "./FieldInput";
 import { fieldApplies } from "./hints";
 import { ErrorNote, Labelled, REASON_MAX, WarningList, codesToAccept, inputClass, useRecordTitle, withAccepted, type SaveWarning } from "./parts";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
@@ -38,8 +40,23 @@ export type WriteAnswer = {
   next?: NextOffer[];
 };
 
-/** A form's text for a stored value (amounts in rupees). */
-const asText = (f: FieldSpec, value: unknown) => (f.type === "paise" ? paiseToRupees(value) : formText(value));
+const isNo = (v: unknown) => v === false || v === "false";
+
+/** A form's text for a stored value: amounts in rupees with Indian grouping, dates day first. */
+const asText = (f: FieldSpec, value: unknown) =>
+  f.type === "paise" ? groupRupees(paiseToRupees(value)) : f.type === "date" && typeof value === "string" ? isoToDmy(value) : formText(value);
+
+/** Drafts are read straight from the browser's storage; nothing outside this form changes them. */
+const noSubscribe = () => () => {};
+type Draft = { values: Record<string, string>; reason: string };
+const readDraft = (raw: string | null): Draft | null => {
+  try {
+    const d: unknown = raw ? JSON.parse(raw) : null;
+    return d && typeof d === "object" && "values" in d && typeof d.values === "object" ? (d as Draft) : null;
+  } catch {
+    return null;
+  }
+};
 
 /**
  * Add a record (`record` absent: POST /kinds/{kind}/records, a source required) or correct one (PATCH /records/{id}
@@ -71,9 +88,10 @@ export function RecordForm({
   const fields = useMemo(
     () =>
       editing
-        ? kind.fields.filter((f) => !f.create_only)
+        ? // A source marked "may not be republished" can never be made republishable again (N39).
+          kind.fields.filter((f) => !f.create_only && !(f.key === "publishable" && kind.kind === "source_record" && isNo(record.fields.find((x) => x.key === f.key)?.shown?.value)))
         : kind.fields.filter((f) => f.key !== parent?.field).map((f) => (f.required_on_create ? { ...f, required: true } : f)),
-    [kind, editing, parent?.field],
+    [kind, editing, parent?.field, record],
   );
   const shown = useMemo(() => new Map(record?.fields.map((f) => [f.key, f.shown]) ?? []), [record]);
   const labels = useMemo(() => fieldLabels(kind.fields), [kind]);
@@ -94,6 +112,17 @@ export function RecordForm({
   const [source, setSource] = useState(() =>
     prefillSource ? { ...emptySource("existing"), id: prefillSource, idLabel: "The source the earlier record cites" } : emptySource(editing ? "keep" : "link"),
   );
+  // Added under a parent, the Source box starts with the source the parent cites (N22), until staff change it.
+  const parentRecord = useQuery({
+    queryKey: ["staff", "record", parent?.id],
+    enabled: !!parent && !prefillSource && !citesItself,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: () => staff<RecordDetail>(recordPath(parent!.id)),
+  });
+  const parentSource = parentRecord.data?.fields.find((f) => f.shown?.source)?.shown?.source;
+  const [sourceTouched, setSourceTouched] = useState(false);
+  const activeSource = !sourceTouched && parentSource && !prefillSource ? { ...emptySource("existing"), id: parentSource, idLabel: "The source the parent record cites" } : source;
   const [forceNew, setForceNew] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
@@ -111,6 +140,46 @@ export function RecordForm({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+
+  // A draft of the values and reason is kept in this browser, one per form (N16): offered back when the form opens again.
+  const draftKey = `pap-console-draft:${kind.kind}:${record?.id ?? parent?.id ?? "new"}`;
+  const draft = readDraft(useSyncExternalStore(noSubscribe, () => localStorage.getItem(draftKey), () => null));
+  const [draftDone, setDraftDone] = useState(false);
+  const offerDraft = !draftDone && !dirty && !!draft && (draft.reason.trim() !== "" || fields.some((f) => (draft.values[f.key] ?? "") !== (initial[f.key] ?? "")));
+  useEffect(() => {
+    if (dirty) localStorage.setItem(draftKey, JSON.stringify({ values, reason }));
+  }, [dirty, draftKey, values, reason]);
+
+  /** Leaving a typed field checks it at once (N15) and tidies a valid amount or date. A missing required value waits for the preview. */
+  const checkField = (f: FieldSpec) => {
+    const raw = values[f.key] ?? "";
+    const parsed = parseValue(f, f.type === "paise" ? rupeesToPaise(raw) : raw);
+    setProblems((p) => {
+      const next = { ...p };
+      if (parsed.error) next[f.key] = f.type === "paise" ? "Give the amount in rupees, in figures: 1,20,00,000 or 1200000.50." : parsed.error;
+      else delete next[f.key];
+      return next;
+    });
+    if (parsed.error || parsed.value === undefined) return;
+    if (f.type === "paise") setValues((v) => ({ ...v, [f.key]: groupRupees(raw) }));
+    if (f.type === "date") setValues((v) => ({ ...v, [f.key]: isoToDmy(String(parsed.value)) }));
+  };
+
+  /** Picks that fill the next field for you (N21, N22): a new office term's House term (the post's current one) and its start date. */
+  const fillFromPick = async (key: string, picked: string) => {
+    if (editing || kind.kind !== "office_term" || !picked) return;
+    const fillEmpty = (k: string, v: string) => setValues((s) => (s[k] ? s : { ...s, [k]: v }));
+    let term = key === "legislature_term_id" ? picked : "";
+    if (key === "post_id") {
+      const r = await staff<{ options: { id: string; current?: boolean }[] }>(`options/legislature_term?${new URLSearchParams({ for_post: picked, page_size: "5" })}`).catch(() => null);
+      term = r?.options.find((o) => o.current)?.id ?? "";
+      if (term) fillEmpty("legislature_term_id", term);
+    }
+    if (!term) return;
+    const t = await staff<RecordDetail>(recordPath(term)).catch(() => null);
+    const start = t?.fields.find((f) => f.key === "start_on")?.shown?.value;
+    if (typeof start === "string") fillEmpty("start_on", isoToDmy(start));
+  };
 
   const touch = () => {
     setPreview(null);
@@ -149,7 +218,7 @@ export function RecordForm({
     else if (why.length > REASON_MAX) found.reason = `At most ${REASON_MAX} characters.`;
     if (editing && Object.keys(out).length === 0 && Object.keys(found).length === 0) found.form = "Nothing changed: the new values are the same as the current ones.";
 
-    const src = citesItself ? {} : readSource(source);
+    const src = citesItself ? {} : readSource(activeSource);
     if (src.error) found.source = src.error;
 
     if (Object.keys(found).length) return { problems: found };
@@ -190,6 +259,7 @@ export function RecordForm({
         setAccepted(false);
       }
       else {
+        localStorage.removeItem(draftKey);
         setValues(initial);
         setReason("");
         onSaved(answer.id, answer);
@@ -229,6 +299,18 @@ export function RecordForm({
         void send(true);
       }}
     >
+      {offerDraft && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border-2 border-foreground bg-card p-3 text-note">
+          <span>You have an unsaved draft of this form in this browser.</span>
+          <Button type="button" variant="outline" onClick={() => (setValues({ ...initial, ...draft!.values }), setReason(draft!.reason), setDraftDone(true), touch())}>
+            Restore it
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => (localStorage.removeItem(draftKey), setDraftDone(true))}>
+            Discard it
+          </Button>
+          <span className="text-row-meta text-muted-foreground">The Source box is not kept in a draft.</span>
+        </div>
+      )}
       {[
         { title: "Required", list: visible.filter((f) => f.required) },
         { title: "Optional", list: visible.filter((f) => !f.required) },
@@ -247,11 +329,14 @@ export function RecordForm({
                     idPrefix={editing ? "edit" : "new"}
                     field={f}
                     value={values[f.key] ?? ""}
-                    values={values}
+                    // The parent's link counts as filled in, so choices that depend on it narrow (a contest's seats).
+                    values={parent ? { ...values, [parent.field]: parent.id } : values}
                     error={problems[f.key]}
+                    onBlur={() => checkField(f)}
                     onChange={(v) => {
                       setValues((s) => ({ ...s, [f.key]: v }));
                       touch();
+                      if (f.type === "ref") void fillFromPick(f.key, v);
                     }}
                   />
                 ))}
@@ -262,12 +347,14 @@ export function RecordForm({
 
       {!citesItself && (
         <SourceBox
-          value={source}
+          value={activeSource}
+          kind={kind}
           editing={editing}
           reason={reason}
           problem={problems.source}
           onChange={(s) => {
             setSource(s);
+            setSourceTouched(true);
             touch();
           }}
         />

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LinkRows } from "@/components/sections/places/LinkRows";
 import { PlaceSection } from "@/components/sections/places/PlaceSection";
 import { RecordShell } from "@/components/sections/records/RecordShell";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { liveCopy } from "@/data/live-copy";
 import type { LivePerson } from "@/lib/api/adapters/person";
 import { v6Href } from "@/lib/district";
@@ -33,7 +34,13 @@ export function CandidateView({ lang, person }: { lang: Lang; person: LivePerson
       chain={person.chain.length > 0 ? person.chain : undefined}
       eyebrow={person.eyebrow[lang]}
       title={person.name[lang]}
-      summary={[...new Set([person.role[lang], person.term[lang]].filter(Boolean))].join(" · ")}
+      titleAwaiting={person.nameAwaiting}
+      summary={
+        <>
+          {[...new Set([person.role[lang], person.term[lang]].filter(Boolean))].join(" · ")}
+          {person.termAwaiting && <VerifyMark lang={lang} />}
+        </>
+      }
     >
       <div className="mt-8 flex flex-col gap-10 desk:mt-10">
         {offices.length > 0 && (

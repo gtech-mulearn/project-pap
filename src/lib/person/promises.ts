@@ -1,5 +1,5 @@
 import { liveCopy } from "@/data/live-copy";
-import { factValue } from "@/lib/api/format";
+import { awaitsCheck, factValue } from "@/lib/api/format";
 import { getPerson, listManifestos, listPromises } from "@/lib/api/services";
 import type { ManifestoApi, PersonManifestoApi, PromiseApi, PromiseStatus } from "@/lib/api/types";
 import { theirManifestos } from "@/lib/api/adapters/common";
@@ -20,6 +20,7 @@ export function toPersonPromise(row: PromiseApi, year: number | null, front: Per
     evidence: count > 0 ? { en: liveCopy.source.records(count, "en"), ml: liveCopy.source.records(count, "ml") } : null,
     year,
     ...(front && { front }),
+    titleAwaiting: awaitsCheck(row.text),
   };
 }
 

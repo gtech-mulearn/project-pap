@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { RecordBadge } from "./RecordBadge";
 import type { PromiseRowProps } from "./records.types";
 
@@ -13,7 +14,10 @@ export function PromiseRow({ lang, row, href }: PromiseRowProps) {
         <span className="shrink-0 rounded-sm bg-secondary px-2 py-1 text-[11px] font-bold uppercase">{row.topic[lang]}</span>
       )}
       <span className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
-        <span className="text-row-title">{row.title[lang]}</span>
+        <span className="text-row-title">
+          {row.title[lang]}
+          {row.titleAwaiting && <> <VerifyMark lang={lang} /></>}
+        </span>
         {row.evidence && <small className="text-row-meta text-muted-foreground">{row.evidence[lang]}</small>}
       </span>
       <RecordBadge status={row.status} label={row.statusLabel[lang]} className="ml-auto" />

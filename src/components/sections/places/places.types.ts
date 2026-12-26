@@ -8,7 +8,8 @@ import type { Lang, Localized } from "@/lib/i18n";
 /** One "In charge here" rung or person, as the API adapters give it. */
 export type ChainRung = AssemblyConstituency["chain"][number];
 export type PersonData = AssemblyConstituency["people"][number];
-export type LinkRowData = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string };
+/** `awaiting`: a value in the row awaits a check: the "?" mark follows the title. */
+export type LinkRowData = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string; awaiting?: boolean };
 
 export type GlyphName =
   | "kathakali"
@@ -35,6 +36,8 @@ export type PlaceTitleProps = {
   lang: Lang;
   eyebrow: string;
   title: string;
+  /** The name awaits a check: the "?" mark follows it. */
+  titleAwaiting?: boolean;
   summary?: string;
   /** Drawn next to the title (10: the elathalam). */
   glyph?: GlyphName;
@@ -96,7 +99,12 @@ export type RipeningCardProps = {
   className?: string;
 };
 
-export type PlaceFootnoteProps = { lang: Lang; className?: string };
+export type PlaceFootnoteProps = {
+  lang: Lang;
+  className?: string;
+  /** The record the page is about, for "Report an error" (the page path is sent either way). */
+  recordId?: string;
+};
 
 export type SceneHeroProps = { art: "palm" | "halwa"; label: string; className?: string };
 

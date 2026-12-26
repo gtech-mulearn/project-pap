@@ -25,7 +25,7 @@ export function LokSabhaPage({ lang, place, election }: LokSabhaPageProps) {
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-12">
       <MiniHero lang={lang} />
       <PlaceCrumbs lang={lang} trail={placeTrail(lang, name)} className="mt-4.75" />
-      <PlaceTitle lang={lang} eyebrow={place.hero.eyebrow[lang]} title={name} summary={place.hero.summary[lang]}>
+      <PlaceTitle lang={lang} eyebrow={place.hero.eyebrow[lang]} title={name} titleAwaiting={place.nameAwaiting} summary={place.hero.summary[lang]}>
         {place.hero.facts.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-2">
             {place.hero.facts.map((fact) => (

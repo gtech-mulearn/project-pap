@@ -337,6 +337,10 @@ export type Funds = {
   positions: {
     id: string;
     financial_year_start: number;
+    /** The date of the statement this row was read from; a fund keeps every statement (history). */
+    as_of: string | null;
+    /** True on the newest statement of its fund and year: the one to count. */
+    is_latest: boolean;
     fund: { id: string; group: string | null; name: LangMap };
     allocated_paise: Fact<number> | null;
     sanctioned_paise: Fact<number> | null;

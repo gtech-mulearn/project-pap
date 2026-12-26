@@ -52,14 +52,18 @@ function buildUrl(path: string, query?: Query) {
 }
 
 /** GET one endpoint and return the whole envelope (data plus meta). Throws ApiError on any failure. */
-export async function apiGetEnvelope<T>(path: string, query?: Query): Promise<Envelope<T> & { data: T }> {
+export async function apiGetEnvelope<T>(
+  path: string,
+  query?: Query,
+  revalidate = REVALIDATE_SECONDS,
+): Promise<Envelope<T> & { data: T }> {
   const url = buildUrl(path, query);
   let res: Response;
   try {
     res = await fetch(url, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      next: { revalidate: REVALIDATE_SECONDS },
+      next: { revalidate },
     });
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
@@ -92,14 +96,14 @@ export async function apiGetEnvelope<T>(path: string, query?: Query): Promise<En
 }
 
 /** GET one endpoint and return its `data`. */
-export async function apiGet<T>(path: string, query?: Query): Promise<T> {
-  return (await apiGetEnvelope<T>(path, query)).data;
+export async function apiGet<T>(path: string, query?: Query, revalidate?: number): Promise<T> {
+  return (await apiGetEnvelope<T>(path, query, revalidate)).data;
 }
 
 /** Like apiGet, but a 404 is `null` (the record does not exist) instead of an error. */
-export async function apiGetOrNull<T>(path: string, query?: Query): Promise<T | null> {
+export async function apiGetOrNull<T>(path: string, query?: Query, revalidate?: number): Promise<T | null> {
   try {
-    return await apiGet<T>(path, query);
+    return await apiGet<T>(path, query, revalidate);
   } catch (err) {
     if (err instanceof ApiError && err.isNotFound) return null;
     throw err;

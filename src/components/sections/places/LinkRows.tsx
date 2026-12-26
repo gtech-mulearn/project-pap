@@ -4,6 +4,7 @@ import { BallotIcon, CorporationIcon, PinIcon } from "@/components/icons";
 import type { TileIconName } from "@/components/ui/TileIcon";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle, ScrollArea } from "@/components/ui";
 import { Marked } from "@/components/search/SearchSuggestions";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { v6Href } from "@/lib/district";
 import type { LinkRowProps, LinkRowsProps } from "./places.types";
 
@@ -20,7 +21,10 @@ export function LinkRow({ lang, row, mark, className }: LinkRowProps) {
       <Link href={v6Href(lang, row.href)}>
         <ItemMedia variant="chip">{ICON[row.icon] ?? <BallotIcon className="size-9.5" />}</ItemMedia>
         <ItemContent>
-          <ItemTitle>{mark ? <Marked text={row.title[lang]} query={mark} /> : row.title[lang]}</ItemTitle>
+          <ItemTitle>
+            {mark ? <Marked text={row.title[lang]} query={mark} /> : row.title[lang]}
+            {row.awaiting && <> <VerifyMark lang={lang} /></>}
+          </ItemTitle>
           <ItemDescription>{row.caption[lang]}</ItemDescription>
         </ItemContent>
         <ItemActions aria-hidden="true" className="text-row-title text-emphasis">

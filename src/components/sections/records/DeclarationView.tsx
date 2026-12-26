@@ -1,3 +1,4 @@
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { PlaceSection } from "@/components/sections/places/PlaceSection";
 import { RipeningCard } from "@/components/sections/places/RipeningCard";
 import { liveCopy } from "@/data/live-copy";
@@ -45,7 +46,7 @@ export function DeclarationView({ lang, person, declaration }: DeclarationViewPr
                     <span className="block text-caption text-muted-foreground">{t(lang, `records.declaration.${id}`)}</span>
                     <span className="text-row-title">
                       {id === "age" ? t(lang, "records.declaration.ageYears", { n: value.value[lang] }) : value.value[lang]}
-                      {value.awaiting && <span title={t(lang, "placePage.verify")}> ?</span>}
+                      {value.awaiting && <> <VerifyMark lang={lang} /></>}
                     </span>
                   </li>
                 ))}
@@ -62,6 +63,7 @@ export function DeclarationView({ lang, person, declaration }: DeclarationViewPr
                   <li key={e.id} className="text-row-title">
                     {e.title[lang]}
                     {e.year && <span className="text-row-meta text-muted-foreground"> · {e.year}</span>}
+                    {e.awaiting && <> <VerifyMark lang={lang} /></>}
                   </li>
                 ))}
               </ul>
@@ -98,6 +100,7 @@ export function DeclarationView({ lang, person, declaration }: DeclarationViewPr
                     <span className="min-w-0">
                       <span className="block text-row-title">
                         {t(lang, "records.declaration.case", { n: i + 1, number: c.number })}
+                        {c.awaiting && <> <VerifyMark lang={lang} /></>}
                       </span>
                       <span className="block text-row-meta text-muted-foreground">
                         {[c.court?.[lang], c.sections].filter(Boolean).join(" · ")}

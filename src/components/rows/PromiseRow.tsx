@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { RecordStatusBadge } from "@/components/badges";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { Badge, Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui";
 import { pick } from "@/lib/api/format";
 import { t } from "@/lib/i18n";
@@ -20,7 +21,10 @@ export function PromiseRow({ lang, promise, href }: PromiseRowProps) {
         </ItemMedia>
       )}
       <ItemContent className="min-w-48">
-        <ItemTitle>{pick(promise.title, lang)}</ItemTitle>
+        <ItemTitle>
+          {pick(promise.title, lang)}
+          {promise.titleAwaiting && <> <VerifyMark lang={lang} /></>}
+        </ItemTitle>
         <ItemDescription>
           {evidence ? t(lang, "person.evidence", { document: evidence }) : t(lang, "mla.no_official_record_yet")}
         </ItemDescription>
