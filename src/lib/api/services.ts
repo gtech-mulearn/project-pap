@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { ApiError, apiGet, apiGetAll, apiGetEnvelope, apiGetOrNull } from "./client";
 import { LOK_SABHA_SUFFIX, parseWardSlug } from "./slugs";
+import type { WorkRating } from "@/lib/reader";
 import type {
   Composition,
   Declaration,
@@ -115,6 +116,12 @@ export const listPromises = cache((place: string | undefined, manifesto?: string
 
 /** One work (project), with the v1.2 detail fields. null = 404. */
 export const getWork = cache((workId: string) => apiGetOrNull<WorkDetail>(`/works/${id(workId)}`));
+
+/** Residents' scores of a work (§18): public opinion, never part of the work's own answer. null = 404.
+ * Re-read after 10 s, the API's own max-age for ratings, so a new average shows soon. */
+export const getWorkRating = cache((workId: string) =>
+  apiGetOrNull<WorkRating>(`/works/${id(workId)}/rating`, undefined, 10),
+);
 
 /** One promise. null = 404. */
 export const getPromise = cache((promiseId: string) => apiGetOrNull<PromiseRecordApi>(`/promises/${id(promiseId)}`));

@@ -96,7 +96,12 @@ export type RipeningCardProps = {
   className?: string;
 };
 
-export type PlaceFootnoteProps = { lang: Lang; className?: string };
+export type PlaceFootnoteProps = {
+  lang: Lang;
+  className?: string;
+  /** The record the page is about, for "Report an error" (the page path is sent either way). */
+  recordId?: string;
+};
 
 export type SceneHeroProps = { art: "palm" | "halwa"; label: string; className?: string };
 

@@ -195,6 +195,7 @@ function ConsoleNav({ me, kind, onNavigate }: { me: Me; kind?: string; onNavigat
       <div className="flex flex-col gap-0.5">
         {item("/admin", "Dashboard", pathname === "/admin" && !kind)}
         {canVerify(me) && item("/admin/queue", "To verify", pathname === "/admin/queue")}
+        {item("/admin/reports", "Reader feedback", pathname === "/admin/reports")}
         {item("/admin/coverage", "Coverage register", pathname === "/admin/coverage")}
         {canAdmin(me) && item("/admin/accounts", "Staff accounts", pathname === "/admin/accounts")}
       </div>

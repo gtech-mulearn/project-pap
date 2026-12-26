@@ -84,7 +84,7 @@ function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeI
   };
 }
 
-function personName(p: PersonDetail): Localized {
+export function personName(p: PersonDetail): Localized {
   return localize({ en: factValue(p.name.en) ?? undefined, ml: factValue(p.name.ml) ?? undefined });
 }
 

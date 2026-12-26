@@ -1,5 +1,6 @@
 import { Glyph } from "@/components/sections/places/Glyph";
 import { PlaceSection } from "@/components/sections/places/PlaceSection";
+import { OpinionBox } from "@/components/reader";
 import { liveCopy } from "@/data/live-copy";
 import { formatPaise } from "@/lib/api/format";
 import { v6Href } from "@/lib/district";
@@ -16,6 +17,7 @@ import type { ProjectViewProps } from "./records.types";
  * source. A step the API does not name for a work (who proposed, approved or carries it out) says "Not added yet".
  * The place (crumbs, chain) renders only when the work names a seat or local body with a page.
  * Site checks (v1.2 observations) sit beside the money, labelled as what the team saw, never as official figures.
+ * Public opinion (residents' ratings and private comments) comes last, in its own box, apart from the record.
  */
 export function ProjectView({ lang, project }: ProjectViewProps) {
   const notAdded = liveCopy.notAddedYet[lang];
@@ -40,6 +42,7 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
     <RecordShell
       lang={lang}
       preview={project.preview}
+      recordId={project.id}
       trail={[
         { label: t(lang, "district.kerala"), href: localePath(lang, "/") },
         ...(place
@@ -108,6 +111,7 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
               <SourceCard lang={lang} record={project.sources[0]} />
             </PlaceSection>
           )}
+          {project.id && <OpinionBox lang={lang} workId={project.id} initial={project.rating ?? null} />}
         </aside>
       </div>
     </RecordShell>

@@ -27,6 +27,8 @@ export type RecordShellProps = {
   summary?: ReactNode;
   /** Figma sample data (dev preview): a label above the page says so. */
   preview?: boolean;
+  /** The record the footnote's "Report an error" is about (an API ID). */
+  recordId?: string;
   children: ReactNode;
 };
 
