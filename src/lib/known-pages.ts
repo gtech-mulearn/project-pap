@@ -1,4 +1,4 @@
-import { apiGet, apiGetAll } from "@/lib/api/client";
+import { ApiError, apiGet, apiGetAll } from "@/lib/api/client";
 import { LOK_SABHA_SUFFIX, parseWardSlug } from "@/lib/api/slugs";
 import type { Level, PersonListItem, PlaceListItem, WardRow } from "@/lib/api/types";
 
@@ -71,6 +71,32 @@ const wardLists = new Map<string, () => Promise<ReadonlySet<number> | null>>();
 export async function isKnownPerson(key: string): Promise<boolean | null> {
   const keys = await personKeys();
   return keys && keys.has(key);
+}
+
+/** Source answers by hash, each kept TTL_MS; at most SOURCE_CAP kept, so random addresses cannot grow it forever. */
+const sourceAnswers = new Map<string, { at: number; value: boolean }>();
+const SOURCE_CAP = 2000;
+const SOURCE_WAIT_MS = 2000;
+
+/**
+ * /source/[hash12]: GET /records/{hash12} answers 404 for an unknown or hidden source. There is no list of sources to
+ * load in the background, so this one asks per source and waits at most SOURCE_WAIT_MS; slower, or any other error,
+ * answers null (the page decides, as before).
+ */
+export async function isKnownSource(hash12: string): Promise<boolean | null> {
+  const key = hash12.toLowerCase();
+  const kept = sourceAnswers.get(key);
+  if (kept && Date.now() - kept.at <= TTL_MS) return kept.value;
+  const ask = apiGet(`/records/${key}`).then(
+    () => true,
+    (err) => (err instanceof ApiError && err.isNotFound ? false : null),
+  );
+  const value = await Promise.race([ask, new Promise<null>((done) => setTimeout(() => done(null), SOURCE_WAIT_MS))]);
+  if (value !== null) {
+    if (sourceAnswers.size >= SOURCE_CAP) sourceAnswers.delete(sourceAnswers.keys().next().value!);
+    sourceAnswers.set(key, { at: Date.now(), value });
+  }
+  return value;
 }
 
 export async function isKnownPlace(slug: string): Promise<boolean | null> {
