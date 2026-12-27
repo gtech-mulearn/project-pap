@@ -89,7 +89,7 @@ export const liveCopy = {
     president: { en: "President", ml: "പ്രസിഡന്റ്" },
     councillor: { en: "Councillor", ml: "കൗൺസിലർ" },
     member: { en: "Member", ml: "അംഗം" },
-    /** State government offices ("Chief Minister, Kerala"). ML: needs a native check. */
+    /** State government offices ("Chief Minister, Keralam"). ML: needs a native check. */
     chief_minister: { en: "Chief Minister", ml: "മുഖ്യമന്ത്രി" },
     minister: { en: "Minister", ml: "മന്ത്രി" },
   } as Record<string, Localized>,
@@ -99,10 +99,6 @@ export const liveCopy = {
     local_body: { en: "Local body", ml: "തദ്ദേശ സ്ഥാപനം" },
     ward: { en: "Ward", ml: "വാർഡ്" },
   } as Record<string, Localized>,
-  /** Place names the API has no Malayalam for yet (the state of an executive office: "Minister, Kerala"). */
-  places: {
-    kerala: { en: "Kerala", ml: "കേരളം" },
-  },
   ward: (n: number): Localized => ({ en: `Ward ${n}`, ml: `വാർഡ് ${n}` }),
   constituencyNo: (n: number): Localized => ({ en: `Constituency no. ${n}`, ml: `മണ്ഡലം നമ്പർ ${n}` }),
   oneOfIn: (n: number, pc: Localized): Localized => ({
