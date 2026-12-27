@@ -307,8 +307,8 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
   const shared = await sharedPersonSlugs();
   const chain: ChainEntry[] = [];
   if (mp) chain.push(chainEntry(mp));
-  // One MLA pill only when the body lies in one assembly seat (a corporation spans several: none, as Figma 06).
-  if (mlas.length === 1) chain.push(chainEntry(mlas[0]));
+  // Every MLA the API lists: a body spanning several assembly seats has one per seat, in the API's order (#68).
+  chain.push(...mlas.map((mla) => chainEntry(mla)));
   chain.push(head ? chainEntry(head, true) : emptyChainEntry("—", { en: `${typeLabel.en} · ${name.en}`, ml: `${typeLabel.ml} · ${name.ml}` }));
   if (wards.length > 0) {
     chain.push({
