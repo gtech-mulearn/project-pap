@@ -17,6 +17,19 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Two apps: the public site and the staff console
+
+The staff console (`/admin`) and its proxy to the staff API (`/api/staff`) are a separate app with its own hostname, never part of the public site (trust zones, rule 10). Their route files are named `*.console.tsx` / `*.console.ts`, and `PAP_APP=console` selects them (see `next.config.ts`).
+
+| | Public site | Staff console |
+|---|---|---|
+| Develop | `npm run dev` (port 3000) | `npm run dev:console` (port 3001) |
+| Build | `npm run build` | `npm run build:console` |
+| Cloudflare | `npm run cf:deploy` (Worker `political-accountability`) | `npm run cf:deploy:console` (Worker `political-accountability-console`) |
+| Docker | `docker build .` | `docker build --build-arg PAP_APP=console .` |
+
+**Go-live check:** the public hostname answers 404 for `/admin` and `/api/staff/auth/me`; the console's hostname serves `/admin`.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
