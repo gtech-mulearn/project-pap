@@ -58,6 +58,8 @@ describe("V5_ROUTES", () => {
 describe("recordPageKey", () => {
   it("reads the slug of every person page and its tabs, in either language", () => {
     expect(recordPageKey("/mla/v-e-abdul-gafoor")).toEqual({ kind: "person", key: "v-e-abdul-gafoor" });
+    expect(recordPageKey("/party/inc")).toEqual({ kind: "party", key: "inc" });
+    expect(recordPageKey("/ml/party/con-s")).toEqual({ kind: "party", key: "con-s" });
     expect(recordPageKey("/ml/mp/hibi-eden/projects")).toEqual({ kind: "person", key: "hibi-eden" });
     expect(recordPageKey("/en/councillor/siji-gireesh/")).toEqual({ kind: "person", key: "siji-gireesh" });
     expect(recordPageKey("/member/pap-person%3A01a241c1")).toEqual({ kind: "person", key: "pap-person:01a241c1" });
