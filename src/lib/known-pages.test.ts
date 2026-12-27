@@ -1,20 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
 
-/** The fake API: each test sets how /records/{hash} answers; `calls` counts the requests. */
-const api = vi.hoisted(() => ({ answer: (async () => ({})) as (path: string) => Promise<unknown>, calls: 0 }));
+/** The fake API: each test sets how a path answers; `calls` counts the requests. */
+type Answer = (path: string, query?: Record<string, unknown>) => Promise<unknown>;
+const api = vi.hoisted(() => ({ answer: (async () => ({})) as Answer, calls: 0 }));
 vi.mock("@/lib/api/client", async (original) => ({
   ...(await original<typeof import("@/lib/api/client")>()),
-  apiGet: (path: string) => (api.calls++, api.answer(path)),
+  apiGet: (path: string, query?: Record<string, unknown>) => (api.calls++, api.answer(path, query)),
 }));
 
 const { ApiError } = await import("@/lib/api/client");
-const { isKnownSource } = await import("./known-pages");
+const { isKnownParty, isKnownPerson, isKnownPlace, isKnownSource, isKnownWard } = await import("./known-pages");
+
+const notFound = (path: string) => new ApiError(404, "not_found", "Not found.", path);
+const office = (level: string, is_current: boolean) => ({ level, is_current });
 
 describe("isKnownSource", () => {
   it("is false for a source the API answers 404 for, true for one it finds, and asks once per source", async () => {
     api.calls = 0;
     api.answer = async (path) => {
-      if (path === "/records/000000000000") throw new ApiError(404, "not_found", "No source record with this ID.", path);
+      if (path === "/records/000000000000") throw notFound(path);
       return {};
     };
     expect(await isKnownSource("000000000000")).toBe(false);
@@ -31,5 +35,69 @@ describe("isKnownSource", () => {
     expect(await isKnownSource("111111111111")).toBeNull();
     expect(await isKnownSource("111111111111")).toBeNull();
     expect(api.calls).toBe(2);
+  });
+});
+
+describe("isKnownPerson", () => {
+  it("asks GET /people/{key} once: someone in office now is known, a former holder or an unknown key is not", async () => {
+    api.calls = 0;
+    api.answer = async (path) => {
+      if (path === "/people/hibi-eden") return { offices: [office("mp", true)] };
+      if (path === "/people/pap-person%3Aold") return { offices: [office("mla", false)] };
+      throw notFound(path);
+    };
+    expect(await isKnownPerson("hibi-eden")).toBe(true);
+    expect(await isKnownPerson("hibi-eden")).toBe(true);
+    expect(await isKnownPerson("pap-person:old")).toBe(false);
+    expect(await isKnownPerson("not-a-person")).toBe(false);
+    expect(api.calls).toBe(3);
+  });
+
+  it("knows a slug two people share (409 shared_slug): the page answers Which person?", async () => {
+    api.answer = async (path) => {
+      throw new ApiError(409, "shared_slug", "More than one person has this slug.", path);
+    };
+    expect(await isKnownPerson("seena")).toBe(true);
+  });
+});
+
+describe("isKnownPlace and isKnownWard", () => {
+  const places: Record<string, { id: string; type: string }[]> = {
+    kalamassery: [{ id: "ac:77", type: "assembly_constituency" }],
+    ernakulam: [
+      { id: "ac:82", type: "assembly_constituency" },
+      { id: "pc:12", type: "lok_sabha_constituency" },
+    ],
+    "kalamassery-municipality": [{ id: "mty:252224", type: "local_body" }],
+  };
+  const answer: Answer = async (path, query) => {
+    if (path === "/places") return places[String(query?.slug)] ?? [];
+    if (path === "/places/mty:252224/wards") return [{ number: 1 }, { number: 42 }];
+    throw notFound(path);
+  };
+
+  it("finds a seat or local body by GET /places?slug=, and a Lok Sabha seat by its -lok-sabha address", async () => {
+    api.answer = answer;
+    expect(await isKnownPlace("kalamassery")).toBe(true);
+    expect(await isKnownPlace("ernakulam-lok-sabha")).toBe(true);
+    expect(await isKnownPlace("kalamassery-lok-sabha")).toBe(false);
+    expect(await isKnownPlace("not-a-place")).toBe(false);
+  });
+
+  it("knows a ward only when its local body has that number", async () => {
+    api.answer = answer;
+    expect(await isKnownWard("kalamassery-municipality-ward-42")).toBe(true);
+    expect(await isKnownWard("kalamassery-municipality-ward-999")).toBe(false);
+    // An assembly seat has no wards.
+    expect(await isKnownWard("kalamassery-ward-1")).toBe(false);
+    expect(await isKnownWard("no-number")).toBe(false);
+  });
+});
+
+describe("isKnownParty", () => {
+  it("looks the slug up in GET /parties", async () => {
+    api.answer = async () => [{ slug: "inc" }, { slug: "udf" }];
+    expect(await isKnownParty("udf")).toBe(true);
+    expect(await isKnownParty("nope")).toBe(false);
   });
 });
