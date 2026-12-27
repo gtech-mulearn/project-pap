@@ -21,12 +21,16 @@ export type RecordShellProps = {
   chain?: ChainRung[];
   eyebrow: string;
   title: string;
+  /** The title awaits a check: the "?" mark follows it. */
+  titleAwaiting?: boolean;
   /** Perched on the title (16: the kathakali, 150 px). */
   glyph?: GlyphName;
   /** The line under the title: text, a status badge, a glyph. */
   summary?: ReactNode;
   /** Figma sample data (dev preview): a label above the page says so. */
   preview?: boolean;
+  /** The record the footnote's "Report an error" is about (an API ID). */
+  recordId?: string;
   children: ReactNode;
 };
 

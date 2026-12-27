@@ -4,7 +4,7 @@ import { routes, type ElectionParam } from "@/lib/routes";
 import { partyFromApi } from "@/data/parties";
 import type { AssemblyConstituency } from "@/data/places";
 import { liveCopy, roleLabel, wardRoleFor } from "@/data/live-copy";
-import { factValue, localize, localizeFact } from "../format";
+import { awaitsCheck, factValue, localize, localizeFact } from "../format";
 import { listPeople } from "../services";
 import { placeSlug, wardSlug } from "../slugs";
 import type {
@@ -142,6 +142,7 @@ export function personRow(rep: Representative, shared?: ReadonlySet<string>): Pe
     initials: officeAvatar(rep.role),
     photo: rep.person.photo ?? null,
     party: partyFromApi(factValue(rep.party)),
+    partyAwaiting: awaitsCheck(rep.party),
     label: levelLabel(rep.level, rep.for_place.id),
     name: localize(rep.person.name),
     role: { en: `${role.en}, ${where.en}`, ml: `${role.ml}, ${where.ml}` },
@@ -230,6 +231,7 @@ export function assemblyRow(ac: PlaceListItem, mla: Localized) {
     id: ac.id,
     icon: "pin" as const,
     title: localizeFact(ac.name),
+    awaiting: awaitsCheck(ac.name),
     caption: joinParts([mla, bodies]),
     href: routes.place(placeSlug(ac)),
   };

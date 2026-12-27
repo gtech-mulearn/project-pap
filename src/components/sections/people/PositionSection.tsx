@@ -1,4 +1,5 @@
 import { PartyChip } from "@/components/badges";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { CorporationIcon, PinIcon } from "@/components/icons";
 import { PersonAvatar } from "@/components/people";
 import { OfficeRow } from "@/components/rows";
@@ -80,7 +81,14 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
                 }
                 title={pick(mp.name, lang) ?? ""}
                 meta={lokSabha ? t(lang, "person.office_mp", { seat: pick(lokSabha.name, lang) ?? "" }) : undefined}
-                end={mp.party ? <PartyChip party={mp.party} /> : undefined}
+                end={
+                  mp.party ? (
+                    <>
+                      <PartyChip party={mp.party} />
+                      {mp.partyAwaiting && <VerifyMark lang={lang} />}
+                    </>
+                  ) : undefined
+                }
                 href={mp.slug ? localePath(lang, routes.office("mp", mp.slug)) : undefined}
               />
             )}

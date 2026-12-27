@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import { formatCrore } from "@/lib/format";
 import { t, type Lang } from "@/lib/i18n";
 import type { DistrictGlance, GlanceFigure, SelectedTerms } from "@/lib/mock-data.types";
@@ -45,6 +46,11 @@ export function toGlanceValues(glance: DistrictGlance, district: string, lang: L
     fundsNote: note(funds, lang),
     mlaFunds: crore(mlaFunds, lang),
     mpFunds: crore(mpFunds, lang),
+    // Only an MP fund's figure has a date: it is allocated so far this term, never spent, released or a year's.
+    mpFundsNote:
+      typeof mpFunds === "number" && glance.mpFundsAsOf
+        ? t(lang, "glance.funds.mpTerm", { amount: crore(mpFunds, lang), date: formatDate(glance.mpFundsAsOf, lang) })
+        : "",
     plan: crore(glance.planFundPaise, lang),
     planNote: note(glance.planFundPaise, lang),
   };

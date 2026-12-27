@@ -4,6 +4,7 @@ import { Crumbs } from "./parts";
 export const HELP_FOR: Record<string, string> = {
   "/admin": "dashboard",
   "/admin/queue": "to-verify",
+  "/admin/reports": "reader-feedback",
   "/admin/coverage": "coverage",
   "/admin/record": "record",
   "/admin/new": "adding",
@@ -19,6 +20,16 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
       "The figures count every record you can see. Pick a state and 30 or 90 days above them to narrow them.",
       "Click a bar or a figure to open the records behind it. The yellow part of a bar opens the values still waiting for a checker.",
       "Every chart prints its numbers; the larger ones also have “Show as a table”.",
+    ],
+  },
+  {
+    id: "reader-feedback",
+    title: "Reader feedback",
+    points: [
+      "Comments, error reports and rights of reply from the public site. They are private: only staff see them, never the public.",
+      "Filter by status (Received, Checked, Closed) and type; open a message to read it, its sender's masked email and every reply.",
+      "Editors and admins reply by email to the reader's verified address, after a preview. A failed email can be tried again.",
+      "Mark a message as checked once you have compared it with the record. Close it as answered or rejected (nothing public), or as corrected or explained, which puts your dated note on the record's public page. A comment is only answered or rejected.",
     ],
   },
   {

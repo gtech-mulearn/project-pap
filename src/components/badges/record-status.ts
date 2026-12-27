@@ -24,7 +24,8 @@ export const RECORD_STATUS: Record<PromiseStatus, { label: MessageKey; badge: st
     bar: "bg-status-bar-progress",
   },
   no_record: {
-    label: "mla.not_started",
+    // The API has no official document for it yet: that is not the same as "Not started" (#35).
+    label: "mla.no_official_record_yet",
     badge: "bg-status-notstarted-bg text-status-notstarted-fg",
     dot: "bg-status-notstarted-fg",
     bar: "bg-status-bar-notstarted",

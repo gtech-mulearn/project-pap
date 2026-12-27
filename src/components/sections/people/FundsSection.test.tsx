@@ -71,14 +71,43 @@ describe("FundsSection", () => {
       allocatedPaise: 5_00_00_000_00,
       sanctionedPaise: null,
       releasedPaise: 2_50_00_000_00,
+      asOf: "2026-12-12",
+      isLatest: true,
     };
     const { container } = render(<FundsSection lang="en" person={mpFixture} funds={[mplads]} projects={[work("w", "mp_fund")]} />);
-    expect(screen.getByRole("heading", { name: "MP fund, 2026-27" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "MP fund" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "MPLADS" })).toBeTruthy();
-    expect(screen.getByText("₹5 Cr allocated · ₹2.5 Cr released")).toBeTruthy();
+    expect(screen.getByText("Allocated so far this term: ₹5 Cr, as of 12 Dec 2026 · ₹2.5 Cr released")).toBeTruthy();
     expect(screen.getByText(/MPLADS is ₹5 Cr a year for each MP/)).toBeTruthy();
     expect(container.querySelector('[style="width: 50%;"]')).toBeTruthy();
     expect(screen.getByRole("link", { name: /See the 1 project/ }).getAttribute("href")).toBe("/mp/hibi-eden/projects");
+  });
+
+  it("shows one MPLADS card for two statements in one year, and lists the older one (#37)", () => {
+    const statement = (id: string, asOf: string, paise: number, isLatest: boolean): PersonFund => ({
+      id,
+      year: 2026,
+      fund: { id: "pap-scheme:in/mplads", group: "mp_fund", name: { en: "MPLADS" } },
+      allocatedPaise: paise,
+      sanctionedPaise: null,
+      releasedPaise: null,
+      asOf,
+      isLatest,
+    });
+    render(
+      <FundsSection
+        lang="en"
+        person={mpFixture}
+        funds={[statement("4dec", "2026-12-04", 14_700_000_000, false), statement("12dec", "2026-12-12", 14_952_977_400, true)]}
+        projects={[]}
+      />,
+    );
+    expect(screen.getAllByRole("heading", { name: "MPLADS" })).toHaveLength(1);
+    expect(screen.getByText("Allocated so far this term: ₹14.95 Cr, as of 12 Dec 2026")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Earlier statements" })).toBeTruthy();
+    expect(screen.getByText("As of 4 Dec 2026: ₹14.7 Cr")).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/2026-27|a year's|spent/);
   });
 
   it("says an MP's funds are not added while the API has none", () => {

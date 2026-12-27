@@ -2,6 +2,7 @@ import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import type { LocalBodyPlace } from "@/data/places";
 import type { SourceRecord } from "@/data/records";
+import type { WorkRating } from "@/lib/reader";
 import { liveCopy } from "@/data/live-copy";
 import { awaitsCheck, factValue, localize, localizeFact } from "../format";
 import {
@@ -12,6 +13,7 @@ import {
   getLoans,
   getPromise,
   getWork,
+  getWorkRating,
   listAffidavits,
   listManifestos,
   listObservations,
@@ -39,7 +41,6 @@ const statusOf: Record<string, RecordStatus> = {
   modified: "going",
   stalled: "stalled",
   dropped: "stalled",
-  not_started: "idle",
   no_record: "idle",
 };
 
@@ -49,7 +50,7 @@ export function recordStatus(status: string): RecordStatus {
 
 /** API status → its label; an unknown status shows "No official record yet", never a guess. */
 function statusLabel(status: string): Localized {
-  return liveCopy.projects.status[status] ?? (status === "not_started" ? liveCopy.records.notStarted : liveCopy.projects.status.no_record);
+  return liveCopy.projects.status[status] ?? liveCopy.projects.status.no_record;
 }
 
 /** A topic: the API's label when it sends one (it may be null, §2.6), else the code as words. */
@@ -89,6 +90,8 @@ export type ManifestoRow = {
   statusLabel: Localized;
   /** "Evidence: …" under the title: only in the dev preview (the API sends a count, not a title). */
   evidence?: Localized;
+  /** The promise text awaits a check (the "?" mark). */
+  titleAwaiting?: boolean;
 };
 
 export type LiveManifesto = {
@@ -101,6 +104,7 @@ export type LiveManifesto = {
   place?: Localized;
   /** The line under the title. */
   summary?: Localized;
+  summaryAwaiting?: boolean;
   /** Year pills (2026 · current, 2021 · past). */
   years?: { label: Localized; href: string; current: boolean }[];
   /** Replaces the note under the bar. */
@@ -115,6 +119,7 @@ function manifestoRow(p: PromiseApi): ManifestoRow {
   return {
     id: p.id,
     title: localizeFact(p.text, liveCopy.notAddedYet),
+    titleAwaiting: awaitsCheck(p.text),
     topic: topicLabel(p.topic),
     status: recordStatus(p.status),
     statusLabel: statusLabel(p.status),
@@ -147,6 +152,7 @@ export async function loadManifesto(personId: string, year?: string): Promise<Li
     counts: BAR_ORDER.filter((s) => (sums.get(s)?.count ?? 0) > 0).map((s) => ({ status: s, ...sums.get(s)! })),
     rows: promises.map(manifestoRow),
     summary: chosen?.title ? localizeFact(chosen.title) : undefined,
+    summaryAwaiting: awaitsCheck(chosen?.title),
     years:
       years.length > 1
         ? years.map((m) => ({
@@ -171,7 +177,7 @@ export type LivePromise = {
   /** Documented progress of a promise with a number (v1.2 §8.1): "120 of 500 homes", the bar's share (0–1). */
   progress?: { label: Localized; share: number | null };
   /** The government's own statements, shown beside the status and never merged into it (§2.5). */
-  statements?: { id: string; text: Localized; by: Localized | null; on: string | null; source: SourceRecord | null }[];
+  statements?: { id: string; text: Localized; by: Localized | null; on: string | null; source: SourceRecord | null; awaiting?: boolean }[];
   /** Figma sample data (npm run dev only): the page says so. */
   preview?: boolean;
 };
@@ -213,6 +219,7 @@ export async function loadPromise(personId: string, promiseId: string): Promise<
       by: g.issued_by ? localizeFact(g.issued_by) : null,
       on: factValue(g.issued_on),
       source: g.source ? sourcesFromCards([g.source])[0] : null,
+      awaiting: [g.statement, g.issued_by, g.issued_on].some((f) => awaitsCheck(f)),
     })),
   };
 }
@@ -220,7 +227,8 @@ export async function loadPromise(personId: string, promiseId: string): Promise<
 // ---- 19 Project
 
 /** A site check of a work (v1.2 §6): what the team saw, labelled as an observation beside the official figures. */
-export type SiteCheck = { id: string; on: string | null; text: Localized; stage: Localized | null; donePct: number | null };
+/** `awaiting`: a value of the check (what was seen, when, the stage, % done) awaits a check (the "?" mark). */
+export type SiteCheck = { id: string; on: string | null; text: Localized; stage: Localized | null; donePct: number | null; awaiting?: boolean };
 
 export function siteCheck(o: Observation): SiteCheck {
   const stage = factValue(o.stage_seen);
@@ -230,11 +238,18 @@ export function siteCheck(o: Observation): SiteCheck {
     text: localizeFact(o.observation, liveCopy.notAddedYet),
     stage: stage ? (liveCopy.records.stage[stage] ?? { en: stage, ml: stage }) : null,
     donePct: factValue(o.work_done_pct),
+    awaiting: [o.observation, o.observed_on, o.stage_seen, o.work_done_pct].some((f) => awaitsCheck(f)),
   };
 }
 
 export type LiveProject = {
+  /** The API work ID (absent on Figma samples): ratings and comments are about it. */
+  id?: string;
+  /** The public opinion summary; null when it could not be read or is switched off (the box is hidden). */
+  rating?: WorkRating | null;
   title: Localized;
+  /** The title awaits a check (the "?" mark). */
+  titleAwaiting?: boolean;
   status: RecordStatus;
   statusLabel: Localized;
   fund: Localized | null;
@@ -247,6 +262,7 @@ export type LiveProject = {
   place?: { name: Localized; href: string; projectsHref: string; chain: ChainEntry[] };
   /** Where the work is (v1.2 `location_description`). */
   location?: Localized;
+  locationAwaiting?: boolean;
   /** Who pays and who approved; a step the API does not name is null ("Not added yet"). */
   steps?: { recommended: Localized | null; approved: Localized | null; carried: Localized | null };
   sanctionedAwaiting?: boolean;
@@ -260,13 +276,17 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
   if (!work) return null;
   const cards = sourcesFromCards(work.sources ?? []);
   // An answer cached before v1.2 has no site_checks: read them from GET /observations?work=.
-  const [checks, place] = await Promise.all([
+  const [checks, place, rating] = await Promise.all([
     work.site_checks ?? listObservations("work", workId, "work_site_check"),
     projectPlace(work.places ?? []),
+    // Opinion never holds the page up: any failure hides the box.
+    getWorkRating(workId).catch(() => null),
   ]);
   // "Approved by": the office that issued the administrative sanction in the paper trail.
   const approver = work.paper_trail?.find((e) => e.type === "administrative_sanction")?.source_card?.issued_by;
   return {
+    id: work.id,
+    rating: rating?.shown ? rating : null,
     place,
     steps: {
       recommended: work.proposed_by ? localize(work.proposed_by.name) : null,
@@ -274,6 +294,7 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
       carried: work.carried_out_by ? localize(work.carried_out_by) : null,
     },
     title: localizeFact(work.title, liveCopy.notAddedYet),
+    titleAwaiting: awaitsCheck(work.title),
     status: recordStatus(work.status),
     statusLabel: statusLabel(work.status),
     fund: work.fund ? localize(work.fund.name) : null,
@@ -282,6 +303,7 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
     sources: cards.length > 0 ? cards : await sourcesOf([work.title]),
     siteChecks: checks.map(siteCheck),
     location: work.location_description ? localizeFact(work.location_description) : undefined,
+    locationAwaiting: awaitsCheck(work.location_description),
   };
 }
 
@@ -304,11 +326,11 @@ export type LiveDeclaration = {
   /** "Kalamassery Assembly 2026": the election it was filed for. */
   election: Localized | null;
   personal: { id: "name" | "age" | "occupation"; value: Declared }[];
-  education: { id: string; title: Localized; year: string | null }[];
+  education: { id: string; title: Localized; year: string | null; awaiting?: boolean }[];
   highestEducation: Localized | null;
   /** Totals worked out by the API from the asset and liability lines (paise); null when no line of that kind. */
   money: { id: "movable" | "immovable" | "liabilities"; paise: number | null; awaiting: boolean }[];
-  cases: { id: string; number: string; court: Localized | null; sections: string | null; status: Localized; courtCheck: Localized | null }[];
+  cases: { id: string; number: string; court: Localized | null; sections: string | null; status: Localized; courtCheck: Localized | null; awaiting?: boolean }[];
   /** Pending cases as declared; null when the affidavit does not say. */
   declaredCaseCount: number | null;
   source: SourceRecord | null;
@@ -358,6 +380,7 @@ export async function loadDeclaration(personId: string): Promise<{ person: LiveP
           id: e.id,
           title: parts.length ? { en: parts.map((p) => p.en).join(", "), ml: parts.map((p) => p.ml).join(", ") } : liveCopy.notAddedYet,
           year: factValue(e.year),
+          awaiting: [e.qualification, e.institution, e.year].some((f) => awaitsCheck(f)),
         };
       }),
       highestEducation: highest ? (liveCopy.records.education[highest] ?? { en: highest, ml: highest }) : null,
@@ -375,6 +398,7 @@ export async function loadDeclaration(personId: string): Promise<{ person: LiveP
           court: c.court ? localizeFact(c.court) : null,
           sections: factValue(c.sections),
           status: caseStatusLabel(factValue(c.declared_status)),
+          awaiting: [c.case_number, c.court, c.sections, c.declared_status].some((f) => awaitsCheck(f)),
           courtCheck:
             check && checked
               ? {
