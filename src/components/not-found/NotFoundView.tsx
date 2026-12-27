@@ -12,9 +12,10 @@ const POSTER = "/art/404/chenda-kombu-poster.jpg";
 /**
  * v6 404: a chenda drummer and a kombu player play over a giant "404". The video's white backdrop multiplies into the
  * cream page, so the numerals show through it and only the musicians sit in front. Renders the page's <main> and h1;
- * the caller renders the header and footer.
+ * the caller renders the header and footer. `consoleApp`: the staff console's 404, whose only way on is /admin (its
+ * hostname has no public pages).
  */
-export function NotFoundView({ lang }: { lang: Lang }) {
+export function NotFoundView({ lang, consoleApp = false }: { lang: Lang; consoleApp?: boolean }) {
   return (
     // isolate + bg: the multiply blend needs the cream page inside its own stacking context, not a transparent one.
     <main
@@ -59,18 +60,29 @@ export function NotFoundView({ lang }: { lang: Lang }) {
       </div>
 
       <nav aria-label={copy.suggestionsTitle[lang]} className="mt-8 flex w-full max-w-[560px] flex-col gap-3 desk:w-auto desk:max-w-none desk:flex-row">
-        <Button asChild>
-          <Link href={localePath(lang, "/")}>
-            {copy.home[lang]}
-            <ArrowIcon className="size-4" />
-          </Link>
-        </Button>
-        <Button asChild variant="outline" className="shadow-hard-xs">
-          <Link href={localePath(lang, `/district/${PILOT_DISTRICT}`)}>{copy.districts[lang]}</Link>
-        </Button>
-        <Button asChild variant="outline" className="shadow-hard-xs">
-          <Link href={localePath(lang, `/place/${PILOT_DISTRICT}-lok-sabha`)}>{copy.representatives[lang]}</Link>
-        </Button>
+        {consoleApp ? (
+          <Button asChild>
+            <Link href="/admin">
+              {copy.console[lang]}
+              <ArrowIcon className="size-4" />
+            </Link>
+          </Button>
+        ) : (
+          <>
+            <Button asChild>
+              <Link href={localePath(lang, "/")}>
+                {copy.home[lang]}
+                <ArrowIcon className="size-4" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="shadow-hard-xs">
+              <Link href={localePath(lang, `/district/${PILOT_DISTRICT}`)}>{copy.districts[lang]}</Link>
+            </Button>
+            <Button asChild variant="outline" className="shadow-hard-xs">
+              <Link href={localePath(lang, `/place/${PILOT_DISTRICT}-lok-sabha`)}>{copy.representatives[lang]}</Link>
+            </Button>
+          </>
+        )}
       </nav>
     </main>
   );
