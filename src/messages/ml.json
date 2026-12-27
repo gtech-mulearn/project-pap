@@ -135,6 +135,8 @@
   "person.projects_all": "എല്ലാം {count}",
   "person.mp_fund_works": "എം.പി ഫണ്ട് പ്രവൃത്തികൾ · {count}",
   "person.mp_fund": "എം.പി ഫണ്ട്",
+  "person.shared_slug_title": "ഏത് വ്യക്തി?",
+  "person.shared_slug_lead": "ഈ പേരിൽ {count} ജനപ്രതിനിധികളുണ്ട്. ഉദ്ദേശിച്ചയാളെ തിരഞ്ഞെടുക്കുക.",
   "person.mp_fund_heading": "എം.പി ഫണ്ട്, {year}",
   "person.mplads": "എം.പി.ലാഡ്സ്",
   "person.mp_allocated_so_far": "ഈ കാലാവധിയിൽ ഇതുവരെ അനുവദിച്ചത്: {amount}, {date} വരെ",

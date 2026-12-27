@@ -34,23 +34,17 @@ function cachedList<T>(load: () => Promise<T>) {
 const PERSON_LEVELS: Level[] = ["mp", "mla", "local_body_head", "ward_member"];
 
 /**
- * Every key a person page answers to: each person's API ID, and their slug unless two people share it (a shared
- * slug's page is a 404; its people are linked by API ID, as in services sharedPersonSlugs).
+ * Every key a person page answers to: each person's API ID and every slug. A slug two people share answers "Which
+ * person?" (#42), linking each of them by API ID, as in services sharedPersonSlugs.
  */
 const personKeys = cachedList(async () => {
-  const owner = new Map<string, string>();
-  const shared = new Set<string>();
   const keys = new Set<string>();
   for (const rows of await Promise.all(PERSON_LEVELS.map((level) => apiGetAll<PersonListItem>("/people", { level })))) {
     for (const { person } of rows) {
       keys.add(person.id);
-      if (!person.slug) continue;
-      const id = owner.get(person.slug);
-      if (id === undefined) owner.set(person.slug, person.id);
-      else if (id !== person.id) shared.add(person.slug);
+      if (person.slug) keys.add(person.slug);
     }
   }
-  for (const slug of owner.keys()) if (!shared.has(slug)) keys.add(slug);
   return keys;
 });
 

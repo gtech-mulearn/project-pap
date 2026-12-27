@@ -206,6 +206,8 @@
   "person.projects_all": "All {count}",
   "person.mp_fund_works": "MP fund works · {count}",
   "person.mp_fund": "MP fund",
+  "person.shared_slug_title": "Which person?",
+  "person.shared_slug_lead": "{count} people in office share this name. Pick the one you mean.",
   "person.mp_fund_heading": "MP fund, {year}",
   "person.mplads": "MPLADS",
   "person.mp_allocated_so_far": "Allocated so far this term: {amount}, as of {date}",
