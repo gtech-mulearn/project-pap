@@ -36,6 +36,12 @@ describe("SourcesSection", () => {
     expect(card.textContent).toContain("View ›");
   });
 
+  it("opens the Malayalam source page on a Malayalam page (#65)", () => {
+    render(<SourcesSection lang="ml" person={personFixture} sources={sources} />);
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(hrefs).toEqual(["/ml/source/1ecd2e7efb23", "/ml/source/6a73424b8abc"]);
+  });
+
   it("leaves out an unknown type and empty fields instead of showing a slug or a blank", () => {
     render(<SourcesSection lang="en" person={personFixture} sources={sources} />);
     const card = screen.getByRole("link", { name: /Title not added yet/ });

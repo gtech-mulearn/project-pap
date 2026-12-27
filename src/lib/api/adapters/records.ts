@@ -259,7 +259,7 @@ export type LiveProject = {
   /** v1.2 site checks, newest first. */
   siteChecks?: SiteCheck[];
   /** The work's seat or local body (API `places`; a ward's work shows its local body). */
-  place?: { name: Localized; href: string; projectsHref: string; chain: ChainEntry[] };
+  place?: { name: Localized; href: string; chain: ChainEntry[] };
   /** Where the work is (v1.2 `location_description`). */
   location?: Localized;
   locationAwaiting?: boolean;
@@ -314,7 +314,7 @@ async function projectPlace(places: NonNullable<WorkDetail["places"]>): Promise<
   if (!item) return undefined;
   const slug = placeSlug(item);
   const entry = await loadPlace(slug);
-  return entry ? { name: entry.place.name, href: routes.place(slug), projectsHref: routes.projectsIn(slug), chain: entry.place.chain } : undefined;
+  return entry ? { name: entry.place.name, href: routes.place(slug), chain: entry.place.chain } : undefined;
 }
 
 // ---- 16 Full declaration

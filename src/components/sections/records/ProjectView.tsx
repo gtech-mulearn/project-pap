@@ -49,7 +49,8 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
         ...(place
           ? [
               { label: place.name[lang], href: v6Href(lang, place.href) },
-              { label: t(lang, "records.project.list"), href: place.projectsHref },
+              // The place page lists its projects (English /projects?place= redirects there; it has no /ml twin, #65).
+              { label: t(lang, "records.project.list"), href: v6Href(lang, place.href) },
             ]
           : []),
         { label: title },
