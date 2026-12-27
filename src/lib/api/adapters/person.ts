@@ -51,21 +51,12 @@ export type LivePerson = {
 
 const levelIcons: Record<Level, TileIconName> = { mp: "landmark", mla: "pin", local_body_head: "building", ward_member: "pin" };
 
-/** Kerala's id in the API; the API has no Malayalam name for the state yet. */
-const KERALA_ID = "ocd-division/country:in/state:kl";
-
-/** Name of an office's place; Kerala gets its Malayalam name from the site copy. */
-function officePlaceName(o: Office): Localized {
-  const name = placeName(o.place, o.place.type);
-  return o.place.id === KERALA_ID && !o.place.name?.ml ? { en: name.en, ml: liveCopy.places.kerala.ml } : name;
-}
-
-/** One row of the Offices block. Executive offices: "Chief Minister, Kerala", caption = portfolio · term · party. */
+/** One row of the Offices block. Executive offices: "Chief Minister, Keralam", caption = portfolio · term · party. */
 function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeIndex>>, executivePortfolios: Set<string>) {
   const seat = isSeatOffice(o) ? o : null;
   const r = seat ? officeRole({ level: seat.level, role: o.role, for_place: o.place }) : roleLabel(o.role);
   // A standing committee post (v1.2 `committee`): "Chairperson, Works standing committee".
-  const at = o.committee ? committeeLabel(o.committee) : officePlaceName(o);
+  const at = o.committee ? committeeLabel(o.committee) : placeName(o.place, o.place.type);
   const pf = factValue(o.portfolio);
   const partyShort = o.party ? partyStyle(partyFromApi(o.party.value)).short : null;
   const range = officeTermRange(o.term, factValue(o.start_on), o.end_on); // "2024–2029"

@@ -19,10 +19,10 @@ export const browseCopy = {
   /** Phone header title (shorter in the ML frame). */
   phoneTitle: { en: "Browse by place", ml: "സ്ഥലം വഴി" },
   crumbs: {
-    kerala: { en: "Kerala", ml: "കേരളം" },
+    kerala: { en: "Keralam", ml: "കേരളം" },
     district: { en: "Ernakulam", ml: "എറണാകുളം" },
   },
-  eyebrow: { en: "Kerala › Ernakulam", ml: "കേരളം › എറണാകുളം" },
+  eyebrow: { en: "Keralam › Ernakulam", ml: "കേരളം › എറണാകുളം" },
   title: { en: "Ernakulam district", ml: "എറണാകുളം ജില്ല" },
   intro: {
     en: "Pick a place to see who represents it. Pilot area: Ernakulam Lok Sabha constituency.",
