@@ -5,7 +5,7 @@ import type { PersonTabId } from "@/components/navigation";
 import { InChargeLadder, PersonHeader } from "@/components/people";
 import { localize, pick } from "@/lib/api/format";
 import { localePath, t } from "@/lib/i18n";
-import { isLocalOffice, isWardOffice } from "@/lib/person/office";
+import { isLocalOffice } from "@/lib/person/office";
 import { wardSlug } from "@/lib/api/slugs";
 import { placeTrail } from "../places/trail";
 import type { PersonShellProps } from "./people.types";
@@ -48,14 +48,14 @@ export function PersonShell({ lang, person, active, children }: PersonShellProps
       )}
       {isLocal && (
         // Figma 15 to 15c: Kerala › Ernakulam › the assembly seat (when the local body lies in one) › the local body ›
-        // a ward member's ward.
+        // the person's own ward (a head is elected from a ward too, and this is that ward's only link: issue #66).
         <PageCrumbs
           lang={lang}
           className="mb-6"
           crumbs={placeTrail(lang, name, [
             ...(person.mla?.seat.slug ? [{ name: localize(person.mla.seat.name), href: `/places/${person.mla.seat.slug}` }] : []),
             ...(person.seat.slug ? [{ name: localize(person.seat.name), href: `/places/${person.seat.slug}` }] : []),
-            ...(isWardOffice(person.level) && person.seat.slug && person.ward !== null
+            ...(person.seat.slug && person.ward !== null
               ? [{ name: wardName(person.ward), href: `/wards/${wardSlug(person.seat.slug, person.ward)}` }]
               : []),
           ])}
