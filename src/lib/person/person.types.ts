@@ -17,6 +17,8 @@ export type PersonOverview = {
   name: LangMap;
   photo: string | null;
   party: string | null;
+  /** The party's page (/party/[slug]); absent or null when the API names no party or the slug is unknown. */
+  partySlug?: string | null;
   seat: { name: LangMap; slug: string | null };
   term: { start: string; end: string } | null;
   lokSabha: { name: LangMap } | null;

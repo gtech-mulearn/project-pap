@@ -8,6 +8,8 @@ import type {
   DeclarationSummary,
   Funds,
   ManifestoApi,
+  PartyDetail,
+  PartyListItem,
   Observation,
   Level,
   Loans,
@@ -146,6 +148,11 @@ export const listManifestos = cache((issuer: string | undefined, place?: string)
 export const listObservations = cache((by: "work" | "place", targetId: string, kind?: Observation["kind"]) =>
   apiGetAll<Observation>("/observations", { [by]: targetId, kind }),
 );
+
+// ---- Parties and fronts (docs §14): alphabetical, never ranked
+
+export const listParties = cache(() => apiGet<PartyListItem[]>("/parties"));
+export const getParty = cache((partyId: string) => apiGetOrNull<PartyDetail>(`/parties/${id(partyId)}`));
 
 export const getFunds = cache((placeId: string) => apiGet<Funds>("/funds", { place: placeId }));
 

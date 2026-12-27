@@ -1,6 +1,6 @@
 import { ApiError, apiGet, apiGetAll } from "@/lib/api/client";
 import { LOK_SABHA_SUFFIX, parseWardSlug } from "@/lib/api/slugs";
-import type { Level, PersonListItem, PlaceListItem, WardRow } from "@/lib/api/types";
+import type { Level, PartyListItem, PersonListItem, PlaceListItem, WardRow } from "@/lib/api/types";
 
 /**
  * For the middleware: does a person, place or ward page have a record behind its address? The pages can only say
@@ -91,6 +91,14 @@ export async function isKnownSource(hash12: string): Promise<boolean | null> {
     sourceAnswers.set(key, { at: Date.now(), value });
   }
   return value;
+}
+
+/** /party/[slug]: every party's and front's slug (GET /parties, not paged). */
+const partySlugs = cachedList(async () => new Set((await apiGet<PartyListItem[]>("/parties")).map((p) => p.slug)));
+
+export async function isKnownParty(slug: string): Promise<boolean | null> {
+  const slugs = await partySlugs();
+  return slugs && slugs.has(slug);
 }
 
 export async function isKnownPlace(slug: string): Promise<boolean | null> {
