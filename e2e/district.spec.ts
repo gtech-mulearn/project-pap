@@ -11,6 +11,9 @@ test.describe("district page (desktop)", () => {
     await expect(page).toHaveURL(PATH);
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1, name: "Ernakulam" })).toBeVisible();
+    // The pilot is the Lok Sabha constituency, not the district (#39).
+    await expect(page.getByRole("navigation", { name: "Where you are" })).toContainText("Lok Sabha constituency · pilot area");
+    await expect(page).toHaveTitle(/^Ernakulam Lok Sabha constituency \(pilot area\)/);
   });
 
   test("renders in both languages", async ({ page }) => {
