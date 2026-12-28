@@ -19,12 +19,47 @@ Contributors never push to `master`, `staging` or `dev` directly.
 |---|---|
 | Runs on | pushes to `feature/**`, and pull requests into `dev`, `staging` or `master` |
 | Node | version in `.nvmrc` (22), npm cache from `package-lock.json` |
-| Steps | `npm ci` → `npm run lint` (ESLint) → `npm run typecheck` (`next typegen && tsc --noEmit`) → `npm run test --if-present` → `npm run build` |
+| Steps | `npm ci` → `npm run lint` (ESLint) → `npm run typecheck` (`next typegen && tsc --noEmit`) → `npm test` (Vitest) → `npm run build` → `npm run test:e2e` (Playwright) |
 | Build cache | `.next/cache` is cached between runs |
 | Permissions | read-only (`contents: read`). No deployment. |
 | Check name for branch protection | `Lint, type-check, test and build` |
 
-Tests: no `test` script exists yet, so the test step is skipped. Once a `"test"` script is added to `package.json` (e.g. Playwright), CI runs it automatically.
+### E2E tests and the mock API
+
+Playwright never uses a real backend, on pull requests or before a release. `playwright.config.ts` starts the production build and a mock API (`e2e/mock-api/server.mjs`), and points the app at it with `PAP_API_BASE_URL`. The run fails, with no fallback, when:
+
+- the mock API does not start, or stops during the tests;
+- the app asks for something `e2e/mock-api/fixtures.json` does not have (the error lists each request to add);
+- the app server tries to reach any other machine (`e2e/mock-api/block-network.mjs`).
+
+Of the 48 fixtures, 38 are dev API answers saved in December 2026, without portraits; one of those, the ward member list, is cut to 39 of 787 rows. The other 10 are synthetic: written or put together for UI testing only. **They are not real-world records**, whatever names, sources or `verified` values they hold. Each has `"synthetic": true` beside its `data` in `fixtures.json`; the mock API does not send that marker, so answers keep the real API's shape. Mark any new made-up fixture the same way and add it here.
+
+| Synthetic fixture | What it stands for |
+|---|---|
+| `/parties/pap-party:in/inc` | INC party page |
+| `/people/pap-person:01a2a697-8aa7-7363-ad26-612d48ae2eab` | Kochi mayor's page: a placeholder, "Test Mayor (synthetic)", at the real page's address |
+| `/places/ocd-division/country:in/state:kl/delimitation:2008/ac:81` | Thripunithura constituency |
+| `/places?parent=ocd-division/country:in/state:kl/delimitation:2008/ac:81` | Thripunithura's local bodies |
+| `/places/ocd-division/country:in/state:kl/gp:221041/delimitation:2025/ward:1` | Alangad ward 1 |
+| `/reader/me` | Reader sign-in state |
+| `/reader/settings` | Reader settings |
+| `/records/2caa67bcfed6` | Source record: Form 20, Paravur |
+| `/records/f3b241513014` | Source record: Chief Minister page |
+| `/search?q=Kalamassery` | Search results |
+
+Run locally: `npm run build`, then `npm run test:e2e`. If port 3100 or 3101 is taken, set `E2E_PORT` (the mock API uses the next port).
+
+### Before a production release
+
+Only `npm run cf:deploy` and `npm run cf:deploy:console` run `npm run verify` first: lint, type-check, unit tests, build and all E2E tests. If it fails, that command does not deploy.
+
+**This does not fully protect production.** These are not guaranteed to run the checks:
+
+- `npm run cf:upload`;
+- `wrangler` or `opennextjs-cloudflare` commands run directly;
+- builds started from the Cloudflare dashboard (their build command is set there, not in this repository).
+
+`verify` tests the public site's Next.js build, not the Cloudflare bundle or the staff console, and does not check the real backend.
 
 ## State on 18 Nov 2026
 
