@@ -6,7 +6,7 @@ import { ManifestoView } from "@/components/sections/records";
 import { previewManifesto } from "@/data/records-preview";
 import { loadManifesto, type LiveManifesto } from "@/lib/api";
 import { loadPerson, type LivePerson } from "@/lib/api/adapters/person";
-import { sharedPersonSlugs } from "@/lib/api/services";
+import { isSharedSlug } from "@/lib/api/services";
 import { isApiPersonId } from "@/lib/api/slugs";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { isLocalOffice } from "@/lib/person/office";
@@ -49,7 +49,7 @@ export default async function CandidateRedirect({ params, searchParams }: { para
     // A local body office's page has no tabs: their old tab addresses fall through to not found (or the manifesto).
     if (office && level && !(isLocalOffice(level) && path !== "")) {
       const { slug: own, id: personId } = office.person;
-      const key = own && !(await sharedPersonSlugs()).has(own) ? own : personId;
+      const key = own && !(await isSharedSlug(own)) ? own : personId;
       redirectTo = localePath(lang, routes.office(level, key, path));
     }
   } catch (error) {

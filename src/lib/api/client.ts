@@ -11,6 +11,8 @@ import type { Envelope } from "./types";
  */
 const DEFAULT_BASE_URL = "https://pap-api.devwithpranav.in/api/v1";
 const TIMEOUT_MS = 10_000;
+/** Tries per request when the API cannot be reached or does not answer in time (not on an error answer). */
+const ATTEMPTS = 2;
 /** Matches the API's own Cache-Control (max-age=60). */
 const REVALIDATE_SECONDS = 60;
 
@@ -28,6 +30,8 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly path: string,
+    /** `error.details` of the answer, e.g. the people behind a 409 shared_slug. */
+    readonly details?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
@@ -58,21 +62,25 @@ export async function apiGetEnvelope<T>(
   revalidate = REVALIDATE_SECONDS,
 ): Promise<Envelope<T> & { data: T }> {
   const url = buildUrl(path, query);
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      next: { revalidate },
-    });
-  } catch (err) {
-    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
-    throw new ApiError(
-      0,
-      "network",
-      timedOut ? `The data service did not answer within ${TIMEOUT_MS / 1000} seconds.` : "The data service could not be reached.",
-      path,
-    );
+  let res: Response | undefined;
+  for (let attempt = 1; !res; attempt++) {
+    try {
+      res = await fetch(url, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        next: { revalidate },
+      });
+    } catch (err) {
+      // The API's first answer after a quiet spell can take ~7 s (one past 10 s broke a person page): try once more.
+      if (attempt < ATTEMPTS) continue;
+      const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      throw new ApiError(
+        0,
+        "network",
+        timedOut ? `The data service did not answer within ${TIMEOUT_MS / 1000} seconds.` : "The data service could not be reached.",
+        path,
+      );
+    }
   }
 
   let body: Envelope<T>;
@@ -88,6 +96,7 @@ export async function apiGetEnvelope<T>(
       body.error?.code ?? "invalid_response",
       body.error?.message ?? `The data service answered ${res.status}.`,
       path,
+      body.error?.details,
     );
   }
   // The API names most places in English only; the pilot's Malayalam names come from the catalogue.

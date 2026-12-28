@@ -77,7 +77,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
         <p className="text-chip text-emphasis">
           {t(lang, `district.${PILOT_DISTRICT}.name`)} › {place.hero.eyebrow[lang]}
         </p>
-        <h1 id="place-name" className="flex flex-wrap items-center gap-x-4 text-district-title-phone desk:-mt-3 desk:text-district-title">
+        <h1 id="place-name" className="flex flex-wrap items-center gap-x-4 text-district-title-phone wrap-anywhere desk:-mt-3 desk:text-district-title">
           {name}
           {place.nameAwaiting && <VerifyMark lang={lang} />}
         </h1>

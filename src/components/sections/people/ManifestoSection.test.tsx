@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
-import type { PersonPromise } from "@/lib/person";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PersonPromise, PersonPromisePage } from "@/lib/person";
 import { mpFixture, personFixture } from "@/lib/person/person.fixture";
 import { ManifestoSection } from "./ManifestoSection";
 
@@ -17,49 +17,70 @@ const promise = (id: string, status: PersonPromise["status"], year: number, evid
   evidence: evidence ? { en: evidence } : null,
   year,
 });
-// Test records only; the live API has none yet.
-const promises = [
-  promise("a", "completed", 2026, "PWD completion certificate, Aug 2026"),
-  promise("b", "in_progress", 2026),
-  promise("c", "stalled", 2026),
-  promise("d", "completed", 2021),
-];
+// Test records only; the live API has none yet. One loaded page of the 2026 term; the counts are the API's.
+const page: PersonPromisePage = {
+  years: [2026, 2021],
+  year: 2026,
+  counts: { completed: 1, in_progress: 1, stalled: 1 },
+  term: [],
+  items: [
+    promise("a", "completed", 2026, "PWD completion certificate, Aug 2026"),
+    promise("b", "in_progress", 2026),
+    promise("c", "stalled", 2026),
+  ],
+  nextOffset: null,
+};
+const controls = () => ({ filter: null, onYear: vi.fn(), onFilter: vi.fn() });
 
 describe("ManifestoSection", () => {
   it("says the promises are not added while the API has none", () => {
-    render(<ManifestoSection lang="en" person={personFixture} promises={[]} />);
+    render(<ManifestoSection lang="en" person={personFixture} promises={null} {...controls()} />);
     expect(screen.getByText("The manifesto and its promises have not been added yet.")).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
   });
 
   it("shows the current term first, with its summary and evidence", () => {
-    render(<ManifestoSection lang="en" person={person} promises={promises} />);
+    render(<ManifestoSection lang="en" person={person} promises={page} {...controls()} />);
     expect(screen.getByRole("radio", { name: "2026 · current" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("heading", { name: "3 promises, 1 completed" })).toBeTruthy();
     expect(screen.getByText("Evidence: PWD completion certificate, Aug 2026")).toBeTruthy();
     expect(screen.getAllByText("No official record yet")).toHaveLength(2);
   });
 
-  it("filters by a status and back to all", async () => {
+  it("counts from the API's totals, not the rows loaded, and offers the next page", async () => {
     const user = userEvent.setup();
-    render(<ManifestoSection lang="en" person={person} promises={promises} />);
-    await user.click(screen.getByRole("radio", { name: "Stalled 1" }));
-    const list = screen.getAllByRole("list").at(-1)!;
-    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: "All 3 ›" }));
-    expect(within(screen.getAllByRole("list").at(-1)!).getAllByRole("listitem")).toHaveLength(3);
+    const onMore = vi.fn();
+    render(
+      <ManifestoSection lang="en" person={person} promises={{ ...page, counts: { no_record: 1289 } }} onMore={onMore} {...controls()} />,
+    );
+    expect(screen.getByRole("heading", { name: "1289 promises, 0 completed" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    expect(onMore).toHaveBeenCalledOnce();
   });
 
-  it("switches to a past term", async () => {
+  it("asks for a status and back to all", async () => {
     const user = userEvent.setup();
-    render(<ManifestoSection lang="en" person={person} promises={promises} />);
+    const props = controls();
+    const { rerender } = render(<ManifestoSection lang="en" person={person} promises={page} {...props} />);
+    await user.click(screen.getByRole("radio", { name: "Stalled 1" }));
+    expect(props.onFilter).toHaveBeenCalledWith("stalled");
+    rerender(<ManifestoSection lang="en" person={person} promises={{ ...page, items: [page.items[2]] }} {...props} filter="stalled" />);
+    expect(within(screen.getAllByRole("list").at(-1)!).getAllByRole("listitem")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "All 3 ›" }));
+    expect(props.onFilter).toHaveBeenLastCalledWith(null);
+  });
+
+  it("asks for a past term", async () => {
+    const user = userEvent.setup();
+    const props = controls();
+    render(<ManifestoSection lang="en" person={person} promises={page} {...props} />);
     await user.click(screen.getByRole("radio", { name: "2021 · past" }));
-    expect(screen.getByRole("heading", { name: "1 promise, 1 completed" })).toBeTruthy();
+    expect(props.onYear).toHaveBeenCalledWith(2021);
   });
 
   it("names the seat in an MP's summary and perches the appam on the bar (14b)", () => {
     const { container } = render(
-      <ManifestoSection lang="en" person={{ ...mpFixture, promisesAdded: true }} promises={promises} />,
+      <ManifestoSection lang="en" person={{ ...mpFixture, promisesAdded: true }} promises={page} {...controls()} />,
     );
     expect(screen.getByRole("heading", { name: "3 promises for Ernakulam" })).toBeTruthy();
     expect(container.querySelector('img[src="/art/glyphs/appam.svg"]')).toBeTruthy();
@@ -67,45 +88,60 @@ describe("ManifestoSection", () => {
   });
 
   it("uses the appam in an MP's not-added card too", () => {
-    const { container } = render(<ManifestoSection lang="en" person={mpFixture} promises={[]} />);
+    const { container } = render(<ManifestoSection lang="en" person={mpFixture} promises={null} {...controls()} />);
     expect(container.querySelector('img[src="/art/glyphs/appam.svg"]')).toBeTruthy();
   });
 
   it("keeps the MLA's sadya and completed count", () => {
-    const { container } = render(<ManifestoSection lang="en" person={person} promises={promises} />);
+    const { container } = render(<ManifestoSection lang="en" person={person} promises={page} {...controls()} />);
     expect(container.querySelector('img[src="/art/glyphs/sadya.svg"]')).toBeTruthy();
   });
 
+  /** One loaded page of a 2026 term: each manifesto of the term as [front, its promises on this page]. */
+  const termOf = (...parts: [string | null, string[]][]): PersonPromisePage => ({
+    ...page,
+    counts: { no_record: parts.reduce((sum, [, ids]) => sum + Math.max(ids.length, 1), 0) },
+    term: parts.map(([front, ids], i) => ({
+      id: `pap-manifesto:${i}`,
+      year: 2026,
+      counts: { no_record: Math.max(ids.length, 1) },
+      front: front ? { en: front } : null,
+    })),
+    items: parts.flatMap(([front, ids]) =>
+      ids.map((id) => ({ ...promise(id, "no_record", 2026), ...(front && { front: { en: front } }) })),
+    ),
+  });
+
   it("says whose manifesto a front's promises are, in both languages (#38)", () => {
-    const udf = { ...promise("u", "no_record", 2026), front: { en: "UDF" } };
-    const { rerender } = render(<ManifestoSection lang="en" person={person} promises={[udf]} />);
+    const udf = termOf(["UDF", ["u"]]);
+    const { rerender } = render(<ManifestoSection lang="en" person={person} promises={udf} {...controls()} />);
     expect(screen.getByText("Stood on the UDF manifesto")).toBeTruthy();
-    rerender(<ManifestoSection lang="ml" person={person} promises={[udf]} />);
+    rerender(<ManifestoSection lang="ml" person={person} promises={udf} {...controls()} />);
     expect(screen.getByText("UDF പ്രകടനപത്രികയുമായാണ് മത്സരിച്ചത്")).toBeTruthy();
   });
 
   it("names the party for a party's manifesto, once when the whole term is from it", () => {
-    const inc = (id: string) => ({ ...promise(id, "no_record", 2026), front: { en: "INC" } });
-    render(<ManifestoSection lang="en" person={person} promises={[inc("i"), inc("j")]} />);
+    render(<ManifestoSection lang="en" person={person} promises={termOf(["INC", ["i", "j"]])} {...controls()} />);
     expect(screen.getAllByText("Stood on the INC manifesto")).toHaveLength(1);
   });
 
   it("adds no line for the person's own manifesto", () => {
-    render(<ManifestoSection lang="en" person={person} promises={promises} />);
+    render(<ManifestoSection lang="en" person={person} promises={termOf([null, ["a", "b"]])} {...controls()} />);
     expect(screen.queryByText(/Stood on the/)).toBeNull();
   });
 
   it("labels each promise of a mixed year by its own manifesto", () => {
-    const mixed = [
-      promise("own", "no_record", 2026),
-      { ...promise("inc", "no_record", 2026), front: { en: "INC" } },
-      { ...promise("udf", "no_record", 2026), front: { en: "UDF" } },
-    ];
-    render(<ManifestoSection lang="en" person={person} promises={mixed} />);
+    const mixed = termOf([null, ["own"]], ["INC", ["inc"]], ["UDF", ["udf"]]);
+    render(<ManifestoSection lang="en" person={person} promises={mixed} {...controls()} />);
     const row = (id: string) => within(screen.getByText(`Promise ${id}`).closest("li")!);
     expect(row("own").queryByText(/Stood on the/)).toBeNull();
     expect(row("inc").getByText("Stood on the INC manifesto")).toBeTruthy();
     expect(row("udf").getByText("Stood on the UDF manifesto")).toBeTruthy();
     expect(screen.getAllByText(/Stood on the/)).toHaveLength(2);
+  });
+
+  it("knows a mixed year before its other manifesto's promises are loaded", () => {
+    render(<ManifestoSection lang="en" person={person} promises={termOf(["INC", ["i", "j"]], [null, []])} {...controls()} />);
+    expect(screen.getAllByText("Stood on the INC manifesto")).toHaveLength(2);
   });
 });

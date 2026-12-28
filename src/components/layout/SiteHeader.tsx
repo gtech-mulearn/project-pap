@@ -9,9 +9,9 @@ import type { SiteHeaderProps } from "./layout.types";
 export function SiteHeader({ lang }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 bg-background">
-      <div className="mx-auto box-content flex max-w-band items-center justify-between gap-4 px-4 py-2.5">
+      <div className="mx-auto box-content flex max-w-band flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
         <BrandLink lang={lang} />
-        <LanguageToggle lang={lang} />
+        <LanguageToggle lang={lang} className="ml-auto shrink-0" />
       </div>
       <KasavuBorder />
       {/* useSearchParams needs a Suspense boundary on statically rendered pages. */}

@@ -140,6 +140,9 @@ const BAR_ORDER: RecordStatus[] = ["done", "going", "idle", "stalled"];
 /**
  * 17 Manifesto: one of the manifestos the person stood on (`year` = its election year, else the newest) and all its
  * promises (GET /promises?manifesto=). Counts are worked out from the rows shown, so they match the list.
+ * shortcut: reads the whole manifesto (up to 1,289 promises), as its status filter works on the rows in the browser;
+ * office holders use their paged Manifesto tab instead. Page it here (server-side status filter) if candidates' pages
+ * get heavy.
  */
 export async function loadManifesto(personId: string, year?: string): Promise<LiveManifesto | null> {
   const person = await loadPerson(personId);

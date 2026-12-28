@@ -75,25 +75,51 @@ export const listPeople = cache((level: Level, electionType?: PeopleElectionFilt
 );
 
 /**
- * Slugs that two or more people in office have (the API repeats a few common ward member names: "sindhu"). Their
- * person links use the API ID instead, so one slug never opens someone else's page.
+ * The slugs among these that two or more people in office have (the API repeats a few common ward member names:
+ * "sindhu"). Their person links use the API ID instead, so one slug never opens someone else's page. One cached
+ * lookup per slug, not the whole directory (#46).
  */
-export const sharedPersonSlugs = cache(async (): Promise<ReadonlySet<string>> => {
-  const levels: Level[] = ["mp", "mla", "local_body_head", "ward_member"];
-  const owner = new Map<string, string>();
-  const shared = new Set<string>();
-  for (const rows of await Promise.all(levels.map((level) => listPeople(level)))) {
-    for (const { person } of rows) {
-      if (!person.slug) continue;
-      const id = owner.get(person.slug);
-      if (id === undefined) owner.set(person.slug, person.id);
-      else if (id !== person.id) shared.add(person.slug);
-    }
-  }
-  return shared;
-});
+export async function sharedPersonSlugs(slugs: Iterable<string | null | undefined>): Promise<ReadonlySet<string>> {
+  const unique = [...new Set([...slugs].filter((slug): slug is string => !!slug))];
+  const shared = await Promise.all(unique.map((slug) => isSharedSlug(slug).catch(() => false)));
+  return new Set(unique.filter((_, i) => shared[i]));
+}
 
 export const getPerson = cache((personId: string) => apiGetOrNull<PersonDetail>(`/people/${id(personId)}`));
+
+/** The seat levels a person page is for, in the order a page picks them (a head is also a ward member: head first). */
+const OFFICE_LEVELS: readonly Level[] = ["mla", "mp", "local_body_head", "ward_member"];
+
+/** A person's current seat offices, as GET /people rows. */
+export function officeRows(person: PersonDetail): PersonListItem[] {
+  const name = Object.fromEntries(Object.entries(person.name).map(([lang, fact]) => [lang, fact?.value]));
+  return person.offices
+    .filter((o) => o.is_current && OFFICE_LEVELS.includes(o.level as Level))
+    .sort((a, b) => OFFICE_LEVELS.indexOf(a.level as Level) - OFFICE_LEVELS.indexOf(b.level as Level))
+    .map((o) => ({ ...o, person: { id: person.id, name, slug: person.slug, photo: person.photo ?? null } }));
+}
+
+/**
+ * The current seat offices of everyone with this slug or API ID: GET /people/{key}, not the whole directory (#46).
+ * A slug several records share answers 409 shared_slug; each record behind it is read, as a duplicate record that
+ * holds no office ("Anwar Sadath") must not hide the one that does.
+ */
+export const officeHoldersByKey = cache(async (key: string): Promise<PersonListItem[]> => {
+  try {
+    return officeRows(await apiGet<PersonDetail>(`/people/${id(key)}`));
+  } catch (err) {
+    if (err instanceof ApiError && err.isNotFound) return [];
+    if (!(err instanceof ApiError && err.code === "shared_slug")) throw err;
+    const ids = ((err.details as { people?: { id: string }[] } | undefined)?.people ?? []).map((p) => p.id);
+    const people = await Promise.all(ids.map((personId) => getPerson(personId)));
+    return people.flatMap((person) => (person ? officeRows(person) : []));
+  }
+});
+
+/** True when two or more people in office have this slug: their links and pages then use the API ID. */
+export async function isSharedSlug(slug: string): Promise<boolean> {
+  return new Set((await officeHoldersByKey(slug)).map((row) => row.person.id)).size > 1;
+}
 
 // ---- Works, funds, loans, overview (docs §11, §12, §16)
 
@@ -114,6 +140,11 @@ export const listWorks = cache(async (placeId: string) => {
  */
 export const listPromises = cache((place: string | undefined, manifesto?: string) =>
   apiGetAll<PromiseApi>("/promises", { place, manifesto }),
+);
+
+/** One page of a manifesto's promises; `meta.status_counts` counts every status before the `status` filter. */
+export const getPromisePage = cache((manifesto: string, status: string | undefined, limit: number, offset: number) =>
+  apiGetEnvelope<PromiseApi[]>("/promises", { manifesto, status, limit, offset }),
 );
 
 /** One work (project), with the v1.2 detail fields. null = 404. */

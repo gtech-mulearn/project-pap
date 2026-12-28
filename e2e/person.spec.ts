@@ -1,0 +1,94 @@
+import { expect as baseExpect, test, type Page } from "@playwright/test";
+
+// Live dev API data (#46): person pages look one person up, and the Manifesto tab loads 50 promises a page.
+// Each page and each "Show more" calls the live API, which can take several seconds when cold.
+const expect = baseExpect.configure({ timeout: 15_000 });
+test.describe.configure({ timeout: 120_000 });
+const MANIFESTO = "/mp/hibi-eden/manifesto";
+
+const promiseRows = (page: Page) => page.locator('section[aria-labelledby="promises"] li');
+const showMore = (page: Page) => page.getByRole("button", { name: "Show more" });
+
+/** The term's promise count from the tab's heading ("349 promises for Ernakulam"). */
+async function termTotal(page: Page) {
+  const heading = page.getByRole("heading", { level: 2, name: /promises for Ernakulam/ });
+  await expect(heading).toBeVisible();
+  return Number((await heading.innerText()).match(/\d+/)![0]);
+}
+
+test.describe("person pages (#46)", () => {
+  test("the Manifesto tab shows 50 promises, then the rest a page at a time", async ({ page }) => {
+    const response = await page.goto(MANIFESTO);
+    expect(response?.status()).toBe(200);
+    const total = await termTotal(page);
+    expect(total).toBeGreaterThan(50);
+    await expect(promiseRows(page)).toHaveCount(50);
+
+    await showMore(page).click();
+    await expect(promiseRows(page)).toHaveCount(Math.min(100, total));
+    while (await showMore(page).isVisible()) {
+      const before = await promiseRows(page).count();
+      await showMore(page).click();
+      await expect(promiseRows(page)).not.toHaveCount(before);
+    }
+    await expect(promiseRows(page)).toHaveCount(total);
+  });
+
+  test("a status asks the API for that status, and All goes back", async ({ page }) => {
+    await page.goto(MANIFESTO);
+    const total = await termTotal(page);
+    await page.getByRole("radio", { name: /^No official record yet/ }).click();
+    await expect(promiseRows(page)).toHaveCount(50);
+    await expect(promiseRows(page).getByText("No official record yet")).toHaveCount(50);
+    await page.getByRole("button", { name: `All ${total} ›` }).click();
+    await expect(page.getByRole("radio", { name: /^No official record yet/ })).toHaveAttribute("aria-checked", "false");
+    await expect(promiseRows(page)).toHaveCount(50);
+  });
+
+  test("renders the Manifesto tab in Malayalam", async ({ page }) => {
+    const response = await page.goto(`/ml${MANIFESTO}`);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ml");
+    await expect(promiseRows(page)).toHaveCount(50);
+  });
+
+  test("a slug a duplicate record also has still opens the one person in office", async ({ page }) => {
+    for (const [path, name] of [["/mla/anwar-sadath", "Anwar Sadath"], ["/mp/hibi-eden", "Hibi Eden"]] as const) {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    }
+  });
+
+  test("a name two people in office share asks which person, and each links by ID", async ({ page }) => {
+    const response = await page.goto("/member/seena");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: "Which person?" })).toBeVisible();
+    const links = page.getByRole("main").locator('a[href*="pap-person"]');
+    await expect(links).toHaveCount(2);
+    await links.first().click();
+    await expect(page).toHaveURL(/pap-person/);
+    await expect(page.getByRole("heading", { level: 1, name: "Seena" })).toBeVisible();
+  });
+
+  test("an unknown person is not found, in both languages", async ({ page }) => {
+    for (const path of ["/mp/not-a-person", "/ml/mp/not-a-person"]) {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+    }
+  });
+
+  test("search links a shared name by ID and a unique one by slug", async ({ page }) => {
+    await page.goto("/search?q=seena");
+    await expect(page.getByRole("heading", { level: 1, name: "Results for “seena”" })).toBeVisible();
+    const hrefs = await page.getByRole("main").locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+    expect(hrefs.some((h) => /\/(member|president)\/pap-person/.test(h))).toBe(true);
+    expect(hrefs).toContain("/councillor/seena-teacher");
+  });
+
+  test("a ward page still names its people", async ({ page }) => {
+    const response = await page.goto("/ward/kalamassery-municipality-ward-1");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByText("IN CHARGE HERE", { exact: false })).toBeVisible();
+  });
+});
