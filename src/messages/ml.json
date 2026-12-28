@@ -496,5 +496,8 @@
   "party.manifestos": "പുറത്തിറക്കിയ പ്രകടനപത്രികകൾ",
   "party.manifesto_promises": "{count} വാഗ്ദാനങ്ങൾ",
   "party.manifesto_issued": "{date} ന് പുറത്തിറക്കി",
-  "party.none": "ഇതുവരെ ചേർത്തിട്ടില്ല"
+  "party.none": "ഇതുവരെ ചേർത്തിട്ടില്ല",
+  "party.not_on_record": "പാർട്ടി രേഖയിൽ ഇല്ല",
+  "party.name_not_added": "പാർട്ടിയുടെ പേര് ഇതുവരെ ചേർത്തിട്ടില്ല",
+  "party.independent": "സ്വതന്ത്ര അംഗം"
 }

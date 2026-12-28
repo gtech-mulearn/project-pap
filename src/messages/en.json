@@ -529,5 +529,8 @@
   "party.manifestos": "Manifestos issued",
   "party.manifesto_promises": "{count} promises",
   "party.manifesto_issued": "Issued {date}",
-  "party.none": "Not added yet"
+  "party.none": "Not added yet",
+  "party.not_on_record": "Party not on record",
+  "party.name_not_added": "Party name not added yet",
+  "party.independent": "Independent"
 }

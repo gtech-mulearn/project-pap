@@ -1,9 +1,11 @@
-import { partyStyle, type PartyRef } from "@/data/parties";
+import type { PartyRef } from "@/data/parties";
+import type { Lang } from "@/lib/i18n";
 import { PartyChip } from "@/components/ui/PartyChip";
 import { Pill } from "@/components/ui/Pill";
 import { AvatarPhoto } from "@/components/ui/AvatarPhoto";
 
 type PersonHeroProps = {
+  lang: Lang;
   initials: string;
   party: PartyRef;
   eyebrow: string;
@@ -26,13 +28,12 @@ type PersonHeroProps = {
  * The avatar shows the office ("ML") on the inverse disc, as in the chain; the API's portrait covers it inside the
  * same ring when there is one.
  */
-export function PersonHero({ initials, party, eyebrow, name, role, term, photo, photoLabels, contact, contactNote }: PersonHeroProps) {
+export function PersonHero({ lang, initials, party, eyebrow, name, role, term, photo, photoLabels, contact, contactNote }: PersonHeroProps) {
   return (
     <section className="flex w-full flex-col items-start gap-4 overflow-hidden rounded-md border border-border bg-surface p-4 desktop:flex-row desktop:items-center desktop:gap-6 desktop:p-6">
       {/* Only the initials are hidden from screen readers, so the photo's zoom button stays reachable */}
       <span
-        className="font-latin relative flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-pill border-4 bg-inverse text-[30px] leading-9 font-extrabold tracking-[-0.6px] whitespace-nowrap text-on-inverse desktop:size-[104px] desktop:border-5"
-        style={{ borderColor: partyStyle(party).colour }}
+        className="font-latin relative flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-pill border-4 border-party-ind bg-inverse text-[30px] leading-9 font-extrabold tracking-[-0.6px] whitespace-nowrap text-on-inverse desktop:size-[104px] desktop:border-5"
       >
         <span aria-hidden>{initials}</span>
         {photo && <AvatarPhoto src={photo} zoom={photoLabels} />}
@@ -43,7 +44,7 @@ export function PersonHero({ initials, party, eyebrow, name, role, term, photo, 
         <h1 className="t-h2 desktop:t-display w-full text-ink">{name}</h1>
         <p className="t-body w-full text-body">{role}</p>
         <div className="flex w-full flex-wrap content-start items-start gap-2">
-          <PartyChip party={party} />
+          <PartyChip lang={lang} party={party} />
           <Pill>{term}</Pill>
         </div>
         {/* Contact: Figma shows the published values in the link colour, but they are not links (no go:).

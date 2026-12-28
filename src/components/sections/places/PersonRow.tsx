@@ -21,7 +21,7 @@ export function PersonRow({ lang, person, former = false, className }: PersonRow
           <ItemDescription>{person.role[lang]}</ItemDescription>
         </ItemContent>
         <ItemActions>
-          <PartyTag party={person.party} />
+          <PartyTag lang={lang} party={person.party} />
           {person.partyAwaiting && <VerifyMark lang={lang} />}
         </ItemActions>
       </Link>

@@ -1,6 +1,6 @@
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import { partyFromApi, partyStyle, type PartyRef } from "@/data/parties";
+import { partyFromApi, partyText, type PartyRef } from "@/data/parties";
 import { committeeLabel, liveCopy, roleLabel } from "@/data/live-copy";
 import type { TileIconName } from "@/components/ui/TileIcon";
 import { awaitsCheck, factValue, formatCount, localize, officeTermRange } from "../format";
@@ -58,7 +58,7 @@ function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeI
   // A standing committee post (v1.2 `committee`): "Chairperson, Works standing committee".
   const at = o.committee ? committeeLabel(o.committee) : placeName(o.place, o.place.type);
   const pf = factValue(o.portfolio);
-  const partyShort = o.party ? partyStyle(partyFromApi(o.party.value)).short : null;
+  const party = o.party ? partyText(partyFromApi(o.party.value)) : null;
   const range = officeTermRange(o.term, factValue(o.start_on), o.end_on); // "2024–2029"
   const executive = !seat;
   // A seat office repeats its holder's ministry (the API puts it on both); shown once, on the executive office.
@@ -67,7 +67,7 @@ function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeI
     ...(seat ? [levelLabel(seat.level, o.place.id)] : []),
     ...(showPortfolio ? [localize(pf)] : []),
     ...(range ? [liveCopy.term(range)] : []),
-    ...(partyShort ? [{ en: partyShort, ml: partyShort }] : []),
+    ...(party ? [party] : []),
   ];
   return {
     id: `${o.place.id}#${o.role}#${i}`,
@@ -155,10 +155,10 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
       .map((e) => {
         const votes = factValue(e.votes);
         const seatType = e.seat.type === "pc" ? "lok_sabha_constituency" : e.seat.type === "ac" ? "assembly_constituency" : (e.seat.type ?? "");
-        const partyShort = e.party ? partyStyle(partyFromApi(e.party.value)).short : null;
+        const electionParty = e.party ? partyText(partyFromApi(e.party.value)) : null;
         const parts: Localized[] = [placeName(e.seat)];
         if (votes !== null) parts.push(liveCopy.person.votes(formatCount(votes), e.vote_share_pct));
-        if (partyShort) parts.push({ en: partyShort, ml: partyShort });
+        if (electionParty) parts.push(electionParty);
         return {
           id: e.contest_id,
           label: e.declared_winner ? liveCopy.person.won : e.position ? liveCopy.person.position(e.position) : liveCopy.person.candidate,

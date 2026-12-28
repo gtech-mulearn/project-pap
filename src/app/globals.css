@@ -74,9 +74,6 @@
   --palette-status-bar-progress: #7fb8ff;
   --palette-status-bar-notstarted: #efe8d4;
   --palette-status-bar-stalled: #ff9c6e;
-  --palette-alliance-ldf: #d7263d;
-  --palette-alliance-udf: #1f63d6;
-  --palette-alliance-nda: #f58220;
   --palette-alliance-none: #ece7d8;
   /* Records (Design System V6 · 09): promise status fills, their badges, and the ola (palm-leaf) source board */
   --palette-status-done: #7fd05a;
@@ -207,13 +204,7 @@
   --ola-ink: var(--palette-ola-ink);
   --avatar-alt: var(--palette-glance);
   --avatar-muted: var(--palette-chip);
-  /* Party chips: the alliance fill, with white or ink text, whichever passes contrast (accessibility README 9) */
-  --party-ldf: var(--palette-alliance-ldf);
-  --party-ldf-foreground: var(--palette-surface);
-  --party-udf: var(--palette-alliance-udf);
-  --party-udf-foreground: var(--palette-surface);
-  --party-nda: var(--palette-alliance-nda);
-  --party-nda-foreground: var(--palette-ink);
+  /* Party chips: one neutral fill with ink text, the same for every party */
   --party-none: var(--palette-alliance-none);
   --party-none-foreground: var(--palette-ink);
 
@@ -342,12 +333,6 @@
   --color-ola-ink: var(--ola-ink);
   --color-avatar-alt: var(--avatar-alt);
   --color-avatar-muted: var(--avatar-muted);
-  --color-party-ldf: var(--party-ldf);
-  --color-party-ldf-foreground: var(--party-ldf-foreground);
-  --color-party-udf: var(--party-udf);
-  --color-party-udf-foreground: var(--party-udf-foreground);
-  --color-party-nda: var(--party-nda);
-  --color-party-nda-foreground: var(--party-nda-foreground);
   --color-party-none: var(--party-none);
   --color-party-none-foreground: var(--party-none-foreground);
 
