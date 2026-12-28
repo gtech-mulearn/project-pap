@@ -26,7 +26,7 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
         duties: [
           t(lang, "person.duty_represents_mp", { seat }),
           t(lang, "person.votes_on_union_laws_and_the"),
-          t(lang, "person.recommends_works_under_mplads_5_cr"),
+          t(lang, "person.recommends_works_under_mplads"),
         ],
       }
     : {
