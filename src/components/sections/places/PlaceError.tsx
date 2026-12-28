@@ -5,6 +5,7 @@ import type { Lang } from "@/lib/i18n";
 /**
  * The v6 place pages' answer when the PAP API fails: the same copy and error code as ApiErrorState (v5), inside the
  * v6 layout's header and footer. Never sample data. "Try again" is a plain link, so the server is asked again.
+ * data-load-error keeps public/sw.js from saving this page for offline reading.
  */
 export function PlaceError({ lang, error, retryHref }: { lang: Lang; error: unknown; retryHref: string }) {
   const api = error instanceof ApiError ? error : null;
@@ -12,7 +13,7 @@ export function PlaceError({ lang, error, retryHref }: { lang: Lang; error: unkn
 
   // Padding on main, width on the inner box: `box-content w-full px-5` made the page 40 px wider than the screen (#110).
   return (
-    <main id="main" tabIndex={-1} className="flex-1 px-5 pt-10 pb-12 desk:px-4">
+    <main id="main" tabIndex={-1} data-load-error className="flex-1 px-5 pt-10 pb-12 desk:px-4">
       <div className="mx-auto max-w-page">
         <div role="alert">
           <p className="text-chip text-emphasis uppercase">{liveCopy.error.eyebrow[lang]}</p>
