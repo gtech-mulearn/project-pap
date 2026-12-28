@@ -1,11 +1,9 @@
-import Link from "next/link";
 import { Glyph } from "@/components/art";
+import { OfficeSources } from "@/components/people";
 import { Card } from "@/components/ui";
 import { VerifyMark } from "@/components/ui/VerifyMark";
-import { pick } from "@/lib/api/format";
-import { localePath, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { officeDates } from "@/lib/person/office";
-import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { OfficeCardProps } from "./people.types";
 
@@ -44,19 +42,7 @@ export function OfficeCard({ lang, id, title, body, duties = [], office, glyph, 
             </ul>
           </>
         )}
-        {office && office.sources.length > 0 && (
-          <p className="mt-4 text-note text-muted-foreground">
-            {t(lang, "records.source")}:{" "}
-            {office.sources.map((source, i) => (
-              <span key={source.id}>
-                {i > 0 && ", "}
-                <Link href={localePath(lang, routes.record(source.id))} className="underline underline-offset-4">
-                  {pick(source.title, lang) ?? source.id}
-                </Link>
-              </span>
-            ))}
-          </p>
-        )}
+        {office && <OfficeSources lang={lang} sources={office.sources} className="mt-4" />}
       </section>
     </Card>
   );

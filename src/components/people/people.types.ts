@@ -1,6 +1,6 @@
 import type { VariantProps } from "class-variance-authority";
 import type { Lang } from "@/lib/i18n";
-import type { PersonOverview } from "@/lib/person";
+import type { CurrentOffice, PersonOverview } from "@/lib/person";
 import type { avatarVariants } from "./avatar.variants";
 
 export type PersonAvatarProps = VariantProps<typeof avatarVariants> & {
@@ -15,6 +15,12 @@ export type PersonAvatarProps = VariantProps<typeof avatarVariants> & {
 export type InChargeLadderProps = {
   lang: Lang;
   person: PersonOverview;
+  className?: string;
+};
+
+export type OfficeSourcesProps = {
+  lang: Lang;
+  sources: CurrentOffice["sources"];
   className?: string;
 };
 

@@ -26,6 +26,14 @@ describe("PositionSection", () => {
     expect(minister.getByRole("link", { name: /Council of Ministers, Kerala/ }).getAttribute("href")).toBe("/source/0393c5e92b20");
   });
 
+  it("says a source's title is not added yet, never its raw code", () => {
+    const [mla, minister] = ministerFixture.offices;
+    const offices = [mla, { ...minister, sources: [{ id: "abc123def456", title: null }] }];
+    render(<PositionSection lang="en" person={{ ...ministerFixture, offices }} />);
+    expect(screen.getByRole("link", { name: "Title not added yet" }).getAttribute("href")).toBe("/source/abc123def456");
+    expect(screen.queryByText(/abc123def456/)).toBeNull();
+  });
+
   it("keeps one card, without dates or source, for a person with one office", () => {
     render(<PositionSection lang="en" person={{ ...person, mp: null, localBodyCount: null }} />);
     expect(screen.getAllByRole("region")).toHaveLength(1);

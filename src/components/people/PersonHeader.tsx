@@ -9,6 +9,7 @@ import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { OFFICE_TONE } from "./avatar.variants";
+import { OfficeSources } from "./OfficeSources";
 import { PersonAvatar } from "./PersonAvatar";
 import type { PersonHeaderProps } from "./people.types";
 
@@ -26,12 +27,12 @@ function officeLines(lang: Lang, { level, ward, seat }: PersonOverview) {
 
 /**
  * Figma V6/Person header (558:8352), left part: avatar, office, the page's one h1, role, term and party; then every
- * other office they hold now, each with its own dates.
+ * other office they hold now, each with its own dates. With several offices, each names its source.
  */
 export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
   const name = pick(person.name, lang) ?? "";
   const [eyebrow, role] = officeLines(lang, person);
-  const others = person.offices.slice(1);
+  const [main, ...others] = person.offices;
   return (
     <div className={cn("flex items-center gap-4 desk:gap-6", className)}>
       <PersonAvatar
@@ -70,6 +71,7 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
             )}
           </p>
         )}
+        {others.length > 0 && <OfficeSources lang={lang} sources={main.sources} className="mt-1" />}
         {others.length > 0 && (
           <ul className="mt-3 flex flex-col gap-2">
             {others.map((office, i) => {
@@ -85,6 +87,7 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
                       {office.awaiting?.start && <VerifyMark lang={lang} />}
                     </p>
                   )}
+                  <OfficeSources lang={lang} sources={office.sources} />
                 </li>
               );
             })}
