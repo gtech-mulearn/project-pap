@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { ReloadLoadingScreen } from "@/components/api/LoadingScreen";
 import { CursorTrail } from "@/components/effects";
 import { SiteFooter, SiteHeader, SkipLink } from "@/components/layout";
+import { OfflineReading } from "@/components/offline";
 import { QueryProvider } from "@/components/providers";
 import { Toaster } from "@/components/ui";
 import { LANGS, isLang, t } from "@/lib/i18n";
@@ -38,6 +39,9 @@ export default async function LangLayout({
         <ReloadLoadingScreen />
         <SkipLink lang={lang} targetId="main" />
         <SiteHeader lang={lang} />
+        <Suspense fallback={null}>
+          <OfflineReading lang={lang} />
+        </Suspense>
         <QueryProvider>{children}</QueryProvider>
         <SiteFooter lang={lang} />
         <CursorTrail />

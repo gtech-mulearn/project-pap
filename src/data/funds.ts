@@ -91,19 +91,19 @@ const people: Record<string, FundsPage> = {
           {
             id: "asset-development",
             label: { en: "Asset development fund", ml: "ആസ്തി വികസന ഫണ്ട്" },
-            value: { en: "₹5 Cr allocated · ₹4.2 Cr sanctioned", ml: "₹5 കോടി നീക്കിവച്ചു · ₹4.2 കോടി അനുവദിച്ചു" },
+            value: { en: "Not added yet", ml: "ഇതുവരെ ചേർത്തിട്ടില്ല" },
           },
           {
             id: "special-development",
             label: { en: "Special development fund", ml: "പ്രത്യേക വികസന ഫണ്ട്" },
-            value: { en: "₹75 L allocated", ml: "₹75 ലക്ഷം നീക്കിവച്ചു" },
+            value: { en: "Not added yet", ml: "ഇതുവരെ ചേർത്തിട്ടില്ല" },
           },
         ],
       },
     ],
     note: {
-      en: "The asset development fund is ₹5 Cr a year and the special development fund ₹75 L a year (Kerala Finance Department). Works are approved by the Finance Department and carried out by government departments.",
-      ml: "ആസ്തി വികസന ഫണ്ട് വർഷം ₹5 കോടിയും പ്രത്യേക വികസന ഫണ്ട് വർഷം ₹75 ലക്ഷവും (കേരള ധനകാര്യ വകുപ്പ്). പ്രവൃത്തികൾക്ക് ധനകാര്യ വകുപ്പ് അനുമതി നൽകുന്നു, സർക്കാർ വകുപ്പുകൾ നടപ്പാക്കുന്നു.",
+      en: "The asset development fund and the special development fund are Kerala state funds (Finance Department). Works are approved by the Finance Department and carried out by government departments.",
+      ml: "ആസ്തി വികസന ഫണ്ടും പ്രത്യേക വികസന ഫണ്ടും സംസ്ഥാന ഫണ്ടുകളാണ് (കേരള ധനകാര്യ വകുപ്പ്). പ്രവൃത്തികൾക്ക് ധനകാര്യ വകുപ്പ് അനുമതി നൽകുന്നു, സർക്കാർ വകുപ്പുകൾ നടപ്പാക്കുന്നു.",
     },
     // Figma: "See the 12 projects from these funds ›". The count is left out: counts are computed, never typed, and
     // E – Projects' data has 1 MLA-fund row (its "MLA fund 12" tab label is typed). Add it back once it can be counted.
@@ -126,14 +126,14 @@ const people: Record<string, FundsPage> = {
           {
             id: "mplads",
             label: { en: "MPLADS", ml: "എം.പി.ലാഡ്സ്" },
-            value: { en: "₹5 Cr allocated · ₹2.5 Cr released", ml: "₹5 കോടി നീക്കിവച്ചു · ₹2.5 കോടി വിട്ടുനൽകി" },
+            value: { en: "Not added yet", ml: "ഇതുവരെ ചേർത്തിട്ടില്ല" },
           },
         ],
       },
     ],
     note: {
-      en: "MPLADS is ₹5 Cr a year for each MP, released by the Union government in two instalments of ₹2.5 Cr. The District Collector sanctions and carries out the works the MP recommends.",
-      ml: "ഓരോ എം.പിക്കും എം.പി.ലാഡ്സ് വർഷം ₹5 കോടി; കേന്ദ്ര സർക്കാർ ₹2.5 കോടി വീതം രണ്ട് ഗഡുക്കളായി വിട്ടുനൽകുന്നു. എം.പി ശുപാർശ ചെയ്യുന്ന പ്രവൃത്തികൾക്ക് ജില്ലാ കളക്ടർ അനുമതി നൽകി നടപ്പാക്കുന്നു.",
+      en: "MPLADS money is released by the Union government in instalments. The District Collector sanctions and carries out the works the MP recommends.",
+      ml: "എം.പി.ലാഡ്സ് ഫണ്ട് കേന്ദ്ര സർക്കാർ ഗഡുക്കളായി വിട്ടുനൽകുന്നു. എം.പി ശുപാർശ ചെയ്യുന്ന പ്രവൃത്തികൾക്ക് ജില്ലാ കളക്ടർ അനുമതി നൽകി നടപ്പാക്കുന്നു.",
     },
     // Projects are stored per assembly constituency; Kalamassery is the only one with data (owner's decision F-2).
     projectsLink: {

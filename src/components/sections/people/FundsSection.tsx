@@ -103,7 +103,7 @@ export function FundsSection({ lang, person, funds, projects }: FundsSectionProp
         </>
       )}
       <p className="mt-4 text-note text-muted-foreground">
-        {t(lang, mp ? "person.mplads_is_5_cr_a_year" : "mla.the_asset_development_fund_is_5")}
+        {t(lang, mp ? "person.mplads_note" : "mla.funds_note")}
       </p>
       {projectCount > 0 && (
         <OfficeRow

@@ -309,7 +309,7 @@ const mla: Person = {
       id: "funds",
       icon: "rupee",
       label: { en: "MLA funds", ml: "എം.എൽ.എ ഫണ്ട്" },
-      value: { en: "₹5 Cr", ml: "₹5 കോടി" },
+      value: { en: "Not added yet", ml: "ഇതുവരെ ചേർത്തിട്ടില്ല" },
       caption: { en: "MLA fund allocated, 2026-27", ml: "എം.എൽ.എ ഫണ്ട് നീക്കിവച്ചത്, 2026-27" },
       href: routes.personFunds("mla"), // go:18
     },
