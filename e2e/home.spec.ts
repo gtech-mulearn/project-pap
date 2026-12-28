@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./hydrated-test";
 
 /** True while a letter is moving (mid-bounce). */
 const moved = (el: Element) => getComputedStyle(el).transform !== "none";

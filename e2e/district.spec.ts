@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test, waitForHydration } from "./hydrated-test";
 
 const PATH = "/district/ernakulam";
 
@@ -122,7 +123,10 @@ test.describe("district page (desktop)", () => {
     const fish = page.locator(".animate-art-fish-jump");
     await expect(fish).toHaveCount(3);
     await expect(fish.first()).toHaveCSS("opacity", "0");
-    await expect.poll(() => fish.first().evaluate((el) => getComputedStyle(el).opacity), { timeout: 3000 }).toBe("1");
+    // A fish is fully visible for about 0.7s; the default polling slows to once a second and can miss it.
+    await expect
+      .poll(() => fish.first().evaluate((el) => getComputedStyle(el).opacity), { intervals: [100], timeout: 3000 })
+      .toBe("1");
     await expect(fish).toHaveCount(0, { timeout: 5000 });
   });
 
@@ -142,6 +146,7 @@ test.describe("district page (desktop)", () => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await context.newPage();
     await page.goto(PATH);
+    await waitForHydration(page);
     const names = await page.locator(".animate-art-net").first().evaluate((el) => getComputedStyle(el).animationName);
     expect(names).toBe("none");
     const card = page.getByRole("button", { name: /MLA and MP fund allocation/ });
