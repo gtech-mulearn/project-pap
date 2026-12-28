@@ -90,7 +90,7 @@ const isKnown = { person: isKnownPerson, place: isKnownPlace, ward: isKnownWard,
 function notFoundPage(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = "/en/page-not-found";
-  return withLang(NextResponse.rewrite(url, { request: { headers: langHeaders(request) } }), addressLang(request.nextUrl.pathname));
+  return withLang(request, NextResponse.rewrite(url, { request: { headers: langHeaders(request) } }), addressLang(request.nextUrl.pathname));
 }
 
 /** The address's language: Malayalam under /ml, English everywhere else (the bare path is English). */
@@ -105,9 +105,15 @@ function langHeaders(request: NextRequest) {
   return headers;
 }
 
-/** The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. */
-function withLang(response: NextResponse, lang: Lang) {
-  response.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
+/**
+ * The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. Only when it
+ * changes: a cookie written on a Server Action's answer makes Next re-render the page, which reset the Manifesto
+ * tab's "Show more" list to its first page.
+ */
+function withLang(request: NextRequest, response: NextResponse, lang: Lang) {
+  if (request.cookies.get(LANG_COOKIE)?.value !== lang) {
+    response.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
+  }
   return response;
 }
 
@@ -134,7 +140,7 @@ export async function middleware(request: NextRequest) {
   const page = recordPageKey(pathname);
   if (page && (await isKnown[page.kind](page.key)) === false) return notFoundPage(request);
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
-  if (prefix) return withLang(NextResponse.next({ request: { headers: langHeaders(request) } }), prefix);
+  if (prefix) return withLang(request, NextResponse.next({ request: { headers: langHeaders(request) } }), prefix);
 
   // Old pages link "Home" to "/": keep a Malayalam reader in Malayalam.
   // shortcut: relies on the Referer header; a browser that strips it lands on English.
@@ -148,7 +154,7 @@ export async function middleware(request: NextRequest) {
 
   const url = request.nextUrl.clone();
   url.pathname = pathname === "/" ? "/en" : `/en${pathname}`;
-  return withLang(NextResponse.rewrite(url, { request: { headers: langHeaders(request) } }), "en");
+  return withLang(request, NextResponse.rewrite(url, { request: { headers: langHeaders(request) } }), "en");
 }
 
 export const config = {

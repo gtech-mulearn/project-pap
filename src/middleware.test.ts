@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addressLang, isUnknownDistrict, recordPageKey, V5_ROUTES, v6PlacePath, v6Replacement } from "./middleware";
+import { NextRequest } from "next/server";
+import { addressLang, isUnknownDistrict, middleware, recordPageKey, V5_ROUTES, v6PlacePath, v6Replacement } from "./middleware";
 
 describe("V5_ROUTES", () => {
   it("leaves the MLA and MP pages to v6", () => {
@@ -93,5 +94,17 @@ describe("addressLang", () => {
     expect(addressLang("/mp/not-a-person")).toBe("en");
     expect(addressLang("/en/about")).toBe("en");
     expect(addressLang("/mlx/page")).toBe("en");
+  });
+});
+
+describe("language cookie", () => {
+  const visit = (path: string, cookie?: string) =>
+    middleware(new NextRequest(`http://localhost${path}`, cookie ? { headers: { cookie } } : undefined));
+
+  it("writes the address's language when the cookie differs, and not when it already matches", async () => {
+    expect((await visit("/ml/about")).cookies.get("lang")?.value).toBe("ml");
+    expect((await visit("/about", "lang=ml")).cookies.get("lang")?.value).toBe("en");
+    // A cookie on a Server Action's answer re-renders the page (it reset the Manifesto tab's "Show more").
+    expect((await visit("/about", "lang=en")).headers.get("set-cookie")).toBeNull();
   });
 });

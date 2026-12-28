@@ -81,7 +81,8 @@ function placeRecord(h: SearchHit, index: Awaited<ReturnType<typeof placeIndex>>
 /** Results in the API's order of relevance (people, places, then source records, as the results page groups them). */
 export async function loadSearch(query: string): Promise<SearchRecord[]> {
   if (query.trim().length < MIN_QUERY_LENGTH) return [];
-  const [hits, index, shared] = await Promise.all([search(query.trim()), placeIndex(), sharedPersonSlugs()]);
+  const [hits, index] = await Promise.all([search(query.trim()), placeIndex()]);
+  const shared = await sharedPersonSlugs(hits.map((h) => (h.type === "person" ? h.slug : null)));
   const people = hits.filter((h) => h.type === "person").map((h) => personRecord(h, h.roles ?? [], index, shared));
   const places = hits.filter((h) => h.type === "place").flatMap((h) => placeRecord(h, index) ?? []);
   const sources: SourceSearchRecord[] = hits
@@ -115,9 +116,10 @@ export async function loadSearch(query: string): Promise<SearchRecord[]> {
 export async function loadSuggestions(query: string): Promise<SearchRecord[]> {
   const q = query.trim();
   if (q.length === 0) return [];
-  const [index, shared] = await Promise.all([placeIndex(), sharedPersonSlugs()]);
-  if (q.length < MIN_QUERY_LENGTH) return loadByInitial(q, index, shared);
+  const index = await placeIndex();
+  if (q.length < MIN_QUERY_LENGTH) return loadByInitial(q, index);
   const hits = await search(q);
+  const shared = await sharedPersonSlugs(hits.map((h) => (h.type === "person" ? h.slug : null)));
   return hits.flatMap<SearchRecord>((h) =>
     h.type === "person" ? personRecord(h, h.roles ?? [], index, shared) : h.type === "place" ? (placeRecord(h, index) ?? []) : [],
   );
@@ -134,17 +136,16 @@ const startsWord = (name: string | undefined, letter: string) =>
 async function loadByInitial(
   letter: string,
   index: Awaited<ReturnType<typeof placeIndex>>,
-  shared: ReadonlySet<string>,
 ): Promise<SearchRecord[]> {
   const l = letter.toLocaleLowerCase();
   const holders = (await Promise.all((["mp", "mla", "local_body_head"] as const).map((level) => listPeople(level)))).flat();
   const named = (map: LangMap | null | undefined) => startsWord(map?.en, l) || startsWord(map?.ml, l);
+  const matched = holders.filter((o) => o.is_current && named(o.person.name));
+  const shared = await sharedPersonSlugs(matched.map((o) => o.person.slug));
   const places = [...index.lokSabha, ...index.assembly, ...index.localBodies]
     .filter((p) => named(p.name?.value))
     .flatMap((p) => placeRecord({ id: p.id, type: "place", subtype: p.type, name: p.name?.value ?? {}, slug: p.slug, score: 0, url: null }, index) ?? []);
-  const people = holders
-    .filter((o) => o.is_current && named(o.person.name))
-    .map((o) =>
+  const people = matched.map((o) =>
       personRecord(o.person, [{ level: o.level, role: o.role, place: o.place, party: factValue(o.party), portfolio: null, start_on: null }], index, shared),
     );
   return [...places, ...people];

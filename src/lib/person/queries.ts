@@ -1,5 +1,7 @@
-import { QueryClient, queryOptions } from "@tanstack/react-query";
-import { fetchPersonFunds, fetchPersonOverview, fetchPersonProjects, fetchPersonPromises, fetchPersonSources } from "./actions";
+import { QueryClient, infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import type { PromiseStatus } from "@/lib/api/types";
+import type { PersonPromisePage } from "./promises";
+import { fetchPersonFunds, fetchPersonOverview, fetchPersonProjects, fetchPersonPromisePage, fetchPersonSources } from "./actions";
 
 /** One query for a person's overview, shared by the server prefetch and the client hook. */
 export function personOverviewQuery(slug: string) {
@@ -10,11 +12,15 @@ export function personOverviewQuery(slug: string) {
   });
 }
 
-/** A person's manifesto promises (Manifesto tab), shared by the server prefetch and the client hook. */
-export function personPromisesQuery(slug: string) {
-  return queryOptions({
-    queryKey: ["person", slug, "promises"],
-    queryFn: () => fetchPersonPromises(slug),
+/** A person's manifesto promises in one term and status (Manifesto tab), a page at a time; shared by the server
+ * prefetch and the client hook. `year` null = the newest term. */
+export function personPromisesQuery(slug: string, year: number | null = null, status: PromiseStatus | null = null) {
+  return infiniteQueryOptions({
+    queryKey: ["person", slug, "promises", year, status],
+    queryFn: ({ pageParam }) => fetchPersonPromisePage(slug, year, status, pageParam.offset, pageParam.term),
+    initialPageParam: { offset: 0, term: undefined as PersonPromisePage["term"] | undefined },
+    // "Show more" sends the term back, so the next page is one API call.
+    getNextPageParam: (last) => (last.nextOffset === null ? null : { offset: last.nextOffset, term: last.term }),
     staleTime: 60 * 1000,
   });
 }
