@@ -10,6 +10,17 @@ export const personFixture: PersonOverview = {
   party: "IUML",
   seat: { name: { en: "Kalamassery" }, slug: "kalamassery" },
   term: { start: "2026", end: "2031" },
+  offices: [
+    {
+      level: "mla",
+      role: { en: "MLA", ml: "എം.എൽ.എ" },
+      place: { en: "Kalamassery" },
+      start: "2026-05-05",
+      term: { start: "2026", end: "2031" },
+      portfolio: null,
+      sources: [{ id: "0393c5e92b20", title: { en: "Council of Ministers, Kerala (16th KLA)" } }],
+    },
+  ],
   lokSabha: { name: { en: "Ernakulam" } },
   mp: { name: { en: "Hibi Eden" }, slug: "hibi-eden", photo: null, party: "INC" },
   mla: null,
@@ -38,6 +49,17 @@ export const mpFixture: PersonOverview = {
   party: "INC",
   seat: { name: { en: "Ernakulam" }, slug: "ernakulam-lok-sabha" },
   term: { start: "2024", end: "2029" },
+  offices: [
+    {
+      level: "mp",
+      role: { en: "MP", ml: "എം.പി" },
+      place: { en: "Ernakulam" },
+      start: "2024-06-04",
+      term: { start: "2024", end: "2029" },
+      portfolio: null,
+      sources: [{ id: "afc322dfed26", title: null }],
+    },
+  ],
   lokSabha: { name: { en: "Ernakulam" } },
   mp: null,
   localBodyCount: null,
@@ -57,6 +79,17 @@ export const headFixture: PersonOverview = {
   party: "INC",
   seat: { name: { en: "Kalamassery Municipality" }, slug: "kalamassery-municipality" },
   term: { start: "2025", end: "2030" },
+  offices: [
+    {
+      level: "local_body_head",
+      role: { en: "Chairperson", ml: "ചെയർപേഴ്സൺ" },
+      place: { en: "Kalamassery Municipality" },
+      start: null,
+      term: { start: "2025", end: "2030" },
+      portfolio: null,
+      sources: [{ id: "1101a454b5e7", title: null }],
+    },
+  ],
   mla: { name: personFixture.name, slug: personFixture.slug, photo: null, party: "IUML", seat: personFixture.seat },
   localBodyType: "mty",
   wardCount: 46,
@@ -74,7 +107,35 @@ export const councillorFixture: PersonOverview = {
   slug: "ansar-thoreth",
   level: "councillor",
   name: { en: "Ansar Thoreth", ml: "അൻസാർ തോരേത്ത്" },
+  offices: [
+    {
+      level: "ward_member",
+      role: { en: "Councillor", ml: "കൗൺസിലർ" },
+      place: { en: "Ward 12", ml: "വാർഡ് 12" },
+      start: "2025-12-21",
+      term: { start: "2025", end: "2030" },
+      portfolio: null,
+      sources: [{ id: "8df7d165c576", title: null }],
+    },
+  ],
   head: { name: headFixture.name, slug: headFixture.slug, photo: null, party: "INC", level: "chairperson" },
   wardCount: null,
   ward: 12,
+};
+
+/** A sitting MLA who is also a Minister: two current offices (live API values for Kalamassery). */
+export const ministerFixture: PersonOverview = {
+  ...personFixture,
+  offices: [
+    ...personFixture.offices,
+    {
+      level: "minister",
+      role: { en: "Minister", ml: "മന്ത്രി" },
+      place: { en: "Keralam", ml: "കേരളം" },
+      start: "2026-05-18",
+      term: { start: "2026", end: "2031" },
+      portfolio: { en: "Minister for Fisheries, Harbour Engineering and Social Justice" },
+      sources: [{ id: "0393c5e92b20", title: { en: "Council of Ministers, Kerala (16th KLA)" } }],
+    },
+  ],
 };

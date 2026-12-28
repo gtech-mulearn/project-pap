@@ -3,7 +3,7 @@ import type { PersonTabId } from "@/components/navigation";
 import type { Lang } from "@/lib/i18n";
 import type { GlyphName } from "@/components/art";
 import type { PromiseStatus } from "@/lib/api/types";
-import type { PersonFund, PersonOverview, PersonProject, PersonPromisePage, PersonSource } from "@/lib/person";
+import type { CurrentOffice, PersonFund, PersonOverview, PersonProject, PersonPromisePage, PersonSource } from "@/lib/person";
 
 export type PersonViewProps = {
   lang: Lang;
@@ -89,6 +89,8 @@ export type OfficeCardProps = {
   /** How the office is filled ("Corporation council · elected by the councillors, 2025"); null leaves it out. */
   body?: string | null;
   duties?: string[];
-  glyph: GlyphName;
+  /** The office's own dates and official records; left out when it is the person's only one. */
+  office?: CurrentOffice;
+  glyph?: GlyphName;
   className?: string;
 };

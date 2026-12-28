@@ -61,6 +61,15 @@ test.describe("person pages (#46)", () => {
     }
   });
 
+  test("an MLA who is also Chief Minister shows both offices, each with its source (#49)", async ({ page }) => {
+    const response = await page.goto("/mla/v-d-satheesan");
+    expect(response?.status()).toBe(200);
+    const main = page.getByRole("main");
+    await expect(main.getByText("MLA · Paravur")).toBeVisible();
+    await expect(main.getByText("Chief Minister · Keralam")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Council of Ministers, Kerala (16th KLA)" })).toHaveCount(2);
+  });
+
   test("a name two people in office share asks which person, and each links by ID", async ({ page }) => {
     const response = await page.goto("/member/seena");
     expect(response?.status()).toBe(200);
