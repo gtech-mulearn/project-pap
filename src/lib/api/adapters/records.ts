@@ -266,6 +266,10 @@ export type LiveProject = {
   title: Localized;
   /** The title awaits a check (the "?" mark). */
   titleAwaiting?: boolean;
+  /** The 12-character IDs of the documents the title and the amounts come from (#63). */
+  titleSource?: string;
+  sanctionedSource?: string;
+  releasedSource?: string;
   status: RecordStatus;
   statusLabel: Localized;
   fund: Localized | null;
@@ -286,6 +290,18 @@ export type LiveProject = {
   /** Figma sample data (npm run dev only): the page says so. */
   preview?: boolean;
 };
+
+/** Orders that state a sanctioned amount; `sanctioned_paise` is the latest such amount (API changelog). */
+const SANCTION_ORDERS = ["administrative_sanction", "technical_sanction", "revised_order", "work_order"];
+
+/**
+ * The document of the latest paper-trail event of these types that states exactly this amount. An amount that is a
+ * sum of several events (released money over two releases) has no single document: undefined, the Source box covers it.
+ */
+export function amountSource(trail: WorkDetail["paper_trail"], types: string[], paise: number | null): string | undefined {
+  if (paise === null) return undefined;
+  return trail?.findLast((e) => types.includes(e.type) && e.amount_paise?.value === paise)?.amount_paise?.source ?? undefined;
+}
 
 export async function loadProject(workId: string): Promise<LiveProject | null> {
   const work = await getWork(workId);
@@ -312,6 +328,9 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
     },
     title: localizeFact(work.title, liveCopy.notAddedYet),
     titleAwaiting: awaitsCheck(work.title),
+    titleSource: work.title?.source ?? undefined,
+    sanctionedSource: amountSource(work.paper_trail, SANCTION_ORDERS, work.sanctioned_paise),
+    releasedSource: amountSource(work.paper_trail, ["release"], work.released_paise),
     status: recordStatus(work.status),
     statusLabel: statusLabel(work.status),
     fund: work.fund ? localize(work.fund.name) : null,
