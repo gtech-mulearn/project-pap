@@ -19,12 +19,56 @@ Contributors never push to `master`, `staging` or `dev` directly.
 |---|---|
 | Runs on | pushes to `feature/**`, and pull requests into `dev`, `staging` or `master` |
 | Node | version in `.nvmrc` (22), npm cache from `package-lock.json` |
-| Steps | `npm ci` → `npm run lint` (ESLint) → `npm run typecheck` (`next typegen && tsc --noEmit`) → `npm run test --if-present` → `npm run build` |
+| Steps | `npm ci` → `npm run lint` (ESLint) → `npm run typecheck` (`next typegen && tsc --noEmit`) → `npm test` (Vitest) → `npm run build` → `npm run test:e2e` (Playwright) |
 | Build cache | `.next/cache` is cached between runs |
 | Permissions | read-only (`contents: read`). No deployment. |
 | Check name for branch protection | `Lint, type-check, test and build` |
 
-Tests: no `test` script exists yet, so the test step is skipped. Once a `"test"` script is added to `package.json` (e.g. Playwright), CI runs it automatically.
+### E2E tests and the mock API
+
+Playwright never uses a real backend, on pull requests or before a release. `playwright.config.ts` starts the production build and a mock API (`e2e/mock-api/server.mjs`), and points the app at it with `PAP_API_BASE_URL`. The run fails, with no fallback, when:
+
+- the mock API does not start, or stops during the tests;
+- the app asks for something `e2e/mock-api/fixtures.json` does not have (the error lists each request to add);
+- the app server tries to reach any other machine (`e2e/mock-api/block-network.mjs`).
+
+Of the 69 fixtures, 38 are dev API answers saved in December 2026, without portraits; one of those, the ward member list, is cut to 39 of 787 rows. Three only point to another fixture (`same_as`). The other 28 are synthetic: written or put together for UI testing only. **They are not real-world records**, whatever names, sources or `verified` values they hold. Each has `"synthetic": true` beside its `data` in `fixtures.json`; the mock API does not send that marker, so answers keep the real API's shape. Mark any new made-up fixture the same way and add it here.
+
+| Synthetic fixture | What it stands for |
+|---|---|
+| `/parties/pap-party:in/inc` | INC party page |
+| `/people/{deepak-joy,p-c-jayan,v-e-abdul-gafoor}` | Person pages holding only the offices in the recorded lists |
+| `/people/anwar-sadath`, `/people/pap-person:01a2a130-c31c-76b9-b5e7-452e3906b82d`, `/people/pap-person:synthetic-anwar-sadath` | A slug shared with a made-up duplicate record: the "shared slug" answer, the person in office, the duplicate |
+| `/people/seena`, `/people/pap-person:01a2a697-eaf6-7733-8997-01c7727c4f31`, `/people/pap-person:synthetic-seena` | A name two people in office share: the "shared slug" answer, the recorded person, a made-up one |
+| `/people/seena-teacher` | A made-up councillor whose slug nobody shares |
+| `/people/test-councillor-synthetic` | A made-up councillor for Kalamassery municipality ward 1 |
+| `/people/not-a-person`, `/people/pap-person%3Asynthetic-seena` | "Not found" answers |
+| `/promises?manifesto=pap-manifesto:eci/in/2024-04/pc-general#pap-party:in/inc@en` | 120 placeholder promises, half with no record, for paging and the status filter |
+| `/places/ocd-division/country:in/state:kl/delimitation:2008/ac:76` | Aluva constituency |
+| `/places/ocd-division/country:in/state:kl/mty:252224/wards`, `/places/ocd-division/country:in/state:kl/mty:252224/delimitation:2025/ward:1` | Kalamassery municipality: its ward list (ward 1 only) and ward 1 |
+| `/people/pap-person:01a2a697-8aa7-7363-ad26-612d48ae2eab` | Kochi mayor's page: a placeholder, "Test Mayor (synthetic)", at the real page's address |
+| `/places/ocd-division/country:in/state:kl/delimitation:2008/ac:81` | Thripunithura constituency |
+| `/places?parent=ocd-division/country:in/state:kl/delimitation:2008/ac:81` | Thripunithura's local bodies |
+| `/places/ocd-division/country:in/state:kl/gp:221041/delimitation:2025/ward:1` | Alangad ward 1 |
+| `/reader/me` | Reader sign-in state |
+| `/reader/settings` | Reader settings |
+| `/records/2caa67bcfed6` | Source record: Form 20, Paravur |
+| `/records/f3b241513014` | Source record: Chief Minister page |
+| `/search?q=Kalamassery`, `/search?q=seena` | Search results |
+
+Run locally: `npm run build`, then `npm run test:e2e`. If port 3100 or 3101 is taken, set `E2E_PORT` (the mock API uses the next port).
+
+### Before a production release
+
+Only `npm run cf:deploy` runs `npm run verify` first: lint, type-check, unit tests, build and all E2E tests. If it fails, that command does not deploy.
+
+**This does not fully protect production.** These are not guaranteed to run the checks:
+
+- `npm run cf:upload`;
+- `wrangler` or `opennextjs-cloudflare` commands run directly;
+- builds started from the Cloudflare dashboard (their build command is set there, not in this repository).
+
+`verify` tests the Next.js build, not the Cloudflare bundle, and does not check the real backend. The staff console is part of that build, but no E2E test covers it.
 
 ## State on 18 Nov 2026
 

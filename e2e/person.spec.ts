@@ -1,7 +1,8 @@
-import { expect as baseExpect, test, type Page } from "@playwright/test";
+import { expect as baseExpect, type Page } from "@playwright/test";
+import { test } from "./hydrated-test";
 
-// Live dev API data (#46): person pages look one person up, and the Manifesto tab loads 25 promises a page (#124).
-// Each page and each "Show more" calls the live API, which can take several seconds when cold.
+// Local mock API data (e2e/mock-api, never a real backend): person pages look one person up, and the Manifesto tab
+// loads its promises a page at a time (#46). Each page and each "Show more" calls the mock API.
 const expect = baseExpect.configure({ timeout: 15_000 });
 test.describe.configure({ timeout: 120_000 });
 const MANIFESTO = "/mp/hibi-eden/manifesto";

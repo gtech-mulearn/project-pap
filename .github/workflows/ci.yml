@@ -26,6 +26,10 @@ jobs:
     name: Lint, type-check, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # No step may read a real backend. The E2E tests start a mock API here (playwright.config.ts); before that nothing
+    # listens on this port, so an API call from another step fails instead of using the app's default server.
+    env:
+      PAP_API_BASE_URL: http://127.0.0.1:3101/api/v1
 
     steps:
       - name: Check out code
@@ -47,8 +51,7 @@ jobs:
         run: npm run typecheck
 
       - name: Test
-        # Skipped automatically until a "test" script is added to package.json.
-        run: npm run test --if-present
+        run: npm test
 
       - name: Restore Next.js build cache
         uses: actions/cache@v4
@@ -66,8 +69,8 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: E2E smoke tests (Playwright, against the production build)
-        run: npx playwright test
+      - name: E2E tests (Playwright, the production build against the mock API)
+        run: npm run test:e2e
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 

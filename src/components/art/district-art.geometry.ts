@@ -419,6 +419,7 @@ export const GLANCE_SCENES: Record<GlanceKind, GlanceCardScene> = {
             texts: [
               {
                 key: "glance.rupee",
+                optional: "funds",
                 matrix: [0.97, -0.24, 0.24, 0.97, 27.17, 10.87],
                 width: 5,
                 height: 10,
@@ -435,6 +436,7 @@ export const GLANCE_SCENES: Record<GlanceKind, GlanceCardScene> = {
             texts: [
               {
                 key: "glance.rupee",
+                optional: "funds",
                 matrix: [0.99, 0.1, -0.1, 0.99, 46.55, 6.9],
                 width: 5,
                 height: 10,
@@ -451,6 +453,7 @@ export const GLANCE_SCENES: Record<GlanceKind, GlanceCardScene> = {
             texts: [
               {
                 key: "glance.rupee",
+                optional: "funds",
                 matrix: [0.91, 0.41, -0.41, 0.91, 68.05, 6.01],
                 width: 5,
                 height: 10,
@@ -474,6 +477,7 @@ export const GLANCE_SCENES: Record<GlanceKind, GlanceCardScene> = {
             texts: [
               {
                 key: "glance.rupee",
+                optional: "funds",
                 matrix: [1, 0, 0, 1, 32.96, 60.78],
                 width: 20,
                 height: 41,
@@ -611,6 +615,7 @@ export const GLANCE_SCENES: Record<GlanceKind, GlanceCardScene> = {
             texts: [
               {
                 key: "glance.rupee",
+                optional: "plan",
                 matrix: [1, 0, 0, 1, 57.85, 53.81],
                 width: 8,
                 height: 16,
