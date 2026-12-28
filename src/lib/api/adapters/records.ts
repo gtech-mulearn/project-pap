@@ -4,6 +4,7 @@ import type { LocalBodyPlace } from "@/data/places";
 import type { SourceRecord } from "@/data/records";
 import type { WorkRating } from "@/lib/reader";
 import { frontOf } from "@/lib/person/promises";
+import { MP_FUND } from "@/lib/person/fund-summary";
 import { liveCopy } from "@/data/live-copy";
 import { awaitsCheck, factValue, localize, localizeFact } from "../format";
 import {
@@ -270,11 +271,17 @@ export type LiveProject = {
   titleSource?: string;
   sanctionedSource?: string;
   releasedSource?: string;
+  spentSource?: string;
   status: RecordStatus;
   statusLabel: Localized;
   fund: Localized | null;
   sanctionedPaise: number | null;
   releasedPaise: number | null;
+  /** Money paid out so far (API `spent_paise`, #101). Absent on Figma samples. */
+  spentPaise?: number | null;
+  spentAwaiting?: boolean;
+  /** Every step of the work (sanction, payments, completion report), oldest first, each with its document (#101). */
+  trail?: ProjectStep[];
   sources: SourceRecord[];
   /** v1.2 site checks, newest first. */
   siteChecks?: SiteCheck[];
@@ -293,6 +300,16 @@ export type LiveProject = {
   /** Figma sample data (npm run dev only): the page says so. */
   preview?: boolean;
 };
+
+/** One step of a work's paper trail, as the project page lists it. */
+export type ProjectStep = { type: string; label: Localized; on: string | null; paise: number | null; source: string | null; awaiting: boolean };
+
+/** Step type codes (API reference, `money_event.event_type_code`); an unknown code reads as its words. */
+const stepLabel = (type: string): Localized =>
+  liveCopy.records.step[type] ?? { en: type.charAt(0).toUpperCase() + type.slice(1).replaceAll("_", " "), ml: type.replaceAll("_", " ") };
+
+/** Payment steps: the spent amount is their sum, so its document is the one payment that states all of it. */
+const PAYMENTS = ["other_payment", "running_bill", "final_bill"];
 
 /** Orders that state a sanctioned amount; `sanctioned_paise` is the latest such amount (API changelog). */
 const SANCTION_ORDERS = ["administrative_sanction", "technical_sanction", "revised_order", "work_order"];
@@ -332,11 +349,23 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
     titleSource: work.title?.source ?? undefined,
     sanctionedSource: amountSource(work.paper_trail, SANCTION_ORDERS, work.sanctioned_paise),
     releasedSource: amountSource(work.paper_trail, ["release"], work.released_paise),
+    spentSource: amountSource(work.paper_trail, PAYMENTS, work.spent_paise),
     status: recordStatus(work.status),
     statusLabel: statusLabel(work.status),
-    fund: work.fund ? localize(work.fund.name) : null,
+    // The API names schemes in English only: MPLADS gets the site's Malayalam name (the work's own title has none).
+    fund: work.fund ? { ...localize(work.fund.name), ...(work.fund.group === MP_FUND && !work.fund.name.ml && { ml: liveCopy.records.mpladsName.ml }) } : null,
     sanctionedPaise: work.sanctioned_paise,
     releasedPaise: work.released_paise,
+    spentPaise: work.spent_paise,
+    spentAwaiting: work.paper_trail?.some((e) => PAYMENTS.includes(e.type) && awaitsCheck(e.amount_paise)) ?? false,
+    trail: (work.paper_trail ?? []).map((e) => ({
+      type: e.type,
+      label: stepLabel(e.type),
+      on: e.on,
+      paise: factValue(e.amount_paise),
+      source: e.amount_paise?.source ?? e.source,
+      awaiting: awaitsCheck(e.amount_paise),
+    })),
     sources: cards.length > 0 ? cards : await sourcesOf([work.title]),
     siteChecks: checks.map(siteCheck),
     location: work.location_description ? localizeFact(work.location_description) : undefined,
