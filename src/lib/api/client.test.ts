@@ -59,6 +59,20 @@ describe("apiGet last good answer (#57)", () => {
     }
   });
 
+  it("serves the last good answer when the API answers 429 (#96)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(answer(200, ok)));
+    await apiGet("/people/v-d-satheesan");
+    const limited = { data: null, has_error: true, status: 429, error: { code: "too_many_requests", message: "Slow down." } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(answer(429, limited)));
+    expect(await apiGet("/people/v-d-satheesan")).toEqual({ id: "x" });
+  });
+
+  it("still fails on a 429 when nothing is saved", async () => {
+    const limited = { data: null, has_error: true, status: 429, error: { code: "too_many_requests", message: "Slow down." } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(answer(429, limited)));
+    await expect(apiGet("/people/uma-thomas")).rejects.toMatchObject({ status: 429, code: "too_many_requests" });
+  });
+
   it("serves the last good answer after one try, not two", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(answer(200, ok)));
     await apiGet("/records/cccccccccccc");

@@ -103,8 +103,9 @@ export async function apiGetEnvelope<T>(
     }
   }
 
-  // 5xx: the API or its gateway is down (a 502/503/504 is an HTML page), so it says nothing about the record itself.
-  if (res.status >= 500) {
+  // 5xx: the API or its gateway is down (a 502/503/504 is an HTML page); 429: the API is rate-limiting us (#96).
+  // Neither says anything about the record itself.
+  if (res.status >= 500 || res.status === 429) {
     const saved = savedAnswer<T>(url);
     if (saved) return saved;
   }
