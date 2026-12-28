@@ -283,7 +283,10 @@ export type LiveProject = {
   /** Where the work is (v1.2 `location_description`). */
   location?: Localized;
   locationAwaiting?: boolean;
-  /** Who pays and who approved; a step the API does not name is null ("Not added yet"). */
+  /**
+   * Who pays and who approved; a step the API does not name is null ("Not added yet"). `approved` is always null: the
+   * API has no approver field, and a source card's issued_by is the document's publisher, not the approver (#95).
+   */
   steps?: { recommended: Localized | null; approved: Localized | null; carried: Localized | null };
   sanctionedAwaiting?: boolean;
   releasedAwaiting?: boolean;
@@ -315,15 +318,13 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
     // Opinion never holds the page up: any failure hides the box.
     getWorkRating(workId).catch(() => null),
   ]);
-  // "Approved by": the office that issued the administrative sanction in the paper trail.
-  const approver = work.paper_trail?.find((e) => e.type === "administrative_sanction")?.source_card?.issued_by;
   return {
     id: work.id,
     rating: rating?.shown ? rating : null,
     place,
     steps: {
       recommended: work.proposed_by ? localize(work.proposed_by.name) : null,
-      approved: approver ? localize(approver) : null,
+      approved: null,
       carried: work.carried_out_by ? localize(work.carried_out_by) : null,
     },
     title: localizeFact(work.title, liveCopy.notAddedYet),
