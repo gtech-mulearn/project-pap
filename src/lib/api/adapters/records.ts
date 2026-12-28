@@ -266,6 +266,8 @@ export type LiveProject = {
   title: Localized;
   /** The title awaits a check (the "?" mark). */
   titleAwaiting?: boolean;
+  /** The 12-character ID of the document the title comes from (#63). */
+  titleSource?: string;
   status: RecordStatus;
   statusLabel: Localized;
   fund: Localized | null;
@@ -311,6 +313,7 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
     },
     title: localizeFact(work.title, liveCopy.notAddedYet),
     titleAwaiting: awaitsCheck(work.title),
+    titleSource: work.title?.source ?? undefined,
     status: recordStatus(work.status),
     statusLabel: statusLabel(work.status),
     fund: work.fund ? localize(work.fund.name) : null,

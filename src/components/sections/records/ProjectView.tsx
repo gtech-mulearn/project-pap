@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import { Glyph } from "@/components/sections/places/Glyph";
 import { PlaceSection } from "@/components/sections/places/PlaceSection";
@@ -6,6 +7,7 @@ import { liveCopy } from "@/data/live-copy";
 import { formatPaise } from "@/lib/api/format";
 import { v6Href } from "@/lib/district";
 import { localePath, t } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
 import { ChainSteps } from "./ChainSteps";
 import { RecordBadge } from "./RecordBadge";
 import { RecordShell } from "./RecordShell";
@@ -70,6 +72,12 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
           <RecordBadge status={project.status} label={project.statusLabel[lang]} />
           {/* Figma: the steaming puttu perches on "In progress" only */}
           {project.status === "going" && <Glyph name="puttu-steam" size={58} className="-my-4" />}
+          {/* The title's own document (#63); the Source box below lists every document the page cites. */}
+          {project.titleSource && (
+            <Link href={localePath(lang, routes.record(project.titleSource))} className="text-row-meta underline underline-offset-4">
+              {t(lang, "records.source")}
+            </Link>
+          )}
         </>
       }
     >
@@ -117,9 +125,12 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
               </ul>
             </PlaceSection>
           )}
-          {project.sources[0] && (
+          {/* Every document the work cites, so each figure on the page links to its source (#63). */}
+          {project.sources.length > 0 && (
             <PlaceSection title={t(lang, "records.source")}>
-              <SourceCard lang={lang} record={project.sources[0]} />
+              {project.sources.map((record) => (
+                <SourceCard key={record.id} lang={lang} record={record} />
+              ))}
             </PlaceSection>
           )}
           {project.id && <OpinionBox lang={lang} workId={project.id} initial={project.rating ?? null} />}
