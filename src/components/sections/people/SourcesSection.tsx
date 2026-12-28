@@ -2,14 +2,14 @@ import { Glyph } from "@/components/art";
 import { OlaCard } from "@/components/cards";
 import { Card } from "@/components/ui";
 import { pick } from "@/lib/api/format";
-import { t } from "@/lib/i18n";
+import { localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { SOURCE_TYPE_LABEL } from "./source-type";
 import type { SourcesSectionProps } from "./people.types";
 
 /**
  * Figma 13e and 14e div#tabp (the same for an MLA and an MP): every official record behind the person's facts, one palm-leaf card each. A card opens the
- * record's page (the v5 source page for now, which has no /ml path: it reads the language cookie).
+ * record's source page in `lang`.
  */
 export function SourcesSection({ lang, person, sources }: SourcesSectionProps) {
   if (sources.length === 0) {
@@ -32,7 +32,7 @@ export function SourcesSection({ lang, person, sources }: SourcesSectionProps) {
           return (
             <li key={item.id}>
               <OlaCard
-                href={routes.record(item.id)}
+                href={localePath(lang, routes.record(item.id))}
                 tag={label && t(lang, label)}
                 title={pick(item.title, lang) ?? t(lang, "person.project_untitled")}
                 issuer={pick(item.issuedBy, lang) ?? undefined}

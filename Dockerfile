@@ -5,6 +5,7 @@
 # ("runner") becomes the image you ship; the others are build-time helpers.
 #
 # Build the final image:     docker build -t project-pap .
+# Build the staff console:   docker build --build-arg PAP_APP=console -t project-pap-console .
 # Run only lint:             docker build --target lint .
 # Run only tests:            docker build --target test .
 
@@ -70,6 +71,10 @@ FROM source AS build
 # No passing checks = no marker files = no production image.
 COPY --from=lint /tmp/lint-passed /tmp/
 COPY --from=test /tmp/test-passed /tmp/
+# Which app to build: "public" (the default, the public site) or "console"
+# (the staff console, deployed on its own hostname). See next.config.ts.
+ARG PAP_APP=public
+ENV PAP_APP=${PAP_APP}
 # Produces .next/standalone: a minimal server with only the node_modules
 # it actually uses (enabled by `output: "standalone"` in next.config.ts).
 RUN npm run build

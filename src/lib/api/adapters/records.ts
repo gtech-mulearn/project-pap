@@ -42,7 +42,6 @@ const statusOf: Record<string, RecordStatus> = {
   modified: "going",
   stalled: "stalled",
   dropped: "stalled",
-  not_started: "idle",
   no_record: "idle",
 };
 
@@ -52,7 +51,7 @@ export function recordStatus(status: string): RecordStatus {
 
 /** API status → its label; an unknown status shows "No official record yet", never a guess. */
 function statusLabel(status: string): Localized {
-  return liveCopy.projects.status[status] ?? (status === "not_started" ? liveCopy.records.notStarted : liveCopy.projects.status.no_record);
+  return liveCopy.projects.status[status] ?? liveCopy.projects.status.no_record;
 }
 
 /** A topic: the API's label when it sends one (it may be null, §2.6), else the code as words. */
@@ -273,7 +272,7 @@ export type LiveProject = {
   /** v1.2 site checks, newest first. */
   siteChecks?: SiteCheck[];
   /** The work's seat or local body (API `places`; a ward's work shows its local body). */
-  place?: { name: Localized; href: string; projectsHref: string; chain: ChainEntry[] };
+  place?: { name: Localized; href: string; chain: ChainEntry[] };
   /** Where the work is (v1.2 `location_description`). */
   location?: Localized;
   locationAwaiting?: boolean;
@@ -328,7 +327,7 @@ async function projectPlace(places: NonNullable<WorkDetail["places"]>): Promise<
   if (!item) return undefined;
   const slug = placeSlug(item);
   const entry = await loadPlace(slug);
-  return entry ? { name: entry.place.name, href: routes.place(slug), projectsHref: routes.projectsIn(slug), chain: entry.place.chain } : undefined;
+  return entry ? { name: entry.place.name, href: routes.place(slug), chain: entry.place.chain } : undefined;
 }
 
 // ---- 16 Full declaration

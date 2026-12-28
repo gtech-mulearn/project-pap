@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CURRENT_TERMS, TERMS } from "@/lib/mock-data";
 import type { DistrictGlance, PlaceSummary } from "@/lib/mock-data.types";
-import { GLANCE_MISSING, placeMeta, placePath, toGlanceValues, v6Href } from ".";
+import { GLANCE_MISSING, districtPageMeta, placeMeta, placePath, toGlanceValues, v6Href } from ".";
 
 const name = (en: string) => ({ en, ml: en });
 const kalamassery: PlaceSummary = {
@@ -74,6 +74,17 @@ describe("v6Href", () => {
     expect(v6Href("en", "/places/kochi-corporation/funds")).toBe("/places/kochi-corporation/funds");
     expect(v6Href("en", "#wards")).toBe("#wards");
   });
+
+  it("keeps a Malayalam reader in Malayalam on the record pages with a v6 twin (#65)", () => {
+    expect(v6Href("ml", "/projects/pap-work%3Akl%2Fmplads%2Fws-mp353-2024-2025-145306")).toBe(
+      "/ml/projects/pap-work%3Akl%2Fmplads%2Fws-mp353-2024-2025-145306",
+    );
+    expect(v6Href("ml", "/source/016620ba80ab")).toBe("/ml/source/016620ba80ab");
+    expect(v6Href("ml", "/places/kochi-corporation/funds?year=2024-25")).toBe("/ml/places/kochi-corporation/funds?year=2024-25");
+    // The Figma sample pages have no /ml twin.
+    expect(v6Href("ml", "/projects/drinking-water-pipeline-phase-1")).toBe("/projects/drinking-water-pipeline-phase-1");
+    expect(v6Href("ml", "/source/kwa-alv-wo-2026-88")).toBe("/source/kwa-alv-wo-2026-88");
+  });
 });
 
 describe("terms", () => {
@@ -81,5 +92,19 @@ describe("terms", () => {
     for (const id of Object.values(CURRENT_TERMS)) {
       expect(TERMS.find((term) => term.id === id)?.current).toBe(true);
     }
+  });
+});
+
+describe("districtPageMeta", () => {
+  it("names the live pilot as the Lok Sabha constituency, never a district (#39)", () => {
+    expect(districtPageMeta("en", "ernakulam", true)).toEqual({
+      title: "Ernakulam Lok Sabha constituency (pilot area) · Kerala civic records",
+      description: "Ernakulam Lok Sabha constituency (pilot area) · Chinese fishing nets, Fort Kochi",
+    });
+    expect(districtPageMeta("ml", "ernakulam", true).title).toBe("എറണാകുളം ലോക്സഭാ മണ്ഡലം (പൈലറ്റ് മേഖല) · കേരള പൊതുരേഖകൾ");
+  });
+
+  it("keeps a district that is not live yet as just its name", () => {
+    expect(districtPageMeta("en", "kollam", false)).toEqual({ title: "Kollam · Kerala civic records", description: "Cashew by Ashtamudi lake" });
   });
 });

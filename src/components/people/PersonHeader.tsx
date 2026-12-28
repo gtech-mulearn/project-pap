@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { PartyChip } from "@/components/badges";
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import { pick } from "@/lib/api/format";
-import { t, type Lang } from "@/lib/i18n";
+import { localePath, t, type Lang } from "@/lib/i18n";
 import type { PersonOverview } from "@/lib/person";
 import { localBodyCaption } from "@/lib/person/office";
+import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { OFFICE_TONE } from "./avatar.variants";
@@ -52,7 +54,13 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
             )}
             {person.party && (
               <span className="inline-flex items-center gap-1.5">
-                <PartyChip party={person.party} />
+                {person.partySlug ? (
+                  <Link href={localePath(lang, routes.party(person.partySlug))} className="rounded-pill focus-visible:outline-2">
+                    <PartyChip party={person.party} className="hover:opacity-90" />
+                  </Link>
+                ) : (
+                  <PartyChip party={person.party} />
+                )}
                 {person.awaiting?.party && <VerifyMark lang={lang} />}
               </span>
             )}

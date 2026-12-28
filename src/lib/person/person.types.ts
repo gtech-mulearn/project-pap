@@ -17,6 +17,8 @@ export type PersonOverview = {
   name: LangMap;
   photo: string | null;
   party: string | null;
+  /** The party's page (/party/[slug]); absent or null when the API names no party or the slug is unknown. */
+  partySlug?: string | null;
   seat: { name: LangMap; slug: string | null };
   term: { start: string; end: string } | null;
   lokSabha: { name: LangMap } | null;
@@ -88,6 +90,10 @@ export type PersonFund = {
   allocatedPaise: number | null;
   sanctionedPaise: number | null;
   releasedPaise: number | null;
+  /** The statement's date; a fund keeps every statement (history), so one fund and year can have several. */
+  asOf?: string | null;
+  /** False on a statement a newer one replaced (API `is_latest`, per fund, year and place). */
+  isLatest?: boolean;
   /** One of the amounts awaits a check (the "?" mark beside the headline). */
   awaiting?: boolean;
 };

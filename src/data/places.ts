@@ -108,7 +108,7 @@ export type Place =
 export const placeCopy = {
   chainLabel: { en: "In charge here", ml: "ഇവിടെ ചുമതലയുള്ളവർ" },
   crumbs: {
-    kerala: { en: "Kerala", ml: "കേരളം" },
+    kerala: { en: "Keralam", ml: "കേരളം" },
     district: { en: "Ernakulam", ml: "എറണാകുളം" },
   },
   /** Anchor of the "Local bodies" block; the chain's local-bodies pill (go:04, this screen) jumps here. */

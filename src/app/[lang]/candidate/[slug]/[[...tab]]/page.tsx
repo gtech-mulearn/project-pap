@@ -42,14 +42,21 @@ export default async function CandidateRedirect({ params, searchParams }: { para
   const path = tab.map((part) => `/${part}`).join("") as PersonTabPath;
   if (!isLang(lang) || !TABS.includes(path)) notFound();
   const id = decodeURIComponent(slug);
-  const office = await findOfficeByKey(id);
-  const level = office && officeOf(office);
-  // A local body office's page has no tabs: their old tab addresses fall through to not found (or the manifesto).
-  if (office && level && !(isLocalOffice(level) && path !== "")) {
-    const { slug: own, id: personId } = office.person;
-    const key = own && !(await sharedPersonSlugs()).has(own) ? own : personId;
-    permanentRedirect(localePath(lang, routes.office(level, key, path)));
+  let redirectTo: string | null = null;
+  try {
+    const office = await findOfficeByKey(id);
+    const level = office && officeOf(office);
+    // A local body office's page has no tabs: their old tab addresses fall through to not found (or the manifesto).
+    if (office && level && !(isLocalOffice(level) && path !== "")) {
+      const { slug: own, id: personId } = office.person;
+      const key = own && !(await sharedPersonSlugs()).has(own) ? own : personId;
+      redirectTo = localePath(lang, routes.office(level, key, path));
+    }
+  } catch (error) {
+    return <PlaceError lang={lang} error={error} retryHref={localePath(lang, `${routes.person(slug)}${path}`)} />;
   }
+  // Outside the try: permanentRedirect() throws Next's redirect signal.
+  if (redirectTo) permanentRedirect(redirectTo);
   if (path === "" && isApiPersonId(id)) {
     let person: LivePerson | null;
     try {

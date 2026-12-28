@@ -209,9 +209,9 @@ export const canAdmin = (me: Me) => me.roles.some((r) => r.role === "admin");
 
 /** "editor · kl", "admin · national". */
 /** State codes in roles, in words. shortcut: Kerala only, as PAP covers only Kerala today; add a state here when it is covered. */
-export const STATE_NAMES: Record<string, string> = { kl: "Kerala" };
+export const STATE_NAMES: Record<string, string> = { kl: "Keralam" };
 const ROLE_WORDS: Record<string, string> = { admin: "Admin", editor: "Editor", checker: "Checker", extractor: "Extractor" };
-/** "Admin · all states", "Editor · Kerala". */
+/** "Admin · all states", "Editor · Keralam". */
 export const roleLabels = (me: Me) =>
   me.roles.map((r) => `${ROLE_WORDS[r.role] ?? r.role} · ${r.state ? (STATE_NAMES[r.state] ?? r.state.toUpperCase()) : "all states"}`);
 

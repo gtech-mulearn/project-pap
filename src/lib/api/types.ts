@@ -467,6 +467,45 @@ export type PersonManifestoApi = ManifestoApi & {
   through_front: { id: string; name: LangMap | null; short_name?: LangMap | null } | null;
 };
 
+/** A party or front as a party page links it (no slug: look it up in GET /parties). */
+export type PartyLinkApi = { id: string; short_name: LangMap | null; name: LangMap | null };
+
+/** GET /parties item (§14): alphabetical by short name, never ranked. */
+export type PartyListItem = {
+  id: string;
+  kind: "party" | "front";
+  slug: string;
+  name: LangMap;
+  short_name: LangMap;
+  seats: Partial<Record<Level, number>>;
+};
+
+/** One dated party-in-front link: `front` on a party's page, `party` on a front's. */
+export type PartyMembershipApi = {
+  membership_id: string;
+  party?: PartyLinkApi | null;
+  front?: PartyLinkApi | null;
+  from_on: Fact<string | null> | null;
+  to_on: Fact<string | null> | null;
+  is_current: boolean;
+};
+
+/** GET /parties/{id}. `fronts` is null for a front, `members` null for a party. A front's seats count its parties today. */
+export type PartyDetail = {
+  id: string;
+  slug: string;
+  kind: "party" | "front";
+  name: Fact<LangMap> | null;
+  short_name: Fact<LangMap> | null;
+  seats: Partial<Record<Level, number>>;
+  fronts: PartyMembershipApi[] | null;
+  members: PartyMembershipApi[] | null;
+  /** Published manifestos it issued, newest election first. */
+  manifestos: ManifestoApi[];
+  /** Its current MPs, MLAs and local body heads. */
+  representatives: PersonListItem[];
+};
+
 /** GET /observations item (6.1): what the team saw. Shown beside the official record, never instead of it. */
 export type Observation = {
   id: string;
