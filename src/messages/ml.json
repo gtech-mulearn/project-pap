@@ -94,6 +94,7 @@
   "person.mla_eyebrow": "എം.എൽ.എ · {seat}",
   "person.mla_role": "നിയമസഭാംഗം, {seat}",
   "person.term": "കാലാവധി {start} മുതൽ {end} വരെ",
+  "person.since": "{from} മുതൽ",
   "person.tab_manifesto": "പ്രകടനപത്രിക",
   "person.tab_projects": "പദ്ധതികൾ",
   "person.tab_funds": "ഫണ്ട്",

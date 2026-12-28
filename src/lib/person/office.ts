@@ -46,6 +46,6 @@ export function localBodyCaption(lang: Lang, level: LocalHead, body: string) {
 
 /** One office's own dates: "Since 18 May 2026", or its term when the day it started is not known. */
 export function officeDates(lang: Lang, { start, term }: CurrentOffice): string | null {
-  if (start) return t(lang, "party.since", { from: formatDate(start, lang) });
+  if (start) return t(lang, "person.since", { from: formatDate(start, lang) });
   return term && t(lang, "person.term", term);
 }
