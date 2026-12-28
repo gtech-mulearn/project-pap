@@ -33,6 +33,29 @@ describe("InChargeLadder", () => {
     expect(screen.queryByText(/local bodies/)).toBeNull();
   });
 
+  it("on an MP's page, says how many MLAs are on record and how many seats are not added yet", () => {
+    const { rerender } = render(<InChargeLadder lang="en" person={{ ...mpFixture, mlaCount: 1 }} />);
+    expect(screen.getByText("1 MLA on record · 6 seats not added yet")).toBeTruthy();
+    // The seat count is never shown as an MLA count, in the text or in the circle.
+    expect(screen.queryByText(/7/)).toBeNull();
+    rerender(<InChargeLadder lang="en" person={{ ...mpFixture, mlaCount: 6 }} />);
+    expect(screen.getByText("6 MLAs on record · 1 seat not added yet")).toBeTruthy();
+    rerender(<InChargeLadder lang="ml" person={{ ...mpFixture, mlaCount: 4 }} />);
+    expect(screen.getByText("4 എം.എൽ.എമാർ രേഖയിൽ · 3 മണ്ഡലങ്ങൾ ഇതുവരെ ചേർത്തിട്ടില്ല")).toBeTruthy();
+  });
+
+  it("on an MLA's page, says local bodies are not added yet instead of 0", () => {
+    const notLoaded = { ...person, localBodyCount: 0, localBodyCounts: {}, localBodiesAdded: false };
+    const { rerender } = render(<InChargeLadder lang="en" person={notLoaded} />);
+    expect(screen.getByText("Local bodies: not added yet")).toBeTruthy();
+    expect(screen.queryByText(/0/)).toBeNull();
+    rerender(<InChargeLadder lang="ml" person={notLoaded} />);
+    expect(screen.getByText("തദ്ദേശ സ്ഥാപനങ്ങൾ: ഇതുവരെ ചേർത്തിട്ടില്ല")).toBeTruthy();
+    // A real 0: the register says the list is complete.
+    rerender(<InChargeLadder lang="en" person={{ ...notLoaded, localBodiesAdded: true }} />);
+    expect(screen.getByText("0 local bodies")).toBeTruthy();
+  });
+
   it("on a local body head's page, climbs from the MP and MLA to this head to the wards", () => {
     render(<InChargeLadder lang="en" person={headFixture} />);
     expect(screen.getByRole("link", { name: /Hibi Eden/ }).getAttribute("href")).toBe("/mp/hibi-eden");
