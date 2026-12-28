@@ -1,6 +1,7 @@
 {
   "site.name": "Kerala civic records",
   "a11y.skipToContent": "Skip to content",
+  "offline.savedCopy": "No internet. This is a copy saved on {date}.",
   "lang.label": "Language",
   "lang.en": "English",
   "lang.ml": "മലയാളം",
