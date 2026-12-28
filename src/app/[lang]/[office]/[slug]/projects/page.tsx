@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /** Desktop and Phone · 13c · MLA and 14c · MP · Projects (Figma 595:75156, 595:75527; 595:87508, 595:87827), from the live PAP API. */
 export default async function PersonProjectsPage({ params }: { params: Params }) {
   const { lang, queryClient, person } = await loadOfficePage(await params, "/projects");
-  // Works are only asked for once the API has added them (coverage), like the client hook.
-  if (person.projectCount !== null) await queryClient.prefetchQuery(personProjectsQuery(person.slug));
+  // Works are only asked for once the API has added them (coverage), like the client hook. A failed load throws to the error page (#103).
+  if (person.projectCount !== null) await queryClient.fetchQuery(personProjectsQuery(person.slug));
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
