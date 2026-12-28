@@ -15,19 +15,5 @@
 	},
 	"observability": {
 		"enabled": true
-	},
-	// The staff console: its own Worker and hostname (trust zones, rule 10), never the public site's.
-	// Build and deploy it with `npm run cf:deploy:console` (PAP_APP=console). Bindings are not inherited, so repeat them.
-	"env": {
-		"console": {
-			"name": "political-accountability-console",
-			"assets": {
-				"directory": ".open-next/assets",
-				"binding": "ASSETS"
-			},
-			"images": {
-				"binding": "IMAGES"
-			}
-		}
 	}
 }

@@ -14,6 +14,4 @@ export const notFoundCopy = {
   /** The pilot district's page, and its Lok Sabha seat (the MP and the seven MLAs' seats). */
   districts: { en: "Browse the district", ml: "ജില്ല കാണുക" },
   representatives: { en: "MPs & MLAs", ml: "എം.പി.യും എം.എൽ.എ.മാരും" },
-  /** The staff console's 404: its hostname serves only /admin. */
-  console: { en: "Open the staff console", ml: "സ്റ്റാഫ് കൺസോൾ തുറക്കുക" },
 } satisfies Record<string, Localized>;
