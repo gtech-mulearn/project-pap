@@ -74,6 +74,17 @@ describe("v6Href", () => {
     expect(v6Href("en", "/places/kochi-corporation/funds")).toBe("/places/kochi-corporation/funds");
     expect(v6Href("en", "#wards")).toBe("#wards");
   });
+
+  it("keeps a Malayalam reader in Malayalam on the record pages with a v6 twin (#65)", () => {
+    expect(v6Href("ml", "/projects/pap-work%3Akl%2Fmplads%2Fws-mp353-2024-2025-145306")).toBe(
+      "/ml/projects/pap-work%3Akl%2Fmplads%2Fws-mp353-2024-2025-145306",
+    );
+    expect(v6Href("ml", "/source/016620ba80ab")).toBe("/ml/source/016620ba80ab");
+    expect(v6Href("ml", "/places/kochi-corporation/funds?year=2024-25")).toBe("/ml/places/kochi-corporation/funds?year=2024-25");
+    // The Figma sample pages have no /ml twin.
+    expect(v6Href("ml", "/projects/drinking-water-pipeline-phase-1")).toBe("/projects/drinking-water-pipeline-phase-1");
+    expect(v6Href("ml", "/source/kwa-alv-wo-2026-88")).toBe("/source/kwa-alv-wo-2026-88");
+  });
 });
 
 describe("terms", () => {
