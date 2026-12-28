@@ -19,6 +19,7 @@ const values = (money: string): GlanceValues => ({
   fundsNote: money === GLANCE_MISSING ? "Not added yet" : "",
   mlaFunds: money,
   mpFunds: money,
+  mpFundsNote: "",
   plan: money,
   planNote: money === GLANCE_MISSING ? "Not added yet" : "",
 });
