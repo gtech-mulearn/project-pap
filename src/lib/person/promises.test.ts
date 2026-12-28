@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ManifestoApi, PersonManifestoApi, PromiseApi } from "@/lib/api/types";
 
-/** Three manifestos: two for the 2026 term (30 and 40 promises), one for 2021. */
+/** Three manifestos: two for the 2026 term (15 and 30 promises), one for 2021. */
 const rows = (manifesto: string, statuses: string[]) =>
   statuses.map((status, i) => ({ id: `${manifesto}#${i}`, status, evidence_count: 0, text: null, topic: null }) as unknown as PromiseApi);
 const store: Record<string, PromiseApi[]> = {
-  "pap-manifesto:A": rows("pap-manifesto:A", Array(30).fill("no_record")),
-  "pap-manifesto:B": rows("pap-manifesto:B", [...Array(30).fill("no_record"), ...Array(10).fill("completed")]),
+  "pap-manifesto:A": rows("pap-manifesto:A", Array(15).fill("no_record")),
+  "pap-manifesto:B": rows("pap-manifesto:B", [...Array(20).fill("no_record"), ...Array(10).fill("completed")]),
   "pap-manifesto:C": rows("pap-manifesto:C", Array(5).fill("no_record")),
 };
 const manifestos = [
@@ -79,12 +79,12 @@ describe("loadPersonPromisePage", () => {
     const first = await loadPersonPromisePage("x");
     expect(first.years).toEqual([2026, 2021]);
     expect(first.year).toBe(2026);
-    expect(first.counts).toEqual({ no_record: 60, completed: 10 });
-    expect(first.items.map((p) => p.id)).toEqual([...store["pap-manifesto:A"].map((r) => r.id), ...store["pap-manifesto:B"].slice(0, 20).map((r) => r.id)]);
-    expect(first.nextOffset).toBe(50);
+    expect(first.counts).toEqual({ no_record: 35, completed: 10 });
+    expect(first.items.map((p) => p.id)).toEqual([...store["pap-manifesto:A"].map((r) => r.id), ...store["pap-manifesto:B"].slice(0, 10).map((r) => r.id)]);
+    expect(first.nextOffset).toBe(25);
 
-    const second = await loadPersonPromisePage("x", null, null, 50);
-    expect(second.items.map((p) => p.id)).toEqual(store["pap-manifesto:B"].slice(20).map((r) => r.id));
+    const second = await loadPersonPromisePage("x", null, null, 25);
+    expect(second.items.map((p) => p.id)).toEqual(store["pap-manifesto:B"].slice(10).map((r) => r.id));
     expect(second.nextOffset).toBeNull();
   });
 
@@ -92,7 +92,7 @@ describe("loadPersonPromisePage", () => {
     const done = await loadPersonPromisePage("x", 2026, "completed");
     expect(done.items).toHaveLength(10);
     expect(done.items.every((p) => p.status === "completed")).toBe(true);
-    expect(done.counts).toEqual({ no_record: 60, completed: 10 });
+    expect(done.counts).toEqual({ no_record: 35, completed: 10 });
     expect(done.nextOffset).toBeNull();
   });
 
@@ -106,29 +106,29 @@ describe("loadPersonPromisePage", () => {
     const first = await loadPersonPromisePage("x");
     calls.pages = 0;
     calls.people = 0;
-    const next = await fetchPersonPromisePage("x", 2026, null, 50, first.term);
-    expect(next.items.map((p) => p.id)).toEqual(store["pap-manifesto:B"].slice(20).map((r) => r.id));
+    const next = await fetchPersonPromisePage("x", 2026, null, 25, first.term);
+    expect(next.items.map((p) => p.id)).toEqual(store["pap-manifesto:B"].slice(10).map((r) => r.id));
     expect(next.nextOffset).toBeNull();
     expect(calls).toEqual({ pages: 1, people: 0 });
   });
 
   it("ignores a term that is not a few manifesto IDs with counts, and reads the person instead", async () => {
     calls.people = 0;
-    const page = await fetchPersonPromisePage("x", 2026, null, 50, [{ id: "https://evil.example", year: 2026, counts: {} }]);
+    const page = await fetchPersonPromisePage("x", 2026, null, 25, [{ id: "https://evil.example", year: 2026, counts: {} }]);
     expect(calls.people).toBe(1);
     expect(page.items).toHaveLength(20);
   });
 
   it("labels each promise by its own manifesto, on every page (#38)", async () => {
     const term = [
-      { id: "pap-manifesto:A", year: 2026, counts: { no_record: 30 }, front: { en: "INC" } },
-      { id: "pap-manifesto:B", year: 2026, counts: { no_record: 30, completed: 10 }, front: null },
+      { id: "pap-manifesto:A", year: 2026, counts: { no_record: 15 }, front: { en: "INC" } },
+      { id: "pap-manifesto:B", year: 2026, counts: { no_record: 20, completed: 10 }, front: null },
     ];
     const first = await loadPromiseSlice(term, null, 0);
-    expect(first.items.slice(0, 30).every((p) => p.front?.en === "INC")).toBe(true);
-    expect(first.items.slice(30).some((p) => p.front)).toBe(false);
-    const next = await fetchPersonPromisePage("x", 2026, null, 20, term);
-    expect(next.items.filter((p) => p.front?.en === "INC")).toHaveLength(10);
+    expect(first.items.slice(0, 15).every((p) => p.front?.en === "INC")).toBe(true);
+    expect(first.items.slice(15).some((p) => p.front)).toBe(false);
+    const next = await fetchPersonPromisePage("x", 2026, null, 10, term);
+    expect(next.items.filter((p) => p.front?.en === "INC")).toHaveLength(5);
   });
 
   it("names whose manifesto each of the term's is (#38)", async () => {

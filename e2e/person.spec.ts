@@ -1,6 +1,6 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 
-// Live dev API data (#46): person pages look one person up, and the Manifesto tab loads 50 promises a page.
+// Live dev API data (#46): person pages look one person up, and the Manifesto tab loads 25 promises a page (#124).
 // Each page and each "Show more" calls the live API, which can take several seconds when cold.
 const expect = baseExpect.configure({ timeout: 15_000 });
 test.describe.configure({ timeout: 120_000 });
@@ -17,15 +17,15 @@ async function termTotal(page: Page) {
 }
 
 test.describe("person pages (#46)", () => {
-  test("the Manifesto tab shows 50 promises, then the rest a page at a time", async ({ page }) => {
+  test("the Manifesto tab shows 25 promises, then the rest a page at a time", async ({ page }) => {
     const response = await page.goto(MANIFESTO);
     expect(response?.status()).toBe(200);
     const total = await termTotal(page);
-    expect(total).toBeGreaterThan(50);
-    await expect(promiseRows(page)).toHaveCount(50);
+    expect(total).toBeGreaterThan(25);
+    await expect(promiseRows(page)).toHaveCount(25);
 
     await showMore(page).click();
-    await expect(promiseRows(page)).toHaveCount(Math.min(100, total));
+    await expect(promiseRows(page)).toHaveCount(Math.min(50, total));
     while (await showMore(page).isVisible()) {
       const before = await promiseRows(page).count();
       await showMore(page).click();
@@ -38,18 +38,18 @@ test.describe("person pages (#46)", () => {
     await page.goto(MANIFESTO);
     const total = await termTotal(page);
     await page.getByRole("radio", { name: /^No official record yet/ }).click();
-    await expect(promiseRows(page)).toHaveCount(50);
-    await expect(promiseRows(page).getByText("No official record yet")).toHaveCount(50);
+    await expect(promiseRows(page)).toHaveCount(25);
+    await expect(promiseRows(page).getByText("No official record yet")).toHaveCount(25);
     await page.getByRole("button", { name: `All ${total} ›` }).click();
     await expect(page.getByRole("radio", { name: /^No official record yet/ })).toHaveAttribute("aria-checked", "false");
-    await expect(promiseRows(page)).toHaveCount(50);
+    await expect(promiseRows(page)).toHaveCount(25);
   });
 
   test("renders the Manifesto tab in Malayalam", async ({ page }) => {
     const response = await page.goto(`/ml${MANIFESTO}`);
     expect(response?.status()).toBe(200);
     await expect(page.locator("html")).toHaveAttribute("lang", "ml");
-    await expect(promiseRows(page)).toHaveCount(50);
+    await expect(promiseRows(page)).toHaveCount(25);
   });
 
   test("a slug a duplicate record also has still opens the one person in office", async ({ page }) => {

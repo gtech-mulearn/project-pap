@@ -9,7 +9,8 @@ import type { SiteHeaderProps } from "./layout.types";
 export function SiteHeader({ lang }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 bg-background">
-      <div className="mx-auto box-content flex max-w-band flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
+      {/* One row from 360px (Figma phone): a wrap that depends on the font made the page jump when it loaded (#126). */}
+      <div className="mx-auto box-content flex max-w-band flex-wrap items-center min-[22.5rem]:flex-nowrap justify-between gap-x-3 gap-y-2 px-4 py-2.5">
         <BrandLink lang={lang} />
         <LanguageToggle lang={lang} className="ml-auto shrink-0" />
       </div>
