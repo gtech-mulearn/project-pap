@@ -256,6 +256,7 @@
   "records.project.donePct": "പണിയുടെ {n}% പൂർത്തിയായതായി കണ്ടു",
   "records.manifesto.title": "പ്രകടനപത്രിക",
   "records.manifesto.summary": "{name} നൽകിയ വാഗ്ദാനങ്ങൾ",
+  "records.manifesto.summaryThrough": "{party} പ്രകടനപത്രികയിലെ വാഗ്ദാനങ്ങൾ",
   "records.manifesto.count": "{name}: {n} വാഗ്ദാനങ്ങൾ",
   "records.manifesto.bar": "വാഗ്ദാനങ്ങൾ നില തിരിച്ച്",
   "records.manifesto.note": "ഔദ്യോഗിക രേഖ ചേർക്കുമ്പോൾ മാത്രമേ നില മാറൂ.",

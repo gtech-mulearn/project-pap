@@ -84,8 +84,28 @@ describe("ManifestoSection", () => {
     expect(screen.getByText("UDF പ്രകടനപത്രികയുമായാണ് മത്സരിച്ചത്")).toBeTruthy();
   });
 
-  it("adds no front line for the person's own or party's manifesto", () => {
+  it("names the party for a party's manifesto, once when the whole term is from it", () => {
+    const inc = (id: string) => ({ ...promise(id, "no_record", 2026), front: { en: "INC" } });
+    render(<ManifestoSection lang="en" person={person} promises={[inc("i"), inc("j")]} />);
+    expect(screen.getAllByText("Stood on the INC manifesto")).toHaveLength(1);
+  });
+
+  it("adds no line for the person's own manifesto", () => {
     render(<ManifestoSection lang="en" person={person} promises={promises} />);
     expect(screen.queryByText(/Stood on the/)).toBeNull();
+  });
+
+  it("labels each promise of a mixed year by its own manifesto", () => {
+    const mixed = [
+      promise("own", "no_record", 2026),
+      { ...promise("inc", "no_record", 2026), front: { en: "INC" } },
+      { ...promise("udf", "no_record", 2026), front: { en: "UDF" } },
+    ];
+    render(<ManifestoSection lang="en" person={person} promises={mixed} />);
+    const row = (id: string) => within(screen.getByText(`Promise ${id}`).closest("li")!);
+    expect(row("own").queryByText(/Stood on the/)).toBeNull();
+    expect(row("inc").getByText("Stood on the INC manifesto")).toBeTruthy();
+    expect(row("udf").getByText("Stood on the UDF manifesto")).toBeTruthy();
+    expect(screen.getAllByText(/Stood on the/)).toHaveLength(2);
   });
 });

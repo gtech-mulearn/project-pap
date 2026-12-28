@@ -307,6 +307,7 @@
   "records.project.donePct": "{n}% of the work seen done",
   "records.manifesto.title": "Manifesto",
   "records.manifesto.summary": "Promises made by {name}",
+  "records.manifesto.summaryThrough": "Promises in the {party} manifesto",
   "records.manifesto.count": "{n} promises for {name}",
   "records.manifesto.bar": "Promises by status",
   "records.manifesto.note": "A status changes only when an official document is attached.",

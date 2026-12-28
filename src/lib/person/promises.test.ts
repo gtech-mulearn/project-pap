@@ -19,8 +19,11 @@ describe("frontOf", () => {
     expect(frontOf(manifesto("front", "pap-front:in/udf"))).toEqual({ en: "United Democratic Front" });
   });
 
-  it("is null for their own or their party's manifesto, and for a plain list item", () => {
-    expect(frontOf(manifesto("party", "pap-party:in/inc"))).toBeNull();
+  it("names the party for a manifesto the person stood on through their party", () => {
+    expect(frontOf(manifesto("party", "pap-party:in/inc"))).toEqual({ en: "INC" });
+  });
+
+  it("is null for their own manifesto, and for a plain list item", () => {
     expect(frontOf(manifesto("own", "pap-person:x"))).toBeNull();
     expect(frontOf({ issuer: { id: "pap-front:in/udf", name: { en: "UDF" }, kind: "front" } } as unknown as ManifestoApi)).toBeNull();
   });

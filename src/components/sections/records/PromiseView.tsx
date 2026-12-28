@@ -44,6 +44,11 @@ export function PromiseView({ lang, entry }: PromiseViewProps) {
         </>
       }
     >
+      {entry.front && (
+        <p className="mt-6 text-row-meta text-muted-foreground">
+          {t(lang, "person.stood_on_front_manifesto", { front: entry.front[lang] })}
+        </p>
+      )}
       <div className="mt-8 flex flex-col gap-10 desk:mt-10 desk:flex-row desk:items-start desk:gap-6">
         <PlaceSection title={t(lang, "records.promise.records")} className="flex-1 desk:max-w-207.5">
           {entry.progress && (

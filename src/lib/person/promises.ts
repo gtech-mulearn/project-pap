@@ -24,11 +24,12 @@ export function toPersonPromise(row: PromiseApi, year: number | null, front: Per
   };
 }
 
-/** The front a manifesto came through ("UDF"), when the person stood on a front's manifesto; else null. */
+/** Whose manifesto it is ("UDF", "INC"), when the person stood on their front's or party's; null for their own. */
 export function frontOf(manifesto: ManifestoApi): PersonPromise["front"] {
   const m = manifesto as Partial<PersonManifestoApi>;
-  if (m.via !== "front") return null;
-  return m.through_front?.short_name ?? m.through_front?.name ?? manifesto.issuer.name ?? null;
+  if (m.via !== "front" && m.via !== "party") return null;
+  const through = m.via === "front" ? m.through_front : m.through_party;
+  return through?.short_name ?? through?.name ?? manifesto.issuer.name ?? null;
 }
 
 /**

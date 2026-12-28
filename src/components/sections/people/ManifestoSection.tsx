@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PromiseRow } from "@/components/rows";
 import { Button, Card, ToggleGroup, ToggleGroupItem } from "@/components/ui";
 import { pick } from "@/lib/api/format";
-import type { PromiseStatus } from "@/lib/api/types";
+import type { LangMap, PromiseStatus } from "@/lib/api/types";
 import { localePath, t } from "@/lib/i18n";
 import { countByStatus, promiseYears } from "@/lib/person/promise-summary";
 import { routes } from "@/lib/routes";
@@ -32,8 +32,12 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
 
   const inTerm = year === null ? promises : promises.filter((item) => item.year === year);
   const counts = countByStatus(inTerm);
-  // A front's manifesto is the front's promises, not the person's own: say whose they are.
-  const front = inTerm.find((item) => item.front)?.front;
+  // A front's or party's manifesto is not the person's own: say whose it is, once when the whole term is from one
+  // manifesto's issuer, else on each promise.
+  const stoodOn = (front: LangMap | null | undefined) =>
+    front ? t(lang, "person.stood_on_front_manifesto", { front: pick(front, lang) ?? "" }) : null;
+  const lines = new Set(inTerm.map((item) => stoodOn(item.front)));
+  const termLine = lines.size === 1 ? [...lines][0] : null;
   const listed = filter ? inTerm.filter((item) => item.status === filter) : inTerm;
 
   return (
@@ -60,12 +64,8 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
         </ToggleGroup>
       )}
 
-      {front && (
-        <p className="mt-6 text-row-meta text-muted-foreground">
-          {t(lang, "person.stood_on_front_manifesto", { front: pick(front, lang) ?? "" })}
-        </p>
-      )}
-      <h2 className={front ? "mt-1 text-section-heading" : "mt-6 text-section-heading"}>
+      {termLine && <p className="mt-6 text-row-meta text-muted-foreground">{termLine}</p>}
+      <h2 className={termLine ? "mt-1 text-section-heading" : "mt-6 text-section-heading"}>
         {person.level === "mp"
           ? t(lang, inTerm.length === 1 ? "person.promises_for_seat_one" : "person.promises_for_seat", {
               count: inTerm.length,
@@ -95,6 +95,9 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
         <ul className="flex flex-col gap-2.5">
           {listed.map((item) => (
             <li key={item.id}>
+              {lines.size > 1 && item.front && (
+                <p className="mb-1 text-row-meta text-muted-foreground">{stoodOn(item.front)}</p>
+              )}
               <PromiseRow lang={lang} promise={item} href={localePath(lang, routes.promise(person.id, item.id))} />
             </li>
           ))}
