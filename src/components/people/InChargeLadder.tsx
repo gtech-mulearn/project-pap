@@ -33,6 +33,7 @@ function mpRung(lang: Lang, mp: PersonLink, lokSabha: LangMap) {
 
 /** The MP ladder's MLA count: "7 MLAs", or "1 MLA on record · 6 seats not added yet" while some seats have none. */
 function mlaCountText(lang: Lang, mlas: number, seats: number) {
+  if (mlas === 0) return t(lang, "person.mlas_not_added");
   const missing = seats - mlas;
   if (missing <= 0) return t(lang, mlas === 1 ? "person.mla_count_one" : "person.mla_count", { count: mlas });
   return [
@@ -70,7 +71,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
         caption={t(lang, "place.assembly")}
         name={mlaCountText(lang, person.mlaCount, person.assemblyCount)}
         href={seatHref}
-        avatar={<PersonAvatar fallback={String(person.mlaCount)} />}
+        avatar={<PersonAvatar fallback={person.mlaCount === 0 ? "—" : String(person.mlaCount)} />}
       />
     ),
   ];

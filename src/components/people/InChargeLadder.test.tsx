@@ -1,8 +1,24 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { councillorFixture, headFixture, mpFixture, personFixture } from "@/lib/person/person.fixture";
+import { loadPersonOverview } from "@/lib/person/person";
 import { InChargeLadder } from "./InChargeLadder";
+
+/** The API behind loadPersonOverview, for one MP; the MLA list answers what `mlas` says. */
+const mlas = vi.hoisted(() => ({ list: async (): Promise<unknown[]> => [] }));
+vi.mock("@/lib/api/services", async (original) => ({
+  ...(await original<typeof import("@/lib/api/services")>()),
+  officeHoldersByKey: async () => [
+    { level: "mp", role: "mp", is_current: true, term: "2024", place: { id: "pc:12", name: { en: "Ernakulam" } }, person: { id: "pap-person:1", name: { en: "Hibi Eden" } } },
+  ],
+  getPerson: async () => ({ id: "pap-person:1", name: {}, offices: [], elections: [], affidavits: [], manifestos: [], coverage: {} }),
+  getPlace: async () => null,
+  listChildPlaces: async () => Array(7).fill({ type: "assembly_constituency" }),
+  listPeople: () => mlas.list(),
+  listManifestos: async () => [],
+  listParties: async () => [],
+}));
 
 afterEach(cleanup);
 
@@ -42,6 +58,30 @@ describe("InChargeLadder", () => {
     expect(screen.getByText("6 MLAs on record · 1 seat not added yet")).toBeTruthy();
     rerender(<InChargeLadder lang="ml" person={{ ...mpFixture, mlaCount: 4 }} />);
     expect(screen.getByText("4 എം.എൽ.എമാർ രേഖയിൽ · 3 മണ്ഡലങ്ങൾ ഇതുവരെ ചേർത്തിട്ടില്ല")).toBeTruthy();
+  });
+
+  it("on an MP's page, says MLAs are not added yet when none are on record", () => {
+    const { rerender } = render(<InChargeLadder lang="en" person={{ ...mpFixture, mlaCount: 0 }} />);
+    expect(screen.getByText("MLAs: not added yet")).toBeTruthy();
+    expect(screen.getByText("—")).toBeTruthy();
+    expect(screen.queryByText(/0/)).toBeNull();
+    rerender(<InChargeLadder lang="ml" person={{ ...mpFixture, mlaCount: 0 }} />);
+    expect(screen.getByText("എം.എൽ.എമാർ: ഇതുവരെ ചേർത്തിട്ടില്ല")).toBeTruthy();
+    expect(screen.getByText("—")).toBeTruthy();
+  });
+
+  it("on an MP's page, hides the MLA rung when the MLA list cannot be read", async () => {
+    mlas.list = async () => [{ place: { id: "ac:77" }, is_current: true }];
+    render(<InChargeLadder lang="en" person={(await loadPersonOverview("hibi-eden"))!} />);
+    expect(screen.getByText("1 MLA on record · 6 seats not added yet")).toBeTruthy();
+    cleanup();
+    mlas.list = async () => {
+      throw new Error("503");
+    };
+    render(<InChargeLadder lang="en" person={(await loadPersonOverview("hibi-eden"))!} />);
+    expect(screen.getByRole("link", { name: /Hibi Eden/ }).getAttribute("href")).toBe("/mp/hibi-eden");
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.queryByText(/MLA/)).toBeNull();
   });
 
   it("on an MLA's page, says local bodies are not added yet instead of 0", () => {

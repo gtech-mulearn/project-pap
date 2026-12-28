@@ -178,6 +178,7 @@
   "person.mp_role": "ലോക്സഭാംഗം, {seat}",
   "person.mla_count": "{count} എം.എൽ.എമാർ",
   "person.mla_count_one": "1 എം.എൽ.എ",
+  "person.mlas_not_added": "എം.എൽ.എമാർ: ഇതുവരെ ചേർത്തിട്ടില്ല",
   "person.mlas_on_record": "{count} എം.എൽ.എമാർ രേഖയിൽ",
   "person.mlas_on_record_one": "1 എം.എൽ.എ രേഖയിൽ",
   "person.seats_not_added": "{count} മണ്ഡലങ്ങൾ ഇതുവരെ ചേർത്തിട്ടില്ല",

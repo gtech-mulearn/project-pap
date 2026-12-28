@@ -121,7 +121,7 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     getPerson(office.person.id),
     getPlace(placeId),
     isMp ? countAssemblySeats(office.place.id) : null,
-    isMp ? listPeople("mla", undefined, undefined, office.place.id).then(countMlas) : null,
+    isMp ? listPeople("mla", undefined, undefined, office.place.id).then(countMlas).catch(() => null) : null,
     listManifestos(undefined),
     partySlugs(),
   ]);

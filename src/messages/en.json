@@ -249,6 +249,7 @@
   "person.mp_role": "Member of Parliament, Lok Sabha, {seat}",
   "person.mla_count": "{count} MLAs",
   "person.mla_count_one": "1 MLA",
+  "person.mlas_not_added": "MLAs: not added yet",
   "person.mlas_on_record": "{count} MLAs on record",
   "person.mlas_on_record_one": "1 MLA on record",
   "person.seats_not_added": "{count} seats not added yet",
