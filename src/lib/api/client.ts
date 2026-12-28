@@ -15,6 +15,15 @@ const TIMEOUT_MS = 10_000;
 const ATTEMPTS = 2;
 /** Matches the API's own Cache-Control (max-age=60). */
 const REVALIDATE_SECONDS = 60;
+/** URLs whose last good answer is kept; an answer is ~1–170 kB. */
+const LAST_GOOD_MAX = 100;
+
+/**
+ * The last good answer per URL, served when the API cannot be reached (#57): the page cache drops entries after 60 s,
+ * so without this a slow API after a quiet spell shows "Details: network" though a good copy was a minute old.
+ * shortcut: per server instance, so it helps only where the page was served before; use the shared cache if that is not enough.
+ */
+const lastGood = new Map<string, Envelope<unknown>>();
 
 export function apiBaseUrl(): string {
   return (process.env.PAP_API_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
@@ -73,6 +82,8 @@ export async function apiGetEnvelope<T>(
     } catch (err) {
       // The API's first answer after a quiet spell can take ~7 s (one past 10 s broke a person page): try once more.
       if (attempt < ATTEMPTS) continue;
+      const stale = lastGood.get(url);
+      if (stale) return stale as Envelope<T> & { data: T };
       const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
       throw new ApiError(
         0,
@@ -101,6 +112,9 @@ export async function apiGetEnvelope<T>(
   }
   // The API names most places in English only; the pilot's Malayalam names come from the catalogue.
   fillPlaceNamesMl(body.data);
+  lastGood.delete(url); // re-insert at the end: the Map's order is the eviction order
+  lastGood.set(url, body);
+  if (lastGood.size > LAST_GOOD_MAX) lastGood.delete(lastGood.keys().next().value as string);
   return body as Envelope<T> & { data: T };
 }
 
