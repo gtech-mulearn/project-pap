@@ -79,6 +79,19 @@ test.describe("person pages (#46)", () => {
     }
   });
 
+  // #55: a prefetch of a 404 stayed open (Next never reads its body), and the toggle's prefetch flipped the cookie.
+  test("the 404 page's language switch leaves no request open", async ({ page }) => {
+    await page.goto("/mp/not-a-person");
+    await page.waitForLoadState("networkidle", { timeout: 10_000 });
+  });
+
+  test("viewing an English page keeps the English language cookie", async ({ page }) => {
+    await page.goto("/about");
+    await page.waitForLoadState("networkidle", { timeout: 10_000 });
+    const lang = (await page.context().cookies()).find((cookie) => cookie.name === "lang");
+    expect(lang?.value).toBe("en");
+  });
+
   test("search links a shared name by ID and a unique one by slug", async ({ page }) => {
     await page.goto("/search?q=seena");
     await expect(page.getByRole("heading", { level: 1, name: "Results for “seena”" })).toBeVisible();
