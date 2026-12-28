@@ -119,7 +119,7 @@ export function GlanceCard({ lang, kind, values }: GlanceCardProps) {
         <span ref={card} data-slot="glance-card">
           {art}
           {/* A failed figure says so in place of the label; "Not added yet" is read out only, the label keeps its fit. */}
-          <span className="relative text-glance-label text-copy">
+          <span className="relative text-glance-label wrap-anywhere text-copy">
             {note === t(lang, "glance.error") ? (
               <>
                 <span className="sr-only">{label}: </span>

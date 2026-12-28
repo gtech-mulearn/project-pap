@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui";
 import { RipeningCard, SceneHero } from "@/components/sections/places";
 import { localePath, otherLang, t } from "@/lib/i18n";
@@ -15,7 +16,7 @@ export function DistrictLater({ lang, slug }: DistrictSectionProps) {
   return (
     <>
       {art && <SceneHero art="halwa" label={t(lang, "district.kozhikode.artLabel")} />}
-      <section aria-labelledby="district-name" className="mx-auto box-content max-w-band px-5 pt-5 desk:px-4 desk:pt-6.5">
+      <section aria-labelledby="district-name" className="@container mx-auto box-content max-w-band px-5 pt-5 desk:px-4 desk:pt-6.5">
         <Breadcrumb aria-label={t(lang, "district.breadcrumb")}>
           <BreadcrumbList className="font-bold text-emphasis">
             <BreadcrumbItem>{t(lang, "district.kerala")}</BreadcrumbItem>
@@ -23,7 +24,12 @@ export function DistrictLater({ lang, slug }: DistrictSectionProps) {
             <BreadcrumbItem>{t(lang, "district.kind")}</BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <h1 id="district-name" className="text-district-title-phone desk:-mt-3 desk:text-district-title">
+        {/* Desktop: a name too long for one line at 128px gets smaller. The factor is the longest name's em width per letter. */}
+        <h1
+          id="district-name"
+          className="text-district-title-phone wrap-anywhere desk:-mt-3 desk:text-district-title"
+          style={{ "--text-district-title": `min(128px, 100cqw / ${name.length * (lang === "ml" ? 0.64 : 0.525)})` } as CSSProperties}
+        >
           {name}
         </h1>
         <p lang={otherLang(lang)} className="text-place-ml-phone text-emphasis desk:-mt-2 desk:text-place-ml">

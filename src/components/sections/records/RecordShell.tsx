@@ -29,7 +29,7 @@ export function RecordShell({ lang, trail, chain, eyebrow, title, titleAwaiting,
           {titleAwaiting && <VerifyMark lang={lang} />}
           {glyph && <Glyph name={glyph} size={150} className="size-17 desk:-my-5 desk:size-37.5" />}
         </h1>
-        {summary && <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-lead text-copy">{summary}</div>}
+        {summary && <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-lead wrap-anywhere text-copy">{summary}</div>}
       </div>
       {children}
       <PlaceFootnote lang={lang} recordId={recordId} />

@@ -41,7 +41,7 @@ export function TermPill({ lang, term, options, className }: TermPillProps) {
       {label}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="pill" aria-labelledby={`${labelId} ${valueId}`} className="min-h-12">
+          <Button variant="outline" size="pill" aria-labelledby={`${labelId} ${valueId}`} className="min-h-12 min-w-0 shrink">
             <span id={valueId}>{term}</span>
             <CaretIcon className="h-1.25 w-2" />
           </Button>

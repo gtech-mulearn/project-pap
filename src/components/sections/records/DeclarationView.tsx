@@ -97,7 +97,7 @@ export function DeclarationView({ lang, person, declaration }: DeclarationViewPr
                 {d.cases.map((c, i) => (
                   <li key={c.id} className="flex items-center gap-3 rounded-md border border-line bg-card px-3.5 py-3">
                     <RecordBadge status="going" label={c.status[lang]} />
-                    <span className="min-w-0">
+                    <span className="min-w-0 wrap-anywhere">
                       <span className="block text-row-title">
                         {t(lang, "records.declaration.case", { n: i + 1, number: c.number })}
                         {c.awaiting && <> <VerifyMark lang={lang} /></>}

@@ -39,7 +39,7 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
       />
       <div className="flex min-w-0 flex-col">
         <p className="text-eyebrow text-emphasis uppercase">{eyebrow}</p>
-        <h1 className="flex flex-wrap items-center gap-x-2.5 text-person-name-phone desk:text-person-name">
+        <h1 className="flex flex-wrap items-center gap-x-2.5 text-person-name-phone wrap-anywhere desk:text-person-name">
           {name}
           {person.awaiting?.name && <VerifyMark lang={lang} />}
         </h1>
