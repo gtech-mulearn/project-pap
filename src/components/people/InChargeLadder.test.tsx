@@ -57,7 +57,7 @@ describe("InChargeLadder", () => {
     rerender(<InChargeLadder lang="en" person={{ ...mpFixture, mlaCount: 6 }} />);
     expect(screen.getByText("6 MLAs on record · 1 seat not added yet")).toBeTruthy();
     rerender(<InChargeLadder lang="ml" person={{ ...mpFixture, mlaCount: 4 }} />);
-    expect(screen.getByText("4 എം.എൽ.എമാർ രേഖയിൽ · 3 മണ്ഡലങ്ങൾ ഇതുവരെ ചേർത്തിട്ടില്ല")).toBeTruthy();
+    expect(screen.getByText("രേഖയിലുള്ള 4 എം.എൽ.എമാർ · 3 മണ്ഡലങ്ങൾ ഇതുവരെ ചേർത്തിട്ടില്ല")).toBeTruthy();
   });
 
   it("on an MP's page, says MLAs are not added yet when none are on record", () => {
