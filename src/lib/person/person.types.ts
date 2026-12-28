@@ -36,8 +36,12 @@ export type PersonOverview = {
   localBodyCount: number | null;
   /** Local bodies in the seat by kind (gp, mty, mcorp). */
   localBodyCounts: Partial<Record<LocalBodyType, number>>;
-  /** MP only: assembly seats inside the Lok Sabha seat (the ladder's "7 MLAs"); null for an MLA or when unknown. */
+  /** MLA only: false while the seat's local bodies are not loaded; the ladder then says so instead of "0 local bodies". */
+  localBodiesAdded: boolean;
+  /** MP only: assembly seats inside the Lok Sabha seat; null for an MLA or when unknown. */
   assemblyCount: number | null;
+  /** MP only: those seats with an MLA on record (the ladder's "7 MLAs"); null for an MLA. */
+  mlaCount: number | null;
   /** false while the API says the affidavit is "not_added_yet". */
   declarationAdded: boolean;
   /** false while the API says promises are "not_added_yet"; the Manifesto tab then says so. */
