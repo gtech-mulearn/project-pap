@@ -26,6 +26,9 @@ function Toggle({ lang, className, query }: LanguageToggleProps & { query: strin
         >
           <Link
             href={`${localePath(option, path)}${query ? `?${query}` : ""}`}
+            // No prefetch (#55): on a 404 page Next never reads the 404 prefetch's body, so the request stays open,
+            // and a prefetch of the other language ran the middleware, which wrote that language's cookie.
+            prefetch={false}
             hrefLang={option}
             lang={option}
             aria-current={option === lang ? "page" : undefined}

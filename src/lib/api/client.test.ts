@@ -18,7 +18,8 @@ describe("apiGet retries", () => {
   it("gives up after the second try", async () => {
     const fetch = vi.fn().mockRejectedValue(timeout());
     vi.stubGlobal("fetch", fetch);
-    await expect(apiGet("/people/hibi-eden")).rejects.toMatchObject({ code: "network" });
+    // A path no other test loads: a good answer seen before would be served instead (see "last good answer").
+    await expect(apiGet("/people/never-loaded")).rejects.toMatchObject({ code: "network" });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -30,5 +31,55 @@ describe("apiGet retries", () => {
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ code: "shared_slug", details: { people: [{ id: "a" }] } });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("apiGet last good answer (#57)", () => {
+  it("serves the last good answer when the API cannot be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(answer(200, ok)));
+    expect(await apiGet("/records/3f65debe155a")).toEqual({ id: "x" });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(timeout()));
+    expect(await apiGet("/records/3f65debe155a")).toEqual({ id: "x" });
+  });
+
+  it("does not hide an error answer behind the last good one", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(answer(200, ok)));
+    await apiGet("/records/aaaaaaaaaaaa");
+    const gone = { data: null, has_error: true, status: 404, error: { code: "not_found", message: "Gone." } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(answer(404, gone)));
+    await expect(apiGet("/records/aaaaaaaaaaaa")).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("serves the last good answer when the gateway answers 502, 503 or 504", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(answer(200, ok)));
+    await apiGet("/records/bbbbbbbbbbbb");
+    for (const status of [502, 503, 504]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>Bad gateway</html>", { status })));
+      expect(await apiGet("/records/bbbbbbbbbbbb")).toEqual({ id: "x" });
+    }
+  });
+
+  it("serves the last good answer after one try, not two", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(answer(200, ok)));
+    await apiGet("/records/cccccccccccc");
+    const fetch = vi.fn().mockRejectedValue(timeout());
+    vi.stubGlobal("fetch", fetch);
+    expect(await apiGet("/records/cccccccccccc")).toEqual({ id: "x" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not serve an answer older than a day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(answer(200, ok)));
+      await apiGet("/records/dddddddddddd");
+      vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000 + 1);
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(timeout()));
+      await expect(apiGet("/records/dddddddddddd")).rejects.toMatchObject({ code: "network" });
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>Bad gateway</html>", { status: 502 })));
+      await expect(apiGet("/records/dddddddddddd")).rejects.toMatchObject({ code: "invalid_response" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
