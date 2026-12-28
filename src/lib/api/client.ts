@@ -17,13 +17,21 @@ const ATTEMPTS = 2;
 const REVALIDATE_SECONDS = 60;
 /** URLs whose last good answer is kept; an answer is ~1–170 kB. */
 const LAST_GOOD_MAX = 100;
+/** How old a saved answer may be and still be served: in a longer outage the page shows the error, not old data. */
+const LAST_GOOD_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The last good answer per URL, served when the API cannot be reached (#57): the page cache drops entries after 60 s,
  * so without this a slow API after a quiet spell shows "Details: network" though a good copy was a minute old.
  * shortcut: per server instance, so it helps only where the page was served before; use the shared cache if that is not enough.
  */
-const lastGood = new Map<string, Envelope<unknown>>();
+const lastGood = new Map<string, { body: Envelope<unknown>; at: number }>();
+
+/** The URL's last good answer, if it is younger than LAST_GOOD_MAX_AGE_MS. */
+function savedAnswer<T>(url: string) {
+  const saved = lastGood.get(url);
+  return saved && Date.now() - saved.at < LAST_GOOD_MAX_AGE_MS ? (saved.body as Envelope<T> & { data: T }) : undefined;
+}
 
 export function apiBaseUrl(): string {
   return (process.env.PAP_API_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
@@ -80,10 +88,11 @@ export async function apiGetEnvelope<T>(
         next: { revalidate },
       });
     } catch (err) {
+      // With a saved answer, serve it now rather than wait up to 10 s more for a second try.
+      const saved = savedAnswer<T>(url);
+      if (saved) return saved;
       // The API's first answer after a quiet spell can take ~7 s (one past 10 s broke a person page): try once more.
       if (attempt < ATTEMPTS) continue;
-      const stale = lastGood.get(url);
-      if (stale) return stale as Envelope<T> & { data: T };
       const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
       throw new ApiError(
         0,
@@ -92,6 +101,12 @@ export async function apiGetEnvelope<T>(
         path,
       );
     }
+  }
+
+  // 5xx: the API or its gateway is down (a 502/503/504 is an HTML page), so it says nothing about the record itself.
+  if (res.status >= 500) {
+    const saved = savedAnswer<T>(url);
+    if (saved) return saved;
   }
 
   let body: Envelope<T>;
@@ -113,7 +128,7 @@ export async function apiGetEnvelope<T>(
   // The API names most places in English only; the pilot's Malayalam names come from the catalogue.
   fillPlaceNamesMl(body.data);
   lastGood.delete(url); // re-insert at the end: the Map's order is the eviction order
-  lastGood.set(url, body);
+  lastGood.set(url, { body, at: Date.now() });
   if (lastGood.size > LAST_GOOD_MAX) lastGood.delete(lastGood.keys().next().value as string);
   return body as Envelope<T> & { data: T };
 }
