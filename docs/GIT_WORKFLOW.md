@@ -60,7 +60,7 @@ Run locally: `npm run build`, then `npm run test:e2e`. If port 3100 or 3101 is t
 
 ### Before a production release
 
-Only `npm run cf:deploy` and `npm run cf:deploy:console` run `npm run verify` first: lint, type-check, unit tests, build and all E2E tests. If it fails, that command does not deploy.
+Only `npm run cf:deploy` runs `npm run verify` first: lint, type-check, unit tests, build and all E2E tests. If it fails, that command does not deploy.
 
 **This does not fully protect production.** These are not guaranteed to run the checks:
 
@@ -68,7 +68,7 @@ Only `npm run cf:deploy` and `npm run cf:deploy:console` run `npm run verify` fi
 - `wrangler` or `opennextjs-cloudflare` commands run directly;
 - builds started from the Cloudflare dashboard (their build command is set there, not in this repository).
 
-`verify` tests the public site's Next.js build, not the Cloudflare bundle or the staff console, and does not check the real backend.
+`verify` tests the Next.js build, not the Cloudflare bundle, and does not check the real backend. The staff console is part of that build, but no E2E test covers it.
 
 ## State on 18 Nov 2026
 
