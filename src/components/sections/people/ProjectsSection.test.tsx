@@ -46,6 +46,22 @@ describe("ProjectsSection", () => {
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
   });
 
+  it("names the MP fund in Malayalam on an MLA's chip and rows, and keeps the API's name when it has one (#71)", () => {
+    const scheme = "Members of Parliament Local Area Development Scheme";
+    const works = [project("a", "mp_fund", scheme, "completed", null)];
+    const { rerender } = render(<ProjectsSection lang="ml" person={person} projects={works} />);
+    expect(screen.getByRole("radio", { name: "എം.പി.ലാഡ്സ് 1" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Work a/ }).textContent).toContain("എം.പി.ലാഡ്സ്");
+    expect(document.body.textContent).not.toContain(scheme);
+
+    rerender(<ProjectsSection lang="en" person={person} projects={works} />);
+    expect(screen.getByRole("radio", { name: `${scheme} 1` })).toBeTruthy();
+
+    const named = [{ ...works[0], fund: { group: "mp_fund", name: { en: scheme, ml: "പരീക്ഷണ പേര്" } } }];
+    rerender(<ProjectsSection lang="ml" person={person} projects={named} />);
+    expect(screen.getByRole("radio", { name: "പരീക്ഷണ പേര് 1" })).toBeTruthy();
+  });
+
   it("lists only an MP's MP fund works, under one heading and with no chips (14c)", () => {
     const mp = { ...mpFixture, projectCount: 3 };
     const works = [
