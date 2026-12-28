@@ -1,6 +1,6 @@
 import { awaitsCheck, factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
-import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, placeIndex, sharedPersonSlugs } from "@/lib/api/services";
+import { getPerson, getPlace, listChildPlaces, listManifestos, officeHoldersByKey, placeIndex } from "@/lib/api/services";
 import type { LangMap, Level, ManifestoApi, PlaceDetail, Representative } from "@/lib/api/types";
 import { localBodyIdOf, localBodyTypeOf, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
 import { partySlugs } from "@/lib/party/page";
@@ -37,23 +37,25 @@ function splitTerm(range: string | null) {
 const SEAT_LEVELS = ["mla", "mp"] as const;
 const ALL_LEVELS = [...SEAT_LEVELS, "local_body_head", "ward_member"] as const;
 
-async function findOfficeWhere(
-  match: (person: { id: string; slug?: string }) => boolean,
-  levels: readonly Level[] = SEAT_LEVELS,
-) {
-  // All levels at once: one after another cost a slow round trip per level (the page reads them all anyway).
-  const lists = await Promise.all(levels.map((level) => listPeople(level)));
-  return lists.flat().find((item) => match(item.person)) ?? null;
+/**
+ * The office a person page shows, by the person's slug or API ID (GET /people/{key}, #46), at one of `levels`; null
+ * when nobody in office has that key, or when two or more people in office share the slug (the page then answers
+ * "Which person?").
+ */
+async function findOfficeAt(key: string, levels: readonly Level[]) {
+  const rows = (await officeHoldersByKey(key)).filter((row) => levels.includes(row.level as Level));
+  if (new Set(rows.map((row) => row.person.id)).size > 1) return null;
+  return rows[0] ?? null;
 }
 
-/** A sitting MLA's or MP's office row, found by the slug the API gives the person (the tabs are theirs only). */
+/** A sitting MLA's or MP's office row (the tabs are theirs only). */
 export function findOffice(slug: string) {
-  return findOfficeWhere((person) => person.slug === slug);
+  return findOfficeAt(slug, SEAT_LEVELS);
 }
 
-/** The same, by slug or API id ("pap-person:…"), local body offices too: the old /candidate/ addresses used either. */
+/** The same, local body offices too: the old /candidate/ addresses used a slug or an API id ("pap-person:…"). */
 export function findOfficeByKey(key: string) {
-  return findOfficeWhere((person) => person.slug === key || person.id === key, ALL_LEVELS);
+  return findOfficeAt(key, ALL_LEVELS);
 }
 
 /** The assembly seats inside a Lok Sabha seat (the MP ladder's "7 MLAs"): GET /places?parent=; null when none. */
@@ -89,9 +91,9 @@ async function localBodyMla(body: PlaceDetail): Promise<PersonOverview["mla"]> {
  * shortcut: current office holders only.
  */
 export async function loadPersonOverview(slug: string): Promise<PersonOverview | null> {
-  const office = await findOfficeWhere((person) => person.slug === slug || person.id === slug, ALL_LEVELS);
+  const office = await findOfficeByKey(slug);
   const level = office && officeOf(office);
-  if (!office || !level || (office.person.id !== slug && (await sharedPersonSlugs()).has(slug))) return null;
+  if (!office || !level) return null;
   const isMp = level === "mp";
   const isHead = isLocalHead(level);
   const isWard = isWardOffice(level);

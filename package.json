@@ -4,9 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "dev:console": "PAP_APP=console next dev -p 3001",
     "build": "next build",
-    "build:console": "PAP_APP=console next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -18,8 +16,6 @@
     "precf:deploy": "npm run verify",
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf:upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
-    "precf:deploy:console": "npm run verify",
-    "cf:deploy:console": "PAP_APP=console opennextjs-cloudflare build && opennextjs-cloudflare deploy --env console",
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "postinstall": "patch-package"
   },
