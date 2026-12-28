@@ -109,6 +109,7 @@ function langHeaders(request: NextRequest) {
  * The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. Only when it
  * changes: a cookie written on a Server Action's answer makes Next re-render the page, which reset the Manifesto
  * tab's "Show more" list to its first page.
+ * Prefetches run this too: a prefetched link to the other language flips the cookie, so such links need prefetch={false} (#55).
  */
 function withLang(request: NextRequest, response: NextResponse, lang: Lang) {
   if (request.cookies.get(LANG_COOKIE)?.value !== lang) {

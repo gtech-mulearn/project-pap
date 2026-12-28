@@ -93,3 +93,18 @@ test.describe("person pages (#46)", () => {
     await expect(page.getByText("IN CHARGE HERE", { exact: false })).toBeVisible();
   });
 });
+
+test.describe("language switch (#55)", () => {
+  // #55: a prefetch of a 404 stayed open (Next never reads its body), and the toggle's prefetch flipped the cookie.
+  test("the 404 page's language switch leaves no request open", async ({ page }) => {
+    await page.goto("/mp/not-a-person");
+    await page.waitForLoadState("networkidle", { timeout: 10_000 });
+  });
+
+  test("viewing an English page keeps the English language cookie", async ({ page }) => {
+    await page.goto("/about");
+    await page.waitForLoadState("networkidle", { timeout: 10_000 });
+    const lang = (await page.context().cookies()).find((cookie) => cookie.name === "lang");
+    expect(lang?.value).toBe("en");
+  });
+});
