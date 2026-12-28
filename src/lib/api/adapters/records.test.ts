@@ -1,10 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ getPerson: vi.fn(), listManifestos: vi.fn(), listPromises: vi.fn(), getPromise: vi.fn() }));
+const api = vi.hoisted(() => ({
+  getPerson: vi.fn(),
+  listManifestos: vi.fn(),
+  listPromises: vi.fn(),
+  getPromise: vi.fn(),
+  getWork: vi.fn(),
+  getWorkRating: vi.fn(),
+  placeIndex: vi.fn(),
+}));
 vi.mock("../services", async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock("./person", () => ({ loadPerson: async (id: string) => ({ id, slug: "hibi-eden", name: { en: "Hibi Eden", ml: "" }, parents: [], chain: [] }) }));
 
-const { loadManifesto, loadPromise } = await import("./records");
+const { loadManifesto, loadProject, loadPromise } = await import("./records");
 
 const manifesto = (id: string, via: "own" | "party" | "front", year: number) => ({
   id,
@@ -40,5 +48,30 @@ describe("whose manifesto a record page shows (#38)", () => {
     expect((await loadPromise("x", "p-udf"))?.front?.en).toBe("UDF");
     expect((await loadPromise("x", "p-own"))?.front).toBeUndefined();
     expect(await loadPromise("x", "p-other")).toBeNull();
+  });
+});
+
+describe("who approved a work (#95)", () => {
+  it("names no approver when the sanction document is only published by MoSPI", async () => {
+    const mospi = { en: "Ministry of Statistics and Programme Implementation (MoSPI)" };
+    api.getWork.mockResolvedValue({
+      id: "pap-work:kl/mplads/ws-mp352-2025-2026-163423",
+      title: null,
+      status: "completed",
+      sanctioned_paise: 87317900,
+      proposed_by: null,
+      carried_out_by: { en: "ERNAKULAM(DISTRICT COLLECTOR ERNAKULAM_IDA)" },
+      places: [],
+      site_checks: [],
+      sources: [],
+      paper_trail: [
+        { type: "administrative_sanction", on: "2025-10-31", source: "9a01a6a3f8cd", source_card: { title: { en: "MPLADS" }, issued_by: mospi } },
+      ],
+    });
+    api.getWorkRating.mockResolvedValue(null);
+    api.placeIndex.mockResolvedValue({ byId: new Map() });
+    const project = await loadProject("pap-work:kl/mplads/ws-mp352-2025-2026-163423");
+    expect(project?.steps?.approved).toBeNull();
+    expect(project?.steps?.carried?.en).toBe("ERNAKULAM(DISTRICT COLLECTOR ERNAKULAM_IDA)");
   });
 });
