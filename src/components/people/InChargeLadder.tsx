@@ -31,6 +31,17 @@ function mpRung(lang: Lang, mp: PersonLink, lokSabha: LangMap) {
   );
 }
 
+/** The MP ladder's MLA count: "7 MLAs", or "1 MLA on record · 6 seats not added yet" while some seats have none. */
+function mlaCountText(lang: Lang, mlas: number, seats: number) {
+  if (mlas === 0) return t(lang, "person.mlas_not_added");
+  const missing = seats - mlas;
+  if (missing <= 0) return t(lang, mlas === 1 ? "person.mla_count_one" : "person.mla_count", { count: mlas });
+  return [
+    t(lang, mlas === 1 ? "person.mlas_on_record_one" : "person.mlas_on_record", { count: mlas }),
+    t(lang, missing === 1 ? "person.seats_not_added_one" : "person.seats_not_added", { count: missing }),
+  ].join(" · ");
+}
+
 /**
  * Figma V6/In charge here ladder (558:8248): MP, this MLA, then the local bodies in the seat. On an MP's page (14):
  * this MP, then the assembly seats inside the Lok Sabha seat. On a local body head's (15, 15a, 15c): the MP, the MLA
@@ -54,15 +65,13 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
   );
   const mpRungs = [
     <LadderRung key="mp" current href={selfHref} caption={t(lang, "person.lok_sabha_seat", { seat })} name={name} avatar={self} />,
-    person.assemblyCount !== null && (
+    person.assemblyCount !== null && person.mlaCount !== null && (
       <LadderRung
         key="assembly"
         caption={t(lang, "place.assembly")}
-        name={t(lang, person.assemblyCount === 1 ? "person.mla_count_one" : "person.mla_count", {
-          count: person.assemblyCount,
-        })}
+        name={mlaCountText(lang, person.mlaCount, person.assemblyCount)}
         href={seatHref}
-        avatar={<PersonAvatar fallback={String(person.assemblyCount)} />}
+        avatar={<PersonAvatar fallback={person.mlaCount === 0 ? "—" : String(person.mlaCount)} />}
       />
     ),
   ];
@@ -73,9 +82,13 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
       <LadderRung
         key="local"
         caption={t(lang, "seat.local_bodies_2")}
-        name={t(lang, "person.local_bodies_count", { count: person.localBodyCount })}
+        name={
+          person.localBodiesAdded
+            ? t(lang, "person.local_bodies_count", { count: person.localBodyCount })
+            : t(lang, "person.local_bodies_not_added")
+        }
         href={seatHref}
-        avatar={<PersonAvatar tone="muted" fallback={String(person.localBodyCount)} />}
+        avatar={<PersonAvatar tone="muted" fallback={person.localBodiesAdded ? String(person.localBodyCount) : "—"} />}
       />
     ),
   ];
