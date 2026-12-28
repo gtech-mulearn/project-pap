@@ -310,7 +310,8 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
   // An answer cached before v1.2 has no site_checks: read them from GET /observations?work=.
   const [checks, place, rating] = await Promise.all([
     work.site_checks ?? listObservations("work", workId, "work_site_check"),
-    projectPlace(work.places ?? []),
+    // The place link is optional: a failed place list hides it instead of failing the page (#57).
+    projectPlace(work.places ?? []).catch(() => undefined),
     // Opinion never holds the page up: any failure hides the box.
     getWorkRating(workId).catch(() => null),
   ]);

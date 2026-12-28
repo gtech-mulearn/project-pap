@@ -1,7 +1,7 @@
 import { awaitsCheck, factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
-import { getPerson, getPlace, listChildPlaces, listManifestos, officeHoldersByKey, placeIndex } from "@/lib/api/services";
-import type { LangMap, Level, ManifestoApi, PlaceDetail, Representative } from "@/lib/api/types";
+import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, officeHoldersByKey, placeIndex } from "@/lib/api/services";
+import type { LangMap, Level, ManifestoApi, PersonListItem, PlaceDetail, Representative } from "@/lib/api/types";
 import { localBodyIdOf, localBodyTypeOf, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
 import { partySlugs } from "@/lib/party/page";
 import { isLocalHead, isWardOffice, officeOf } from "./office";
@@ -58,10 +58,26 @@ export function findOfficeByKey(key: string) {
   return findOfficeAt(key, ALL_LEVELS);
 }
 
-/** The assembly seats inside a Lok Sabha seat (the MP ladder's "7 MLAs"): GET /places?parent=; null when none. */
+/** The assembly seats inside a Lok Sabha seat: GET /places?parent=; null when none. */
 async function countAssemblySeats(lokSabhaId: string): Promise<number | null> {
   const children = await listChildPlaces(lokSabhaId);
   return children.filter((p) => p.type === "assembly_constituency").length || null;
+}
+
+/** The assembly seats with a sitting MLA on record, from GET /people?place=&level=mla rows; each seat counts once. */
+export function countMlas(rows: Pick<PersonListItem, "place" | "is_current">[]): number {
+  return new Set(rows.filter((row) => row.is_current !== false).map((row) => row.place.id)).size;
+}
+
+/**
+ * Whether a seat's local bodies are loaded: some are on record, or the coverage register says the list is complete
+ * ("available"), so that its 0 is a real 0. No register entry means not added yet.
+ */
+export function hasLocalBodies(seat: { summary: Pick<PlaceDetail["summary"], "local_body_count">; coverage?: PlaceDetail["coverage"] }): boolean {
+  return (
+    seat.summary.local_body_count > 0 ||
+    Boolean(seat.coverage?.some((entry) => entry.dataset === "local_bodies" && entry.state === "available"))
+  );
 }
 
 /** A representative row as the ladder links it. */
@@ -101,10 +117,11 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
   // A ward member's page reads their local body, as a head's does.
   const placeId = isWard ? localBodyIdOf(office.place.id) : office.place.id;
 
-  const [person, seat, assemblyCount, manifestos, slugs] = await Promise.all([
+  const [person, seat, assemblyCount, mlaCount, manifestos, slugs] = await Promise.all([
     getPerson(office.person.id),
     getPlace(placeId),
     isMp ? countAssemblySeats(office.place.id) : null,
+    isMp ? listPeople("mla", undefined, undefined, office.place.id).then(countMlas).catch(() => null) : null,
     listManifestos(undefined),
     partySlugs(),
   ]);
@@ -149,7 +166,9 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     // The MP ladder shows assembly seats instead of local bodies; a local body office's shows its own ladder.
     localBodyCount: isMp || isLocal ? null : (seat?.summary.local_body_count ?? null),
     localBodyCounts: isMp || isLocal ? {} : (seat?.summary.local_body_counts ?? {}),
+    localBodiesAdded: !isMp && !isLocal && seat !== null && hasLocalBodies(seat),
     assemblyCount,
+    mlaCount,
     declarationAdded: Boolean(person.declaration) || (person.coverage.affidavits === "available" && person.affidavits.length > 0),
     // Coverage flags count only a person's own manifestos and works they proposed, so the tabs read the records instead.
     ...promiseTotals(theirManifestos(person, manifestos)),

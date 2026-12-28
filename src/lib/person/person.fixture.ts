@@ -19,7 +19,9 @@ export const personFixture: PersonOverview = {
   ward: null,
   localBodyCount: 6,
   localBodyCounts: { gp: 4, mty: 2 },
+  localBodiesAdded: true,
   assemblyCount: null,
+  mlaCount: null,
   declarationAdded: false,
   promisesAdded: false,
   promiseCount: null,
@@ -40,7 +42,9 @@ export const mpFixture: PersonOverview = {
   mp: null,
   localBodyCount: null,
   localBodyCounts: {},
+  localBodiesAdded: false,
   assemblyCount: 7,
+  mlaCount: 7,
 };
 
 /** A municipality's chairperson as the loader returns them (live API values for Kalamassery; no declaration yet). */
@@ -59,6 +63,7 @@ export const headFixture: PersonOverview = {
   ward: 40,
   localBodyCount: null,
   localBodyCounts: {},
+  localBodiesAdded: false,
   sourceCount: 2,
 };
 
