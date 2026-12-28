@@ -92,17 +92,28 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
       }
     >
       <div className="mt-8 flex flex-col gap-10 desk:mt-10 desk:flex-row desk:items-start desk:gap-6">
-        <PlaceSection title={t(lang, "records.project.whoPays")} className="relative flex-1">
-          <Glyph name="chenda" size={50} className="pointer-events-none absolute top-1 right-1.5 max-desk:hidden" />
-          <ChainSteps
-            steps={[
-              { label: t(lang, "records.project.fund"), value: project.fund?.[lang] ?? notAdded },
-              { label: t(lang, "records.project.recommended"), value: steps?.recommended?.[lang] ?? notAdded },
-              { label: t(lang, "records.project.approved"), value: steps?.approved?.[lang] ?? notAdded },
-              { label: t(lang, "records.project.carried"), value: steps?.carried?.[lang] ?? notAdded },
-            ]}
-          />
-        </PlaceSection>
+        {/* The sources sit right under who pays and who approved (#63). */}
+        <div className="flex flex-1 flex-col gap-10">
+          <PlaceSection title={t(lang, "records.project.whoPays")} className="relative">
+            <Glyph name="chenda" size={50} className="pointer-events-none absolute top-1 right-1.5 max-desk:hidden" />
+            <ChainSteps
+              steps={[
+                { label: t(lang, "records.project.fund"), value: project.fund?.[lang] ?? notAdded },
+                { label: t(lang, "records.project.recommended"), value: steps?.recommended?.[lang] ?? notAdded },
+                { label: t(lang, "records.project.approved"), value: steps?.approved?.[lang] ?? notAdded },
+                { label: t(lang, "records.project.carried"), value: steps?.carried?.[lang] ?? notAdded },
+              ]}
+            />
+          </PlaceSection>
+          {/* Every document the work cites, so each figure on the page links to its source (#63). */}
+          {project.sources.length > 0 && (
+            <PlaceSection title={t(lang, "records.source")}>
+              {project.sources.map((record) => (
+                <SourceCard key={record.id} lang={lang} record={record} />
+              ))}
+            </PlaceSection>
+          )}
+        </div>
         <aside className="flex shrink-0 flex-col gap-8 desk:w-95">
           <PlaceSection title={t(lang, "records.project.money")}>
             {money.length > 0 ? (
@@ -133,14 +144,6 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
                   </li>
                 ))}
               </ul>
-            </PlaceSection>
-          )}
-          {/* Every document the work cites, so each figure on the page links to its source (#63). */}
-          {project.sources.length > 0 && (
-            <PlaceSection title={t(lang, "records.source")}>
-              {project.sources.map((record) => (
-                <SourceCard key={record.id} lang={lang} record={record} />
-              ))}
             </PlaceSection>
           )}
           {project.id && <OpinionBox lang={lang} workId={project.id} initial={project.rating ?? null} />}
