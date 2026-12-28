@@ -119,6 +119,31 @@ describe("loadPersonPromisePage", () => {
     expect(page.items).toHaveLength(20);
   });
 
+  it("accepts a term whose front is missing, null or a short name per language", async () => {
+    calls.people = 0;
+    for (const front of [undefined, null, { en: "INC" }, { en: "x".repeat(100), ml: "ഐ.എൻ.സി" }]) {
+      const term = [{ id: "pap-manifesto:B", year: 2026, counts: { no_record: 20, completed: 10 }, front }];
+      const page = await fetchPersonPromisePage("x", 2026, null, 25, term);
+      expect(page.items.map((p) => p.front ?? null)).toEqual(Array(5).fill(front ?? null));
+    }
+    expect(calls.people).toBe(0);
+  });
+
+  it.each([
+    ["a number", 7],
+    ["a string", "INC"],
+    ["an array", ["INC"]],
+    ["a nested object", { en: { name: "INC" } }],
+    ["a name of 101 characters", { en: "x".repeat(101) }],
+    ["a key that is not a language", { english: "INC" }],
+  ])("ignores a term whose front is %s, and reads the person instead", async (_, front) => {
+    calls.people = 0;
+    const term = [{ id: "pap-manifesto:B", year: 2026, counts: { no_record: 20, completed: 10 }, front }];
+    const page = await fetchPersonPromisePage("x", 2026, null, 25, term);
+    expect(calls.people).toBe(1);
+    expect(page.items.some((p) => p.front)).toBe(false);
+  });
+
   it("labels each promise by its own manifesto, on every page (#38)", async () => {
     const term = [
       { id: "pap-manifesto:A", year: 2026, counts: { no_record: 15 }, front: { en: "INC" } },

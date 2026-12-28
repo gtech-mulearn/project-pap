@@ -22,7 +22,7 @@ import {
   placeIndex,
 } from "../services";
 import { placeSlug } from "../slugs";
-import type { Fact, LangMap, ManifestoApi, Observation, PersonManifestoApi, PromiseApi, WorkDetail } from "../types";
+import type { Fact, LangMap, ManifestoApi, Observation, PromiseApi, WorkDetail } from "../types";
 import { localBodyIdOf, theirManifestos, type ChainEntry } from "./common";
 import { loadPerson, type LivePerson } from "./person";
 import { loadPlace } from "./places";
@@ -72,8 +72,8 @@ async function sourcesOf(facts: (Fact<unknown> | null | undefined)[]): Promise<L
 /** The person fields the record pages read (a LivePerson, or the dev preview's sample person). */
 export type RecordPerson = Pick<LivePerson, "id" | "slug" | "name" | "parents" | "chain">;
 
-/** A manifesto the person stood on: how (`via`), and whose it is when not their own ("INC", "UDF"). */
-type StoodOnManifesto = ManifestoApi & Partial<Pick<PersonManifestoApi, "via">> & { front?: LangMap | null };
+/** A manifesto the person stood on, and whose it is when not their own ("INC", "UDF"). */
+type StoodOnManifesto = ManifestoApi & { front?: LangMap | null };
 
 /**
  * The manifestos that are a person's, newest election first: their own (issuer = the person) and their party's for
