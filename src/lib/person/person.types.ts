@@ -4,6 +4,25 @@ import type { LocalHead, Office } from "@/lib/routes";
 /** `partyAwaiting`: the party awaits a check (the "?" mark). */
 export type PersonLink = { name: LangMap; slug: string | null; photo: string | null; party: string | null; partyAwaiting?: boolean };
 
+/** One office a person holds now, as the header and the Position tab list it. Every value is that office's own. */
+export type CurrentOffice = {
+  /** The API's office level: mla, chief_minister, minister, … */
+  level: string;
+  /** "Chief Minister" */
+  role: LangMap;
+  /** "Keralam"; a ward without a name is "Ward 12". */
+  place: LangMap;
+  /** The day it started (ISO), when known. */
+  start: string | null;
+  term: { start: string; end: string } | null;
+  /** A Chief Minister's or Minister's departments; null for a seat, which has none of its own. */
+  portfolio: LangMap | null;
+  /** The official records behind it: the card links to /source/{id}. */
+  sources: { id: string; title: LangMap | null }[];
+  /** Values no second person has checked yet (the "?" mark). */
+  awaiting?: { start: boolean; portfolio: boolean };
+};
+
 /**
  * Everything the person overview (Figma 13, 14, 15) shows, in both languages; a missing value stays null and is not
  * drawn. For a local body head or ward member, `seat` is their local body.
@@ -21,6 +40,8 @@ export type PersonOverview = {
   partySlug?: string | null;
   seat: { name: LangMap; slug: string | null };
   term: { start: string; end: string } | null;
+  /** Every office they hold now, the page's own first (an MLA can be the Chief Minister); a local body head's ward is left out. */
+  offices: CurrentOffice[];
   lokSabha: { name: LangMap } | null;
   mp: PersonLink | null;
   /** Local body offices only: the head of the local body (a ward member's ladder); null on the head's own page. */

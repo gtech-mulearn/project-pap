@@ -10,8 +10,12 @@ import { initials } from "@/lib/text";
 import { OfficeCard } from "./OfficeCard";
 import type { PositionSectionProps } from "./people.types";
 
+/** What a state office does, by its API level; another office has no duties in the catalog. */
+const STATE_DUTIES = { chief_minister: "person.duty_chief_minister", minister: "person.duty_minister" } as const;
+
 /**
  * Figma 13a (MLA) and 14a (MP) div#tabp: what the office does, then the other offices for the same area.
+ * A person with several current offices gets one card for each, the page's own first, with its dates and records.
  * The duties are the same for every MLA and every MP, so they come from the catalog, not the API.
  * On an MP's page Figma also shows one MLA of the seat; it is left out, as nothing says which of the MLAs to show.
  */
@@ -19,6 +23,7 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
   const seat = pick(person.seat.name, lang) ?? "";
   const { mp, lokSabha, localBodyCount, localBodyCounts: kinds, assemblyCount } = person;
   const isMp = person.level === "mp";
+  const [main, ...otherOffices] = person.offices;
   const office = isMp
     ? {
         title: t(lang, "person.office_mp", { seat }),
@@ -50,8 +55,24 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
         title={office.title}
         body={office.body || null}
         duties={office.duties}
+        office={otherOffices.length > 0 ? main : undefined}
         glyph="thullal1"
       />
+      {otherOffices.map((other, i) => {
+        const duty = STATE_DUTIES[other.level as keyof typeof STATE_DUTIES];
+        return (
+          <OfficeCard
+            key={i}
+            lang={lang}
+            id={`office-${i + 2}`}
+            title={`${pick(other.role, lang)}, ${pick(other.place, lang)}`}
+            body={pick(other.portfolio, lang)}
+            duties={duty && [t(lang, duty)]}
+            office={other}
+            className="mt-4"
+          />
+        );
+      })}
 
       {hasOthers && (
         <section aria-labelledby="others" className="mt-6 flex flex-col gap-2">

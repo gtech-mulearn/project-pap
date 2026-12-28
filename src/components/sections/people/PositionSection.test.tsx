@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { mpFixture, personFixture as person } from "@/lib/person/person.fixture";
+import { ministerFixture, mpFixture, personFixture as person } from "@/lib/person/person.fixture";
 import { PositionSection } from "./PositionSection";
 
 afterEach(cleanup);
@@ -11,6 +11,26 @@ describe("PositionSection", () => {
     render(<PositionSection lang="en" person={person} />);
     expect(screen.getByRole("heading", { name: "MLA, Kalamassery" })).toBeTruthy();
     expect(screen.getByText("Represents Kalamassery in the Kerala Legislative Assembly")).toBeTruthy();
+  });
+
+  it("gives each current office its own card, with its description, dates and source", () => {
+    render(<PositionSection lang="en" person={{ ...ministerFixture, mp: null, localBodyCount: null }} />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["MLA, Kalamassery", "Minister, Keralam"]);
+    const mla = within(screen.getByRole("region", { name: "MLA, Kalamassery" }));
+    expect(mla.getByText("Since 5 May 2026")).toBeTruthy();
+    expect(mla.queryByText(/Fisheries/)).toBeNull();
+    const minister = within(screen.getByRole("region", { name: "Minister, Keralam" }));
+    expect(minister.getByText("Minister for Fisheries, Harbour Engineering and Social Justice")).toBeTruthy();
+    expect(minister.getByText("Member of the state Council of Ministers")).toBeTruthy();
+    expect(minister.getByText("Since 18 May 2026")).toBeTruthy();
+    expect(minister.getByRole("link", { name: /Council of Ministers, Kerala/ }).getAttribute("href")).toBe("/source/0393c5e92b20");
+  });
+
+  it("keeps one card, without dates or source, for a person with one office", () => {
+    render(<PositionSection lang="en" person={{ ...person, mp: null, localBodyCount: null }} />);
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+    expect(screen.queryByText(/Since/)).toBeNull();
+    expect(screen.queryByText(/Source/)).toBeNull();
   });
 
   it("links the MP, with their party, and the local bodies of the seat", () => {

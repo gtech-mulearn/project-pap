@@ -179,6 +179,8 @@
   "person.office_mla": "MLA, {seat}",
   "person.office_mp": "MP, {seat}",
   "person.duty_represents_mla": "Represents {seat} in the Kerala Legislative Assembly",
+  "person.duty_chief_minister": "Heads the state Council of Ministers",
+  "person.duty_minister": "Member of the state Council of Ministers",
   "person.other_representatives": "Other representatives for {seat}",
   "person.local_body_heads": "Heads of the {count} local bodies",
   "person.local_bodies_mixed": "Municipalities and grama panchayats in {seat}",

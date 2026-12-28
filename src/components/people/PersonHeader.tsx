@@ -4,7 +4,7 @@ import { VerifyMark } from "@/components/ui/VerifyMark";
 import { pick } from "@/lib/api/format";
 import { localePath, t, type Lang } from "@/lib/i18n";
 import type { PersonOverview } from "@/lib/person";
-import { localBodyCaption } from "@/lib/person/office";
+import { localBodyCaption, officeDates } from "@/lib/person/office";
 import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
@@ -24,10 +24,14 @@ function officeLines(lang: Lang, { level, ward, seat }: PersonOverview) {
   return [t(lang, `person.${level}_eyebrow`, vars), t(lang, `person.${level}_role`, vars)];
 }
 
-/** Figma V6/Person header (558:8352), left part: avatar, office, the page's one h1, role, term and party. */
+/**
+ * Figma V6/Person header (558:8352), left part: avatar, office, the page's one h1, role, term and party; then every
+ * other office they hold now, each with its own dates.
+ */
 export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
   const name = pick(person.name, lang) ?? "";
   const [eyebrow, role] = officeLines(lang, person);
+  const others = person.offices.slice(1);
   return (
     <div className={cn("flex items-center gap-4 desk:gap-6", className)}>
       <PersonAvatar
@@ -65,6 +69,26 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
               </span>
             )}
           </p>
+        )}
+        {others.length > 0 && (
+          <ul className="mt-3 flex flex-col gap-2">
+            {others.map((office, i) => {
+              const dates = officeDates(lang, office);
+              return (
+                <li key={i}>
+                  <p className="text-eyebrow text-emphasis uppercase">
+                    {pick(office.role, lang)} · {pick(office.place, lang)}
+                  </p>
+                  {dates && (
+                    <p className="flex items-center gap-1.5 text-body font-bold text-copy">
+                      {dates}
+                      {office.awaiting?.start && <VerifyMark lang={lang} />}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </div>

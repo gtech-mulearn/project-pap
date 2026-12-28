@@ -1,5 +1,7 @@
+import { formatDate } from "@/lib/dates";
 import { t, type Lang } from "@/lib/i18n";
 import type { LocalHead, Office, WardOffice } from "@/lib/routes";
+import type { CurrentOffice } from "./person.types";
 
 export const LOCAL_HEADS: readonly LocalHead[] = ["mayor", "chairperson", "president"];
 export const WARD_OFFICES: readonly WardOffice[] = ["councillor", "member"];
@@ -40,4 +42,10 @@ export function localBodyCaption(lang: Lang, level: LocalHead, body: string) {
   const kind = t(lang, `person.kind_${level}`);
   if (!body.endsWith(` ${kind}`)) return body;
   return t(lang, "person.local_body_rung", { kind, place: body.slice(0, -kind.length - 1) });
+}
+
+/** One office's own dates: "Since 18 May 2026", or its term when the day it started is not known. */
+export function officeDates(lang: Lang, { start, term }: CurrentOffice): string | null {
+  if (start) return t(lang, "party.since", { from: formatDate(start, lang) });
+  return term && t(lang, "person.term", term);
 }

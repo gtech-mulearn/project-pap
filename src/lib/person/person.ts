@@ -1,13 +1,15 @@
 import { awaitsCheck, factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
 import { getPerson, getPlace, listChildPlaces, listManifestos, officeHoldersByKey, placeIndex } from "@/lib/api/services";
-import type { LangMap, Level, ManifestoApi, PlaceDetail, Representative } from "@/lib/api/types";
-import { localBodyIdOf, localBodyTypeOf, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
+import type { LangMap, Level, ManifestoApi, Office, PersonDetail, PlaceDetail, Representative } from "@/lib/api/types";
+import { localBodyIdOf, localBodyTypeOf, officeRole, placeName, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
+import { isExecutiveLevel, isSeatOffice, officesInOrder } from "@/lib/api/adapters/offices";
+import { committeeLabel, roleLabel } from "@/data/live-copy";
 import { partySlugs } from "@/lib/party/page";
 import { isLocalHead, isWardOffice, officeOf } from "./office";
 
 export { officeOf } from "./office";
-import type { PersonLink, PersonOverview } from "./person.types";
+import type { CurrentOffice, PersonLink, PersonOverview } from "./person.types";
 
 /** Every distinct `source` id on the facts inside a value (a fact is any object with a claim_id), first seen first. */
 export function sourceIds(value: unknown, found = new Set<string>()): string[] {
@@ -28,6 +30,31 @@ export function countSources(value: unknown): number {
 function splitTerm(range: string | null) {
   const [start, end] = range?.split("–") ?? [];
   return start && end ? { start, end } : null;
+}
+
+/**
+ * Every office a person holds now (`is_current`), from GET /people/{id} `offices`: `main`, the one the page is for,
+ * first. Each is read from its own row only; a seat's `portfolio` is left out, as it could name another office.
+ * A local body head's own ward office is left out too: a head is a councillor first, not the holder of a second office.
+ */
+export function currentOffices(person: Pick<PersonDetail, "offices" | "sources">, main: Office): CurrentOffice[] {
+  const isMain = (o: Office) => o.level === main.level && o.role === main.role && o.place.id === main.place.id && !o.committee === !main.committee;
+  const isHeadsWard = (o: Office) => main.level === "local_body_head" && o.level === "ward_member" && !o.committee;
+  const others = officesInOrder(person.offices).filter((o) => o.is_current && !isMain(o) && !isHeadsWard(o));
+  const titles = new Map(person.sources?.map((card) => [card.id, card.title]));
+  return [main, ...others].map((o) => {
+    const portfolio = isExecutiveLevel(o.level) ? o.portfolio : null;
+    return {
+      level: o.level,
+      role: isSeatOffice(o) ? officeRole({ level: o.level, role: o.role, for_place: o.place }) : roleLabel(o.role),
+      place: o.committee ? committeeLabel(o.committee) : placeName(o.place, o.place.type),
+      start: factValue(o.start_on),
+      term: splitTerm(officeTermRange(o.term, factValue(o.start_on), o.end_on)),
+      portfolio: factValue(portfolio),
+      sources: sourceIds([o.start_on, portfolio, o.party]).map((id) => ({ id, title: titles.get(id) ?? null })),
+      awaiting: { start: awaitsCheck(o.start_on), portfolio: awaitsCheck(portfolio) },
+    };
+  });
 }
 
 /**
@@ -139,6 +166,7 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     partySlug: slugs.get(factValue(office.party)?.id ?? "") ?? null,
     seat: { name: office.place.name ?? factValue(seat?.name) ?? {}, slug: seatSlug },
     term: splitTerm(officeTermRange(office.term, factValue(office.start_on), office.end_on)),
+    offices: currentOffices(person, office),
     lokSabha: isMp ? { name: office.place.name ?? {} } : seat?.lok_sabha_seat?.name ? { name: seat.lok_sabha_seat.name } : null,
     mp: mp ? personLink(mp) : null,
     mla,
