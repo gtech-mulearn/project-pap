@@ -48,38 +48,6 @@ export const electionFilterCopy = {
   now: { en: "Now (current representatives)", ml: "ഇപ്പോൾ (നിലവിലെ പ്രതിനിധികൾ)" },
 };
 
-/** "Slot · At a glance" — four Glance tiles. */
-export const glanceStats: GlanceStat[] = [
-  {
-    id: "representatives",
-    icon: "user",
-    label: { en: "Representatives", ml: "പ്രതിനിധികൾ" },
-    value: { en: "8", ml: "8" },
-    caption: { en: "1 MP and 7 MLAs", ml: "1 എം.പി, 7 എം.എൽ.എമാർ" },
-  },
-  {
-    id: "projects",
-    icon: "works",
-    label: { en: "Projects", ml: "പദ്ധതികൾ" },
-    value: { en: "184", ml: "184" },
-    caption: { en: "MLA and MP works, 7 seats", ml: "7 മണ്ഡലങ്ങളിൽ" },
-  },
-  {
-    id: "mla-mp-funds",
-    icon: "rupee",
-    label: { en: "MLA and MP funds", ml: "എം.എൽ.എ, എം.പി ഫണ്ട്" },
-    value: { en: "₹45.25 Cr", ml: "₹45.25 കോടി" },
-    caption: { en: "a year: 7 MLAs ₹40.25 Cr + MP ₹5 Cr", ml: "വർഷം: എം.എൽ.എ ₹40.25 + എം.പി ₹5 കോടി" },
-  },
-  {
-    id: "plan-fund",
-    icon: "rupee",
-    label: { en: "Plan fund", ml: "പദ്ധതി ഫണ്ട്" },
-    value: { en: "₹160 Cr", ml: "₹160 കോടി" },
-    caption: { en: "to local bodies, 7 seats", ml: "തദ്ദേശ സ്ഥാപനങ്ങൾക്ക്" },
-  },
-];
-
 /** Lok Sabha constituency row → the Lok Sabha place page (04 template). Figma go:09 opened the MP page. */
 export const lokSabha: PlaceLink = {
   id: "ernakulam-ls",

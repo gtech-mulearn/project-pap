@@ -78,7 +78,7 @@ describe("FundsSection", () => {
     expect(screen.getByRole("heading", { name: "MP fund" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "MPLADS" })).toBeTruthy();
     expect(screen.getByText("Allocated so far this term: ₹5 Cr, as of 12 Dec 2026 · ₹2.5 Cr released")).toBeTruthy();
-    expect(screen.getByText(/MPLADS is ₹5 Cr a year for each MP/)).toBeTruthy();
+    expect(screen.getByText(/MPLADS money is released by the Union government in instalments/)).toBeTruthy();
     expect(container.querySelector('[style="width: 50%;"]')).toBeTruthy();
     expect(screen.getByRole("link", { name: /See the 1 project/ }).getAttribute("href")).toBe("/mp/hibi-eden/projects");
   });
