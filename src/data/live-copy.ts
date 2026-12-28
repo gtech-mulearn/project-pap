@@ -225,24 +225,6 @@ export const liveCopy = {
       cancelled: { en: "Cancelled", ml: "റദ്ദാക്കി" },
       not_known: { en: "Not known", ml: "അറിയില്ല" },
     } as Record<string, Localized>,
-    /** The MPLADS scheme's name, for the Malayalam page (the API gives it in English only). */
-    mpladsName: { ml: "പാർലമെന്റ് അംഗങ്ങളുടെ പ്രാദേശിക വികസന പദ്ധതി (എം.പി.ലാഡ്സ്)" },
-    /** A work's paper-trail step types (API `money_event.event_type_code`, #101). */
-    step: {
-      administrative_sanction: { en: "Administrative sanction", ml: "ഭരണാനുമതി" },
-      technical_sanction: { en: "Technical sanction", ml: "സാങ്കേതികാനുമതി" },
-      revised_order: { en: "Revised order", ml: "പുതുക്കിയ ഉത്തരവ്" },
-      work_order: { en: "Work order", ml: "വർക്ക് ഓർഡർ" },
-      release: { en: "Money released", ml: "തുക വിട്ടുനൽകി" },
-      other_payment: { en: "Payment", ml: "പണം നൽകി" },
-      running_bill: { en: "Running bill paid", ml: "റണ്ണിംഗ് ബിൽ നൽകി" },
-      final_bill: { en: "Final bill paid", ml: "അന്തിമ ബിൽ നൽകി" },
-      completion_report: { en: "Completion reported", ml: "പൂർത്തീകരണം റിപ്പോർട്ട് ചെയ്തു" },
-      completion_certificate: { en: "Completion certificate", ml: "പൂർത്തീകരണ സർട്ടിഫിക്കറ്റ്" },
-      utilisation_certificate: { en: "Utilisation certificate", ml: "വിനിയോഗ സർട്ടിഫിക്കറ്റ്" },
-      stop_order: { en: "Stop order", ml: "നിർത്തിവയ്ക്കൽ ഉത്തരവ്" },
-      cancellation: { en: "Cancelled", ml: "റദ്ദാക്കി" },
-    } as Record<string, Localized>,
     manifestoPage: (title: Localized, page: number): Localized => ({
       en: `${title.en} · page ${page}`,
       ml: `${title.ml} · പേജ് ${page}`,

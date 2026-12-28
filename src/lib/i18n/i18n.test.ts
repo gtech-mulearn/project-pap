@@ -31,9 +31,8 @@ describe("catalogues", () => {
     }
   });
 
-  it("never says spent or utilised (money-words rule), except a project's Spent card (#101)", () => {
-    const projectSpent = ["records.project.spent", "records.project.spentSource"];
-    const all = [en, ml].flatMap((m) => Object.entries(m).filter(([key]) => !projectSpent.includes(key)).map(([, text]) => text)).join("\n");
+  it("never says spent or utilised (money-words rule)", () => {
+    const all = [...Object.values(en), ...Object.values(ml)].join("\n");
     expect(all).not.toMatch(/\b(spent|utili[sz]ed)\b/i);
   });
 });
