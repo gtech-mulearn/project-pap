@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PromiseApi } from "@/lib/api/types";
+import type { ManifestoApi, PersonManifestoApi, PromiseApi } from "@/lib/api/types";
 
 /** Three manifestos: two for the 2026 term (15 and 30 promises), one for 2021. */
 const rows = (manifesto: string, statuses: string[]) =>
@@ -35,8 +35,44 @@ vi.mock("@/lib/api/adapters/common", async (original) => ({
   theirManifestos: (_: unknown, all: typeof manifestos) => all,
 }));
 
-const { loadPersonPromisePage } = await import("./promises");
+const { frontOf, loadPersonPromisePage, loadPromiseSlice, toPersonPromise } = await import("./promises");
 const { fetchPersonPromisePage } = await import("./actions");
+
+const manifesto = (via: PersonManifestoApi["via"], issuer: string, frontShort?: string): PersonManifestoApi =>
+  ({
+    id: `m-${issuer}`,
+    issuer: { id: issuer, name: { en: issuer.split("/").pop()!.toUpperCase() }, kind: via === "front" ? "front" : "party" },
+    election: { id: "ac-2026", name: { en: "Kerala Assembly 2026" }, year: 2026 },
+    via,
+    through_party: via === "own" ? null : { id: "pap-party:in/inc", name: { en: "Indian National Congress" }, short_name: { en: "INC" } },
+    through_front: via === "front" ? { id: issuer, name: { en: "United Democratic Front" }, short_name: frontShort ? { en: frontShort } : null } : null,
+  }) as unknown as PersonManifestoApi;
+
+describe("frontOf", () => {
+  it("names the front for a manifesto the person stood on through their front (#38)", () => {
+    expect(frontOf(manifesto("front", "pap-front:in/udf", "UDF"))).toEqual({ en: "UDF" });
+    // No short name: the front's name, as the API gives it.
+    expect(frontOf(manifesto("front", "pap-front:in/udf"))).toEqual({ en: "United Democratic Front" });
+  });
+
+  it("names the party for a manifesto the person stood on through their party", () => {
+    expect(frontOf(manifesto("party", "pap-party:in/inc"))).toEqual({ en: "INC" });
+  });
+
+  it("is null for their own manifesto, and for a plain list item", () => {
+    expect(frontOf(manifesto("own", "pap-person:x"))).toBeNull();
+    expect(frontOf({ issuer: { id: "pap-front:in/udf", name: { en: "UDF" }, kind: "front" } } as unknown as ManifestoApi)).toBeNull();
+  });
+});
+
+describe("toPersonPromise", () => {
+  const row = { id: "p1", text: null, topic: null, status: "no_record", evidence_count: 0 } as unknown as PromiseApi;
+
+  it("carries the front only for a front's promise", () => {
+    expect(toPersonPromise(row, 2026, { en: "UDF" }).front).toEqual({ en: "UDF" });
+    expect("front" in toPersonPromise(row, 2026)).toBe(false);
+  });
+});
 
 describe("loadPersonPromisePage", () => {
   it("pages the newest term across its two manifestos, with the API's counts", async () => {
@@ -81,5 +117,50 @@ describe("loadPersonPromisePage", () => {
     const page = await fetchPersonPromisePage("x", 2026, null, 25, [{ id: "https://evil.example", year: 2026, counts: {} }]);
     expect(calls.people).toBe(1);
     expect(page.items).toHaveLength(20);
+  });
+
+  it("accepts a term whose front is missing, null or a short name per language", async () => {
+    calls.people = 0;
+    for (const front of [undefined, null, { en: "INC" }, { en: "x".repeat(100), ml: "ഐ.എൻ.സി" }]) {
+      const term = [{ id: "pap-manifesto:B", year: 2026, counts: { no_record: 20, completed: 10 }, front }];
+      const page = await fetchPersonPromisePage("x", 2026, null, 25, term);
+      expect(page.items.map((p) => p.front ?? null)).toEqual(Array(5).fill(front ?? null));
+    }
+    expect(calls.people).toBe(0);
+  });
+
+  it.each([
+    ["a number", 7],
+    ["a string", "INC"],
+    ["an array", ["INC"]],
+    ["a nested object", { en: { name: "INC" } }],
+    ["a name of 101 characters", { en: "x".repeat(101) }],
+    ["a key that is not a language", { english: "INC" }],
+  ])("ignores a term whose front is %s, and reads the person instead", async (_, front) => {
+    calls.people = 0;
+    const term = [{ id: "pap-manifesto:B", year: 2026, counts: { no_record: 20, completed: 10 }, front }];
+    const page = await fetchPersonPromisePage("x", 2026, null, 25, term);
+    expect(calls.people).toBe(1);
+    expect(page.items.some((p) => p.front)).toBe(false);
+  });
+
+  it("labels each promise by its own manifesto, on every page (#38)", async () => {
+    const term = [
+      { id: "pap-manifesto:A", year: 2026, counts: { no_record: 15 }, front: { en: "INC" } },
+      { id: "pap-manifesto:B", year: 2026, counts: { no_record: 20, completed: 10 }, front: null },
+    ];
+    const first = await loadPromiseSlice(term, null, 0);
+    expect(first.items.slice(0, 15).every((p) => p.front?.en === "INC")).toBe(true);
+    expect(first.items.slice(15).some((p) => p.front)).toBe(false);
+    const next = await fetchPersonPromisePage("x", 2026, null, 10, term);
+    expect(next.items.filter((p) => p.front?.en === "INC")).toHaveLength(5);
+  });
+
+  it("names whose manifesto each of the term's is (#38)", async () => {
+    const [own] = manifestos.splice(2, 1, { ...manifesto("party", "pap-party:in/inc"), id: "pap-manifesto:C", election: { year: 2021 } });
+    const past = await loadPersonPromisePage("x", 2021);
+    manifestos.splice(2, 1, own);
+    expect(past.term.map((m) => m.front)).toEqual([{ en: "INC" }]);
+    expect(past.items.every((p) => p.front?.en === "INC")).toBe(true);
   });
 });

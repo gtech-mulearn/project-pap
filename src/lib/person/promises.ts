@@ -1,7 +1,7 @@
 import { liveCopy } from "@/data/live-copy";
 import { awaitsCheck, factValue } from "@/lib/api/format";
 import { getPerson, getPromisePage, listManifestos } from "@/lib/api/services";
-import type { PromiseApi, PromiseStatus } from "@/lib/api/types";
+import type { LangMap, ManifestoApi, PersonManifestoApi, PromiseApi, PromiseStatus } from "@/lib/api/types";
 import { theirManifestos } from "@/lib/api/adapters/common";
 import { findOffice } from "./person";
 import type { PersonPromise } from "./person.types";
@@ -10,7 +10,7 @@ import type { PersonPromise } from "./person.types";
  * An API promise row (v1.2 §8.2) in the shape the Manifesto tab draws. The row names no document, only how many
  * back it (`evidence_count`), so the count is the evidence line; with none, the tab says "No official record yet".
  */
-export function toPersonPromise(row: PromiseApi, year: number | null): PersonPromise {
+export function toPersonPromise(row: PromiseApi, year: number | null, front: PersonPromise["front"] = null): PersonPromise {
   const count = row.evidence_count;
   return {
     id: row.id,
@@ -19,15 +19,30 @@ export function toPersonPromise(row: PromiseApi, year: number | null): PersonPro
     status: row.status as PromiseStatus,
     evidence: count > 0 ? { en: liveCopy.source.records(count, "en"), ml: liveCopy.source.records(count, "ml") } : null,
     year,
+    ...(front && { front }),
     titleAwaiting: awaitsCheck(row.text),
   };
+}
+
+/** Whose manifesto it is ("UDF", "INC"), when the person stood on their front's or party's; null for their own. */
+export function frontOf(manifesto: ManifestoApi): PersonPromise["front"] {
+  const m = manifesto as Partial<PersonManifestoApi>;
+  if (m.via !== "front" && m.via !== "party") return null;
+  const through = m.via === "front" ? m.through_front : m.through_party;
+  return through?.short_name ?? through?.name ?? manifesto.issuer.name ?? null;
 }
 
 /** Promises per page of the Manifesto tab: a front's manifesto holds 1,289, too many to send and draw at once (#46); 25 keeps the page under 150 KB (#124). */
 export const PROMISE_PAGE_SIZE = 25;
 
 /** One manifesto of the term shown, with its promises per status: enough to read any page without the person again. */
-export type PromiseTermManifesto = { id: string; year: number | null; counts: Partial<Record<PromiseStatus, number>> };
+export type PromiseTermManifesto = {
+  id: string;
+  year: number | null;
+  counts: Partial<Record<PromiseStatus, number>>;
+  /** Whose manifesto it is (frontOf); null or absent for the person's own. */
+  front?: LangMap | null;
+};
 
 /** One page of a person's Manifesto tab: one election term, optionally one status. */
 export type PersonPromisePage = {
@@ -66,7 +81,7 @@ export async function loadPromiseSlice(
       continue;
     }
     const page = await getPromisePage(term[i].id, status ?? undefined, PROMISE_PAGE_SIZE - items.length, skip);
-    items.push(...page.data.map((row) => toPersonPromise(row, term[i].year)));
+    items.push(...page.data.map((row) => toPersonPromise(row, term[i].year, term[i].front)));
     skip = 0;
   }
   const total = sizes.reduce((sum, n) => sum + n, 0);
@@ -100,6 +115,7 @@ export async function loadPersonPromisePage(
     id: m.id,
     year: m.election?.year ?? null,
     counts: (heads[i].meta.status_counts ?? {}) as Partial<Record<PromiseStatus, number>>,
+    front: frontOf(m),
   }));
   const counts: Partial<Record<PromiseStatus, number>> = {};
   for (const m of term) {

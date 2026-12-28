@@ -95,4 +95,11 @@ describe("theirManifestos", () => {
     ];
     expect(theirManifestos(person, all).map((m) => m.id)).toEqual(["inc-2019", "own-2019"]);
   });
+
+  it("uses the person's own manifestos list when the API sends it, a front's included (#38)", () => {
+    const udf = { ...manifesto("udf-2026", "ac-2026", "pap-front:in/udf"), via: "front", through_party: null, through_front: null };
+    const withField = { ...person, manifestos: [udf] } as unknown as Parameters<typeof theirManifestos>[0];
+    expect(theirManifestos(withField, [manifesto("inc-2019", "pc-2019", "pap-party:in/inc")]).map((m) => m.id)).toEqual(["udf-2026"]);
+    expect(theirManifestos({ ...withField, manifestos: [] }, [manifesto("inc-2019", "pc-2019", "pap-party:in/inc")])).toEqual([]);
+  });
 });

@@ -3,6 +3,7 @@ import { routes } from "@/lib/routes";
 import type { LocalBodyPlace } from "@/data/places";
 import type { SourceRecord } from "@/data/records";
 import type { WorkRating } from "@/lib/reader";
+import { frontOf } from "@/lib/person/promises";
 import { liveCopy } from "@/data/live-copy";
 import { awaitsCheck, factValue, localize, localizeFact } from "../format";
 import {
@@ -21,7 +22,7 @@ import {
   placeIndex,
 } from "../services";
 import { placeSlug } from "../slugs";
-import type { Fact, ManifestoApi, Observation, PromiseApi, WorkDetail } from "../types";
+import type { Fact, LangMap, ManifestoApi, Observation, PromiseApi, WorkDetail } from "../types";
 import { localBodyIdOf, theirManifestos, type ChainEntry } from "./common";
 import { loadPerson, type LivePerson } from "./person";
 import { loadPlace } from "./places";
@@ -71,13 +72,19 @@ async function sourcesOf(facts: (Fact<unknown> | null | undefined)[]): Promise<L
 /** The person fields the record pages read (a LivePerson, or the dev preview's sample person). */
 export type RecordPerson = Pick<LivePerson, "id" | "slug" | "name" | "parents" | "chain">;
 
+/** A manifesto the person stood on, and whose it is when not their own ("INC", "UDF"). */
+type StoodOnManifesto = ManifestoApi & { front?: LangMap | null };
+
 /**
  * The manifestos that are a person's, newest election first: their own (issuer = the person) and their party's for
  * their seat (GET /manifestos?issuer={party}&place={seat}, v1.2 §5.1). Promises name a manifesto, never a person.
  */
-async function personManifestos(person: LivePerson): Promise<ManifestoApi[]> {
+async function personManifestos(person: LivePerson): Promise<StoodOnManifesto[]> {
   const [detail, manifestos] = await Promise.all([getPerson(person.id), listManifestos(undefined)]);
-  return detail ? theirManifestos(detail, manifestos).sort((a, b) => (b.election?.year ?? 0) - (a.election?.year ?? 0)) : [];
+  if (!detail) return [];
+  return theirManifestos(detail, manifestos)
+    .map((m) => ({ ...m, front: frontOf(m) }))
+    .sort((a, b) => (b.election?.year ?? 0) - (a.election?.year ?? 0));
 }
 
 // ---- 17 Manifesto
@@ -102,6 +109,8 @@ export type LiveManifesto = {
   rows: ManifestoRow[];
   /** "24 promises for Kochi": the place; else the person's name. */
   place?: Localized;
+  /** The party or front whose manifesto it is ("INC"); absent when it is the person's own. */
+  front?: Localized;
   /** The line under the title. */
   summary?: Localized;
   summaryAwaiting?: boolean;
@@ -154,6 +163,7 @@ export async function loadManifesto(personId: string, year?: string): Promise<Li
     total: promises.length,
     counts: BAR_ORDER.filter((s) => (sums.get(s)?.count ?? 0) > 0).map((s) => ({ status: s, ...sums.get(s)! })),
     rows: promises.map(manifestoRow),
+    front: chosen?.front ? localize(chosen.front) : undefined,
     summary: chosen?.title ? localizeFact(chosen.title) : undefined,
     summaryAwaiting: awaitsCheck(chosen?.title),
     years:
@@ -172,6 +182,8 @@ export async function loadManifesto(personId: string, year?: string): Promise<Li
 export type LivePromise = {
   person: RecordPerson;
   promise: ManifestoRow;
+  /** The party or front whose manifesto it is from ("INC"); absent when it is the person's own. */
+  front?: Localized;
   sources: SourceRecord[];
   /** "Manifesto 2026 · page 14". */
   source?: Localized;
@@ -189,8 +201,8 @@ export type LivePromise = {
 export async function loadPromise(personId: string, promiseId: string): Promise<LivePromise | null> {
   const [person, promise] = await Promise.all([loadPerson(personId), getPromise(promiseId)]);
   if (!person || !promise) return null;
-  const manifestos = await personManifestos(person);
-  if (!manifestos.some((m) => m.id === promise.manifesto_id)) return null;
+  const manifesto = (await personManifestos(person)).find((m) => m.id === promise.manifesto_id);
+  if (!manifesto) return null;
 
   const timeline = promise.timeline ?? [];
   const work = timeline.find((e) => e.work)?.work ?? (promise.evidence[0] && { id: promise.evidence[0].work_id, title: promise.evidence[0].title, status_code: promise.evidence[0].status_code });
@@ -202,6 +214,7 @@ export async function loadPromise(personId: string, promiseId: string): Promise<
   return {
     person,
     promise: manifestoRow(promise),
+    front: manifesto.front ? localize(manifesto.front) : undefined,
     sources: sources.length > 0 ? sources : await sourcesOf([promise.text]),
     source: manifestoTitle && promise.manifesto_page ? liveCopy.records.manifestoPage(manifestoTitle, promise.manifesto_page) : (manifestoTitle ?? undefined),
     project: work

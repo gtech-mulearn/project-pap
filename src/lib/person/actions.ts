@@ -12,9 +12,15 @@ export async function fetchPersonOverview(slug: string) {
   return loadPersonOverview(slug);
 }
 
-/** A term sent back by the browser ("Show more"): a few manifesto IDs and their counts, nothing else. */
+/** A term sent back by the browser ("Show more"): a few manifesto IDs, their counts and whose they are (`front`: a short
+ * name per language, or none), nothing else. */
 function isTerm(term: unknown): term is PromiseTermManifesto[] {
   const count = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0;
+  const front = (f: unknown) =>
+    f === undefined ||
+    f === null ||
+    (Object.prototype.toString.call(f) === "[object Object]" &&
+      Object.entries(f).every(([lang, name]) => /^[a-z]{2}$/.test(lang) && typeof name === "string" && name.length <= 100));
   return (
     Array.isArray(term) &&
     term.length > 0 &&
@@ -27,7 +33,8 @@ function isTerm(term: unknown): term is PromiseTermManifesto[] {
         (m.year === null || count(m.year)) &&
         typeof m.counts === "object" &&
         m.counts !== null &&
-        Object.values(m.counts).every(count),
+        Object.values(m.counts).every(count) &&
+        front(m.front),
     )
   );
 }

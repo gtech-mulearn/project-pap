@@ -3,6 +3,7 @@
 import { PromiseRow } from "@/components/rows";
 import { Button, Card, ToggleGroup, ToggleGroupItem } from "@/components/ui";
 import { pick } from "@/lib/api/format";
+import type { LangMap } from "@/lib/api/types";
 import { localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { PromiseGlyph, PromiseStatusBar } from "./PromiseStatusBar";
@@ -26,7 +27,13 @@ export function ManifestoSection({ lang, person, promises, filter, onYear, onFil
     );
   }
 
-  const { years, year, items } = promises;
+  const { years, year, term, items } = promises;
+  // A front's or party's manifesto is not the person's own: say whose it is, once when the whole term is from one
+  // manifesto's issuer, else on each promise. Read from the term's manifestos, as the list holds only the pages loaded.
+  const stoodOn = (front: LangMap | null | undefined) =>
+    front ? t(lang, "person.stood_on_front_manifesto", { front: pick(front, lang) ?? "" }) : null;
+  const lines = new Set(term.filter((m) => Object.values(m.counts).some((n) => n)).map((m) => stoodOn(m.front)));
+  const termLine = lines.size === 1 ? [...lines][0] : null;
 
   return (
     <div className="mt-5 flex flex-col">
@@ -50,7 +57,8 @@ export function ManifestoSection({ lang, person, promises, filter, onYear, onFil
         </ToggleGroup>
       )}
 
-      <h2 className="mt-6 text-section-heading">
+      {termLine && <p className="mt-6 text-row-meta text-muted-foreground">{termLine}</p>}
+      <h2 className={termLine ? "mt-1 text-section-heading" : "mt-6 text-section-heading"}>
         {person.level === "mp"
           ? t(lang, total === 1 ? "person.promises_for_seat_one" : "person.promises_for_seat", {
               count: total,
@@ -80,6 +88,9 @@ export function ManifestoSection({ lang, person, promises, filter, onYear, onFil
         <ul className="flex flex-col gap-2.5">
           {items.map((item) => (
             <li key={item.id}>
+              {lines.size > 1 && item.front && (
+                <p className="mb-1 text-row-meta text-muted-foreground">{stoodOn(item.front)}</p>
+              )}
               <PromiseRow lang={lang} promise={item} href={localePath(lang, routes.promise(person.id, item.id))} />
             </li>
           ))}

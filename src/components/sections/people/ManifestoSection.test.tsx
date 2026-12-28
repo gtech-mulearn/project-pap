@@ -96,4 +96,52 @@ describe("ManifestoSection", () => {
     const { container } = render(<ManifestoSection lang="en" person={person} promises={page} {...controls()} />);
     expect(container.querySelector('img[src="/art/glyphs/sadya.svg"]')).toBeTruthy();
   });
+
+  /** One loaded page of a 2026 term: each manifesto of the term as [front, its promises on this page]. */
+  const termOf = (...parts: [string | null, string[]][]): PersonPromisePage => ({
+    ...page,
+    counts: { no_record: parts.reduce((sum, [, ids]) => sum + Math.max(ids.length, 1), 0) },
+    term: parts.map(([front, ids], i) => ({
+      id: `pap-manifesto:${i}`,
+      year: 2026,
+      counts: { no_record: Math.max(ids.length, 1) },
+      front: front ? { en: front } : null,
+    })),
+    items: parts.flatMap(([front, ids]) =>
+      ids.map((id) => ({ ...promise(id, "no_record", 2026), ...(front && { front: { en: front } }) })),
+    ),
+  });
+
+  it("says whose manifesto a front's promises are, in both languages (#38)", () => {
+    const udf = termOf(["UDF", ["u"]]);
+    const { rerender } = render(<ManifestoSection lang="en" person={person} promises={udf} {...controls()} />);
+    expect(screen.getByText("Stood on the UDF manifesto")).toBeTruthy();
+    rerender(<ManifestoSection lang="ml" person={person} promises={udf} {...controls()} />);
+    expect(screen.getByText("UDF പ്രകടനപത്രികയുമായാണ് മത്സരിച്ചത്")).toBeTruthy();
+  });
+
+  it("names the party for a party's manifesto, once when the whole term is from it", () => {
+    render(<ManifestoSection lang="en" person={person} promises={termOf(["INC", ["i", "j"]])} {...controls()} />);
+    expect(screen.getAllByText("Stood on the INC manifesto")).toHaveLength(1);
+  });
+
+  it("adds no line for the person's own manifesto", () => {
+    render(<ManifestoSection lang="en" person={person} promises={termOf([null, ["a", "b"]])} {...controls()} />);
+    expect(screen.queryByText(/Stood on the/)).toBeNull();
+  });
+
+  it("labels each promise of a mixed year by its own manifesto", () => {
+    const mixed = termOf([null, ["own"]], ["INC", ["inc"]], ["UDF", ["udf"]]);
+    render(<ManifestoSection lang="en" person={person} promises={mixed} {...controls()} />);
+    const row = (id: string) => within(screen.getByText(`Promise ${id}`).closest("li")!);
+    expect(row("own").queryByText(/Stood on the/)).toBeNull();
+    expect(row("inc").getByText("Stood on the INC manifesto")).toBeTruthy();
+    expect(row("udf").getByText("Stood on the UDF manifesto")).toBeTruthy();
+    expect(screen.getAllByText(/Stood on the/)).toHaveLength(2);
+  });
+
+  it("knows a mixed year before its other manifesto's promises are loaded", () => {
+    render(<ManifestoSection lang="en" person={person} promises={termOf(["INC", ["i", "j"]], [null, []])} {...controls()} />);
+    expect(screen.getAllByText("Stood on the INC manifesto")).toHaveLength(2);
+  });
 });

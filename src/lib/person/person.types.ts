@@ -63,6 +63,8 @@ export type PersonPromise = {
   evidence: LangMap | null;
   /** Election year the promise was made for (the term chips); null when unknown. */
   year: number | null;
+  /** The name of the front or party whose manifesto this promise is from ("UDF", "INC"); null for the person's own manifesto. */
+  front?: LangMap | null;
   /** The promise text awaits a check (the "?" mark). */
   titleAwaiting?: boolean;
 };

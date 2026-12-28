@@ -33,6 +33,8 @@ export function ManifestoView({ lang, manifesto }: ManifestoViewProps) {
             {manifesto.summary[lang]}
             {manifesto.summaryAwaiting && <VerifyMark lang={lang} />}
           </>
+        ) : manifesto.front ? (
+          t(lang, "records.manifesto.summaryThrough", { party: manifesto.front[lang] })
         ) : (
           t(lang, "records.manifesto.summary", { name: person.name[lang] })
         )
@@ -54,6 +56,11 @@ export function ManifestoView({ lang, manifesto }: ManifestoViewProps) {
             </Link>
           ))}
         </nav>
+      )}
+      {manifesto.total > 0 && manifesto.front && (
+        <p className="mt-6 text-row-meta text-muted-foreground">
+          {t(lang, "person.stood_on_front_manifesto", { front: manifesto.front[lang] })}
+        </p>
       )}
       {manifesto.total > 0 ? (
         <ManifestoPromises

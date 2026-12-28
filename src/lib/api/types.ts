@@ -184,6 +184,11 @@ export type PersonDetail = {
   }[];
   /** v1.2: every affidavit, newest first. */
   affidavits: DeclarationSummary[];
+  /**
+   * The manifestos the person stood on, and how: their own, their party's, or their front's (`via`). Absent on older
+   * answers. A front's manifesto is the front's, never the person's own promises.
+   */
+  manifestos?: PersonManifestoApi[];
   /** v1.2: the latest affidavit as a summary card, or null until one is loaded. Absent on older answers. */
   declaration?: DeclarationSummary | null;
   /** v1.2: public profile pages (http/https only). */
@@ -453,6 +458,13 @@ export type ManifestoApi = {
   /** Statuses with no promise are left out: a missing key is 0. */
   status_counts: Partial<Record<string, number>>;
   source: SourceCard | null;
+};
+
+/** A manifesto on GET /people/{id}: the manifesto, and how the person stood on it. */
+export type PersonManifestoApi = ManifestoApi & {
+  via: "own" | "party" | "front";
+  through_party: { id: string; name: LangMap | null; short_name: LangMap | null } | null;
+  through_front: { id: string; name: LangMap | null; short_name?: LangMap | null } | null;
 };
 
 /** A party or front as a party page links it (no slug: look it up in GET /parties). */
