@@ -40,6 +40,8 @@ export function basePath(pathname: string): string {
 
 /** Cookie the old pages use to remember the visitor's language. */
 export const LANG_COOKIE = "lang";
+/** Set by the middleware on every page request: the language of the address (/ml/… is Malayalam, the rest English). */
+export const LANG_HEADER = "x-pap-lang";
 
 /** Safe conversion of any cookie value to a Lang (English by default). */
 export function toLang(value: string | undefined | null): Lang {

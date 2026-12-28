@@ -1,27 +1,23 @@
 "use client";
 
-import { useState } from "react";
 import { PromiseRow } from "@/components/rows";
 import { Button, Card, ToggleGroup, ToggleGroupItem } from "@/components/ui";
 import { pick } from "@/lib/api/format";
-import type { PromiseStatus } from "@/lib/api/types";
 import { localePath, t } from "@/lib/i18n";
-import { countByStatus, promiseYears } from "@/lib/person/promise-summary";
 import { routes } from "@/lib/routes";
 import { PromiseGlyph, PromiseStatusBar } from "./PromiseStatusBar";
 import type { ManifestoSectionProps } from "./people.types";
 
 /**
  * Figma 13b and 14b div#tabp: the promises of one election term, split by status, then the list. An MP's summary
- * names the seat ("18 promises for Ernakulam"); an MLA's counts the completed ones.
- * The term and status choices are this tab's own state, so they stay in the component (not a store or the URL).
+ * names the seat ("18 promises for Ernakulam"); an MLA's counts the completed ones. The list comes a page at a time
+ * (PersonManifestoView holds the term and status), so the counts are the API's, not the rows loaded.
  */
-export function ManifestoSection({ lang, person, promises }: ManifestoSectionProps) {
-  const years = promiseYears(promises);
-  const [year, setYear] = useState<number | null>(years[0] ?? null);
-  const [filter, setFilter] = useState<PromiseStatus | null>(null);
+export function ManifestoSection({ lang, person, promises, filter, onYear, onFilter, onMore, loadingMore }: ManifestoSectionProps) {
+  const counts = promises?.counts ?? {};
+  const total = Object.values(counts).reduce((sum, n) => sum + (n ?? 0), 0);
 
-  if (!person.promisesAdded || promises.length === 0) {
+  if (!person.promisesAdded || !promises || total === 0) {
     return (
       <Card tone="line" className="relative mt-16 px-4 py-3.5">
         <PromiseGlyph level={person.level} />
@@ -30,9 +26,7 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
     );
   }
 
-  const inTerm = year === null ? promises : promises.filter((item) => item.year === year);
-  const counts = countByStatus(inTerm);
-  const listed = filter ? inTerm.filter((item) => item.status === filter) : inTerm;
+  const { years, year, items } = promises;
 
   return (
     <div className="mt-5 flex flex-col">
@@ -43,9 +37,7 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
           size="chip"
           value={String(year)}
           onValueChange={(value) => {
-            if (!value) return;
-            setYear(Number(value));
-            setFilter(null);
+            if (value) onYear(Number(value));
           }}
           aria-label={t(lang, "person.promise_terms_label")}
           className="gap-2.5"
@@ -60,17 +52,17 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
 
       <h2 className="mt-6 text-section-heading">
         {person.level === "mp"
-          ? t(lang, inTerm.length === 1 ? "person.promises_for_seat_one" : "person.promises_for_seat", {
-              count: inTerm.length,
+          ? t(lang, total === 1 ? "person.promises_for_seat_one" : "person.promises_for_seat", {
+              count: total,
               seat: pick(person.seat.name, lang) ?? "",
             })
-          : t(lang, inTerm.length === 1 ? "person.promises_summary_one" : "person.promises_summary", {
-              count: inTerm.length,
+          : t(lang, total === 1 ? "person.promises_summary_one" : "person.promises_summary", {
+              count: total,
               done: counts.completed ?? 0,
             })}
       </h2>
       <div className="mt-12.5">
-        <PromiseStatusBar lang={lang} counts={counts} filter={filter} onFilter={setFilter} level={person.level} />
+        <PromiseStatusBar lang={lang} counts={counts} filter={filter} onFilter={onFilter} level={person.level} />
       </div>
       <p className="mt-4 text-note text-muted-foreground">{t(lang, "mla.a_status_changes_only_when_an")}</p>
 
@@ -80,18 +72,23 @@ export function ManifestoSection({ lang, person, promises }: ManifestoSectionPro
             {t(lang, "why.promises")}
           </h3>
           {filter && (
-            <Button variant="link" className="h-auto p-0 text-row-title text-emphasis" onClick={() => setFilter(null)}>
-              {t(lang, "person.all_count", { count: inTerm.length })}
+            <Button variant="link" className="h-auto p-0 text-row-title text-emphasis" onClick={() => onFilter(null)}>
+              {t(lang, "person.all_count", { count: total })}
             </Button>
           )}
         </div>
         <ul className="flex flex-col gap-2.5">
-          {listed.map((item) => (
+          {items.map((item) => (
             <li key={item.id}>
               <PromiseRow lang={lang} promise={item} href={localePath(lang, routes.promise(person.id, item.id))} />
             </li>
           ))}
         </ul>
+        {onMore && (
+          <Button variant="outline" className="self-center" onClick={onMore} disabled={loadingMore}>
+            {t(lang, "reader.messages.more")}
+          </Button>
+        )}
       </section>
     </div>
   );

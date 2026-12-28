@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function PersonManifestoPage({ params }: { params: Params }) {
   const { lang, queryClient, person } = await loadOfficePage(await params, "/manifesto");
   // Promises are only asked for once the API has added them (coverage), like the client hook.
-  if (person.promisesAdded) await queryClient.prefetchQuery(personPromisesQuery(person.slug));
+  if (person.promisesAdded) await queryClient.prefetchInfiniteQuery(personPromisesQuery(person.slug));
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isKnownParty, isKnownPerson, isKnownPlace, isKnownSource, isKnownWard } from "@/lib/known-pages";
 import { PILOT_DISTRICT } from "@/components/sections/places/trail";
 import { DISTRICTS } from "@/data/districts";
-import { LANG_COOKIE, type Lang } from "@/lib/i18n";
+import { LANG_COOKIE, LANG_HEADER, type Lang } from "@/lib/i18n";
 
 // v6 serves /mla/[slug] and /mp/[slug] with their tabs. The old /candidate/[slug] address and its v6 tabs still reach
 // v6, which redirects them there, and so does /candidate/[API id] (CandidateView for anyone with no office page);
@@ -90,12 +90,30 @@ const isKnown = { person: isKnownPerson, place: isKnownPlace, ward: isKnownWard,
 function notFoundPage(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = "/en/page-not-found";
-  return NextResponse.rewrite(url);
+  return withLang(request, NextResponse.rewrite(url, { request: { headers: langHeaders(request) } }), addressLang(request.nextUrl.pathname));
 }
 
-/** The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. */
-function withLang(response: NextResponse, lang: Lang) {
-  response.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
+/** The address's language: Malayalam under /ml, English everywhere else (the bare path is English). */
+export function addressLang(pathname: string): Lang {
+  return /^\/ml(?=\/|$)/.test(pathname) ? "ml" : "en";
+}
+
+/** The request's headers plus LANG_HEADER, so getLang() (the 404 pages, the loading screen) follows the address. */
+function langHeaders(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.set(LANG_HEADER, addressLang(request.nextUrl.pathname));
+  return headers;
+}
+
+/**
+ * The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. Only when it
+ * changes: a cookie written on a Server Action's answer makes Next re-render the page, which reset the Manifesto
+ * tab's "Show more" list to its first page.
+ */
+function withLang(request: NextRequest, response: NextResponse, lang: Lang) {
+  if (request.cookies.get(LANG_COOKIE)?.value !== lang) {
+    response.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
+  }
   return response;
 }
 
@@ -122,7 +140,7 @@ export async function middleware(request: NextRequest) {
   const page = recordPageKey(pathname);
   if (page && (await isKnown[page.kind](page.key)) === false) return notFoundPage(request);
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
-  if (prefix) return withLang(NextResponse.next(), prefix);
+  if (prefix) return withLang(request, NextResponse.next({ request: { headers: langHeaders(request) } }), prefix);
 
   // Old pages link "Home" to "/": keep a Malayalam reader in Malayalam.
   // shortcut: relies on the Referer header; a browser that strips it lands on English.
@@ -136,7 +154,7 @@ export async function middleware(request: NextRequest) {
 
   const url = request.nextUrl.clone();
   url.pathname = pathname === "/" ? "/en" : `/en${pathname}`;
-  return withLang(NextResponse.rewrite(url), "en");
+  return withLang(request, NextResponse.rewrite(url, { request: { headers: langHeaders(request) } }), "en");
 }
 
 export const config = {
