@@ -32,12 +32,18 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
       label: t(lang, "records.project.sanctioned"),
       value: formatPaise(project.sanctionedPaise, lang),
       awaitingVerification: project.sanctionedAwaiting,
+      source: project.sanctionedSource
+        ? { href: localePath(lang, routes.record(project.sanctionedSource)), label: t(lang, "records.project.sanctionedSource") }
+        : undefined,
     },
     project.releasedPaise !== null && {
       id: "released",
       label: t(lang, "records.project.released"),
       value: formatPaise(project.releasedPaise, lang),
       awaitingVerification: project.releasedAwaiting,
+      source: project.releasedSource
+        ? { href: localePath(lang, routes.record(project.releasedSource)), label: t(lang, "records.project.releasedSource") }
+        : undefined,
     },
   ].filter((c) => !!c);
 
@@ -74,7 +80,11 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
           {project.status === "going" && <Glyph name="puttu-steam" size={58} className="-my-4" />}
           {/* The title's own document (#63); the Source box below lists every document the page cites. */}
           {project.titleSource && (
-            <Link href={localePath(lang, routes.record(project.titleSource))} className="text-row-meta underline underline-offset-4">
+            <Link
+              href={localePath(lang, routes.record(project.titleSource))}
+              aria-label={t(lang, "records.project.titleSource")}
+              className="text-row-meta underline underline-offset-4"
+            >
               {t(lang, "records.source")}
             </Link>
           )}

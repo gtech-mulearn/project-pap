@@ -22,6 +22,7 @@ const doc = (id: string, en: string) => ({
 const project: LiveProject = {
   title: { en: "2 lap tops for Panchayathu U.P School", ml: "2 lap tops for Panchayathu U.P School" },
   titleSource: "67b0865c5f58",
+  sanctionedSource: "9a01a6a3f8cd",
   status: "going",
   statusLabel: { en: "In progress", ml: "In progress" },
   fund: { en: "MPLADS", ml: "MPLADS" },
@@ -54,17 +55,26 @@ describe("ProjectView sources (#63)", () => {
 
   it("links the title to its own document", () => {
     render(<ProjectView lang="en" project={project} />);
-    expect(screen.getByRole("link", { name: "Source" }).getAttribute("href")).toBe("/source/67b0865c5f58");
+    const link = screen.getByRole("link", { name: "Source of the title" });
+    expect(link.getAttribute("href")).toBe("/source/67b0865c5f58");
+    expect(link.textContent).toBe("Source");
+  });
+
+  it("links the sanctioned amount to its own document, and an amount without one to nothing", () => {
+    render(<ProjectView lang="en" project={{ ...project, releasedPaise: 100 }} />);
+    expect(screen.getByRole("link", { name: "Source of the sanctioned amount" }).getAttribute("href")).toBe("/source/9a01a6a3f8cd");
+    expect(screen.queryByRole("link", { name: "Source of the released amount" })).toBeNull();
   });
 
   it("keeps Malayalam readers on /ml source pages", () => {
     render(<ProjectView lang="ml" project={project} />);
     expect(sourceHrefs()?.every((href) => href?.startsWith("/ml/source/"))).toBe(true);
-    expect(screen.getByRole("link", { name: "ഉറവിടം" }).getAttribute("href")).toBe("/ml/source/67b0865c5f58");
+    expect(screen.getByRole("link", { name: "തലക്കെട്ടിന്റെ ഉറവിടം" }).getAttribute("href")).toBe("/ml/source/67b0865c5f58");
+    expect(screen.getByRole("link", { name: "അനുവദിച്ച തുകയുടെ ഉറവിടം" }).getAttribute("href")).toBe("/ml/source/9a01a6a3f8cd");
   });
 
   it("shows no title link when the title has no source", () => {
     render(<ProjectView lang="en" project={{ ...project, titleSource: undefined }} />);
-    expect(screen.queryByRole("link", { name: "Source" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Source of the title" })).toBeNull();
   });
 });

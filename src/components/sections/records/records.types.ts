@@ -40,7 +40,8 @@ export type SourceCardProps = { lang: Lang; record: SourceRecord; className?: st
 
 export type OlaBoardProps = { children: ReactNode; className?: string };
 
-export type StatCard = { id: string; label: string; value: string; awaitingVerification?: boolean };
+/** `source`: a link to the figure's own document; `label` names it for screen readers (the link reads "Source"). */
+export type StatCard = { id: string; label: string; value: string; awaitingVerification?: boolean; source?: { href: string; label: string } };
 
 export type StatCardsProps = { lang: Lang; cards: StatCard[]; className?: string };
 
