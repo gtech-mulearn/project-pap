@@ -13,8 +13,8 @@ export function OlaCard({ href, tag, title, issuer, reference, action, className
       <span aria-hidden="true" className="relative z-10">
         <OlaBoard />
       </span>
-      <span className="-my-1 mx-1 flex flex-1 flex-col items-start gap-2 border-2 border-border bg-ola-card py-6 pr-4 pl-11 group-hover:bg-ola-leaf">
-        {tag && <Badge variant="ola">{tag}</Badge>}
+      <span className="-my-1 mx-1 flex flex-1 flex-col items-start gap-2 wrap-anywhere border-2 border-border bg-ola-card py-6 pr-4 pl-11 group-hover:bg-ola-leaf">
+        {tag && <Badge variant="ola" className="max-w-full whitespace-normal">{tag}</Badge>}
         <span className="text-row-title leading-relaxed">{title}</span>
         {issuer && <span className="text-row-meta text-muted-foreground">{issuer}</span>}
         {reference && (

@@ -54,11 +54,12 @@ export function ProjectsSection({ lang, person, projects }: ProjectsSectionProps
           value={group}
           onValueChange={(value) => value && setGroup(value)}
           aria-label={t(lang, "person.project_fund_label")}
-          className="flex-wrap gap-2.5"
+          className="min-w-0 flex-wrap gap-2.5"
         >
           <ToggleGroupItem value={ALL}>{t(lang, "person.projects_all", { count: projects.length })}</ToggleGroupItem>
+          {/* A long fund name wraps inside its chip instead of widening the page (#110). */}
           {groups.map((item) => (
-            <ToggleGroupItem key={item.group} value={item.group}>
+            <ToggleGroupItem key={item.group} value={item.group} className="h-auto min-h-9.5 py-1.5 text-left whitespace-normal">
               {t(lang, "person.fund_chip", { fund: pick(item.name, lang) ?? "", count: item.count })}
             </ToggleGroupItem>
           ))}

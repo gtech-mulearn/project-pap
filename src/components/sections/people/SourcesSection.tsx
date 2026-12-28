@@ -26,7 +26,7 @@ export function SourcesSection({ lang, person, sources }: SourcesSectionProps) {
   return (
     <div className="mt-8 flex flex-col gap-4 desk:mt-6">
       <h2 className="text-section-heading">{t(lang, "person.sources_heading", { count: sources.length })}</h2>
-      <ul className="grid gap-2 desk:max-w-235 desk:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-2 desk:max-w-235 desk:grid-cols-3">
         {sources.map((item) => {
           const label = SOURCE_TYPE_LABEL[item.type];
           return (

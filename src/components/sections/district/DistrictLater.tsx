@@ -23,7 +23,7 @@ export function DistrictLater({ lang, slug }: DistrictSectionProps) {
             <BreadcrumbItem>{t(lang, "district.kind")}</BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <h1 id="district-name" className="text-district-title-phone desk:-mt-3 desk:text-district-title">
+        <h1 id="district-name" className="text-district-title-phone wrap-anywhere desk:-mt-3 desk:text-district-title">
           {name}
         </h1>
         <p lang={otherLang(lang)} className="text-place-ml-phone text-emphasis desk:-mt-2 desk:text-place-ml">

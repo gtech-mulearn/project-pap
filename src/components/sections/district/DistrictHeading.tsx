@@ -19,7 +19,7 @@ export function DistrictHeading({ lang, slug, className }: DistrictSectionProps)
           <BreadcrumbItem>{t(lang, "district.pilotKind")}</BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      <h1 id="district-name" className="text-district-title-phone desk:-mt-5.5 desk:text-district-title">
+      <h1 id="district-name" className="text-district-title-phone wrap-anywhere desk:-mt-5.5 desk:text-district-title">
         {t(lang, `district.${slug}.name`)}
       </h1>
       <p className="mt-3 text-district-caption text-muted-foreground">
