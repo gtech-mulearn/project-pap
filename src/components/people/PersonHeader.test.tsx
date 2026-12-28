@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { councillorFixture, headFixture, mpFixture, personFixture } from "@/lib/person/person.fixture";
+import { councillorFixture, headFixture, ministerFixture, mpFixture, personFixture } from "@/lib/person/person.fixture";
+import type { Office } from "@/lib/api/types";
+import { currentOffices } from "@/lib/person/person";
 import { PersonHeader } from "./PersonHeader";
 
 afterEach(cleanup);
@@ -39,6 +41,49 @@ describe("PersonHeader", () => {
     render(<PersonHeader lang="ml" person={councillorFixture} />);
     expect(screen.getByText("കൗൺസിലർ · വാർഡ് 12")).toBeTruthy();
     expect(screen.getByText("വാർഡ് 12, Kalamassery Municipality")).toBeTruthy();
+  });
+
+  it("lists every current office with its own dates, the page's own first", () => {
+    const { container, rerender } = render(<PersonHeader lang="en" person={ministerFixture} />);
+    expect(screen.getByText("Term 2026 to 2031")).toBeTruthy();
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Minister · KeralamSince 18 May 2026Source: Council of Ministers, Kerala (16th KLA)",
+    ]);
+    const text = container.textContent ?? "";
+    expect(text.indexOf("MLA · Kalamassery")).toBeLessThan(text.indexOf("Minister · Keralam"));
+    rerender(<PersonHeader lang="ml" person={ministerFixture} />);
+    expect(screen.getByText("മന്ത്രി · കേരളം")).toBeTruthy();
+  });
+
+  it("links the source of each office when there are several", () => {
+    const [mla, minister] = ministerFixture.offices;
+    const offices = [mla, { ...minister, sources: [{ id: "abc123def456", title: null }] }];
+    render(<PersonHeader lang="en" person={{ ...ministerFixture, offices }} />);
+    expect(screen.getByRole("link", { name: "Council of Ministers, Kerala (16th KLA)" }).getAttribute("href")).toBe("/source/0393c5e92b20");
+    // A record without a title never shows its raw code.
+    expect(screen.getByRole("link", { name: "Title not added yet" }).getAttribute("href")).toBe("/source/abc123def456");
+    expect(screen.queryByText(/abc123def456/)).toBeNull();
+  });
+
+  it("does not list a chairperson's own ward office again, but keeps any other office", () => {
+    const office = (level: string, role: string, name: string | null, number: number | null, type: string) =>
+      ({ level, role, place: { id: `place:${role}`, name: name && { en: name }, number, type }, party: null, portfolio: null, start_on: null, end_on: null, is_current: true, term: "2025-2030" }) as Office;
+    const chair = office("local_body_head", "chairperson", "Kalamassery Municipality", null, "local_body");
+    const ward = office("ward_member", "councillor", null, 40, "ward");
+    const { rerender } = render(<PersonHeader lang="en" person={{ ...headFixture, offices: currentOffices({ offices: [ward, chair] }, chair) }} />);
+    expect(screen.getByText("Councillor, Ward 40 · elected chairperson by the council")).toBeTruthy();
+    expect(screen.queryByText("Councillor · Ward 40")).toBeNull();
+    expect(screen.queryByRole("list")).toBeNull();
+    const minister = office("minister", "minister", "Keralam", null, "state");
+    rerender(<PersonHeader lang="en" person={{ ...headFixture, offices: currentOffices({ offices: [ward, chair, minister] }, chair) }} />);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Minister · KeralamTerm 2025 to 2030"]);
+  });
+
+  it("lists nothing more for a person with one office", () => {
+    render(<PersonHeader lang="en" person={personFixture} />);
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.queryByText(/Since/)).toBeNull();
+    expect(screen.queryByText(/Source/)).toBeNull();
   });
 
   it("marks the name, term and party that await a check, and only those", () => {

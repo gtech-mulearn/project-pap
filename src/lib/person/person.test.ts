@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CoverageEntry, PersonListItem } from "@/lib/api/types";
-import { countMlas, countSources, hasLocalBodies, sourceIds } from "./person";
+import type { CoverageEntry, Fact, Office, PersonListItem } from "@/lib/api/types";
+import { countMlas, countSources, currentOffices, hasLocalBodies, sourceIds } from "./person";
 
 describe("countSources", () => {
   it("counts each source record once, however deep its facts sit", () => {
@@ -50,5 +50,40 @@ describe("hasLocalBodies (#48)", () => {
     expect(hasLocalBodies(seat(0, "partial"))).toBe(false);
     expect(hasLocalBodies(seat(0, "not_added_yet"))).toBe(false);
     expect(hasLocalBodies(seat(0, "available", "wards"))).toBe(false);
+  });
+});
+
+describe("currentOffices (#49)", () => {
+  const fact = <T,>(value: T, source: string): Fact<T> => ({ value, verified: true, claim_id: `c-${source}`, source, source_url: null });
+  const office = (level: string, name: string, start: string, more: Partial<Office> = {}): Office => ({
+    level,
+    role: level,
+    place: { id: `place:${name}`, name: { en: name }, number: null, type: "assembly_constituency" },
+    party: null,
+    portfolio: null,
+    start_on: fact(start, `s-${start}`),
+    end_on: null,
+    is_current: true,
+    term: "2026",
+    ...more,
+  });
+  const mla = office("mla", "Paravur", "2026-05-05", { portfolio: fact({ en: "Chief Minister (Finance)" }, "stray") });
+  const chief = office("chief_minister", "Keralam", "2026-05-18", { portfolio: fact({ en: "Finance, Law" }, "s-2026-05-18") });
+  const past = office("mla", "Paravur", "2021-05-03", { is_current: false, end_on: "2026-05-06", term: "2021" });
+  const card = { type: "web_page", issued_by: null, official_reference: null, document_on: null, source_url: null };
+  const sources = [{ ...card, id: "s-2026-05-18", title: { en: "Council of Ministers" } }];
+
+  it("lists each current office from its own row, the page's own first", () => {
+    const [first, second, ...rest] = currentOffices({ offices: [chief, past, mla], sources }, mla);
+    expect(rest).toEqual([]);
+    expect(first).toMatchObject({ level: "mla", place: { en: "Paravur" }, start: "2026-05-05", portfolio: null });
+    expect(first.sources).toEqual([{ id: "s-2026-05-05", title: null }]);
+    expect(second).toMatchObject({ role: { en: "Chief Minister" }, start: "2026-05-18", portfolio: { en: "Finance, Law" } });
+    expect(second.sources).toEqual([{ id: "s-2026-05-18", title: { en: "Council of Ministers" } }]);
+  });
+
+  it("never lists a past office as current", () => {
+    const pastMinister = office("minister", "Keralam", "2021-05-20", { is_current: false });
+    expect(currentOffices({ offices: [mla, past, pastMinister] }, mla).map((o) => o.start)).toEqual(["2026-05-05"]);
   });
 });
