@@ -60,12 +60,12 @@ export function ProjectsSection({ lang, person, projects }: ProjectsSectionProps
           {/* A long fund name wraps inside its chip instead of widening the page (#110). */}
           {groups.map((item) => (
             <ToggleGroupItem key={item.group} value={item.group} className="h-auto min-h-9.5 py-1.5 text-left whitespace-normal">
-              {t(lang, "person.fund_chip", { fund: pick(item.name, lang) ?? "", count: item.count })}
+              {t(lang, "person.fund_chip", { fund: fundLabel(item, lang) ?? "", count: item.count })}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
-      <ProjectRows lang={lang} projects={listed} fundName={(item) => pick(item.fund?.name, lang)} />
+      <ProjectRows lang={lang} projects={listed} fundName={(item) => fundLabel(item.fund, lang)} />
     </div>
   );
 }
@@ -75,6 +75,12 @@ const MP_FUND = "mp_fund";
 
 function isMpFund(project: PersonProject) {
   return project.fund?.group === MP_FUND;
+}
+
+/** The fund's name; the API has MPLADS only in English, so a Malayalam page uses the Funds tab's name until it has one (#71). */
+function fundLabel(fund: PersonProject["fund"], lang: Lang) {
+  if (fund?.group === MP_FUND && !fund.name[lang]) return t(lang, "person.mplads");
+  return pick(fund?.name, lang);
 }
 
 /** Figma 14c div#tabp: "MP fund works · N", the chenda perched on the list (perch-tr: top -38, right 6), the rows. */
