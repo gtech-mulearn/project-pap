@@ -21,8 +21,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /** Desktop and Phone · 13b · MLA and 14b · MP · Manifesto and promises (Figma 595:73196, 595:73684; 595:85786, 595:84977), from the live PAP API. */
 export default async function PersonManifestoPage({ params }: { params: Params }) {
   const { lang, queryClient, person } = await loadOfficePage(await params, "/manifesto");
-  // Promises are only asked for once the API has added them (coverage), like the client hook.
-  if (person.promisesAdded) await queryClient.prefetchInfiniteQuery(personPromisesQuery(person.slug));
+  // Promises are only asked for once the API has added them (coverage), like the client hook. fetch, not prefetch:
+  // a failed load must reach the error page, not render as "not added yet" (#103).
+  if (person.promisesAdded) await queryClient.fetchInfiniteQuery(personPromisesQuery(person.slug));
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">

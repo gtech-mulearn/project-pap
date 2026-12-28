@@ -3,6 +3,13 @@ import type { PromiseStatus } from "@/lib/api/types";
 import type { PersonPromisePage } from "./promises";
 import { fetchPersonFunds, fetchPersonOverview, fetchPersonProjects, fetchPersonPromisePage, fetchPersonSources } from "./actions";
 
+/**
+ * A tab's load that failed with nothing to show goes to the error page ([lang]/error.tsx, "Try again"): the views
+ * would otherwise read the missing data as an empty list and say "not added yet" (#103). A failed refresh keeps the
+ * data already on screen.
+ */
+const throwWithoutData = (_error: Error, query: { state: { data: unknown } }) => query.state.data === undefined;
+
 /** One query for a person's overview, shared by the server prefetch and the client hook. */
 export function personOverviewQuery(slug: string) {
   return queryOptions({
@@ -22,6 +29,7 @@ export function personPromisesQuery(slug: string, year: number | null = null, st
     // "Show more" sends the term back, so the next page is one API call.
     getNextPageParam: (last) => (last.nextOffset === null ? null : { offset: last.nextOffset, term: last.term }),
     staleTime: 60 * 1000,
+    throwOnError: throwWithoutData,
   });
 }
 
@@ -31,6 +39,7 @@ export function personProjectsQuery(slug: string) {
     queryKey: ["person", slug, "projects"],
     queryFn: () => fetchPersonProjects(slug),
     staleTime: 60 * 1000,
+    throwOnError: throwWithoutData,
   });
 }
 
@@ -40,6 +49,7 @@ export function personFundsQuery(slug: string) {
     queryKey: ["person", slug, "funds"],
     queryFn: () => fetchPersonFunds(slug),
     staleTime: 60 * 1000,
+    throwOnError: throwWithoutData,
   });
 }
 
@@ -49,6 +59,7 @@ export function personSourcesQuery(slug: string) {
     queryKey: ["person", slug, "sources"],
     queryFn: () => fetchPersonSources(slug),
     staleTime: 60 * 1000,
+    throwOnError: throwWithoutData,
   });
 }
 
