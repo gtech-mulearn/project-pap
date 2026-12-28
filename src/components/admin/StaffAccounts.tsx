@@ -7,7 +7,7 @@ import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { canAdmin, staff, type StaffRole, type StaffUser } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { Badge, ErrorNote, Labelled, Loading, REASON_MAX, inputClass } from "./parts";
+import { Badge, Crumbs, ErrorNote, Labelled, Loading, REASON_MAX, inputClass } from "./parts";
 
 /** GET /users/roles: the role and state drop-downs (§28). */
 type Choices = {
@@ -77,6 +77,7 @@ export function StaffAccounts() {
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
+          <Crumbs items={[{ label: "Staff accounts" }]} />
           <h1 className="text-section-title font-bold">Staff accounts</h1>
           <p className="text-note text-muted-foreground">Who can sign in to the console, and what each person may do.</p>
         </div>
@@ -116,7 +117,7 @@ export function StaffAccounts() {
       {users.isPending && <Loading />}
       <ErrorNote error={users.error} />
       {users.data && (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full border-collapse text-left text-note">
             <thead>
               <tr className="border-b-2 border-border text-row-meta text-muted-foreground">

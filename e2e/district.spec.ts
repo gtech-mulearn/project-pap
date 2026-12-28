@@ -11,6 +11,9 @@ test.describe("district page (desktop)", () => {
     await expect(page).toHaveURL(PATH);
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1, name: "Ernakulam" })).toBeVisible();
+    // The pilot is the Lok Sabha constituency, not the district (#39).
+    await expect(page.getByRole("navigation", { name: "Where you are" })).toContainText("Lok Sabha constituency · pilot area");
+    await expect(page).toHaveTitle(/^Ernakulam Lok Sabha constituency \(pilot area\)/);
   });
 
   test("renders in both languages", async ({ page }) => {
@@ -104,7 +107,7 @@ test.describe("district page (desktop)", () => {
 
   test("a money card spills coins that clear away", async ({ page }) => {
     await page.goto(PATH);
-    const card = page.getByRole("button", { name: /MLA and MP funds/ });
+    const card = page.getByRole("button", { name: /MLA and MP fund allocation/ });
     await card.click();
     const coins = card.locator("[data-slot=coin-burst] img");
     await expect.poll(() => coins.count()).toBeGreaterThan(0);
@@ -141,7 +144,7 @@ test.describe("district page (desktop)", () => {
     await page.goto(PATH);
     const names = await page.locator(".animate-art-net").first().evaluate((el) => getComputedStyle(el).animationName);
     expect(names).toBe("none");
-    const card = page.getByRole("button", { name: /MLA and MP funds/ });
+    const card = page.getByRole("button", { name: /MLA and MP fund allocation/ });
     await card.click();
     await expect(card).toHaveAttribute("aria-pressed", "true");
     await page.waitForTimeout(200);

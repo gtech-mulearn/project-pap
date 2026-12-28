@@ -45,7 +45,7 @@ export const home = {
     ml: "ഒരു ജില്ല തൊടുക. പൈലറ്റിൽ എറണാകുളം ലഭ്യം.",
   },
   mapAlt: {
-    en: "Map of Kerala's 14 districts with Ernakulam highlighted",
+    en: "Map of Keralam's 14 districts with Ernakulam highlighted",
     ml: "എറണാകുളം അടയാളപ്പെടുത്തിയ കേരളത്തിലെ 14 ജില്ലകളുടെ ഭൂപടം",
   },
 };
@@ -108,7 +108,7 @@ export const homeV3 = {
     photoAlt: { en: "Chinese fishing nets, Fort Kochi, Ernakulam", ml: "ഫോർട്ട് കൊച്ചിയിലെ ചീനവലകൾ, എറണാകുളം" },
   },
   mapAlt: {
-    en: "Map of Kerala. Hover or tap a district to see its place.",
+    en: "Map of Keralam. Hover or tap a district to see its place.",
     ml: "കേരളത്തിന്റെ മാപ്പ്. ഒരു ജില്ല തൊട്ടാൽ അവിടത്തെ സ്ഥലം കാണാം.",
   },
 };

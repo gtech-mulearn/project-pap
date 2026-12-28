@@ -1,8 +1,9 @@
-import { factValue, officeTermRange, pick } from "@/lib/api/format";
+import { awaitsCheck, factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
 import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, placeIndex, sharedPersonSlugs } from "@/lib/api/services";
 import type { LangMap, Level, ManifestoApi, PlaceDetail, Representative } from "@/lib/api/types";
 import { localBodyIdOf, localBodyTypeOf, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
+import { partySlugs } from "@/lib/party/page";
 import { isLocalHead, isWardOffice, officeOf } from "./office";
 
 export { officeOf } from "./office";
@@ -68,6 +69,7 @@ function personLink(rep: Representative): PersonLink {
     slug: rep.person.slug ?? null,
     photo: rep.person.photo ?? null,
     party: pick(factValue(rep.party)?.short_name, "en"),
+    partyAwaiting: awaitsCheck(rep.party),
   };
 }
 
@@ -97,11 +99,12 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
   // A ward member's page reads their local body, as a head's does.
   const placeId = isWard ? localBodyIdOf(office.place.id) : office.place.id;
 
-  const [person, seat, assemblyCount, manifestos] = await Promise.all([
+  const [person, seat, assemblyCount, manifestos, slugs] = await Promise.all([
     getPerson(office.person.id),
     getPlace(placeId),
     isMp ? countAssemblySeats(office.place.id) : null,
     listManifestos(undefined),
+    partySlugs(),
   ]);
   if (!person) return null;
   const mla = isLocal && seat ? await localBodyMla(seat) : null;
@@ -131,6 +134,7 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     name: pick(name, "en") ? name : office.person.name,
     photo: person.photo ?? office.person.photo ?? null,
     party: pick(factValue(office.party)?.short_name, "en"),
+    partySlug: slugs.get(factValue(office.party)?.id ?? "") ?? null,
     seat: { name: office.place.name ?? factValue(seat?.name) ?? {}, slug: seatSlug },
     term: splitTerm(officeTermRange(office.term, factValue(office.start_on), office.end_on)),
     lokSabha: isMp ? { name: office.place.name ?? {} } : seat?.lok_sabha_seat?.name ? { name: seat.lok_sabha_seat.name } : null,
@@ -149,6 +153,12 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     ...promiseTotals(theirManifestos(person, manifestos)),
     sourceCount: person.sources ? person.sources.length : countSources(person),
     projectCount: seat?.summary.work_count || null,
+    awaiting: {
+      name: Object.values(person.name).some((fact) => awaitsCheck(fact)),
+      party: awaitsCheck(office.party),
+      // The term is worked out from the office's start date (the only fact behind it).
+      term: awaitsCheck(office.start_on),
+    },
   };
 }
 

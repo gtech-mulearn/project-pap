@@ -86,7 +86,7 @@ export function previewPromise(person: string, slug: string): LivePromise | null
 }
 
 const kalamassery = projectParents[0];
-const place = { name: kalamassery.name, href: kalamassery.href, projectsHref: routes.projectsIn("kalamassery"), chain: projectChain };
+const place = { name: kalamassery.name, href: kalamassery.href, chain: projectChain };
 
 export function previewProject(slug: string): LiveProject | null {
   if (!DEV) return null;

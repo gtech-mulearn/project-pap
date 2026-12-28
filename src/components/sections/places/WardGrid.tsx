@@ -50,18 +50,20 @@ export function WardGrid({ tiles, avatar, searchLabel, placeholder, noMatch }: W
                   {active && (
                     <Glyph name="elathalam" size={40} className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2" />
                   )}
-                  <button
-                    type="button"
-                    aria-pressed={active}
+                  {/* A link, not a button, so every ward is reachable by following links (issue #66); pointing or
+                      focusing previews it in the row below. */}
+                  <Link
+                    href={tile.href}
                     aria-label={tile.label}
-                    onClick={() => setPicked(tile.number)}
+                    onMouseEnter={() => setPicked(tile.number)}
+                    onFocus={() => setPicked(tile.number)}
                     className={cn(
-                      "h-11.5 w-full cursor-pointer rounded-sm border-2 border-border text-row-title",
+                      "flex h-11.5 w-full items-center justify-center rounded-sm border-2 border-border text-row-title",
                       active ? "bg-selected text-primary-foreground" : "bg-card hover:bg-accent",
                     )}
                   >
                     {tile.number}
-                  </button>
+                  </Link>
                 </li>
               );
             })}

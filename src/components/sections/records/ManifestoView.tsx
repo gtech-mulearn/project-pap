@@ -1,3 +1,4 @@
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import Link from "next/link";
 import { RipeningCard } from "@/components/sections/places/RipeningCard";
 import { localePath, t } from "@/lib/i18n";
@@ -26,7 +27,16 @@ export function ManifestoView({ lang, manifesto }: ManifestoViewProps) {
       chain={person.chain}
       eyebrow={title}
       title={title}
-      summary={manifesto.summary?.[lang] ?? t(lang, "records.manifesto.summary", { name: person.name[lang] })}
+      summary={
+        manifesto.summary ? (
+          <>
+            {manifesto.summary[lang]}
+            {manifesto.summaryAwaiting && <VerifyMark lang={lang} />}
+          </>
+        ) : (
+          t(lang, "records.manifesto.summary", { name: person.name[lang] })
+        )
+      }
     >
       {manifesto.years && (
         <nav aria-label={t(lang, "records.manifesto.years")} className="mt-5 flex flex-wrap gap-2">

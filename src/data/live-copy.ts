@@ -20,7 +20,7 @@ const liveCopyElectionKinds = {
   lok_sabha: { en: "Lok Sabha election", ml: "ലോക്സഭാ തിരഞ്ഞെടുപ്പ്" },
 } satisfies Record<PastElectionKind, Localized>;
 
-const noOfficialRecord: Localized = { en: "No official record yet", ml: "ഇതുവരെ ഔദ്യോഗിക രേഖയില്ല" };
+const noOfficialRecord: Localized = { en: "No official record yet", ml: "ഔദ്യോഗിക രേഖ ഇതുവരെ ഇല്ല" };
 
 export const liveCopy = {
   notAddedYet: { en: "Not added yet", ml: "ഇതുവരെ ചേർത്തിട്ടില്ല" },
@@ -89,7 +89,7 @@ export const liveCopy = {
     president: { en: "President", ml: "പ്രസിഡന്റ്" },
     councillor: { en: "Councillor", ml: "കൗൺസിലർ" },
     member: { en: "Member", ml: "അംഗം" },
-    /** State government offices ("Chief Minister, Kerala"). ML: needs a native check. */
+    /** State government offices ("Chief Minister, Keralam"). ML: needs a native check. */
     chief_minister: { en: "Chief Minister", ml: "മുഖ്യമന്ത്രി" },
     minister: { en: "Minister", ml: "മന്ത്രി" },
   } as Record<string, Localized>,
@@ -99,10 +99,6 @@ export const liveCopy = {
     local_body: { en: "Local body", ml: "തദ്ദേശ സ്ഥാപനം" },
     ward: { en: "Ward", ml: "വാർഡ്" },
   } as Record<string, Localized>,
-  /** Place names the API has no Malayalam for yet (the state of an executive office: "Minister, Kerala"). */
-  places: {
-    kerala: { en: "Kerala", ml: "കേരളം" },
-  },
   ward: (n: number): Localized => ({ en: `Ward ${n}`, ml: `വാർഡ് ${n}` }),
   constituencyNo: (n: number): Localized => ({ en: `Constituency no. ${n}`, ml: `മണ്ഡലം നമ്പർ ${n}` }),
   oneOfIn: (n: number, pc: Localized): Localized => ({
@@ -181,7 +177,6 @@ export const liveCopy = {
     } as Record<string, Localized>,
   },
   records: {
-    notStarted: { en: "Not started", ml: "തുടങ്ങിയിട്ടില്ല" },
     received: { en: "received", ml: "ലഭിച്ചു" },
     /** v1.2 `case_status` codes (declared status and court record). */
     caseStatus: {

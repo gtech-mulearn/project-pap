@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { sameOrigin } from "@/lib/same-origin";
 import {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
@@ -37,14 +38,6 @@ function answer(status: number, body: unknown, setCookies: string[] = []) {
   const headers = new Headers({ "Content-Type": "application/json", "Cache-Control": "no-store" });
   for (const c of setCookies) headers.append("Set-Cookie", c);
   return new Response(JSON.stringify(body), { status, headers });
-}
-
-/** A write from another site is refused even before the SameSite cookies would be. */
-function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  return URL.canParse(origin) && new URL(origin).host === host;
 }
 
 async function handle(request: Request, { params }: Params) {

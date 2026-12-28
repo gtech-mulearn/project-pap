@@ -35,17 +35,22 @@ type Person = {
   /** Portrait URL (API person.photo); the mock data has none, so its rows keep the initials. */
   photo?: string | null;
   party: PartyRef;
+  /** The party awaits a check: the "?" mark follows the party tag. */
+  partyAwaiting?: boolean;
   label: Localized;
   name: Localized;
   role: Localized;
 };
 
-type LocalBody = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string };
+/** `awaiting`: the name awaits a check (the "?" mark). */
+type LocalBody = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string; awaiting?: boolean };
 
 /** Fields shared by the 04 template's screens: assembly constituency and Lok Sabha constituency. */
 export type PlaceBase = {
   slug: string;
   name: Localized;
+  /** The name awaits a check (the "?" mark beside the title). */
+  nameAwaiting?: boolean;
   hero: { eyebrow: Localized; summary: Localized; facts: Localized[] };
   chain: ChainEntry[];
   peopleTitle: Localized;
@@ -60,6 +65,8 @@ export type PlaceBase = {
 export type LocalBodyPlace = {
   slug: string;
   name: Localized;
+  /** The name awaits a check (the "?" mark beside the title). */
+  nameAwaiting?: boolean;
   header: { eyebrow: Localized; summary: Localized };
   chain: ChainEntry[];
   /** Breadcrumb item between the district and this page (05: the assembly constituency, go:04). 06 has none. */
@@ -101,7 +108,7 @@ export type Place =
 export const placeCopy = {
   chainLabel: { en: "In charge here", ml: "ഇവിടെ ചുമതലയുള്ളവർ" },
   crumbs: {
-    kerala: { en: "Kerala", ml: "കേരളം" },
+    kerala: { en: "Keralam", ml: "കേരളം" },
     district: { en: "Ernakulam", ml: "എറണാകുളം" },
   },
   /** Anchor of the "Local bodies" block; the chain's local-bodies pill (go:04, this screen) jumps here. */
@@ -471,6 +478,8 @@ export function getPlace(slug: string): Place | undefined {
 export type Ward = {
   slug: string;
   name: Localized;
+  /** The name awaits a check (the "?" mark beside the title). */
+  nameAwaiting?: boolean;
   header: { eyebrow: Localized; summary: Localized };
   chain: ChainEntry[];
   /** Breadcrumb items between the district and this page (constituency go:04, local body go:05). */

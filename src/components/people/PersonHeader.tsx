@@ -1,8 +1,11 @@
+import Link from "next/link";
 import { PartyChip } from "@/components/badges";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 import { pick } from "@/lib/api/format";
-import { t, type Lang } from "@/lib/i18n";
+import { localePath, t, type Lang } from "@/lib/i18n";
 import type { PersonOverview } from "@/lib/person";
 import { localBodyCaption } from "@/lib/person/office";
+import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { OFFICE_TONE } from "./avatar.variants";
@@ -36,12 +39,31 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
       />
       <div className="flex min-w-0 flex-col">
         <p className="text-eyebrow text-emphasis uppercase">{eyebrow}</p>
-        <h1 className="text-person-name-phone desk:text-person-name">{name}</h1>
+        <h1 className="flex flex-wrap items-center gap-x-2.5 text-person-name-phone desk:text-person-name">
+          {name}
+          {person.awaiting?.name && <VerifyMark lang={lang} />}
+        </h1>
         <p className="mt-2 text-body font-bold text-copy">{role}</p>
         {(person.term || person.party) && (
           <p className="mt-1 flex flex-wrap items-center gap-2.5 text-body font-bold text-copy">
-            {person.term && <span>{t(lang, "person.term", person.term)}</span>}
-            {person.party && <PartyChip party={person.party} />}
+            {person.term && (
+              <span className="inline-flex items-center gap-1.5">
+                {t(lang, "person.term", person.term)}
+                {person.awaiting?.term && <VerifyMark lang={lang} />}
+              </span>
+            )}
+            {person.party && (
+              <span className="inline-flex items-center gap-1.5">
+                {person.partySlug ? (
+                  <Link href={localePath(lang, routes.party(person.partySlug))} className="rounded-pill focus-visible:outline-2">
+                    <PartyChip party={person.party} className="hover:opacity-90" />
+                  </Link>
+                ) : (
+                  <PartyChip party={person.party} />
+                )}
+                {person.awaiting?.party && <VerifyMark lang={lang} />}
+              </span>
+            )}
           </p>
         )}
       </div>

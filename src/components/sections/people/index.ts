@@ -17,6 +17,7 @@ export { PositionSection } from "./PositionSection";
 export { ProfileSection } from "./ProfileSection";
 export { ProjectsSection } from "./ProjectsSection";
 export { PromiseStatusBar } from "./PromiseStatusBar";
+export { SharedSlugView } from "./SharedSlugView";
 export { SourcesSection } from "./SourcesSection";
 export type {
   FundMeterProps,

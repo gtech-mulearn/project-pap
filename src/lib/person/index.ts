@@ -2,3 +2,4 @@ export { personFundsQuery, personOverviewQuery, personProjectsQuery, personPromi
 export type { PersonFund, PersonLink, PersonOverview, PersonProject, PersonPromise, PersonSource } from "./person.types";
 export { isLocalHead, isLocalOffice, isOffice, isWardOffice, loadOfficePage, LOCAL_HEADS, WARD_OFFICES } from "./page";
 export type { OfficePageParams } from "./page";
+export { loadSharedSlugPeople, sharedSlugPeople, type SharedSlugPerson } from "./shared-slug";

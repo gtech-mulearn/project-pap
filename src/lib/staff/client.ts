@@ -121,34 +121,6 @@ export type StaffUser = {
   roles: StaffGrant[];
 };
 
-/** One problem in a data sheet (§38). */
-export type SheetIssue = {
-  severity: "blocking" | "left_out" | "warning" | "note";
-  kind: string;
-  heading: string;
-  tab: string | null;
-  row: number | null;
-  where: string;
-  problem: string;
-  effect: string;
-  fix: string;
-};
-
-/** POST /collection-uploads/check and /collection-uploads (§38). */
-export type SheetReport = {
-  outcome: "ready" | "rejected" | "checks_failed" | "loaded";
-  can_upload?: boolean;
-  confirm_token?: string | null;
-  headline: string;
-  file: string;
-  template_version: string | null;
-  state: string | null;
-  totals: Record<"rows_read" | "rows_to_save" | "rows_left_out" | "blocking" | "left_out" | "warnings" | "notes" | "records_added" | "changes", number>;
-  tabs: { tab: string; rows_read: number; rows_to_save: number; rows_left_out: number; warnings: number; notes: number; problems: number }[];
-  issues: SheetIssue[];
-  will_add: Record<string, unknown>;
-};
-
 /** A refused or failed staff call: the API's error code, message and details (§6, §29 "Edit error codes"). */
 export class StaffError extends Error {
   constructor(
@@ -189,7 +161,7 @@ export async function staff<T>(
   const url = `/api/staff/${path}${check ? `${path.includes("?") ? "&" : "?"}check=1` : ""}`;
   let res: Response;
   try {
-    // A FormData body (a data sheet upload) goes as multipart, with the boundary the browser sets.
+    // A FormData body (a file upload) goes as multipart, with the boundary the browser sets.
     const form = body instanceof FormData;
     res = await fetch(url, {
       method,
@@ -228,15 +200,20 @@ const hasRole = (me: Me, ...roles: StaffRole[]) => me.roles.some((r) => r.role =
 
 /** Add, correct, withdraw, restore records; clear a field. */
 export const canEdit = (me: Me) => hasRole(me, "editor");
+/** Import CSV on a kind's page (§29): editors, and extractors too (backend answer, 23-12-2026). */
+export const canImport = (me: Me) => hasRole(me, "editor", "extractor");
 /** The Verified action. */
 export const canVerify = (me: Me) => hasRole(me, "checker");
-/** Data sheet upload (§38). */
-export const canUpload = (me: Me) => hasRole(me, "extractor");
 /** Staff accounts and roles (GET /users): admins only. */
 export const canAdmin = (me: Me) => me.roles.some((r) => r.role === "admin");
 
 /** "editor · kl", "admin · national". */
-export const roleLabels = (me: Me) => me.roles.map((r) => `${r.role} · ${r.state ?? "national"}`);
+/** State codes in roles, in words. shortcut: Kerala only, as PAP covers only Kerala today; add a state here when it is covered. */
+export const STATE_NAMES: Record<string, string> = { kl: "Keralam" };
+const ROLE_WORDS: Record<string, string> = { admin: "Admin", editor: "Editor", checker: "Checker", extractor: "Extractor" };
+/** "Admin · all states", "Editor · Keralam". */
+export const roleLabels = (me: Me) =>
+  me.roles.map((r) => `${ROLE_WORDS[r.role] ?? r.role} · ${r.state ? (STATE_NAMES[r.state] ?? r.state.toUpperCase()) : "all states"}`);
 
 // ---- Values (§29 "Value types"): read what the form holds into what the API takes.
 
@@ -249,6 +226,15 @@ const PHONE = /(^|\D)(\+?91)?[6-9]\d{9}(\D|$)/;
  * The form's text for one field → the value to send, or the problem. "" is no value (`value` undefined); whether a
  * value is required is checked by the caller. The API checks again and its answer wins.
  */
+/** A date typed as staff write it, day first (31-03-2026, 31/3/2026 or 31.03.2026), as the API's YYYY-MM-DD; anything else as typed. */
+export function dmyToIso(text: string): string {
+  const m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(text.trim());
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : text.trim();
+}
+
+/** A stored date (YYYY-MM-DD) as the form shows it: 31-03-2026. */
+export const isoToDmy = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join("-") : iso);
+
 export function parseValue(field: FieldSpec, raw: string): { value?: unknown; error?: string } {
   const text = raw.trim();
   if (text === "") return {};
@@ -261,8 +247,9 @@ export function parseValue(field: FieldSpec, raw: string): { value?: unknown; er
     case "plain":
       return { value: text };
     case "date": {
-      const ok = /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
-      return ok ? { value: text } : { error: "Use a real date as YYYY-MM-DD." };
+      const iso = dmyToIso(text);
+      const ok = /^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(`${iso}T00:00:00Z`).toISOString().startsWith(iso);
+      return ok ? { value: iso } : { error: "Use a real date as DD-MM-YYYY, such as 31-03-2026." };
     }
     case "year":
       return /^\d{4}$/.test(text) ? { value: Number(text) } : { error: "Use a four-digit year." };
