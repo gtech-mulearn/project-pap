@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LiveProject } from "@/lib/api";
+import { formatPaise } from "@/lib/api/format";
+import { formatDate } from "@/lib/dates";
 import { ProjectView } from "./ProjectView";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ back: () => {}, push: () => {} }) }));
@@ -76,5 +78,57 @@ describe("ProjectView sources (#63)", () => {
   it("shows no title link when the title has no source", () => {
     render(<ProjectView lang="en" project={{ ...project, titleSource: undefined }} />);
     expect(screen.queryByRole("link", { name: "Source of the title" })).toBeNull();
+  });
+});
+
+// Shaped like GET /works/pap-work:kl/mplads/ws-mp352-2025-2026-163423: fully paid, completion reported, still in progress.
+const reported: LiveProject = {
+  ...project,
+  title: { en: "Completion work of Govt.Boys HSS, North Paravur", ml: "Completion work of Govt.Boys HSS, North Paravur" },
+  sanctionedPaise: 87317900,
+  spentPaise: 87317900,
+  trail: [
+    { type: "administrative_sanction", label: { en: "Administrative sanction", ml: "ഭരണാനുമതി" }, on: "2025-10-31", paise: 87317900, source: "9a01a6a3f8cd", awaiting: false },
+    { type: "other_payment", label: { en: "Payment", ml: "പണം നൽകി" }, on: "2025-10-31", paise: 70722000, source: "63de0221cd6e", awaiting: false },
+    { type: "other_payment", label: { en: "Payment", ml: "പണം നൽകി" }, on: "2026-03-11", paise: 16595900, source: "63de0221cd6e", awaiting: false },
+    { type: "completion_report", label: { en: "Completion reported", ml: "പൂർത്തീകരണം റിപ്പോർട്ട് ചെയ്തു" }, on: "2026-09-16", paise: null, source: "efd6aaaf43ba", awaiting: false },
+  ],
+};
+
+describe("ProjectView spent and steps (#101)", () => {
+  it("shows the spent amount beside the sanctioned one", () => {
+    render(<ProjectView lang="en" project={reported} />);
+    expect(screen.getByText("Spent")).toBeTruthy();
+    expect(screen.getAllByText(formatPaise(87317900, "en")).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("lists every step with its date, amount and source, oldest first", () => {
+    render(<ProjectView lang="en" project={reported} />);
+    const items = screen.getAllByRole("listitem").filter((li) => /Administrative sanction|Payment|Completion reported/.test(li.textContent ?? ""));
+    expect(items.map((li) => li.textContent)).toEqual([
+      `Administrative sanction · ${formatPaise(87317900, "en")}31 Oct 2025 · Source`,
+      `Payment · ${formatPaise(70722000, "en")}31 Oct 2025 · Source`,
+      `Payment · ${formatPaise(16595900, "en")}11 Mar 2026 · Source`,
+      `Completion reported${formatDate("2026-09-16", "en")} · Source`,
+    ]);
+    expect(items.map((li) => within(li).getByRole("link").getAttribute("href"))).toEqual([
+      "/source/9a01a6a3f8cd",
+      "/source/63de0221cd6e",
+      "/source/63de0221cd6e",
+      "/source/efd6aaaf43ba",
+    ]);
+  });
+
+  it("keeps the work in progress and names the completion report beside it", () => {
+    render(<ProjectView lang="en" project={reported} />);
+    expect(screen.getByText("In progress")).toBeTruthy();
+    expect(screen.getByText(`Completion reported on ${formatDate("2026-09-16", "en")}`)).toBeTruthy();
+  });
+
+  it("shows no spent card, steps or report line when the API gives none", () => {
+    render(<ProjectView lang="en" project={project} />);
+    expect(screen.queryByText("Spent")).toBeNull();
+    expect(screen.queryByText("Steps")).toBeNull();
+    expect(screen.queryByText(/Completion reported/)).toBeNull();
   });
 });

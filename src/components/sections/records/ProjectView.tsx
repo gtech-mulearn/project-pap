@@ -5,6 +5,7 @@ import { PlaceSection } from "@/components/sections/places/PlaceSection";
 import { OpinionBox } from "@/components/reader";
 import { liveCopy } from "@/data/live-copy";
 import { formatPaise } from "@/lib/api/format";
+import { formatDate } from "@/lib/dates";
 import { v6Href } from "@/lib/district";
 import { localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
@@ -45,7 +46,19 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
         ? { href: localePath(lang, routes.record(project.releasedSource)), label: t(lang, "records.project.releasedSource") }
         : undefined,
     },
+    project.spentPaise != null && {
+      id: "spent",
+      label: t(lang, "records.project.spent"),
+      value: formatPaise(project.spentPaise, lang),
+      awaitingVerification: project.spentAwaiting,
+      source: project.spentSource
+        ? { href: localePath(lang, routes.record(project.spentSource)), label: t(lang, "records.project.spentSource") }
+        : undefined,
+    },
   ].filter((c) => !!c);
+  const trail = project.trail ?? [];
+  // A portal completion report is not a completion certificate: the status stays, the report is named beside it.
+  const reportedOn = trail.findLast((s) => s.type === "completion_report")?.on;
 
   return (
     <RecordShell
@@ -78,6 +91,7 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
           <RecordBadge status={project.status} label={project.statusLabel[lang]} />
           {/* Figma: the steaming puttu perches on "In progress" only */}
           {project.status === "going" && <Glyph name="puttu-steam" size={58} className="-my-4" />}
+          {reportedOn && <span>{t(lang, "records.project.completionReported", { date: formatDate(reportedOn, lang) })}</span>}
           {/* The title's own document (#63); the Source box below lists every document the page cites. */}
           {project.titleSource && (
             <Link
@@ -122,6 +136,32 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
               <p className="text-note text-muted-foreground">{notAdded}</p>
             )}
           </PlaceSection>
+          {trail.length > 0 && (
+            <PlaceSection title={t(lang, "records.project.steps")}>
+              <ol className="flex flex-col gap-2">
+                {trail.map((step, i) => (
+                  <li key={i} className="rounded-md border-2 border-border bg-card px-3.5 py-3">
+                    <p className="text-row-title">
+                      {step.label[lang]}
+                      {step.paise !== null && <> · {formatPaise(step.paise, lang)}</>}
+                      {step.awaiting && <> <VerifyMark lang={lang} /></>}
+                    </p>
+                    <p className="text-row-meta text-muted-foreground">
+                      {step.on ? formatDate(step.on, lang) : liveCopy.notAddedYet[lang]}
+                      {step.source && (
+                        <>
+                          {" · "}
+                          <Link href={localePath(lang, routes.record(step.source))} className="underline underline-offset-4">
+                            {t(lang, "records.source")}
+                          </Link>
+                        </>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </PlaceSection>
+          )}
           {project.siteChecks && project.siteChecks.length > 0 && (
             <PlaceSection title={t(lang, "records.project.siteChecks")}>
               <p className="text-row-meta text-muted-foreground">{t(lang, "records.project.siteChecksNote")}</p>
