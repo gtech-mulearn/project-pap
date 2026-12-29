@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { KasavuBorder } from "@/components/art";
 import { localePath, t } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
 import { MuLearnBadge } from "./MuLearnBadge";
 import type { SiteFooterProps } from "./layout.types";
 
@@ -20,6 +21,7 @@ export function SiteFooter({ lang }: SiteFooterProps) {
         <div className="flex flex-wrap items-center gap-4.5">
           {/* Why this exists (02) and the Design system link (23) come back when those V6 pages are built. */}
           <nav className="flex items-center gap-4.5 font-bold">
+            <Link href={localePath(lang, routes.browse())}>{t(lang, "footer.browse")}</Link>
             <Link href={localePath(lang, "/about")}>{t(lang, "footer.about")}</Link>
           </nav>
           <MuLearnBadge lang={lang} />
