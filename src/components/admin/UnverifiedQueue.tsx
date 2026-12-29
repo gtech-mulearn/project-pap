@@ -409,7 +409,7 @@ function KindTabs({ kind }: { kind: string }) {
   );
 }
 
-function SourceLink({ id, text }: { id: string; text: string }) {
+export function SourceLink({ id, text }: { id: string; text: string }) {
   return (
     <a href={`/source/${encodeURIComponent(id)}`} target="_blank" rel="noreferrer" title={`Source ${id}, opens in a new tab`} className="inline-flex items-center gap-1 whitespace-nowrap underline underline-offset-4">
       {text}
@@ -445,7 +445,7 @@ export function replacedValue(field: RecordField): { value: unknown } | null {
   return before && before.value !== null && JSON.stringify(before.value) !== JSON.stringify(now.value) ? { value: before.value } : null;
 }
 
-function FieldValue({ field, value }: { field: RecordField; value: unknown }) {
+export function FieldValue({ field, value }: { field: RecordField; value: unknown }) {
   return field.type === "ref" && typeof value === "string" && !field.literals?.includes(value) ? <RefName id={value} /> : <>{shownText(field, value)}</>;
 }
 
@@ -453,14 +453,17 @@ function FieldValue({ field, value }: { field: RecordField; value: unknown }) {
  * One record's Verify: its waiting values, what each replaced and its source, then Confirm. This is the preview, so
  * exactly the claims listed are sent (`fields` and `expected`): a value changed meanwhile is refused, not verified.
  */
-function VerifyOne({ item, kindName, onClose, onVerified }: { item: ToVerify; kindName: string; onClose: () => void; onVerified: () => void }) {
+export function VerifyOne({ item, kindName, onRecord, onClose, onVerified }: { item: ToVerify; kindName: string; /** Opened on the record itself: no link to it. */ onRecord?: boolean; onClose: () => void; onVerified: () => void }) {
   const queryClient = useQueryClient();
   const record = useQuery(recordQuery(item.id));
   const waiting = record.data?.fields.filter((f) => f.shown && !f.shown.verified) ?? [];
+  /** Values left out of this step: every value starts ticked. */
+  const [left, setLeft] = useState<Set<string>>(new Set());
+  const chosen = waiting.filter((f) => !left.has(f.key));
   const title = item.label ?? <LinkedName record={record.data} fallback={item.id} />;
   const verify = useMutation({
     mutationFn: () => {
-      const expected = Object.fromEntries(waiting.map((f) => [f.key, f.shown!.claim_id]));
+      const expected = Object.fromEntries(chosen.map((f) => [f.key, f.shown!.claim_id]));
       return staff<VerifyAnswer>("verify", { method: "POST", body: { items: [{ id: item.id, fields: Object.keys(expected), expected }] } });
     },
     onSuccess: async (answer) => {
@@ -473,7 +476,7 @@ function VerifyOne({ item, kindName, onClose, onVerified }: { item: ToVerify; ki
   });
   const refused = verify.data?.verified_records === 0 ? (verify.data.skipped[0]?.message ?? "Nothing was verified.") : null;
   return (
-    <Popup title={title} description={`${kindName}. Compare each value with its source before you confirm.`} busy={verify.isPending} onClose={onClose}>
+    <Popup title={title} description={`${kindName}. Compare each value with its source${waiting.length > 1 ? " and untick any you are not sure of" : ""}.`} busy={verify.isPending} onClose={onClose}>
       {record.isPending && <Loading />}
       <ErrorNote error={record.error} />
       {record.data && waiting.length === 0 && <p className="text-note">Nothing is waiting on this record any more.</p>}
@@ -483,11 +486,31 @@ function VerifyOne({ item, kindName, onClose, onVerified }: { item: ToVerify; ki
             const before = replacedValue(f);
             return (
               <div key={f.key} className="grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-0.5 py-3">
-                <dt className="text-row-meta text-muted-foreground">{f.label}</dt>
+                <dt className="text-row-meta text-muted-foreground">
+                  {waiting.length > 1 ? (
+                    <label className="flex w-fit cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="size-5 shrink-0 cursor-pointer accent-foreground"
+                        disabled={verify.isPending}
+                        checked={!left.has(f.key)}
+                        onChange={(e) => {
+                          const next = new Set(left);
+                          if (e.target.checked) next.delete(f.key);
+                          else next.add(f.key);
+                          setLeft(next);
+                        }}
+                      />
+                      {f.label}
+                    </label>
+                  ) : (
+                    f.label
+                  )}
+                </dt>
                 <dd className="row-span-2 self-center">
                   {f.shown!.source ? <SourceLink id={f.shown!.source} text="Open source" /> : <span className="text-muted-foreground">No source linked</span>}
                 </dd>
-                <dd className="min-w-0 break-words" lang={f.language}>
+                <dd className={cn("min-w-0 break-words", waiting.length > 1 && "pl-7", left.has(f.key) && "opacity-50")} lang={f.language}>
                   {before && (
                     <span className="block text-muted-foreground">
                       <span className="sr-only">Before: </span>
@@ -513,14 +536,16 @@ function VerifyOne({ item, kindName, onClose, onVerified }: { item: ToVerify; ki
       )}
       <ErrorNote error={verify.error} />
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <Link href={`/admin/record?id=${encodeURIComponent(item.id)}`} className="mr-auto text-note underline underline-offset-4">
-          Open full record
-        </Link>
+        {!onRecord && (
+          <Link href={`/admin/record?id=${encodeURIComponent(item.id)}`} className="mr-auto text-note underline underline-offset-4">
+            Open full record
+          </Link>
+        )}
         <Button type="button" variant="outline" disabled={verify.isPending} onClick={onClose}>
           Cancel
         </Button>
-        <Button type="button" disabled={verify.isPending || record.isFetching || waiting.length === 0} onClick={() => verify.mutate()}>
-          {verify.isPending ? "Verifying…" : `Verify ${waiting.length === 1 ? "1 value" : `${waiting.length} values`}`}
+        <Button type="button" disabled={verify.isPending || record.isFetching || chosen.length === 0} onClick={() => verify.mutate()}>
+          {verify.isPending ? "Verifying…" : `Verify ${chosen.length === 1 ? "1 value" : `${chosen.length} values`}`}
         </Button>
       </div>
     </Popup>
@@ -528,7 +553,7 @@ function VerifyOne({ item, kindName, onClose, onVerified }: { item: ToVerify; ki
 }
 
 /** The last step before values are verified: what will happen, then Confirm (N17). */
-function ConfirmVerify({ preview, names, everything, busy, onConfirm, onCancel }: { preview: VerifyAnswer; names: Map<string, string>; everything: boolean; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
+export function ConfirmVerify({ preview, names, everything, busy, onConfirm, onCancel }: { preview: VerifyAnswer; names: Map<string, string>; everything: boolean; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
   return (
     <Popup
       title={preview.verified_records === 0 ? "Nothing can be verified" : `Verify ${num(preview.verified_records)} ${preview.verified_records === 1 ? "record" : "records"}?`}

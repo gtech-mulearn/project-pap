@@ -1,11 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { CheckIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { buttonVariants } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { canEdit, offerTarget, recordPath, staff, type KindSpec, type NextOffer, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { BulkAdd } from "./BulkAdd";
@@ -67,54 +69,72 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
         : null;
 
   return (
-    <section className="flex flex-col gap-5">
-      <Crumbs
-        items={[
-          ...(field && parent && parentRecord.data ? [...kindCrumbs(kinds.data, parentRecord.data.kind), { label: parentTitle ?? "…", href: recordHref(parent) }] : kindCrumbs(kinds.data, kind)),
-          { label: `Add ${name.toLowerCase()}` },
-        ]}
-      />
-      <h1 className="text-section-title font-bold">Add {name.toLowerCase()}</h1>
+    <section className="flex max-w-5xl flex-col gap-5">
+      <div>
+        <Crumbs
+          items={[
+            ...(field && parent && parentRecord.data ? [...kindCrumbs(kinds.data, parentRecord.data.kind), { label: parentTitle ?? "…", href: recordHref(parent) }] : kindCrumbs(kinds.data, kind)),
+            { label: `Add ${name.toLowerCase()}` },
+          ]}
+        />
+        <h1 className="mt-1 text-district-name">Add {name.toLowerCase()}</h1>
+        {!saved && (
+          <p className="text-note text-muted-foreground">
+            {field && parent ? (
+              <>
+                For <strong className="text-foreground">{parentTitle ?? "…"}</strong>; the link is filled in for you. Preview it before anything is saved.
+              </>
+            ) : (
+              "Fill in the fields, say where they come from, then preview. Nothing is saved until you confirm."
+            )}
+          </p>
+        )}
+      </div>
 
       {saved ? (
         <NextOffers saved={saved} kinds={kinds.data} />
       ) : (
         <>
-          {field && parent && (
-            <p className="rounded-md border-2 border-border bg-card p-3 text-note">
-              {field.label}: <strong>{parentTitle ?? "…"}</strong>. The new {name.toLowerCase()} is linked to it automatically.
-            </p>
-          )}
           {bulkMode && parent && (
-            <div className="flex flex-wrap gap-4 text-note" role="radiogroup" aria-label="How many to add">
-              <label className="flex items-center gap-2">
-                <input type="radio" name="add-how" checked={!bulk} onChange={() => setBulk(false)} />
-                One {name.toLowerCase()}
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="add-how" checked={bulk} onChange={() => setBulk(true)} />
-                {bulkMode === "contests" ? "A contest for every seat, in one step" : "A range of wards, in one step"}
-              </label>
+            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="How many to add">
+              {[
+                { on: false, label: `One ${name.toLowerCase()}`, hint: "Fill in every detail of it now" },
+                bulkMode === "contests"
+                  ? { on: true, label: "Every seat at once", hint: "One contest for each seat of this election" }
+                  : { on: true, label: "A range of wards", hint: "Ward 1 to the last, in one step" },
+              ].map((c) => (
+                <label
+                  key={c.label}
+                  className={cn(
+                    "cursor-pointer rounded-md border-2 px-4 py-3 text-note focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-label",
+                    bulk === c.on ? "border-foreground bg-secondary" : "border-border bg-card hover:bg-accent",
+                  )}
+                >
+                  <input type="radio" name="add-how" className="sr-only" checked={bulk === c.on} onChange={() => setBulk(c.on)} />
+                  <span className="block font-bold">{c.label}</span>
+                  <span className="block text-row-meta text-muted-foreground">{c.hint}</span>
+                </label>
+              ))}
             </div>
           )}
-          <p className="text-note text-muted-foreground">
-            Fill in the required fields and cite a source. Preview the change first: nothing is saved until you confirm it.
-          </p>
-          {bulkMode && parent && bulk ? (
-            <BulkAdd mode={bulkMode} parent={parent} prefillSource={source} onDone={() => router.push(recordHref(parent))} />
-          ) : (
-            <RecordForm
-              kind={spec}
-              parent={field && parent ? { id: parent, field: field.key } : undefined}
-              prefill={prefill}
-              prefillSource={source}
-              onSaved={(id, answer) => {
-                toast.success(`${name} added. Its values show a ? until a checker verifies them.`);
-                if (answer.next?.length) setSaved({ id, next: answer.next });
-                else router.push(recordHref(id));
-              }}
-            />
-          )}
+          <div className="rounded-md border-2 border-border bg-card px-4 pt-5 sm:px-6">
+            {bulkMode && parent && bulk ? (
+              <BulkAdd mode={bulkMode} parent={parent} prefillSource={source} onDone={() => router.push(recordHref(parent))} onCancel={() => router.push(recordHref(parent))} />
+            ) : (
+              <RecordForm
+                kind={spec}
+                parent={field && parent ? { id: parent, field: field.key } : undefined}
+                prefill={prefill}
+                prefillSource={source}
+                onCancel={() => router.push(field && parent ? recordHref(parent) : `/admin?kind=${encodeURIComponent(kind)}`)}
+                onSaved={(id, answer) => {
+                  toast.success(`${name} added. Its values show a ? until a checker verifies them.`);
+                  if (answer.next?.length) setSaved({ id, next: answer.next });
+                  else router.push(recordHref(id));
+                }}
+              />
+            )}
+          </div>
         </>
       )}
     </section>
@@ -124,9 +144,20 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
 /** The `next` offers of a save (A33): each opens the add page already filled in. */
 export function NextOffers({ saved, kinds }: { saved: { id: string; next: NextOffer[] }; kinds: KindSpec[] }) {
   return (
-    <section aria-label="What to add next" className="flex flex-col gap-3 rounded-md border-2 border-foreground bg-card p-4 text-note">
-      <p className="font-bold">Saved. You may want to add these next:</p>
-      <ul className="flex flex-col gap-3">
+    <section aria-label="What to add next" className="flex flex-col gap-4 rounded-md border-2 border-border bg-card p-5 text-note">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="inline-flex items-center gap-2 text-brand">
+            <CheckIcon aria-hidden className="size-5" />
+            Saved
+          </h2>
+          <p className="text-muted-foreground">You may want to add these next. The form opens already filled in.</p>
+        </div>
+        <Button asChild variant="outline" size="back" className="h-10 px-4">
+          <Link href={recordHref(saved.id)}>Open the new record</Link>
+        </Button>
+      </div>
+      <ul className="flex flex-col divide-y-2 divide-line border-t-2 border-line">
         {saved.next.map((o) => {
           const t = offerTarget(o);
           const labels = fieldLabels(kinds.find((k) => k.kind === t?.kind)?.fields ?? []);
@@ -141,23 +172,24 @@ export function NextOffers({ saved, kinds }: { saved: { id: string; next: NextOf
               ...(t.bulk && { bulk: "1" }),
             })}`;
           return (
-            <li key={`${o.action}/${o.path}`} className="flex flex-col gap-1">
-              {href ? (
-                <Link className={buttonVariants({ variant: "outline" })} href={href}>
-                  {o.label}
-                </Link>
-              ) : (
+            <li key={`${o.action}/${o.path}`} className="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
+              <div className="min-w-0">
                 <strong>{o.label}</strong>
+                {o.note && <span className="block text-muted-foreground">{o.note}</span>}
+                {(o.missing?.length ?? 0) > 0 && <span className="block text-row-meta text-muted-foreground">Still to pick: {o.missing!.map((k) => labels[k] ?? k).join(", ")}.</span>}
+              </div>
+              {href && (
+                <Button asChild size="back" className="h-10 gap-2 px-4">
+                  <Link href={href} aria-label={o.label}>
+                    <PlusIcon aria-hidden className="size-4" />
+                    Add
+                  </Link>
+                </Button>
               )}
-              {o.note && <span className="text-muted-foreground">{o.note}</span>}
-              {(o.missing?.length ?? 0) > 0 && <span>Still to pick: {o.missing!.map((k) => labels[k] ?? k).join(", ")}.</span>}
             </li>
           );
         })}
       </ul>
-      <Link className="self-start underline" href={recordHref(saved.id)}>
-        Open the new record
-      </Link>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ChevronDownIcon } from "lucide-react";
 import { useDeferredValue, useId, useState } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -89,10 +90,12 @@ export function SearchSelect({
         aria-controls={listId}
         aria-autocomplete="list"
         aria-invalid={invalid}
+        // "Change" swaps the picked choice for this box: typing starts at once.
+        autoFocus={!!value}
         aria-describedby={describedBy}
         aria-activedescendant={open && shown[active] ? `${listId}-${active}` : undefined}
         autoComplete="off"
-        className={inputClass}
+        className={cn(inputClass, "pr-9")}
         placeholder={placeholder ?? (search ? "Type to search" : "Type to filter, or pick from the list")}
         value={text}
         onFocus={() => setOpen(true)}
@@ -116,6 +119,7 @@ export function SearchSelect({
           } else if (e.key === "Escape") setOpen(false);
         }}
       />
+      <ChevronDownIcon aria-hidden className="pointer-events-none absolute top-3 right-3 size-4 text-muted-foreground" />
       {open && (
         <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-md border-2 border-border bg-card shadow-md">
           {value && (
@@ -127,6 +131,7 @@ export function SearchSelect({
           {shown.map((o, i) => (
             <li
               key={o.value}
+              ref={i === active ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={o.value === value}

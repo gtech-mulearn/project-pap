@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { recordPath, staff } from "@/lib/staff/client";
-import { ErrorNote, Labelled, REASON_MAX, inputClass, useKinds } from "./parts";
+import { ErrorNote, Labelled, Popup, REASON_MAX, actionBarClass, inputClass, useKinds } from "./parts";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
 
 type Item = { id: string; label?: string } | string;
@@ -18,7 +18,7 @@ const itemText = (i: Item) => (typeof i === "string" ? i : (i.label ?? i.id));
  * Add many records in one step, all or nothing (A33): a contest for every seat of a general election, or a range of a
  * local body's wards. Previewed with ?check=1 first; records that exist are listed and not added again.
  */
-export function BulkAdd({ mode, parent, prefillSource, onDone }: { mode: "contests" | "wards"; parent: string; prefillSource?: string; onDone: () => void }) {
+export function BulkAdd({ mode, parent, prefillSource, onDone, onCancel }: { mode: "contests" | "wards"; parent: string; prefillSource?: string; onDone: () => void; onCancel: () => void }) {
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState("");
   const [year, setYear] = useState("");
@@ -34,6 +34,8 @@ export function BulkAdd({ mode, parent, prefillSource, onDone }: { mode: "contes
   const touch = () => (setPreview(null), setError(null));
   const what = mode === "contests" ? "contests" : "wards";
   const kinds = useKinds();
+  const added = preview?.added ?? [];
+  const there = preview?.already_there ?? [];
 
   const send = async (check: boolean) => {
     const src = readSource(source);
@@ -88,7 +90,7 @@ export function BulkAdd({ mode, parent, prefillSource, onDone }: { mode: "contes
         </div>
       )}
       <SourceBox value={source} editing={false} kind={kinds.data?.find((k) => k.kind === (mode === "contests" ? "contest" : "ward"))} reason={reason} onChange={(s) => (setSource(s), touch())} />
-      <Labelled id="bulk-reason" label="Reason (required)" hint="Stored with every record added.">
+      <Labelled id="bulk-reason" label="Why are you adding them? (required)" hint="Kept in the history of every record added.">
         <textarea id="bulk-reason" className={cn(inputClass, "h-20 py-2")} maxLength={REASON_MAX} value={reason} onChange={(e) => (setReason(e.target.value), touch())} />
       </Labelled>
 
@@ -98,39 +100,52 @@ export function BulkAdd({ mode, parent, prefillSource, onDone }: { mode: "contes
         </p>
       )}
       <ErrorNote error={error} />
-      {preview && (
-        <section aria-label="Preview" className="rounded-md border-2 border-foreground bg-card p-4 text-note">
-          <p className="font-bold">
-            Preview: nothing is saved yet. {preview.added?.length ?? 0} {what} will be added.
-          </p>
-          {(preview.added?.length ?? 0) > 0 && (
-            <ul className="mt-2 max-h-64 list-disc overflow-y-auto pl-5">
-              {preview.added!.map((i) => (
-                <li key={itemText(i)}>{itemText(i)}</li>
-              ))}
-            </ul>
-          )}
-          {(preview.already_there?.length ?? 0) > 0 && (
-            <>
-              <p className="mt-2 font-bold">Already in PAP, so not added again ({preview.already_there!.length}):</p>
-              <ul className="mt-1 max-h-40 list-disc overflow-y-auto pl-5 text-muted-foreground">
-                {preview.already_there!.map((i) => (
-                  <li key={itemText(i)}>{itemText(i)}</li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      )}
-
-      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t-2 border-border bg-background py-3">
-        <Button type="submit" variant={preview ? "outline" : "default"} disabled={busy}>
-          {busy && !preview ? "Checking…" : preview ? "Preview again" : "Preview"}
+      <div className={actionBarClass}>
+        <Button type="submit" size="back" className="h-10 px-5" disabled={busy}>
+          {busy && !preview ? "Checking…" : "Preview"}
         </Button>
-        <Button type="button" disabled={busy || !preview || !preview.added?.length} onClick={() => void send(false)}>
-          {busy && preview ? "Saving…" : `Add all ${what}`}
+        <Button type="button" variant="outline" size="back" className="h-10 px-4" disabled={busy} onClick={onCancel}>
+          Cancel
         </Button>
+        <span className="text-row-meta text-muted-foreground">Nothing is saved until you confirm the preview.</span>
       </div>
+
+      {preview && (
+        <Popup
+          title={added.length ? `Add ${added.length.toLocaleString("en-IN")} ${what}?` : `No new ${what} to add`}
+          description={added.length ? "Nothing is saved yet. Either all of them are added, or none." : "Every one of them is already in PAP."}
+          busy={busy}
+          onClose={() => setPreview(null)}
+        >
+          {added.length > 0 && <ItemList items={added} />}
+          {there.length > 0 && (
+            <details className="text-note">
+              <summary className="cursor-pointer font-bold">
+                {there.length.toLocaleString("en-IN")} already in PAP, not added again
+              </summary>
+              <ItemList items={there} />
+            </details>
+          )}
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setPreview(null)}>
+              Back to the form
+            </Button>
+            {added.length > 0 && (
+              <Button type="button" disabled={busy} onClick={() => void send(false)}>
+                {busy ? "Saving…" : `Add all ${added.length.toLocaleString("en-IN")}`}
+              </Button>
+            )}
+          </div>
+        </Popup>
+      )}
     </form>
   );
 }
+
+const ItemList = ({ items }: { items: Item[] }) => (
+  <ul className="mt-1 max-h-64 list-disc overflow-y-auto rounded-md border-2 border-line py-2 pr-3 pl-8 text-note">
+    {items.map((i) => (
+      <li key={itemText(i)}>{itemText(i)}</li>
+    ))}
+  </ul>
+);

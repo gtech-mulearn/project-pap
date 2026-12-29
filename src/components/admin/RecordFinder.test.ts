@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WORKED_OUT, activeFilters, cellText, tableQuery, workedText } from "./RecordFinder";
+import { WORKED_OUT, activeFilters, cellText, shownCell, tableColumns, tableQuery, workedText } from "./RecordFinder";
 
 describe("table cells", () => {
   it("shows the readable label, else the value in words", () => {
@@ -44,5 +44,30 @@ describe("table address", () => {
       ["withdrawn", "Live only"],
       ["gender_code", "Gender: Female"],
     ]);
+  });
+});
+
+describe("shownCell", () => {
+  const field = (type: string) => ({ key: "x", type, label: "X", required: false });
+  it("writes dates and paise as people do, and keeps a label", () => {
+    expect(shownCell({ value: "2026-05-05" }, field("date"))).toBe("5 May 2026");
+    expect(shownCell({ value: 12500000 }, field("paise"))).not.toBe("12500000");
+    expect(shownCell({ value: "2026-05-05", label: "Start" }, field("date"))).toBe("Start");
+    expect(shownCell({ value: "plain" }, field("text"))).toBe("plain");
+  });
+});
+
+describe("tableColumns", () => {
+  it("drops a column that repeats the name and puts its Malayalam under the name", () => {
+    const rows = [{ label: "A", values: { "name.en": { value: "A" }, "name.ml": { value: "അ" }, colour: { value: "red" } } }];
+    expect(tableColumns(["name.en", "name.ml", "colour"], rows)).toEqual({ shown: ["colour"], ml: "name.ml" });
+  });
+  it("leaves out ID parts and stops at what fits", () => {
+    expect(tableColumns(["term_key", "a", "b", "c", "d", "e", "f"], []).shown).toEqual(["a", "b", "c", "d"]);
+    expect(tableColumns(["a", "b", "c", "d"], [], 3).shown).toEqual(["a", "b"]);
+  });
+  it("keeps both when the name says something else", () => {
+    const rows = [{ label: "A (B)", values: { "name.en": { value: "A" }, "name.ml": { value: "അ" } } }];
+    expect(tableColumns(["name.en", "name.ml"], rows)).toEqual({ shown: ["name.en", "name.ml"], ml: null });
   });
 });

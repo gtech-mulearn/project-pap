@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -20,11 +21,11 @@ import {
   type NextOffer,
   type RecordDetail,
 } from "@/lib/staff/client";
-import { fieldLabels } from "./catalogue";
+import { fieldLabels, splitLabel } from "./catalogue";
 import { DataTable } from "./DataTable";
 import { FieldInput, groupRupees, optionLabel } from "./FieldInput";
 import { fieldApplies } from "./hints";
-import { ErrorNote, Labelled, REASON_MAX, WarningList, codesToAccept, inputClass, useRecordTitle, withAccepted, type SaveWarning } from "./parts";
+import { ErrorNote, Labelled, Popup, REASON_MAX, actionBarClass, WarningList, codesToAccept, inputClass, useRecordTitle, withAccepted, type SaveWarning } from "./parts";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
 
 type Change = { field: string; before: { value: unknown } | null; after: { value: unknown } | null };
@@ -59,11 +60,16 @@ const readDraft = (raw: string | null): Draft | null => {
   }
 };
 
+/** At most this many optional fields are shown on a new record before "Show … optional fields". */
+const OPTIONAL_SHOWN = 4;
+
 /**
  * Add a record (`record` absent: POST /kinds/{kind}/records, a source required) or correct one (PATCH /records/{id}
  * with only the changed fields and, as `expected`, the claim each changed field showed). Both are previewed with
  * ?check=1 first and saved only on "Confirm and save" (admin notes N17). Added on its `parent`'s page (A33, N50), it
  * goes to POST /records/{parent}/add/{kind}: the server fills the parent field, so it is neither shown nor sent.
+ * `onRemove` offers to remove a stored optional value (its own request, asked for in a pop-up by the page); `onCancel`
+ * adds a Cancel button.
  * `prefill` and `prefillSource` start a new record with values (and a source ID) already filled in, such as a `next` offer.
  */
 export function RecordForm({
@@ -73,6 +79,8 @@ export function RecordForm({
   prefill = {},
   prefillSource,
   onSaved,
+  onRemove,
+  onCancel,
 }: {
   kind: KindSpec;
   record?: RecordDetail;
@@ -80,6 +88,8 @@ export function RecordForm({
   prefill?: Record<string, unknown>;
   prefillSource?: string;
   onSaved: (id: string, answer: WriteAnswer) => void;
+  onRemove?: (key: string) => void;
+  onCancel?: () => void;
 }) {
   const editing = !!record;
   // A source cites itself: its form has no Source box (admin notes N39, A30).
@@ -182,12 +192,18 @@ export function RecordForm({
     if (typeof start === "string") fillEmpty("start_on", isoToDmy(start));
   };
 
+  /** A field that was refused is fresh again once it is changed. */
+  const forget = (key: string) => setProblems((p) => Object.fromEntries(Object.entries(p).filter(([k]) => k !== key && k !== "form")));
   const touch = () => {
     setPreview(null);
     setError(null);
   };
 
+  const [allFields, setAllFields] = useState(false);
   const visible = fields.filter((f) => fieldApplies(kind.kind, f.key, values));
+  const optional = visible.filter((f) => !f.required);
+  // A new record asks for what it needs first: a long list of optional fields starts folded, but never one that is filled in.
+  const folded = editing || allFields || optional.length <= OPTIONAL_SHOWN + 1 ? [] : optional.slice(OPTIONAL_SHOWN).filter((f) => !(values[f.key] ?? "") && !problems[f.key]);
   const applies = (f: FieldSpec) => fieldApplies(kind.kind, f.key, values);
 
   /** The request body, or the problems found before sending. */
@@ -204,7 +220,7 @@ export function RecordForm({
       if (parsed.error) found[f.key] = f.type === "paise" ? "Give the amount in rupees, in figures: 1,20,00,000 or 1200000.50." : parsed.error;
       else if (editing) {
         if (parsed.value === undefined) {
-          found[f.key] = f.required ? "This field is required." : "To remove a value, use Clear on the record page.";
+          found[f.key] = f.required ? "This field is required." : onRemove ? "To take the value off, put it back and press Remove value." : "To take a value off, open the record itself and press Remove value.";
           continue;
         }
         out[f.key] = parsed.value;
@@ -238,6 +254,7 @@ export function RecordForm({
     const { body, problems: found } = build();
     setProblems(found);
     if (!body) {
+      setAllFields(true); // a problem can be on a folded field
       // The sticky action bar can hide the message: bring the first problem into view (and focus it when it is a field).
       requestAnimationFrame(() => {
         const first = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true'], p.text-destructive");
@@ -268,6 +285,8 @@ export function RecordForm({
     } catch (err) {
       setPreview(null);
       setError(err);
+      // The refusal is told above the buttons: bring it into view.
+      requestAnimationFrame(() => formRef.current?.querySelector("[role='alert']")?.scrollIntoView({ block: "center" }));
       if (err instanceof StaffError) {
         const found = err.fieldErrors;
         // A refused source detail comes as a 400 whose message names it (`source.title_ml`, details null): show it in the Source box.
@@ -301,31 +320,30 @@ export function RecordForm({
       }}
     >
       {offerDraft && (
-        <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border-2 border-foreground bg-card p-3 text-note">
-          <span>You have an unsaved draft of this form in this browser.</span>
-          <Button type="button" variant="outline" onClick={() => (setValues({ ...initial, ...draft!.values }), setReason(draft!.reason), setDraftDone(true), touch())}>
-            Restore it
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-md bg-secondary px-4 py-3 text-note">
+          <span className="mr-auto">
+            <strong>You have an unsaved draft of this form.</strong> Its source is not kept.
+          </span>
+          <Button type="button" size="back" className="h-9 px-4" onClick={() => (setValues({ ...initial, ...draft!.values }), setReason(draft!.reason), setDraftDone(true), touch())}>
+            Continue it
           </Button>
-          <Button type="button" variant="ghost" onClick={() => (localStorage.removeItem(draftKey), setDraftDone(true))}>
-            Discard it
+          <Button type="button" variant="ghost" size="back" className="h-9 px-4" onClick={() => (localStorage.removeItem(draftKey), setDraftDone(true))}>
+            Discard
           </Button>
-          <span className="text-row-meta text-muted-foreground">The Source box is not kept in a draft.</span>
         </div>
       )}
       {[
-        { title: "Required", list: visible.filter((f) => f.required) },
-        { title: "Optional", list: visible.filter((f) => !f.required) },
+        { title: "Required", list: visible.filter((f) => f.required), folded: 0 },
+        { title: "Optional", list: optional.filter((f) => !folded.includes(f)), folded: folded.length },
       ].map(
         (group) =>
           group.list.length > 0 && (
             <fieldset key={group.title} className="flex flex-col gap-3">
-              <legend className="mb-2 text-row-title font-bold">
-                {group.title} ({group.list.length})
-              </legend>
+              <legend className="mb-3 text-brand">{group.title}</legend>
               <div className="grid gap-4 md:grid-cols-2">
                 {group.list.map((f) => (
+                  <div key={f.key} className="relative min-w-0">
                   <FieldInput
-                    key={f.key}
                     kind={kind.kind}
                     idPrefix={editing ? "edit" : "new"}
                     field={f}
@@ -336,12 +354,25 @@ export function RecordForm({
                     onBlur={() => checkField(f)}
                     onChange={(v) => {
                       setValues((s) => ({ ...s, [f.key]: v }));
+                      forget(f.key);
                       touch();
                       if (f.type === "ref") void fillFromPick(f.key, v);
                     }}
                   />
+                  {onRemove && !f.required && shown.get(f.key) && (
+                    <Button type="button" variant="ghost" size="back" className="absolute -top-1 -right-3 font-normal text-muted-foreground" disabled={dirty} title={dirty ? "Save or cancel your other changes first" : undefined} aria-label={`Remove the value of ${f.label}`} onClick={() => onRemove(f.key)}>
+                      Remove value
+                    </Button>
+                  )}
+                  </div>
                 ))}
               </div>
+              {group.folded > 0 && (
+                <Button type="button" variant="outline" size="back" className="h-10 gap-2 self-start px-4" onClick={() => setAllFields(true)}>
+                  Show {group.folded} more optional {group.folded === 1 ? "field" : "fields"}
+                  <ChevronDownIcon aria-hidden className="size-4" />
+                </Button>
+              )}
             </fieldset>
           ),
       )}
@@ -356,28 +387,30 @@ export function RecordForm({
           onChange={(s) => {
             setSource(s);
             setSourceTouched(true);
+            forget("source");
             touch();
           }}
         />
       )}
 
-      <Labelled id="reason" label="Reason (required)" hint="Stored with the change and shown in the record's history." error={problems.reason}>
+      <Labelled id="reason" label={editing ? "Why are you changing it? (required)" : "Why are you adding it? (required)"} hint="Kept in the record's history." error={problems.reason}>
         <textarea
           id="reason"
           className={cn(inputClass, "h-20 py-2")}
           maxLength={REASON_MAX}
-          placeholder="Added from the 2026 results sheet of the Kerala Legislative Assembly"
+          rows={2}
+          placeholder={editing ? "Spelling corrected to match the Assembly's member page" : "Added from the 2026 results sheet of the Kerala Legislative Assembly"}
           value={reason}
           aria-invalid={!!problems.reason}
-          onChange={(e) => (setReason(e.target.value), touch())}
+          onChange={(e) => (setReason(e.target.value), forget("reason"), touch())}
         />
       </Labelled>
 
       {problems.form && <p className="text-note text-destructive">{problems.form}</p>}
       <ErrorNote error={error} labels={labels} />
       {duplicate && (
-        <label className="flex items-center gap-2 text-note">
-          <input type="checkbox" checked={forceNew} onChange={(e) => (setForceNew(e.target.checked), touch())} />
+        <label className="flex cursor-pointer items-center gap-2 text-note">
+          <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={forceNew} onChange={(e) => (setForceNew(e.target.checked), touch())} />
           It really is a different record: add it anyway.
         </label>
       )}
@@ -393,32 +426,57 @@ export function RecordForm({
         <p className="text-note">Someone else changed this record while you were editing. Reload the page to see the new values, then edit again.</p>
       )}
 
-      {warnings.length > 0 && (
-        <ul role="note" aria-label="Warnings" className="flex flex-col gap-1 rounded-md border-2 border-foreground bg-verify p-3 text-note">
-          {warnings.map((w) => (
-            <li key={w}>Warning: {w}</li>
-          ))}
-        </ul>
-      )}
-
-      {preview && <Preview answer={preview} editing={editing} fields={kind.fields} labels={labels} />}
-      <WarningList warnings={preview?.warnings} />
-      {toAccept.length > 0 && (
-        <label className="flex items-center gap-2 text-note">
-          <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />I have read the warnings and want to save anyway.
-        </label>
-      )}
-
-      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t-2 border-border bg-background py-3">
-        <Button type="submit" variant={preview ? "outline" : "default"} disabled={busy}>
-          {busy && !preview ? "Checking…" : preview ? "Preview again" : "Preview change"}
+      <div className={actionBarClass}>
+        <Button type="submit" size="back" className="h-10 px-5" disabled={busy}>
+          {busy && !preview ? "Checking…" : "Preview"}
         </Button>
-        <Button type="button" disabled={busy || !preview || (toAccept.length > 0 && !accepted)} onClick={() => void send(false)}>
-          {busy && preview ? "Saving…" : "Confirm and save"}
-        </Button>
-        {!preview && <span className="self-center text-row-meta text-muted-foreground">Nothing is saved until you confirm the preview.</span>}
+        {onCancel && (
+          <Button type="button" variant="outline" size="back" className="h-10 px-4" disabled={busy} onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        {Object.keys(problems).length > 0 ? (
+          <span role="status" className="text-note text-destructive">
+            {Object.keys(problems).length === 1 ? "1 thing" : `${Object.keys(problems).length} things`} to fix above.
+          </span>
+        ) : (
+          <span className="text-row-meta text-muted-foreground">Nothing is saved until you confirm the preview.</span>
+        )}
       </div>
-      <p className="text-row-meta text-muted-foreground">Saved values go live at once with a ? until a checker verifies them.</p>
+
+      {preview && (
+        <Popup
+          title={editing ? "Save this correction?" : `Add this ${splitLabel(kind.label).name.toLowerCase()}?`}
+          description="Nothing is saved yet. Check each value, then confirm."
+          busy={busy}
+          onClose={() => setPreview(null)}
+        >
+          <Preview answer={preview} editing={editing} fields={kind.fields} labels={labels} />
+          {warnings.length > 0 && (
+            <ul role="note" aria-label="Warnings" className="flex flex-col gap-1 rounded-md bg-verify p-3 text-note">
+              {warnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          )}
+          <WarningList warnings={preview.warnings} />
+          {toAccept.length > 0 && (
+            <label className="flex cursor-pointer items-center gap-2 text-note">
+              <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />I have read the warnings and want to save anyway.
+            </label>
+          )}
+          <p className="text-row-meta text-muted-foreground">Saved values go live at once with a ? until a checker verifies them.</p>
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setPreview(null)}>
+              Back to the form
+            </Button>
+            <Button type="button" disabled={busy || (toAccept.length > 0 && !accepted)} onClick={() => void send(false)}>
+              <CheckIcon aria-hidden className="size-4" />
+              {busy ? "Saving…" : "Confirm and save"}
+            </Button>
+          </div>
+        </Popup>
+      )}
     </form>
   );
 }
@@ -441,9 +499,7 @@ function Preview({ answer, editing, fields, labels }: { answer: WriteAnswer; edi
     ? (answer.changed ?? []).map((c) => ({ key: c.field, before: c.before?.value, after: c.after?.value }))
     : Object.entries(answer.values ?? {}).map(([k, v]) => ({ key: k, before: undefined, after: v.value }));
   return (
-    <section aria-label="Preview" className="rounded-md border-2 border-foreground bg-card p-4 text-note">
-      <p className="font-bold">Preview: nothing is saved yet. Check each value, then confirm.</p>
-      <div className="mt-3">
+    <section aria-label="Preview" className="text-note">
       <DataTable>
         <thead>
           <tr>
@@ -454,7 +510,7 @@ function Preview({ answer, editing, fields, labels }: { answer: WriteAnswer; edi
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.key} className="align-top">
+            <tr key={r.key} className="align-top [overflow-wrap:anywhere]">
               <th scope="row" className="font-bold">
                 {labels[r.key] ?? r.key}
               </th>
@@ -474,9 +530,7 @@ function Preview({ answer, editing, fields, labels }: { answer: WriteAnswer; edi
           ))}
         </tbody>
       </DataTable>
-      </div>
-      {editing && (answer.unchanged ?? []).length > 0 && <p className="mt-2 text-muted-foreground">Stay the same: {answer.unchanged!.map((k) => labels[k] ?? k).join(", ")}</p>}
-      <p className="mt-2 text-row-meta text-muted-foreground">Each saved value shows ? on the public site until a checker verifies it.</p>
+      {editing && (answer.unchanged ?? []).length > 0 && <p className="mt-2 text-row-meta text-muted-foreground">Stay the same: {answer.unchanged!.map((k) => labels[k] ?? k).join(", ")}</p>}
     </section>
   );
 }

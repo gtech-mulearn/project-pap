@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { XIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { useId, useState, type ReactNode } from "react";
@@ -15,6 +16,13 @@ import type { Option } from "./SearchSelect";
 
 export const inputClass =
   "h-10 w-full rounded-md border-2 border-input bg-card px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label aria-invalid:border-destructive";
+
+/** The buttons at the end of a long form, kept in sight at the very bottom of the page or pop-up while it scrolls. */
+export const actionBarClass = "sticky -bottom-6 z-10 flex flex-wrap items-center gap-2 border-t-2 border-border bg-card py-3";
+
+/** A file box: the browser's own control with the console's button. */
+export const fileClass =
+  "w-full cursor-pointer rounded-md border-2 border-dashed border-input bg-card p-2 text-note file:mr-3 file:h-9 file:cursor-pointer file:rounded-full file:border-2 file:border-solid file:border-border file:bg-secondary file:px-4 file:font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label";
 
 /** GET /kinds once per tab: the console's form schema. */
 export function useKinds() {
@@ -359,7 +367,7 @@ export function ReasonAction({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-md border-2 border-border bg-card p-4"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (!previewed) return void preview();
@@ -371,7 +379,7 @@ export function ReasonAction({
       </Labelled>
       {cascade && (
         <label className="flex items-start gap-2 text-note">
-          <input type="checkbox" checked={cascade.checked} onChange={(e) => (cascade.onChange(e.target.checked), reset())} />
+          <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={cascade.checked} onChange={(e) => (cascade.onChange(e.target.checked), reset())} />
           <span>
             Also withdraw the records that belong to this one:
             <span className="block text-row-meta text-muted-foreground">{shortList(cascade.children)}</span>
@@ -408,14 +416,41 @@ export function ReasonAction({
   );
 }
 
-/** A pop-up in the middle of the page; Escape or a click outside closes it unless something is being saved. */
-export function Popup({ title, description, busy, onClose, children }: { title: ReactNode; description: ReactNode; busy: boolean; onClose: () => void; children: ReactNode }) {
+/** Nothing to show yet, in words, with an optional way on. */
+export function Empty({ icon: Icon, title, hint, children }: { icon: LucideIcon; title: string; hint?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-md border-2 border-border bg-card px-5 py-10 text-center">
+      <Icon aria-hidden className="size-8 text-muted-foreground" />
+      <p className="text-brand">{title}</p>
+      {hint && <p className="max-w-lg text-note text-muted-foreground">{hint}</p>}
+      {children && <div className="mt-2 flex flex-wrap justify-center gap-2">{children}</div>}
+    </div>
+  );
+}
+
+/**
+ * A pop-up in the middle of the page; Escape or a click outside closes it unless something is being saved. `form` is
+ * the wide one for a longer form: only its close button and Escape outside a box close it, so a stray click loses nothing.
+ */
+export function Popup({ title, description, busy, form, onClose, children }: { title: ReactNode; description: ReactNode; busy: boolean; form?: boolean; onClose: () => void; children: ReactNode }) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && !busy && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/50" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-md border-2 border-border bg-card p-6">
-          <div>
+        <Dialog.Content
+          className={cn(
+            "fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-md border-2 border-border bg-card p-6",
+            form && "max-h-[92dvh] max-w-4xl max-sm:w-[calc(100%-1rem)] max-sm:p-4",
+          )}
+          onInteractOutside={(e) => form && e.preventDefault()}
+          onEscapeKeyDown={(e) => form && (e.target as HTMLElement).closest?.("input, textarea") && e.preventDefault()}
+        >
+          <Dialog.Close asChild>
+            <Button type="button" variant="ghost" size="back" className="absolute top-4 right-4 size-9 p-0" aria-label="Close" disabled={busy}>
+              <XIcon aria-hidden className="size-5" />
+            </Button>
+          </Dialog.Close>
+          <div className="pr-10">
             <Dialog.Title className="text-section-title break-words">{title}</Dialog.Title>
             <Dialog.Description className="mt-1 text-note text-muted-foreground">{description}</Dialog.Description>
           </div>

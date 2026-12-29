@@ -1,4 +1,11 @@
-import { Crumbs } from "./parts";
+"use client";
+
+import { SearchIcon } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { Button } from "@/components/ui";
+import { cn } from "@/lib/utils";
+import { Crumbs, Empty, inputClass } from "./parts";
 
 /** The Help link's target for each console page: /admin/help#<id>. */
 export const HELP_FOR: Record<string, string> = {
@@ -11,6 +18,9 @@ export const HELP_FOR: Record<string, string> = {
   "/admin/people": "people",
   "/admin/accounts": "accounts",
 };
+
+/** Pages that open only with a record or kind chosen, so Help cannot lead to them. */
+const NO_LINK = new Set(["/admin/record", "/admin/new"]);
 
 const PAGES: { id: string; title: string; points: string[] }[] = [
   {
@@ -36,27 +46,29 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     id: "tables",
     title: "A kind's table (from the side menu)",
     points: [
-      "Search, filter and sort; the address keeps them, so you can share or bookmark a filtered table.",
-      "Click a row to view the record, or Edit to open it ready to change.",
+      "Use the buttons (To verify, Verified, Withdrawn), search, filter, or click a column heading to sort. The address keeps your choices, so you can share or bookmark a filtered table.",
+      "Click a row to view the record, or its pencil to open it ready to change.",
       "Export CSV downloads every row that matches the filters. Import CSV checks a file first and saves nothing until you confirm.",
-      "Checkers can tick rows and verify them together, after a preview.",
+      "Checkers press Verify on a row to see its waiting values beside their source, or tick several rows and verify them together, after a preview.",
     ],
   },
   {
     id: "record",
     title: "A record",
     points: [
-      "View shows the record and its tabs: its own sections, photos, history, and where a source is cited.",
-      "Edit opens the form. Every change asks for a reason and shows a preview first; nothing is saved until you confirm.",
-      "Records added inside this one (an office term inside a person) are added from its tabs.",
-      "Withdraw hides a record from the public site; it is kept and can be restored.",
+      "The page opens to read only. Details lists each value with its status and source; the other tabs hold linked records, photos and the history.",
+      "Checkers press Verify to compare the waiting values with their sources. Untick a value you are not sure of; it stays waiting.",
+      "Edit turns Details into a form. Every change asks for a reason and shows a preview first; nothing is saved until you confirm. Press Remove value to take an optional value off.",
+      "While editing, the other tabs let you add, correct or withdraw the records that belong to this one, such as an office term of a person.",
+      "Withdraw (while editing) hides a record from the public site. It is kept, and Restore brings it back.",
     ],
   },
   {
     id: "adding",
     title: "Adding a record",
     points: [
-      "Fill in the required fields, give a source and a reason, then Preview. The preview lists any warnings; tick that you have read them to save.",
+      "Fill in the required fields, say where they come from and why, then press Preview. The preview lists any warnings; tick that you have read them to save.",
+      "A long form starts with its main fields. “Show more optional fields” opens the rest.",
       "A form you leave is kept as a draft in this browser, and offered when you open it again.",
       "Dates are typed day first: 31-03-2026.",
     ],
@@ -121,51 +133,86 @@ const WORDS: [string, string][] = [
 ];
 
 export function ConsoleHelp() {
+  const [typed, setTyped] = useState("");
+  const q = typed.trim().toLowerCase();
+  const has = (...texts: string[]) => !q || texts.some((t) => t.toLowerCase().includes(q));
+  const pages = PAGES.flatMap((p) => {
+    const points = has(p.title) ? p.points : p.points.filter((t) => has(t));
+    return points.length ? [{ ...p, points }] : [];
+  });
+  const words = WORDS.filter(([w, d]) => has(w, d));
   return (
-    <div className="flex flex-col gap-6">
-      <Crumbs items={[{ label: "Help" }]} />
-      <h1 className="text-panel-title font-bold">Help</h1>
-      <nav aria-label="On this page" className="text-note">
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {PAGES.map((p) => (
-            <li key={p.id}>
-              <a className="underline" href={`#${p.id}`}>
-                {p.title}
-              </a>
-            </li>
-          ))}
-          <li>
-            <a className="underline" href="#words">
-              Words used
-            </a>
-          </li>
-        </ul>
-      </nav>
-      {PAGES.map((p) => (
-        <section key={p.id} id={p.id} aria-labelledby={`${p.id}-title`} className="scroll-mt-4">
-          <h2 id={`${p.id}-title`} className="font-bold">
-            {p.title}
-          </h2>
-          <ul className="mt-2 list-disc pl-5 text-note">
-            {p.points.map((t) => (
-              <li key={t}>{t}</li>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Crumbs items={[{ label: "Help" }]} />
+          <h1 className="mt-1 text-district-name">Help</h1>
+          <p className="text-note text-muted-foreground">How each page works, and what the words mean.</p>
+        </div>
+        <div className="relative w-full sm:w-80">
+          <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-4 size-4 text-muted-foreground" />
+          <input type="search" aria-label="Search the help" placeholder="Search, such as withdraw" className={cn(inputClass, "rounded-full pl-10 text-note focus-visible:-outline-offset-2")} value={typed} onChange={(e) => setTyped(e.target.value)} />
+        </div>
+      </div>
+      <div className="grid items-start gap-5 desk:grid-cols-[14rem_minmax(0,1fr)]">
+        <nav aria-label="On this page" className="hidden text-note desk:sticky desk:top-0 desk:block">
+          <ul className="flex flex-col">
+            {[...pages, ...(words.length ? [{ id: "words", title: "Words used" }] : [])].map((p) => (
+              <li key={p.id}>
+                <a className="block rounded-md px-3 py-2 hover:bg-accent" href={`#${p.id}`}>
+                  {p.title}
+                </a>
+              </li>
             ))}
           </ul>
-        </section>
-      ))}
-      <section id="words" aria-labelledby="words-title" className="scroll-mt-4">
-        <h2 id="words-title" className="font-bold">
-          Words used
-        </h2>
-        <dl className="mt-2 grid gap-x-6 gap-y-2 text-note sm:grid-cols-[12rem_1fr]">
-          {WORDS.map(([w, d]) => (
-            <div key={w} className="contents">
-              <dt className="font-bold">{w}</dt>
-              <dd className="mb-2 sm:mb-0">{d}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+        </nav>
+        <div className="flex min-w-0 flex-col gap-4">
+          {pages.map((p) => {
+            const href = Object.keys(HELP_FOR).find((path) => HELP_FOR[path] === p.id && !NO_LINK.has(path));
+            return (
+              <section key={p.id} id={p.id} aria-labelledby={`${p.id}-title`} className="scroll-mt-4 rounded-md border-2 border-border bg-card p-5 target:border-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 id={`${p.id}-title`} className="text-brand">
+                    {p.title}
+                  </h2>
+                  {href && (
+                    <Button asChild variant="outline" size="back" className="h-9 px-4">
+                      <Link href={href}>Open the page</Link>
+                    </Button>
+                  )}
+                </div>
+                <ul className="mt-3 flex max-w-3xl list-disc flex-col gap-2 pl-5 text-note">
+                  {p.points.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+          {words.length > 0 && (
+            <section id="words" aria-labelledby="words-title" className="scroll-mt-4 rounded-md border-2 border-border bg-card p-5 target:border-foreground">
+              <h2 id="words-title" className="text-brand">
+                Words used
+              </h2>
+              <dl className="mt-3 divide-y-2 divide-line text-note">
+                {words.map(([w, d]) => (
+                  <div key={w} className="grid gap-x-6 py-2.5 last:pb-0 sm:grid-cols-[12rem_1fr]">
+                    <dt className="font-bold">{w}</dt>
+                    <dd>{d}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          {pages.length === 0 && words.length === 0 && (
+            <Empty icon={SearchIcon} title="Nothing in the help matches" hint="Try one word, such as source or preview.">
+              <Button type="button" variant="outline" size="back" className="h-10 px-4" onClick={() => setTyped("")}>
+                Show all
+              </Button>
+            </Empty>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

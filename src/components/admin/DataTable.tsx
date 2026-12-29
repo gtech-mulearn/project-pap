@@ -24,7 +24,7 @@ export function DataTable({ children, footer, busy, className }: { children: Rea
           {children}
         </table>
       </div>
-      {footer && <div className="flex flex-col gap-2 border-t-2 border-border px-5 py-3">{footer}</div>}
+      {footer && <div className="flex flex-col gap-2 border-t-2 border-border px-5 py-3 empty:hidden">{footer}</div>}
     </div>
   );
 }
