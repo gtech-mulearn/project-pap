@@ -681,24 +681,6 @@ export function useBulkVerify(onDone: () => Promise<void>) {
   return { preview, setPreview, result, error, busy, run };
 }
 
-/** A bulk verify preview with its Confirm and Cancel buttons. */
-export function VerifyPreview({ preview, busy, onConfirm, onCancel }: { preview: VerifyAnswer; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
-  return (
-    <section aria-label="Preview" className="flex flex-col gap-2 rounded-sm border border-input bg-background p-3 text-note">
-      <p className="font-bold">Preview: nothing is saved yet.</p>
-      <VerifyReport answer={preview} />
-      <div className="flex gap-2">
-        <Button type="button" disabled={busy || preview.verified_records === 0} onClick={onConfirm}>
-          {busy ? "Verifying…" : `Confirm: verify ${preview.verified_records} ${preview.verified_records === 1 ? "record" : "records"}`}
-        </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-    </section>
-  );
-}
-
 /** A bulk verify's counts and the records skipped, each with the server's reason. */
 export function VerifyReport({ answer, names }: { answer: VerifyAnswer; names?: Map<string, string> }) {
   const done = !answer.check;
