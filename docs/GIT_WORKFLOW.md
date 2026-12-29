@@ -32,7 +32,7 @@ Playwright never uses a real backend, on pull requests or before a release. `pla
 - the app asks for something `e2e/mock-api/fixtures.json` does not have (the error lists each request to add);
 - the app server tries to reach any other machine (`e2e/mock-api/block-network.mjs`).
 
-Of the 83 fixtures, 49 are dev API answers saved in December 2026, without portraits; some are cut: the ward member list to 39 of 787 rows, the people directory (`/people`) to 5, and three source records to 2 of the records that cite them. Four only point to another fixture (`same_as`). The other 30 are synthetic: written or put together for UI testing only. **They are not real-world records**, whatever names, sources or `verified` values they hold. Each has `"synthetic": true` beside its `data` in `fixtures.json`; the mock API does not send that marker, so answers keep the real API's shape. Mark any new made-up fixture the same way and add it here.
+Of the 93 fixtures, 59 are dev API answers saved in December 2026, without portraits; some are cut: the ward member list to 39 of 787 rows, the people directory (`/people`) to 5, the Ernakulam MP's works to 5 of 125, and three source records to 2 of the records that cite them. Four only point to another fixture (`same_as`). The other 30 are synthetic: written or put together for UI testing only. **They are not real-world records**, whatever names, sources or `verified` values they hold. Each has `"synthetic": true` beside its `data` in `fixtures.json`; the mock API does not send that marker, so answers keep the real API's shape. Mark any new made-up fixture the same way and add it here.
 
 | Synthetic fixture | What it stands for |
 |---|---|
@@ -56,6 +56,8 @@ Of the 83 fixtures, 49 are dev API answers saved in December 2026, without portr
 | `/records/2caa67bcfed6` | Source record: Form 20, Paravur |
 | `/records/f3b241513014` | Source record: Chief Minister page |
 | `/search?q=Kalamassery`, `/search?q=seena` | Search results |
+
+`e2e/pages.spec.ts` opens one page of each type in English and Malayalam and checks its heading, source link, width at 390 px and accessibility (#129). Add a row there for each new page type. Its `known` lists hold the accessibility faults of #56: delete them with the fix.
 
 Run locally: `npm run build`, then `npm run test:e2e`. If port 3100 or 3101 is taken, set `E2E_PORT` (the mock API uses the next port).
 
