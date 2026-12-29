@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { apiBaseUrl } from "@/lib/api/client";
+import { clientHeaders } from "@/lib/client-address";
 import { sameOrigin } from "@/lib/same-origin";
 
 /**
@@ -42,22 +43,6 @@ const envelope = (status: number, code: string, message: string) =>
     links: {},
   });
 
-/**
- * The reader's address. On Cloudflare (the Worker deployment) CF-Connecting-IP, which Cloudflare always sets itself;
- * elsewhere X-Real-IP, else the last X-Forwarded-For hop (the one our own proxy appends).
- * shortcut: behind a self-hosted proxy chain of more than one hop, read the hop that proxy adds instead.
- */
-function clientAddress(request: Request): string | null {
-  const real = (request.headers.get("cf-connecting-ip") ?? request.headers.get("x-real-ip"))?.trim();
-  if (real) return real;
-  const hops = request.headers
-    .get("x-forwarded-for")
-    ?.split(",")
-    .map((h) => h.trim())
-    .filter(Boolean);
-  return hops?.at(-1) ?? null;
-}
-
 /** The API's Set-Cookie for `pap_reader`, rewritten for this site (a removal stays a removal). */
 function siteCookie(res: Response): string | undefined {
   const raw = res.headers.getSetCookie().find((c) => c.startsWith(`${COOKIE}=`));
@@ -88,8 +73,6 @@ async function handle(request: Request, { params }: Params) {
   }
 
   const session = (await cookies()).get(COOKIE)?.value;
-  const key = process.env.PAP_READER_PROXY_KEY;
-  const address = clientAddress(request);
   const body = method === "GET" || method === "HEAD" ? undefined : await request.text();
 
   let res: Response;
@@ -104,7 +87,7 @@ async function handle(request: Request, { params }: Params) {
         Accept: "application/json",
         ...(body ? { "Content-Type": "application/json" } : {}),
         ...(session ? { Cookie: `${COOKIE}=${session}` } : {}),
-        ...(key && address ? { "X-Pap-Proxy-Key": key, "X-Pap-Client-Address": address } : {}),
+        ...clientHeaders(request),
       },
     });
   } catch {
