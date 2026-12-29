@@ -12,11 +12,13 @@ import type {
   ElectionView,
   Level,
   ManifestoApi,
+  ManifestoDetailApi,
   Office,
   PersonDetail,
   PlaceListItem,
   PlaceRef,
   PlaceType,
+  PromiseApi,
   Representative,
 } from "../types";
 
@@ -266,4 +268,22 @@ export function theirManifestos(
   return manifestos.filter(
     (m) => m.election && partyIn.has(m.election.id) && !!m.issuer.id && [person.id, partyIn.get(m.election.id)].includes(m.issuer.id),
   );
+}
+
+/** A topic: the API's label when it sends one (it may be null, §2.6), else the code as words. */
+export function topicLabel(topic: PromiseApi["topic"]): Localized | null {
+  if (!topic?.code) return null;
+  if (topic.label) return localize(topic.label);
+  const text = topic.code.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  return { en: text, ml: liveCopy.topics[topic.code] ?? text };
+}
+
+/** Topic codes with their promises over these manifestos, by name. */
+export function topicCounts(manifestos: Pick<ManifestoDetailApi, "topics">[]) {
+  const topics = new Map<string, { code: string; label: Localized; count: number }>();
+  for (const { code, label, count } of manifestos.flatMap((m) => m.topics)) {
+    const seen = topics.get(code);
+    topics.set(code, { code, label: seen?.label ?? topicLabel({ code, label }) ?? { en: code, ml: code }, count: (seen?.count ?? 0) + count });
+  }
+  return [...topics.values()].sort((a, b) => a.label.en.localeCompare(b.label.en, "en"));
 }

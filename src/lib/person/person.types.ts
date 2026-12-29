@@ -75,7 +75,7 @@ export type PersonOverview = {
   promiseCount: number | null;
   /** Distinct source records behind the facts shown (the Sources tab count). */
   sourceCount: number;
-  /** Works recorded for the seat; null until the API has added them. */
+  /** Their own works (the Projects tab count); null when there are none, or when they did not load. */
   projectCount: number | null;
   /** Values no second person has checked yet: each shows the "?" mark. Absent: all checked. */
   awaiting?: { name: boolean; party: boolean; term: boolean };
@@ -98,7 +98,7 @@ export type PersonPromise = {
   titleAwaiting?: boolean;
 };
 
-/** One work in the MLA's seat as the Projects tab (Figma 13c) shows it. */
+/** One of the person's own works as the Projects tab (Figma 13c) shows it. */
 export type PersonProject = {
   id: string;
   title: LangMap | null;

@@ -43,7 +43,7 @@ type PlaceBase = {
   people: Person[];
   localBodiesTitle: Localized;
   localBodies: LocalBody[];
-  /** Missing when the seat has no holder: the projects open on the holder's V6 Projects tab. */
+  /** A Lok Sabha seat: opens the MP's Projects tab (missing with no MP). An assembly seat: the list of its works (#47). */
   projects?: { icon: TileIconName; title: Localized; caption: Localized; href: string };
 };
 

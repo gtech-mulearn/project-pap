@@ -3,7 +3,7 @@ import type { PersonTabId } from "@/components/navigation";
 import type { Lang } from "@/lib/i18n";
 import type { GlyphName } from "@/components/art";
 import type { PromiseStatus } from "@/lib/api/types";
-import type { CurrentOffice, PersonFund, PersonOverview, PersonProject, PersonPromisePage, PersonSource } from "@/lib/person";
+import type { CurrentOffice, PersonFund, PersonOverview, PersonProject, PersonPromisePage, PersonSource, PromiseFilters } from "@/lib/person";
 
 export type PersonViewProps = {
   lang: Lang;
@@ -32,11 +32,13 @@ export type ManifestoSectionProps = {
   person: PersonOverview;
   /** The term shown, with every promise loaded so far; null while none are loaded. */
   promises: PersonPromisePage | null;
-  filter: PromiseStatus | null;
-  onYear: (year: number) => void;
-  onFilter: (status: PromiseStatus | null) => void;
+  filters: PromiseFilters;
+  /** Changes some filters and keeps the rest; null clears one. */
+  onFilters: (next: Partial<PromiseFilters>) => void;
   /** Loads the next page; absent on the last. */
   onMore?: () => void;
+  /** The promises shown are still the last choice's. */
+  loading?: boolean;
   loadingMore?: boolean;
 };
 

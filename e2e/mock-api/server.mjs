@@ -10,10 +10,13 @@ const fixtures = JSON.parse(readFileSync(new URL("./fixtures.json", import.meta.
 const answered = new Set();
 const unhandled = new Set();
 
-/** "/places?type=local_body": decoded, parameters sorted; paging and status left out (applied to the fixture's rows). */
+/** Parameters applied to a fixture's rows; the promise list has more. */
+const rowFilters = (url) => ["limit", "offset", "status", ...(url.pathname === `${PREFIX}/promises` ? ["topic", "place"] : [])];
+
+/** "/places?type=local_body": decoded, parameters sorted, without the row filters. */
 function fixtureKey(url) {
   const query = [...url.searchParams]
-    .filter(([name]) => !["limit", "offset", "status"].includes(name))
+    .filter(([name]) => !rowFilters(url).includes(name))
     .map(([name, value]) => `${name}=${value}`)
     .sort()
     .join("&");
@@ -42,10 +45,21 @@ function answer(method, url) {
   }
   answered.add(key);
   if (fixture.error) return { status: fixture.status, has_error: true, data: null, meta: {}, error: fixture.error };
-  let { data } = fixture;
+  let { data, meta: fixtureMeta } = fixture;
+  if (url.pathname === `${PREFIX}/promises`) {
+    const [topic, place] = ["topic", "place"].map((name) => url.searchParams.get(name));
+    // `places` is this mock's own field, as list rows of the real API name no place: it is never sent.
+    data = data
+      .filter((row) => (!topic || row.topic?.code === topic) && (!place || row.places?.includes(place)))
+      .map((row) => ({ ...row, places: undefined }));
+    // Counted before the status filter, as the API does.
+    const status_counts = {};
+    for (const row of data) status_counts[row.status] = (status_counts[row.status] ?? 0) + 1;
+    fixtureMeta = { ...fixtureMeta, status_counts };
+  }
   const status = url.searchParams.get("status");
   if (status) data = data.filter((row) => row.status === status);
-  const meta = { lang: "en", ...fixture.meta };
+  const meta = { lang: "en", ...fixtureMeta };
   const limit = Number(url.searchParams.get("limit"));
   if (Array.isArray(data) && limit > 0) {
     const offset = Number(url.searchParams.get("offset"));

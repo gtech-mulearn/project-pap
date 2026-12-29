@@ -159,9 +159,13 @@ export const listPromises = cache((place: string | undefined, manifesto?: string
 /** Every promise of one manifesto on one topic. */
 export const listTopicPromises = cache((manifesto: string, topic: string) => apiGetAll<PromiseApi>("/promises", { manifesto, topic }));
 
-/** One page of a manifesto's promises; `meta.status_counts` counts every status before the `status` filter. */
-export const getPromisePage = cache((manifesto: string, status: string | undefined, limit: number, offset: number) =>
-  apiGetEnvelope<PromiseApi[]>("/promises", { manifesto, status, limit, offset }),
+/**
+ * One page of a manifesto's promises, optionally on one topic or naming one place (or a place inside it).
+ * `meta.status_counts` counts every status of those, before the `status` filter.
+ */
+export const getPromisePage = cache(
+  (manifesto: string, status: string | undefined, limit: number, offset: number, topic?: string, place?: string) =>
+    apiGetEnvelope<PromiseApi[]>("/promises", { manifesto, topic, place, status, limit, offset }),
 );
 
 /** One work (project), with the v1.2 detail fields. null = 404. */

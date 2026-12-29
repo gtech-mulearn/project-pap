@@ -1,6 +1,6 @@
 import { awaitsCheck, factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
-import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, officeHoldersByKey, placeIndex } from "@/lib/api/services";
+import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, listWorks, officeHoldersByKey, placeIndex } from "@/lib/api/services";
 import type { LangMap, Level, ManifestoApi, Office, PersonDetail, PersonListItem, PlaceDetail, Representative } from "@/lib/api/types";
 import { localBodyIdOf, localBodyTypeOf, officeRole, placeName, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
 import { isExecutiveLevel, isSeatOffice, officesInOrder } from "@/lib/api/adapters/offices";
@@ -8,6 +8,7 @@ import { committeeLabel, roleLabel } from "@/data/live-copy";
 import { partyAwaitsCheck, partyFromApi } from "@/data/parties";
 import { partySlugs } from "@/lib/party/page";
 import { isLocalHead, isWardOffice, officeOf } from "./office";
+import { ownWorks } from "./project-summary";
 
 export { officeOf } from "./office";
 import type { CurrentOffice, PersonLink, PersonOverview } from "./person.types";
@@ -147,13 +148,15 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
   // A ward member's page reads their local body, as a head's does.
   const placeId = isWard ? localBodyIdOf(office.place.id) : office.place.id;
 
-  const [person, seat, assemblyCount, mlaCount, manifestos, slugs] = await Promise.all([
+  const [person, seat, assemblyCount, mlaCount, manifestos, slugs, projectCount] = await Promise.all([
     getPerson(office.person.id),
     getPlace(placeId),
     isMp ? countAssemblySeats(office.place.id) : null,
     isMp ? listPeople("mla", undefined, undefined, office.place.id).then(countMlas).catch(() => null) : null,
     listManifestos(undefined),
     partySlugs(),
+    // The same works as the Projects tab lists; a failed load only hides the number, and the tab itself says it failed.
+    isLocal ? null : listWorks(office.place.id).then(({ works }) => ownWorks(works, level, office.person.id).length || null, () => null),
   ]);
   if (!person) return null;
   const mla = isLocal && seat ? await localBodyMla(seat) : null;
@@ -205,7 +208,7 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     // Coverage flags count only a person's own manifestos and works they proposed, so the tabs read the records instead.
     ...promiseTotals(theirManifestos(person, manifestos)),
     sourceCount: person.sources ? person.sources.length : countSources(person),
-    projectCount: seat?.summary.work_count || null,
+    projectCount,
     awaiting: {
       name: Object.values(person.name).some((fact) => awaitsCheck(fact)),
       party: partyAwaitsCheck(office.party),
