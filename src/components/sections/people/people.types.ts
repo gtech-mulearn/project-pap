@@ -91,6 +91,8 @@ export type OfficeCardProps = {
   duties?: string[];
   /** The office's own dates and official records; left out when it is the person's only one. */
   office?: CurrentOffice;
+  /** false for the page's own office: the header above already shows its dates. */
+  showDates?: boolean;
   glyph?: GlyphName;
   className?: string;
 };

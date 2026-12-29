@@ -77,11 +77,11 @@ export async function loadPlace(
   }
 }
 
-/** The chain's MP pill(s): now, or a Lok Sabha term's ("Lok Sabha 2019–2024 · Kottayam"), in the API's order. */
+/** The chain's MP pill(s): now, or a Lok Sabha term's ("Lok Sabha 2019 · Kottayam"), in the API's order. */
 function mpChain(current: Representative | undefined, termReps: Representative[], view: ElectionView): ChainEntry[] {
   switch (view.kind) {
     case "lok_sabha": {
-      const label = liveCopy.election.roleInTerm(liveCopy.levels.mp, view.range);
+      const label = liveCopy.election.roleInTerm(liveCopy.levels.mp, view.year);
       const rows = ofTerm(termReps, "mp", view.query.term);
       if (rows.length === 0) return [{ ...emptyChainEntry("MP", label), name: liveCopy.election.noOfficialRecord }];
       return rows.map((r) => ({ ...chainEntry(r, true), label: joinParts([label, placeName(r.for_place, r.for_place.type)]) }));
@@ -101,13 +101,13 @@ function electionNotices(view: ElectionView): LokSabhaPlace["notices"] {
       return undefined;
     case "lok_sabha":
       return {
-        chain: liveCopy.election.chainMp(liveCopy.election.name(view.kind, view.year), view.range),
+        chain: liveCopy.election.chainMp(liveCopy.election.name(view.kind, view.year)),
         people: liveCopy.election.currentMp,
       };
     case "assembly":
       return {
         people: liveCopy.election.currentMp,
-        localBodies: liveCopy.election.showing(liveCopy.election.name(view.kind, view.year), view.range),
+        localBodies: liveCopy.election.showing(liveCopy.election.name(view.kind, view.year)),
       };
   }
 }

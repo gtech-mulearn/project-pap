@@ -205,14 +205,14 @@ export async function mlaNamesBySeat(view: ElectionView): Promise<Map<string, Lo
 }
 
 /**
- * The MLA part of an assembly row: "MLA: V.E Abdul Gafoor" now, "MLA 2021–2026: P Rajeeve" for an Assembly
+ * The MLA part of an assembly row: "MLA: V.E Abdul Gafoor" now, "MLA 2021: P Rajeeve" for an Assembly
  * election's term ("No official record yet" when the API has no one for that term).
  */
 export function mlaPart(name: Localized | null, view: ElectionView): Localized {
   switch (view.kind) {
     case "assembly":
       return liveCopy.memberOf(
-        liveCopy.election.roleInTerm(liveCopy.roles.mla, view.range),
+        liveCopy.election.roleInTerm(liveCopy.roles.mla, view.year),
         name ?? liveCopy.election.noOfficialRecord,
       );
     default:

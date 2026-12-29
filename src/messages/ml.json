@@ -95,6 +95,8 @@
   "person.mla_role": "നിയമസഭാംഗം, {seat}",
   "person.term": "കാലാവധി {start} മുതൽ {end} വരെ",
   "person.since": "{from} മുതൽ",
+  "person.from_year": "{start} മുതൽ",
+  "person.years": "{start} മുതൽ {end} വരെ",
   "person.tab_manifesto": "പ്രകടനപത്രിക",
   "person.tab_projects": "പദ്ധതികൾ",
   "person.tab_funds": "ഫണ്ട്",

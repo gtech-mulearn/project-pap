@@ -22,7 +22,7 @@ import { assemblyRow, byLevel, countText, electionParam, joinParts, mlaNamesBySe
 export type BrowseData = {
   glance: GlanceStat[];
   lokSabha: PlaceLink[];
-  /** "Showing Lok Sabha election 2019 (2019–2024). Not the current representatives." — only when the rows are from it. */
+  /** "Showing Lok Sabha election 2019. Not the current representatives." — only when the rows are from it. */
   lokSabhaNotice?: Localized;
   assembly: PlaceLink[];
   corporations: PlaceLink[];
@@ -30,13 +30,13 @@ export type BrowseData = {
 
 const dash: Localized = { en: "—", ml: "—" };
 
-/** The MP part of a Lok Sabha row: "MP: Hibi Eden" now, "MP 2019–2024: Thomas Chazhikadan" for a Lok Sabha term. */
+/** The MP part of a Lok Sabha row: "MP: Hibi Eden" now, "MP 2019: Thomas Chazhikadan" for a Lok Sabha term. */
 function mpPart(reps: Representative[], view: ElectionView): Localized {
   switch (view.kind) {
     case "lok_sabha": {
       const names = ofTerm(reps, "mp", view.query.term).map((r) => localize(r.person.name));
       return liveCopy.memberOf(
-        liveCopy.election.roleInTerm(liveCopy.roles.mp, view.range),
+        liveCopy.election.roleInTerm(liveCopy.roles.mp, view.year),
         names.length > 0 ? joinParts(names, ", ") : liveCopy.election.noOfficialRecord,
       );
     }
@@ -126,7 +126,7 @@ export async function loadBrowse(view: ElectionView = { kind: "now" }): Promise<
     glance,
     lokSabha,
     lokSabhaNotice:
-      view.kind === "lok_sabha" ? liveCopy.election.showing(liveCopy.election.name(view.kind, view.year), view.range) : undefined,
+      view.kind === "lok_sabha" ? liveCopy.election.showing(liveCopy.election.name(view.kind, view.year)) : undefined,
     assembly: index.assembly.map((ac) => assemblyRow(ac, mlaPart(mlaNames.get(ac.id) ?? null, { kind: "now" }))),
     corporations: corporations.map((c, i) => {
       const head = byLevel(corpReps[i], "local_body_head", c.id)[0];

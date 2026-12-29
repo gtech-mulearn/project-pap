@@ -27,12 +27,15 @@ function officeLines(lang: Lang, { level, ward, seat }: PersonOverview) {
 
 /**
  * Figma V6/Person header (558:8352), left part: avatar, office, the page's one h1, role, term and party; then every
- * other office they hold now, each with its own dates. With several offices, each names its source.
+ * other office they hold now, each with its own dates. Each "Since" date names its source.
  */
 export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
   const name = pick(person.name, lang) ?? "";
   const [eyebrow, role] = officeLines(lang, person);
   const [main, ...others] = person.offices;
+  const mainDates = main && officeDates(lang, main);
+  // One office: only the record behind its "Since …" date. Several: every record of each office, as each is listed.
+  const sinceSource = main?.start && !main.term?.end ? main.sources.filter((s) => s.id === main.startSourceId) : [];
   return (
     <div className={cn("flex items-center gap-4 desk:gap-6", className)}>
       <PersonAvatar
@@ -49,11 +52,11 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
           {person.awaiting?.name && <VerifyMark lang={lang} />}
         </h1>
         <p className="mt-2 text-body font-bold text-copy">{role}</p>
-        {(person.term || person.party) && (
+        {(mainDates || person.party) && (
           <p className="mt-1 flex flex-wrap items-center gap-2.5 text-body font-bold text-copy">
-            {person.term && (
+            {mainDates && (
               <span className="inline-flex items-center gap-1.5">
-                {t(lang, "person.term", person.term)}
+                {mainDates}
                 {person.awaiting?.term && <VerifyMark lang={lang} />}
               </span>
             )}
@@ -71,7 +74,7 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
             )}
           </p>
         )}
-        {others.length > 0 && <OfficeSources lang={lang} sources={main.sources} className="mt-1" />}
+        <OfficeSources lang={lang} sources={others.length > 0 ? main.sources : sinceSource} className="mt-1" />
         {others.length > 0 && (
           <ul className="mt-3 flex flex-col gap-2">
             {others.map((office, i) => {

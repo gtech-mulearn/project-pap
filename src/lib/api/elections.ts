@@ -1,5 +1,5 @@
 import type { Election, ElectionCode } from "@/lib/elections";
-import { termRange, TERM_LENGTH_YEARS } from "@/lib/format/term";
+import { TERM_LENGTH_YEARS } from "@/lib/format/term";
 import type { ElectionView, PastElectionKind, PeopleQuery } from "./types";
 
 /**
@@ -33,6 +33,6 @@ export function peopleQuery(election: Election): PeopleQuery {
 /** The election chosen in the filter, as the API adapters take it ("now" = people in office today). */
 export function electionView(election: Election | null): ElectionView {
   if (!election) return { kind: "now" };
-  const past = { key: election.key, year: election.year, range: termRange(election.year), query: peopleQuery(election) };
+  const past = { key: election.key, year: election.year, query: peopleQuery(election) };
   return past.query.electionType === "assembly" ? { kind: "assembly", ...past } : { kind: "lok_sabha", ...past };
 }

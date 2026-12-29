@@ -381,8 +381,8 @@ export type PeopleQuery = { electionType: PastElectionKind; tenure: string; term
 /** The kind of a past election in the 03 filter: Assembly or Lok Sabha (copy names are keyed by it). */
 export type PastElectionKind = Exclude<PeopleElectionFilter, "local_body">;
 
-/** A past election as the API adapters take it: key, year, term range ("2019–2024") and the people filters. */
-type PastElection = { key: ElectionKey; year: number; range: string; query: PeopleQuery };
+/** A past election as the API adapters take it: key, year and the people filters. */
+type PastElection = { key: ElectionKey; year: number; query: PeopleQuery };
 
 /** The election chosen in the 03 filter, as the adapters take it (lib/api/elections.ts electionView). */
 export type ElectionView =
