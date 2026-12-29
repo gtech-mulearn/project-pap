@@ -1,6 +1,7 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { AsOf } from "@/components/layout";
+import { ReportFooter } from "@/components/reader";
 import { LocalOfficeView, PersonOverviewView, SharedSlugView } from "@/components/sections/people";
 import { pageAlternates } from "@/lib/alternates";
 import { pageAsOf } from "@/lib/api/as-of";
@@ -36,6 +37,7 @@ export default async function PersonPage({ params }: { params: Params }) {
     return (
       <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
         <SharedSlugView lang={page.lang} people={shared} />
+        <ReportFooter lang={page.lang} />
         <AsOf lang={page.lang} date={pageAsOf()} />
       </main>
     );

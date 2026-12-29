@@ -56,7 +56,7 @@ export function readCategory(query: BrowseQuery): Category {
   return CATEGORIES.find((c) => c === first(query.category)) ?? "people";
 }
 
-function readPage(query: BrowseQuery): number {
+export function readPage(query: BrowseQuery): number {
   const page = Number(first(query.page));
   return Number.isSafeInteger(page) && page > 0 ? page : 1;
 }

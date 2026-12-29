@@ -5,7 +5,7 @@ import { BrowseView } from "@/components/sections/browse/BrowseView";
 import { PlaceError } from "@/components/sections/places";
 import { pageAlternates } from "@/lib/alternates";
 import { pageAsOf } from "@/lib/api/as-of";
-import { browseHref, loadBrowsePage, readCategory, type BrowsePage, type BrowseQuery } from "@/lib/browse";
+import { browseHref, loadBrowsePage, readCategory, readPage, type BrowsePage, type BrowseQuery } from "@/lib/browse";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 
@@ -14,7 +14,7 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<BrowseQu
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const [{ lang }, query] = await Promise.all([params, searchParams]);
   if (!isLang(lang)) return {};
-  return { title: `${t(lang, `browse.${readCategory(query)}`)} · ${t(lang, "browse.title")} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.browse({ category: readCategory(query), page: typeof query.page === "string" ? query.page : undefined })) };
+  return { title: `${t(lang, `browse.${readCategory(query)}`)} · ${t(lang, "browse.title")} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, browseHref({ category: readCategory(query), filters: [] }, readPage(query))) };
 }
 
 /** Browse and compare records, route /browse?category=…&place=…&party=…&year=…&page=… (#137), from the live PAP API. */
