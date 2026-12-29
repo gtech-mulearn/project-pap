@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /** Desktop and Phone · 13e · MLA and 14e · MP · Sources (Figma 595:78356, 595:78761; 595:90551, 595:90978), from the live PAP API. */
 export default async function PersonSourcesPage({ params }: { params: Params }) {
   const { lang, queryClient, person } = await loadOfficePage(await params, "/sources");
-  // Records are only asked for when the person cites any, like the client hook.
-  if (person.sourceCount > 0) await queryClient.prefetchQuery(personSourcesQuery(person.slug));
+  // Records are only asked for when the person cites any, like the client hook. A failed load throws to the error page (#103).
+  if (person.sourceCount > 0) await queryClient.fetchQuery(personSourcesQuery(person.slug));
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
