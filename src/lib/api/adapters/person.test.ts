@@ -59,6 +59,13 @@ describe("loadPerson: the term of a past office", () => {
     expect(view.term).toEqual({ en: "Since 5 May 2026", ml: "5 മേയ് 2026 മുതൽ" });
   });
 
+  it("marks an office whose start date no second person has checked, and no other", async () => {
+    const past = office({ start: "2021-05-03", end: "2026-05-06" });
+    const unchecked = { ...past, start_on: { ...past.start_on!, verified: false } };
+    expect(await load([past])).toMatchObject({ termAwaiting: false, offices: [{ awaiting: false }] });
+    expect(await load([unchecked])).toMatchObject({ termAwaiting: true, offices: [{ awaiting: true }] });
+  });
+
   it("gives a losing candidate the election only, and no term", async () => {
     const view = await load([], [
       { contest_id: "c", election: { id: "e", name: { en: "Lok Sabha 2024" }, year: 2024 }, seat: { id: "pc:12", name: { en: "Ernakulam" }, number: 12, type: "pc" }, party: null, votes: null, vote_share_pct: null, position: 2, declared_winner: false },

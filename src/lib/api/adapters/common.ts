@@ -1,10 +1,10 @@
 import { mapLocalized, type Localized } from "@/lib/i18n";
-import { officeOf } from "@/lib/person/office";
+import { officeDates, officeOf, pastOfficeYears } from "@/lib/person/office";
 import { routes, type ElectionParam } from "@/lib/routes";
-import { partyFromApi } from "@/data/parties";
+import { partyAwaitsCheck, partyFromApi } from "@/data/parties";
 import type { AssemblyConstituency } from "@/data/places";
 import { liveCopy, roleLabel, wardRoleFor } from "@/data/live-copy";
-import { awaitsCheck, factValue, localize, localizeFact } from "../format";
+import { awaitsCheck, both, factValue, localize, localizeFact, officeTermRange } from "../format";
 import { listPeople } from "../services";
 import { placeSlug, wardSlug } from "../slugs";
 import type {
@@ -12,6 +12,7 @@ import type {
   ElectionView,
   Level,
   ManifestoApi,
+  Office,
   PersonDetail,
   PlaceListItem,
   PlaceRef,
@@ -142,11 +143,21 @@ export function personRow(rep: Representative, shared?: ReadonlySet<string>): Pe
     initials: officeAvatar(rep.role),
     photo: rep.person.photo ?? null,
     party: partyFromApi(factValue(rep.party)),
-    partyAwaiting: awaitsCheck(rep.party),
+    partyAwaiting: partyAwaitsCheck(rep.party),
     label: levelLabel(rep.level, rep.for_place.id),
     name: localize(rep.person.name),
     role: { en: `${role.en}, ${where.en}`, ml: `${role.ml}, ${where.ml}` },
   };
+}
+
+/** An office's dates: "Since 4 Jun 2024" while held, its years ("2019 to 2024") once past; null without a term. */
+export function officeTerm(o: Pick<Office, "term" | "start_on" | "end_on" | "is_current">): Localized | null {
+  const start = factValue(o.start_on);
+  const range = officeTermRange(o.term, start, o.end_on);
+  if (!range) return null;
+  const [from, end = null] = range.split("–");
+  const term = { start: from, end };
+  return both((lang) => (o.is_current ? officeDates(lang, { start, term }) : pastOfficeYears(lang, term)) ?? "");
 }
 
 /**

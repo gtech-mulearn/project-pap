@@ -1,6 +1,6 @@
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import { partyStyle, partyFromApi } from "@/data/parties";
+import { partyFromApi, partyText } from "@/data/parties";
 import type { AssemblyConstituency, LocalBodyPlace, LokSabhaPlace, Place, Ward } from "@/data/places";
 import { placeCopy } from "@/data/places";
 import { liveCopy, wardRoleFor } from "@/data/live-copy";
@@ -238,13 +238,15 @@ async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionVie
 }
 
 /**
- * Funds and debt rows: the latest year's fund positions and the loans as published, or "Not added yet" (an empty
- * answer means not loaded, not "no money"). The "?" mark shows on figures not yet checked by a second person.
+ * Funds and debt rows: the latest year's fund positions (each fund's newest statement, `is_latest`) and the loans as
+ * published, or "Not added yet" (an empty answer means not loaded, not "no money"). The "?" mark shows on figures not
+ * yet checked by a second person.
  */
 function moneyRows(funds: Funds, loans: Loans, coverage: CoverageEntry[] | undefined): LocalBodyPlace["funds"]["rows"] {
   const rows: LocalBodyPlace["funds"]["rows"] = [];
-  const latestYear = Math.max(...funds.positions.map((p) => p.financial_year_start));
-  for (const p of funds.positions.filter((x) => x.financial_year_start === latestYear)) {
+  const latest = funds.positions.filter((p) => p.is_latest);
+  const latestYear = Math.max(...latest.map((p) => p.financial_year_start));
+  for (const p of latest.filter((x) => x.financial_year_start === latestYear)) {
     // The most advanced published figure: released, else sanctioned, else allocated (MLA funds publish no release).
     const [fact, verb] = p.released_paise
       ? [p.released_paise, liveCopy.funds.released]
@@ -335,13 +337,13 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
             title: liveCopy.wards,
             rows: wards.map((w) => {
               const member = w.member ? localize(w.member.name) : liveCopy.notAddedYet;
-              const party = w.member ? partyStyle(partyFromApi(w.party)).short : null;
+              const party = w.member ? partyText(partyFromApi(w.party)) : null;
               const who = liveCopy.memberOf(wardRole, member);
               return {
                 id: w.id,
                 icon: "pin" as const,
                 title: liveCopy.ward(w.number),
-                caption: party ? { en: `${who.en} · ${party}`, ml: `${who.ml} · ${party}` } : who,
+                caption: party ? { en: `${who.en} · ${party.en}`, ml: `${who.ml} · ${party.ml}` } : who,
                 href: routes.ward(wardSlug(slug, w.number)),
               };
             }),

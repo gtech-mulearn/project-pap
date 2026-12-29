@@ -1,11 +1,14 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { SearchIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { staff } from "@/lib/staff/client";
-import { inputClass } from "./parts";
+import { canAdmin, canVerify, staff, type KindSpec, type Me } from "@/lib/staff/client";
+import { inMenu, kindHref, splitLabel } from "./catalogue";
+import { leaving } from "./LeaveGuard";
+import { inputClass, useKinds } from "./parts";
 
 type Result = {
   id: string;
@@ -19,13 +22,35 @@ type Answer = { q: string; total: number; results: Result[] };
 
 const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
 
+/** The console's own pages, by the words staff may type for them. */
+const PAGES: { href: string; label: string; may?: (me: Me) => boolean }[] = [
+  { href: "/admin/queue", label: "To verify", may: canVerify },
+  { href: "/admin/reports", label: "Reader feedback" },
+  { href: "/admin/coverage", label: "Coverage register" },
+  { href: "/admin/accounts", label: "Staff accounts", may: canAdmin },
+  { href: "/admin/help", label: "Help" },
+];
+const PAGES_SHOWN = 3;
+
+/** Pages and kinds with a word that starts like the search: "wor" → Works. */
+export function pagesFor(q: string, me: Me, kinds: KindSpec[]): { href: string; label: string }[] {
+  const words = q.toLowerCase();
+  return [...PAGES.filter((p) => !p.may || p.may(me)), ...kinds.filter((k) => inMenu(k.kind)).map((k) => ({ href: kindHref(k.kind), label: splitLabel(k.label).name }))]
+    .filter((p) => ` ${p.label.toLowerCase()}`.includes(` ${words}`))
+    .slice(0, PAGES_SHOWN)
+    .map(({ href, label }) => ({ href, label }));
+}
+
 /**
  * The top bar's search (GET /staff/v1/search, A35): every kind, published or not, in English or Malayalam, near
  * spellings, or a pasted ID. A combobox: arrow keys move through the results, Enter opens one, Escape closes the list.
+ * "/" anywhere on the page, outside a field, moves to the box.
  */
-export function GlobalSearch() {
+export function GlobalSearch({ me }: { me: Me }) {
   const router = useRouter();
+  const kinds = useKinds();
   const listId = useId();
+  const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -36,6 +61,18 @@ export function GlobalSearch() {
     return () => clearTimeout(t);
   }, [text]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      // Not while typing, and not behind an open dialog or menu.
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable], [role=dialog], [role=menu]")) return;
+      e.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const search = useQuery({
     queryKey: ["staff", "global-search", q],
     enabled: q.length >= 2,
@@ -44,28 +81,41 @@ export function GlobalSearch() {
   });
   const results = q.length >= 2 ? (search.data?.results ?? []) : [];
   const shown = open && q.length >= 2;
+  // Pages first, then records. The first one is marked: Enter opens it, unless the results are still for earlier words.
+  const pages = shown ? pagesFor(q, me, kinds.data ?? []) : [];
+  const choices = [
+    ...pages.map((p) => ({ key: p.href, href: p.href, label: p.label, sub: "Open the page", withdrawn: false })),
+    ...results.map((r) => ({ key: r.id, href: recordHref(r.id), label: r.label || r.id, sub: `${r.kind_label}${r.matched ? ` · ${r.matched.label}: ${r.matched.text}` : ""}`, withdrawn: r.withdrawn })),
+  ];
+  const fresh = q === text.trim() && !search.isPlaceholderData && !search.isPending;
+  const at = Math.min(Math.max(active, 0), choices.length - 1);
 
-  const go = (r: Result) => {
+  const go = (href: string) => {
     setOpen(false);
-    setText("");
-    router.push(recordHref(r.id));
+    leaving(() => {
+      setText("");
+      router.push(href);
+    });
   };
 
   return (
-    <div className="relative w-full max-w-md min-w-56 flex-1">
+    <div className="group relative w-full max-w-xl">
       <label htmlFor={`${listId}-input`} className="sr-only">
         Search every record
       </label>
+      <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <input
+        ref={input}
         id={`${listId}-input`}
         type="search"
         role="combobox"
         aria-expanded={shown}
         aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
-        className={inputClass}
-        placeholder="Search every record: name, ID…"
+        aria-activedescendant={shown && at >= 0 ? `${listId}-${at}` : undefined}
+        aria-keyshortcuts="/"
+        className={cn(inputClass, "border-border bg-background pr-10 pl-9")}
+        placeholder="Search records by name or ID"
         autoComplete="off"
         value={text}
         onChange={(e) => (setText(e.target.value), setOpen(true), setActive(-1))}
@@ -76,35 +126,40 @@ export function GlobalSearch() {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             setOpen(true);
-            if (results.length) setActive((i) => (e.key === "ArrowDown" ? (i + 1) % results.length : (i <= 0 ? results.length : i) - 1));
+            if (choices.length) setActive(e.key === "ArrowDown" ? (at + 1) % choices.length : (at <= 0 ? choices.length : at) - 1);
           }
-          if (e.key === "Enter" && shown && results[active]) {
+          if (e.key === "Enter") {
             e.preventDefault();
-            go(results[active]);
+            if (shown && choices[at] && (fresh || active >= 0)) go(choices[at].href);
+            else setQ(text.trim());
           }
         }}
       />
+      {!text && (
+        <kbd aria-hidden className="pointer-events-none absolute top-1/2 right-2 hidden size-4 -translate-y-1/2 items-center justify-center rounded-bar border border-line bg-card font-sans text-row-meta text-muted-foreground group-focus-within:hidden md:flex">
+          /
+        </kbd>
+      )}
       {shown && (
-        <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-96 overflow-y-auto rounded-md border-2 border-border bg-card shadow-md">
+        <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-96 overflow-y-auto rounded-md border border-border bg-card shadow-lg">
           <ul id={listId} role="listbox" aria-label="Search results">
-            {results.map((r, i) => (
+            {choices.map((r, i) => (
               <li
-                key={r.id}
+                key={r.key}
                 id={`${listId}-${i}`}
                 role="option"
-                aria-selected={i === active}
+                aria-selected={i === at}
                 // Keep focus in the box so the click is not lost to its blur.
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => go(r)}
-                className={cn("cursor-pointer px-3 py-2 text-note hover:bg-accent", i === active && "bg-secondary")}
+                onClick={() => go(r.href)}
+                className={cn("cursor-pointer px-3 py-2 text-note hover:bg-accent", i === at && "bg-secondary")}
               >
                 <span className="block font-bold">
-                  {r.label || r.id}
+                  {r.label}
                   {r.withdrawn && <span className="ml-2 font-normal text-destructive">(withdrawn)</span>}
                 </span>
                 <span className="block text-row-meta text-muted-foreground">
-                  {r.kind_label}
-                  {r.matched && ` · ${r.matched.label}: ${r.matched.text}`}
+                  {r.sub}
                 </span>
               </li>
             ))}
@@ -117,8 +172,8 @@ export function GlobalSearch() {
                 : search.data && search.data.total > results.length
                   ? `Showing ${results.length} of ${search.data.total}. Type more to narrow it.`
                   : results.length === 0
-                    ? "Nothing found."
-                    : `${results.length} found.`}
+                    ? "No record found."
+                    : `${results.length} ${results.length === 1 ? "record" : "records"} found. Enter opens the marked one.`}
           </p>
         </div>
       )}

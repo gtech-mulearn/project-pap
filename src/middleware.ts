@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isKnownParty, isKnownPerson, isKnownPlace, isKnownSource, isKnownWard } from "@/lib/known-pages";
+import { isKnownParty, isKnownPerson, isKnownPlace, isKnownPromise, isKnownSource, isKnownWard } from "@/lib/known-pages";
 import { PILOT_DISTRICT } from "@/components/sections/places/trail";
 import { DISTRICTS } from "@/data/districts";
 import { LANG_COOKIE, LANG_HEADER, type Lang } from "@/lib/i18n";
@@ -7,7 +7,7 @@ import { LANG_COOKIE, LANG_HEADER, type Lang } from "@/lib/i18n";
 // v6 serves /mla/[slug] and /mp/[slug] with their tabs. The old /candidate/[slug] address and its v6 tabs still reach
 // v6, which redirects them there, and so does /candidate/[API id] (CandidateView for anyone with no office page);
 // a person's other /candidate/ sub-pages are still v5.
-const V5_ROUTES_ALL = /^\/(browse|places|projects|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
+const V5_ROUTES_ALL = /^\/(places|projects|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
 
 /**
  * V6 Records pages (src/app/[lang]) under the old URLs, for API records: an API ID has a colon (pap-person:…), a
@@ -41,12 +41,12 @@ export function v6PlacePath(pathname: string): string | null {
 
 /**
  * Where an old (v5) page now lives on v6: a place's projects list on its holder's Projects tab (via the place page),
- * Browse and the projects list on the pilot district, and the Figma sample pages (no v6 twin) on Home.
+ * the projects list on the pilot district, and the Figma sample pages (no v6 twin) on Home.
  */
 export function v6Replacement(pathname: string, search: URLSearchParams): string {
   const place = search.get("place");
   if (/^\/projects\/?$/.test(pathname) && place) return `/place/${encodeURIComponent(place)}`;
-  if (/^\/(browse|projects)\/?$/.test(pathname)) return `/district/${PILOT_DISTRICT}`;
+  if (/^\/projects\/?$/.test(pathname)) return `/district/${PILOT_DISTRICT}`;
   return "/";
 }
 
@@ -61,13 +61,13 @@ export function isUnknownDistrict(pathname: string): boolean {
 }
 
 const PAGE_KEY =
-  /^(?:\/(?:en|ml))?\/(?:(mla|mp|mayor|chairperson|president|councillor|member)\/([^/]+)(?:\/[^/]+)?|(place|ward|party)\/([^/]+)|(source)\/([0-9a-fA-F]{12}))\/?$/;
+  /^(?:\/(?:en|ml))?\/(?:(mla|mp|mayor|chairperson|president|councillor|member)\/([^/]+)(?:\/[^/]+)?|(place|ward|party|promise)\/([^/]+)|(source)\/([0-9a-fA-F]{12}))\/?$/;
 
 /**
  * A page whose record the middleware checks before rendering: a person (/mla/[slug] and its tabs, /mp/…, /councillor/…),
- * a place (/place/[slug]), a ward (/ward/[slug]), a party (/party/[slug]) or a source (/source/[hash12]), with its slug decoded (an API ID key arrives as pap-person%3A…).
+ * a place (/place/[slug]), a ward (/ward/[slug]), a party (/party/[slug]), a promise (/promise/[id]) or a source (/source/[hash12]), with its slug decoded (an API ID key arrives as pap-person%3A…).
  */
-export function recordPageKey(pathname: string): { kind: "person" | "place" | "ward" | "party" | "source"; key: string } | null {
+export function recordPageKey(pathname: string): { kind: "person" | "place" | "ward" | "party" | "promise" | "source"; key: string } | null {
   const m = pathname.match(PAGE_KEY);
   if (!m) return null;
   if (m[5]) return { kind: "source", key: m[6].toLowerCase() };
@@ -78,10 +78,10 @@ export function recordPageKey(pathname: string): { kind: "person" | "place" | "w
   } catch {
     // a stray "%": keep the slug as written; it will not match a record
   }
-  return { kind: m[1] ? "person" : (m[3] as "place" | "ward" | "party"), key };
+  return { kind: m[1] ? "person" : (m[3] as "place" | "ward" | "party" | "promise"), key };
 }
 
-const isKnown = { person: isKnownPerson, place: isKnownPlace, ward: isKnownWard, party: isKnownParty, source: isKnownSource };
+const isKnown = { person: isKnownPerson, place: isKnownPlace, ward: isKnownWard, party: isKnownParty, promise: isKnownPromise, source: isKnownSource };
 
 /**
  * Serve the site's 404 (global-not-found.tsx) with status 404. The rewrite goes to an address no route matches; Next's
@@ -137,7 +137,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
   if (isUnknownDistrict(pathname)) return notFoundPage(request);
-  // A person, place, ward, party or source with no record: answer 404 here, before a loading.tsx streams a 200.
+  // A person, place, ward, party, promise or source with no record: answer 404 here, before a loading.tsx streams a 200.
   const page = recordPageKey(pathname);
   if (page && (await isKnown[page.kind](page.key)) === false) return notFoundPage(request);
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;

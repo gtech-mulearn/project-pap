@@ -1,8 +1,9 @@
+import type { PartyRef } from "@/data/parties";
 import type { LangMap, LocalBodyType, PromiseStatus, WorkStatus } from "@/lib/api/types";
 import type { LocalHead, Office } from "@/lib/routes";
 
 /** `partyAwaiting`: the party awaits a check (the "?" mark). */
-export type PersonLink = { name: LangMap; slug: string | null; photo: string | null; party: string | null; partyAwaiting?: boolean };
+export type PersonLink = { name: LangMap; slug: string | null; photo: string | null; party: PartyRef | null; partyAwaiting?: boolean };
 
 /** One office a person holds now, as the header and the Position tab list it. Every value is that office's own. */
 export type CurrentOffice = {
@@ -38,7 +39,7 @@ export type PersonOverview = {
   level: Office;
   name: LangMap;
   photo: string | null;
-  party: string | null;
+  party: PartyRef | null;
   /** The party's page (/party/[slug]); absent or null when the API names no party or the slug is unknown. */
   partySlug?: string | null;
   seat: { name: LangMap; slug: string | null };

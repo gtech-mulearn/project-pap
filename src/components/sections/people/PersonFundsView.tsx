@@ -9,8 +9,9 @@ import type { PersonViewProps } from "./people.types";
 export function PersonFundsView({ lang, slug }: PersonViewProps) {
   const { data: person } = usePersonOverview(slug);
   const { data: funds = null } = usePersonFunds(slug);
-  // The works list only feeds the "See the N projects" row; asked for once works are added.
-  const { data: projects = [] } = usePersonProjects(slug, person?.projectCount != null);
+  // The works list only feeds the "See the N projects" row; asked for once works are added. A failed load leaves it
+  // empty, so the row is hidden (it shows only for 1 or more), never "0 projects"; the funds still show.
+  const { data: projects = [] } = usePersonProjects(slug, person?.projectCount != null, { throwOnError: false });
   if (!person) return null;
   return (
     <PersonShell lang={lang} person={person} active="funds">

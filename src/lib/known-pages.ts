@@ -3,7 +3,7 @@ import { LOK_SABHA_SUFFIX, parseWardSlug } from "@/lib/api/slugs";
 import type { Level, PartyListItem, PersonDetail, PlaceListItem, WardRow } from "@/lib/api/types";
 
 /**
- * For the middleware: does a person, place, ward, party or source page have a record behind its address? The pages
+ * For the middleware: does a person, place, ward, party, promise or source page have a record behind its address? The pages
  * can only say "not found" after [lang]/loading.tsx has streamed a 200, so the middleware asks first and answers 404
  * itself. Each answer is true, false, or null when the API could not be read in time (the page then decides).
  *
@@ -84,6 +84,11 @@ export async function isKnownWard(slug: string): Promise<boolean | null> {
 /** /party/[slug]: GET /parties (about 30 rows, not paged) has every party's and front's slug. */
 export function isKnownParty(slug: string): Promise<boolean | null> {
   return remembered(`party:${slug}`, async () => (await apiGet<PartyListItem[]>("/parties")).some((p) => p.slug === slug));
+}
+
+/** /promise/[id]: GET /promises/{id} answers 404 for an unknown promise. */
+export function isKnownPromise(id: string): Promise<boolean | null> {
+  return remembered(`promise:${id}`, async () => (await apiGet(`/promises/${encodeURIComponent(id)}`), true));
 }
 
 /** /source/[hash12]: GET /records/{hash12} answers 404 for an unknown or hidden source. */

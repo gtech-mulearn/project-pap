@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { QueryProvider } from "@/components/providers";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { ConsoleQueryProvider } from "@/components/admin/ConsoleQueryProvider";
 import { Toaster } from "@/components/ui";
 import "../globals.css";
 import { v6FontClasses } from "../[lang]/fonts";
@@ -10,9 +11,11 @@ export const metadata: Metadata = { title: "PAP staff console", robots: { index:
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={v6FontClasses}>
+    <html lang="en" className={`console ${v6FontClasses}`}>
       <body className="min-h-dvh bg-background text-foreground">
-        <QueryProvider>{children}</QueryProvider>
+        <ConsoleQueryProvider>
+          <AdminShell>{children}</AdminShell>
+        </ConsoleQueryProvider>
         <Toaster position="bottom-center" />
       </body>
     </html>

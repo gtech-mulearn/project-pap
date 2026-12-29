@@ -145,14 +145,14 @@ const kalamassery: AssemblyConstituency = {
   chain: [
     {
       avatar: "MP",
-      party: "inc",
+      party: { short: { en: "INC" } },
       label: { en: "Lok Sabha · Ernakulam", ml: "ലോക്സഭ · എറണാകുളം" },
       name: { en: "[MP name]", ml: "[എം.പിയുടെ പേര്]" },
       href: routes.person("mp"), // go:09
     },
     {
       avatar: "ML",
-      party: "iuml",
+      party: { short: { en: "IUML" } },
       label: { en: "Assembly · Kalamassery", ml: "നിയമസഭ · കളമശ്ശേരി" },
       name: { en: "[MLA name]", ml: "[എം.എൽ.എയുടെ പേര്]" },
       // "You are here" — not a link
@@ -169,7 +169,7 @@ const kalamassery: AssemblyConstituency = {
     {
       href: routes.person("mla"), // go:08
       initials: "ML",
-      party: "iuml",
+      party: { short: { en: "IUML" } },
       label: { en: "Assembly", ml: "നിയമസഭ" },
       name: { en: "[MLA name]", ml: "[എം.എൽ.എയുടെ പേര്]" },
       role: { en: "MLA, Kalamassery", ml: "എം.എൽ.എ, കളമശ്ശേരി" },
@@ -177,7 +177,7 @@ const kalamassery: AssemblyConstituency = {
     {
       href: routes.person("mp"), // go:09
       initials: "MP",
-      party: "inc",
+      party: { short: { en: "INC" } },
       label: { en: "Lok Sabha", ml: "ലോക്സഭ" },
       name: { en: "[MP name]", ml: "[എം.പിയുടെ പേര്]" },
       role: { en: "MP, Ernakulam", ml: "എം.പി, എറണാകുളം" },
@@ -258,7 +258,7 @@ const kalamasseryMunicipality: LocalBodyPlace = {
     { ...kalamassery.chain[1], href: routes.person("mla") }, // MLA, go:08 (a link here)
     {
       avatar: "CH",
-      party: "bjp",
+      party: { short: { en: "BJP" } },
       label: { en: "Municipality · Kalamassery", ml: "നഗരസഭ · കളമശ്ശേരി" },
       name: { en: "[Chairperson name]", ml: "[ചെയർപേഴ്സന്റെ പേര്]" },
       // "You are here" — not a link
@@ -276,7 +276,7 @@ const kalamasseryMunicipality: LocalBodyPlace = {
     {
       href: routes.person("chairperson"), // go:11
       initials: "CH",
-      party: "bjp",
+      party: { short: { en: "BJP" } },
       label: municipality,
       name: { en: "[Chairperson name]", ml: "[ചെയർപേഴ്സന്റെ പേര്]" },
       role: { en: "Chairperson, Kalamassery Municipality", ml: "ചെയർപേഴ്സൺ, കളമശ്ശേരി നഗരസഭ" },
@@ -338,7 +338,7 @@ const kochiCorporation: LocalBodyPlace = {
     kalamassery.chain[0], // MP, go:09 (no MLA: the corporation spans several assembly constituencies)
     {
       avatar: "MY",
-      party: "cpim",
+      party: { short: { en: "CPI(M)" } },
       label: { en: "Corporation · Kochi", ml: "കോർപ്പറേഷൻ · കൊച്ചി" },
       name: { en: "[Mayor name]", ml: "[മേയറുടെ പേര്]" },
       // "You are here" — not a link
@@ -356,7 +356,7 @@ const kochiCorporation: LocalBodyPlace = {
     {
       href: routes.person("mayor"), // go:10
       initials: "MY",
-      party: "cpim",
+      party: { short: { en: "CPI(M)" } },
       label: { en: "Corporation", ml: "കോർപ്പറേഷൻ" },
       name: { en: "[Mayor name]", ml: "[മേയറുടെ പേര്]" },
       role: { en: "Mayor, Kochi Corporation", ml: "മേയർ, കൊച്ചി കോർപ്പറേഷൻ" },
@@ -396,7 +396,7 @@ const kunnukara: LocalBodyPlace = {
     kalamasseryMunicipality.chain[1], // MLA, go:08 (a link)
     {
       avatar: "PR",
-      party: "bjp",
+      party: { short: { en: "BJP" } },
       label: { en: "Grama panchayat · Kunnukara", ml: "ഗ്രാമപഞ്ചായത്ത് · കുന്നുകര" },
       name: { en: "[President name]", ml: "[പ്രസിഡന്റിന്റെ പേര്]" },
       // "You are here" — not a link
@@ -416,7 +416,7 @@ const kunnukara: LocalBodyPlace = {
       // Figma go:11 is the local-body head screen; a separate president, not Kalamassery's chairperson
       href: routes.person("president"),
       initials: "PR",
-      party: "bjp",
+      party: { short: { en: "BJP" } },
       label: gramaPanchayat,
       name: { en: "[President name]", ml: "[പ്രസിഡന്റിന്റെ പേര്]" },
       role: { en: "President, Kunnukara Grama Panchayat", ml: "പ്രസിഡന്റ്, കുന്നുകര ഗ്രാമപഞ്ചായത്ത്" },
@@ -513,7 +513,7 @@ const ward12: Ward = {
     { ...chainChairperson, href: routes.person("chairperson") }, // go:11 (a link here)
     {
       avatar: "WC",
-      party: "ind",
+      party: { short: { en: "IND" }, status: "independent" },
       label: { en: "Ward 12", ml: "വാർഡ് 12" },
       name: { en: "[Councillor name]", ml: "[കൗൺസിലറുടെ പേര്]" },
       // "You are here" — not a link
@@ -529,7 +529,7 @@ const ward12: Ward = {
     {
       href: routes.person("councillor"), // go:12
       initials: "WC",
-      party: "ind",
+      party: { short: { en: "IND" }, status: "independent" },
       label: { en: "Ward", ml: "വാർഡ്" },
       name: { en: "[Councillor name]", ml: "[കൗൺസിലറുടെ പേര്]" },
       role: { en: "Councillor, Ward 12", ml: "കൗൺസിലർ, വാർഡ് 12" },

@@ -59,6 +59,11 @@ describe("the ? mark follows each fact's verified flag", () => {
     expect(personRow(rep(true)).partyAwaiting).toBe(false);
   });
 
+  it("but not on a party that is not on record: there is no claim to check", () => {
+    const party = { value: { id: null, independent: false }, verified: false, claim_id: null, source: null } as unknown as Representative["party"];
+    expect(personRow({ ...rep(false), party })).toMatchObject({ party: { status: "not_on_record" }, partyAwaiting: false });
+  });
+
   it("on a fund's amounts", () => {
     const position = (verified: boolean): Funds["positions"][number] => ({
       id: "f1",

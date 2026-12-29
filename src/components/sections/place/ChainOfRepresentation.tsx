@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { partyStyle, type PartyRef } from "@/data/parties";
+import type { PartyRef } from "@/data/parties";
 import { AvatarPhoto } from "@/components/ui/AvatarPhoto";
 
 export type ChainItem = {
@@ -8,7 +8,7 @@ export type ChainItem = {
   avatar: string;
   /** Portrait URL of the person (API `person.photo`); covers the avatar text when it loads. */
   photo?: string | null;
-  /** Party ring colour; omitted for the local-bodies count (cream ring on track). */
+  /** Draws the neutral party ring; omitted for the local-bodies count (cream ring on track). */
   party?: PartyRef;
   label: string;
   name: string;
@@ -98,9 +98,8 @@ function ChainPill({ item }: { item: ChainItem }) {
       <span
         aria-hidden
         className={`font-latin relative flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-[15px] border-[2.5px] text-[11px] leading-[20px] font-bold whitespace-nowrap ${
-          item.party ? "bg-inverse text-on-inverse" : "border-border bg-track text-ink"
+          item.party ? "border-party-ind bg-inverse text-on-inverse" : "border-border bg-track text-ink"
         }`}
-        style={item.party ? { borderColor: partyStyle(item.party).colour } : undefined}
       >
         {item.avatar}
         {item.photo && <AvatarPhoto src={item.photo} />}

@@ -262,7 +262,7 @@ const mlaQuestions: Question[] = [
 const mla: Person = {
   slug: "mla",
   initials: "ML",
-  party: "iuml",
+  party: { short: { en: "IUML" } },
   name: chainMla.name,
   eyebrow: { en: "MLA · Kalamassery", ml: "എം.എൽ.എ · കളമശ്ശേരി" },
   role: { en: "Member of the Legislative Assembly, Kalamassery", ml: "നിയമസഭാംഗം, കളമശ്ശേരി" },
@@ -445,7 +445,7 @@ const mla: Person = {
 const mp: Person = {
   slug: "mp",
   initials: "MP",
-  party: "inc",
+  party: { short: { en: "INC" } },
   name: chainMp.name,
   eyebrow: { en: "MP · Ernakulam", ml: "എം.പി · എറണാകുളം" },
   role: { en: "Member of Parliament, Lok Sabha, Ernakulam", ml: "ലോക്സഭാംഗം, എറണാകുളം" },
@@ -524,7 +524,7 @@ const mp: Person = {
 const mayor: Person = {
   slug: "mayor",
   initials: "MY",
-  party: "cpim",
+  party: { short: { en: "CPI(M)" } },
   name: chainMayor.name,
   eyebrow: { en: "Mayor · Kochi Corporation", ml: "മേയർ · കൊച്ചി കോർപ്പറേഷൻ" },
   role: {
@@ -603,7 +603,7 @@ const mayor: Person = {
 const chairperson: Person = {
   slug: "chairperson",
   initials: "CH",
-  party: "bjp",
+  party: { short: { en: "BJP" } },
   name: chainChairperson.name,
   eyebrow: { en: "Chairperson · Kalamassery Municipality", ml: "ചെയർപേഴ്സൺ · കളമശ്ശേരി നഗരസഭ" },
   role: {
@@ -656,7 +656,7 @@ const chairperson: Person = {
 const councillor: Person = {
   slug: "councillor",
   initials: "WC",
-  party: "ind",
+  party: { short: { en: "IND" }, status: "independent" },
   name: ward12.chain[3].name,
   eyebrow: { en: "Councillor · Ward 12", ml: "കൗൺസിലർ · വാർഡ് 12" },
   role: { en: "Ward 12, Kalamassery Municipality", ml: "വാർഡ് 12, കളമശ്ശേരി നഗരസഭ" },

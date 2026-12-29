@@ -161,7 +161,11 @@ export type Office = {
 export type SeatOffice = Office & { level: Level };
 
 /** One row of GET /people. */
-export type PersonListItem = Office & { person: { id: string; name: LangMap; slug?: string; photo?: string | null } };
+export type PersonListItem = Office & {
+  person: { id: string; name: LangMap; slug?: string; photo?: string | null };
+  /** The local body of a ward member's ward. */
+  local_body?: { id: string; name: LangMap | null } | null;
+};
 
 /** GET /people/{id}. Names here are facts per language. */
 export type PersonDetail = {
@@ -278,8 +282,13 @@ export type Work = {
   sanctioned_paise: number | null;
   released_paise: number | null;
   spent_paise: number | null;
+  /** First year of the financial year of sanction (2024 = 2024-25), or null. */
+  financial_year_start?: number | null;
   is_multi_seat: boolean;
 };
+
+/** GET /works/departments item: an office that carries out works, and how many. */
+export type WorkDepartment = { id: string; name: LangMap; works: number };
 
 /** GET /works/{id}: the v1.2 fields beside the row's (9.1). Absent on older answers. */
 export type WorkDetail = Work & {
@@ -459,6 +468,9 @@ export type ManifestoApi = {
   status_counts: Partial<Record<string, number>>;
   source: SourceCard | null;
 };
+
+/** GET /manifestos/{id}: the list row, and how many of its promises each topic has. */
+export type ManifestoDetailApi = ManifestoApi & { topics: { code: string; count: number; label: LangMap | null }[] };
 
 /** A manifesto on GET /people/{id}: the manifesto, and how the person stood on it. */
 export type PersonManifestoApi = ManifestoApi & {

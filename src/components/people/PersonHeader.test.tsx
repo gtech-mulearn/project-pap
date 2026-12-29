@@ -29,7 +29,7 @@ describe("PersonHeader", () => {
   });
 
   it("says from which year when the start date is not known or is no date", () => {
-    for (const start of [null, "", "not-a-date", "2024", "2024-13-45"]) {
+    for (const start of [null, "", "not-a-date", "2024", "2024-13-45", "2024-02-31"]) {
       const person = { ...mpFixture, offices: [{ ...mpFixture.offices[0], start }] };
       render(<PersonHeader lang="en" person={person} />);
       expect(screen.getByText("From 2024")).toBeTruthy();

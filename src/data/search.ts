@@ -26,7 +26,13 @@ export type PlaceRecord = Base & { kind: "place"; icon: TileIconName };
 export type ProjectRecord = Base & { kind: "project"; icon: TileIconName };
 /** An official source document (API search only). */
 export type SourceSearchRecord = Base & { kind: "source"; icon: TileIconName };
-export type SearchRecord = PersonRecord | PlaceRecord | ProjectRecord | SourceSearchRecord;
+/** A party or front (API search only). */
+export type PartySearchRecord = Base & { kind: "party"; icon: TileIconName };
+/** One manifesto promise (API search only). */
+export type PromiseSearchRecord = Base & { kind: "promise"; icon: TileIconName };
+export type SearchRecord = PersonRecord | PlaceRecord | PartySearchRecord | PromiseSearchRecord | ProjectRecord | SourceSearchRecord;
+/** How many records of each kind match, which can be more than the rows listed. */
+export type SearchCounts = Record<SearchRecord["kind"], number>;
 
 const kalamassery = ["kalamassery", "kalamasseri", "kalamasery", "കളമശ്ശേരി", "കളമശേരി"];
 
@@ -36,7 +42,7 @@ export const searchIndex: SearchRecord[] = [
     id: "mla-kalamassery",
     href: routes.person("mla"), // go:08
     initials: "ML",
-    party: "iuml",
+    party: { short: { en: "IUML" } },
     label: { en: "Assembly", ml: "നിയമസഭ" },
     title: { en: "[MLA name]", ml: "[എം.എൽ.എയുടെ പേര്]" },
     caption: { en: "MLA, Kalamassery", ml: "എം.എൽ.എ, കളമശ്ശേരി" },
@@ -47,7 +53,7 @@ export const searchIndex: SearchRecord[] = [
     id: "chairperson-kalamassery",
     href: routes.person("chairperson"), // go:11
     initials: "CH",
-    party: "bjp",
+    party: { short: { en: "BJP" } },
     label: { en: "Municipality", ml: "നഗരസഭ" },
     title: { en: "[Chairperson name]", ml: "[ചെയർപേഴ്സന്റെ പേര്]" },
     caption: { en: "Chairperson, Kalamassery Municipality", ml: "ചെയർപേഴ്സൺ, കളമശ്ശേരി നഗരസഭ" },
@@ -123,6 +129,8 @@ export const searchCopy = {
     result: { en: ["result", "results"], ml: ["ഫലം", "ഫലങ്ങൾ"] },
     person: { en: ["person", "people"], ml: ["ആൾ", "ആളുകൾ"] },
     place: { en: ["place", "places"], ml: ["സ്ഥലം", "സ്ഥലങ്ങൾ"] },
+    party: { en: ["party", "parties"], ml: ["പാർട്ടി", "പാർട്ടികൾ"] },
+    promise: { en: ["promise", "promises"], ml: ["വാഗ്ദാനം", "വാഗ്ദാനങ്ങൾ"] },
     project: { en: ["project", "projects"], ml: ["പദ്ധതി", "പദ്ധതികൾ"] },
     source: { en: ["source record", "source records"], ml: ["ഉറവിട രേഖ", "ഉറവിട രേഖകൾ"] },
   },

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PlaceDetail, Representative } from "../types";
+import type { Funds, PlaceDetail, Representative } from "../types";
 
 const KOCHI = "ocd-division/country:in/state:kl/mcorp:252220";
 const seat = (n: number, en: string) => ({ id: `ocd-division/country:in/state:kl/delimitation:2008/ac:${n}`, name: { en }, number: n, type: "assembly_constituency" });
@@ -19,12 +19,13 @@ const detail = {
   ],
 } as unknown as PlaceDetail;
 
+const getFunds = vi.hoisted(() => vi.fn(async (): Promise<unknown> => ({ positions: [] })));
 vi.mock("../services", () => ({
   findPlaceBySlug: async () => ({ id: KOCHI, type: "local_body" }),
   getPlace: async () => detail,
   getWards: async () => [],
   getComposition: async () => null,
-  getFunds: async () => ({ positions: [] }),
+  getFunds,
   getLoans: async () => ({ loans: [], debt: null }),
   placeIndex: async () => ({ byId: new Map() }),
   sharedPersonSlugs: async () => new Set(),
@@ -40,5 +41,34 @@ describe("loadPlace: local body spanning several assembly seats (#68)", () => {
     expect(names).toEqual(["Hibi Eden", "Mohammed Shiyas", "Deepak Joy", "T. J. Vinod", "Uma Thomas", "Not added yet"]);
     expect(entry.place.chain[1].label.en).toContain("Kochi");
     expect(entry.place.chain[4].label.en).toContain("Thrikkakara");
+  });
+});
+
+describe("loadPlace: fund rows when a fund has several statements (#88)", () => {
+  const position = (fund: string, year: number, asOf: string, paise: number, isLatest: boolean) =>
+    ({
+      id: `${fund}@${year}/${asOf}`,
+      financial_year_start: year,
+      as_of: asOf,
+      is_latest: isLatest,
+      fund: { id: fund, group: null, name: { en: fund } },
+      allocated_paise: { value: paise, verified: true },
+      sanctioned_paise: null,
+      released_paise: null,
+      spent_paise: null,
+    }) as unknown as Funds["positions"][number];
+
+  it("shows each fund's latest statement once, and still every fund of the latest year", async () => {
+    getFunds.mockResolvedValueOnce({
+      positions: [
+        position("Plan fund", 2026, "2026-12-12", 20_000_000, true),
+        position("Plan fund", 2026, "2026-12-04", 10_000_000, false),
+        position("Finance Commission", 2026, "2026-12-04", 30_000_000, true),
+        position("Plan fund", 2025, "2025-12-04", 40_000_000, true),
+      ],
+    });
+    const entry = await loadPlace("kochi-corporation");
+    if (entry?.kind !== "corporation") throw new Error(`expected a corporation, got ${entry?.kind}`);
+    expect(entry.place.funds.rows.map((r) => r.id)).toEqual(["Plan fund@2026/2026-12-12", "Finance Commission@2026/2026-12-04", "loans"]);
   });
 });

@@ -44,8 +44,9 @@ export function localBodyCaption(lang: Lang, level: LocalHead, body: string) {
   return t(lang, "person.local_body_rung", { kind, place: body.slice(0, -kind.length - 1) });
 }
 
-/** A full, real ISO date ("2024-06-04"): a year alone, or text that is no date, has no day to show. */
-const isFullDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date));
+/** A full, real ISO date ("2024-06-04"): a year alone, text that is no date, or 31 February has no day to show. */
+const isFullDate = (date: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().startsWith(date);
 
 /**
  * The dates of an office held now: "Term 2025 to 2030" when the API sends the end year (councils), else "Since 18 May

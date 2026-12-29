@@ -7,7 +7,7 @@ export const personFixture: PersonOverview = {
   level: "mla",
   name: { en: "V.E Abdul Gafoor", ml: "വി. ഇ. അബ്ദുൽ ഗഫൂർ" },
   photo: null,
-  party: "IUML",
+  party: { short: { en: "IUML" } },
   seat: { name: { en: "Kalamassery" }, slug: "kalamassery" },
   term: { start: "2026", end: null },
   offices: [
@@ -23,7 +23,7 @@ export const personFixture: PersonOverview = {
     },
   ],
   lokSabha: { name: { en: "Ernakulam" } },
-  mp: { name: { en: "Hibi Eden" }, slug: "hibi-eden", photo: null, party: "INC" },
+  mp: { name: { en: "Hibi Eden" }, slug: "hibi-eden", photo: null, party: { short: { en: "INC" } } },
   mla: null,
   head: null,
   localBodyType: null,
@@ -47,7 +47,7 @@ export const mpFixture: PersonOverview = {
   slug: "hibi-eden",
   level: "mp",
   name: { en: "Hibi Eden", ml: "ഹൈബി ഈഡൻ" },
-  party: "INC",
+  party: { short: { en: "INC" } },
   seat: { name: { en: "Ernakulam" }, slug: "ernakulam-lok-sabha" },
   term: { start: "2024", end: null },
   offices: [
@@ -78,7 +78,7 @@ export const headFixture: PersonOverview = {
   slug: "jamal-manakkadan",
   level: "chairperson",
   name: { en: "Jamal Manakkadan", ml: "ജമാൽ മണക്കാടൻ" },
-  party: "INC",
+  party: { short: { en: "INC" } },
   seat: { name: { en: "Kalamassery Municipality" }, slug: "kalamassery-municipality" },
   term: { start: "2025", end: "2030" },
   offices: [
@@ -92,7 +92,7 @@ export const headFixture: PersonOverview = {
       sources: [{ id: "1101a454b5e7", title: null }],
     },
   ],
-  mla: { name: personFixture.name, slug: personFixture.slug, photo: null, party: "IUML", seat: personFixture.seat },
+  mla: { name: personFixture.name, slug: personFixture.slug, photo: null, party: { short: { en: "IUML" } }, seat: personFixture.seat },
   localBodyType: "mty",
   wardCount: 46,
   ward: 40,
@@ -121,7 +121,7 @@ export const councillorFixture: PersonOverview = {
       startSourceId: "8df7d165c576",
     },
   ],
-  head: { name: headFixture.name, slug: headFixture.slug, photo: null, party: "INC", level: "chairperson" },
+  head: { name: headFixture.name, slug: headFixture.slug, photo: null, party: { short: { en: "INC" } }, level: "chairperson" },
   wardCount: null,
   ward: 12,
 };
