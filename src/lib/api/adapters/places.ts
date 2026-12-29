@@ -28,6 +28,7 @@ import {
   chainEntry,
   countText,
   coverageText,
+  FUND_DATASETS,
   emptyChainEntry,
   joinParts,
   localBodyFacts,
@@ -278,7 +279,7 @@ function moneyRows(funds: Funds, loans: Loans, coverage: CoverageEntry[] | undef
     });
   }
   if (rows.length === 0) {
-    rows.push({ id: "funds", label: liveCopy.funds.funds, value: coverageText(coverage, ["fund_totals", "fund_schemes"], liveCopy.notAddedYet) });
+    rows.push({ id: "funds", label: liveCopy.funds.funds, value: coverageText(coverage, FUND_DATASETS, liveCopy.notAddedYet) });
   }
 
   rows.push(

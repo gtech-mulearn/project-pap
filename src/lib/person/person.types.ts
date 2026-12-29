@@ -1,5 +1,7 @@
 import type { PartyRef } from "@/data/parties";
+import type { FundAmount } from "@/lib/api/fund-amounts";
 import type { LangMap, LocalBodyType, PromiseStatus, WorkStatus } from "@/lib/api/types";
+import type { Localized } from "@/lib/i18n";
 import type { LocalHead, Office } from "@/lib/routes";
 
 /** `partyAwaiting`: the party awaits a check (the "?" mark). */
@@ -123,9 +125,12 @@ export type PersonFund = {
   asOf?: string | null;
   /** False on a statement a newer one replaced (API `is_latest`, per fund, year and place). */
   isLatest?: boolean;
-  /** One of the amounts awaits a check (the "?" mark beside the headline). */
-  awaiting?: boolean;
+  /** All four amounts with their sources, for the table (#135). */
+  amounts: FundAmount[];
 };
+
+/** `funds` is null while the API says funds are not added yet; `missing` is why an amount is (coverage register). */
+export type PersonFunds = { funds: PersonFund[] | null; missing: Localized | null };
 
 /** One official record behind a person's facts, as the Sources tab (Figma 13e) shows it. */
 export type PersonSource = {

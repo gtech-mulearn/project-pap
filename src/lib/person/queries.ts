@@ -43,7 +43,7 @@ export function personProjectsQuery(slug: string) {
   });
 }
 
-/** The fund positions of a person's seat (Funds tab); null while funds are not added. */
+/** The fund positions of a person's seat (Funds tab), and why any are missing. */
 export function personFundsQuery(slug: string) {
   return queryOptions({
     queryKey: ["person", slug, "funds"],

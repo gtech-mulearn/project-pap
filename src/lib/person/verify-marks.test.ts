@@ -76,8 +76,9 @@ describe("the ? mark follows each fact's verified flag", () => {
       released_paise: null,
       spent_paise: null,
     });
-    expect(toPersonFund(position(false)).awaiting).toBe(true);
-    expect(toPersonFund(position(true)).awaiting).toBe(false);
+    const awaiting = (verified: boolean) => toPersonFund(position(verified)).amounts.filter((a) => a.awaiting).map((a) => a.kind);
+    expect(awaiting(false)).toEqual(["sanctioned"]);
+    expect(awaiting(true)).toEqual([]);
   });
 
   it("on a site check", () => {
