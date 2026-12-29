@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { declarationAddress, isKnownParty, isKnownPerson, isKnownPlace, isKnownPromise, isKnownSource, isKnownWard } from "@/lib/known-pages";
-import { PILOT_DISTRICT } from "@/components/sections/places/trail";
 import { DISTRICTS } from "@/data/districts";
 import { LANG_COOKIE, LANG_HEADER, localePath, type Lang } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
 
 // v6 serves /mla/[slug] and /mp/[slug] with their tabs. The old /candidate/[slug] address and its v6 tabs still reach
 // v6, which redirects them there, and so does /candidate/[API id] (CandidateView for anyone with no office page).
@@ -32,16 +32,8 @@ export function v6PlacePath(pathname: string): string | null {
   return match ? `/${match[1] === "places" ? "place" : "ward"}/${match[2]}` : null;
 }
 
-/**
- * Where an old (v5) address now leads: a place's projects list on its holder's Projects tab (via the place page),
- * the projects list on the pilot district, and the Figma sample pages (no v6 twin) on Home.
- */
-export function v6Replacement(pathname: string, search: URLSearchParams): string {
-  const place = search.get("place");
-  if (/^\/projects\/?$/.test(pathname) && place) return `/place/${encodeURIComponent(place)}`;
-  if (/^\/projects\/?$/.test(pathname)) return `/district/${PILOT_DISTRICT}`;
-  return "/";
-}
+/** /projects, /ml/projects and /projects?place=…: the list of works, which lives on Browse (#123). */
+const PROJECTS_LIST = /^(?:\/(en|ml))?\/projects\/?$/;
 
 /**
  * /district/[slug] for a slug that is not one of the 14 districts. Next answers it from /[lang]/[office]/[slug] once the
@@ -139,14 +131,14 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(url);
     }
   }
-  // Send every other old address to its replacement.
-  if (V5_ROUTES.test(pathname)) {
-    const url = request.nextUrl.clone();
-    const to = v6Replacement(pathname, url.searchParams);
-    url.pathname = request.cookies.get(LANG_COOKIE)?.value === "ml" ? (to === "/" ? "/ml" : `/ml${to}`) : to;
-    url.search = "";
-    return NextResponse.redirect(url);
+  const cookieLang: Lang = request.cookies.get(LANG_COOKIE)?.value === "ml" ? "ml" : "en";
+  const projects = pathname.match(PROJECTS_LIST);
+  if (projects) {
+    const lang = (projects[1] as Lang | undefined) ?? cookieLang;
+    return NextResponse.redirect(new URL(localePath(lang, routes.projects({ ...Object.fromEntries(request.nextUrl.searchParams), category: "money" })), request.url));
   }
+  // The other old addresses are Figma sample pages with no v6 twin: Home.
+  if (V5_ROUTES.test(pathname)) return NextResponse.redirect(new URL(localePath(cookieLang, "/"), request.url));
   if (isUnknownDistrict(pathname)) return notFoundPage(request);
   // A person, place, ward, party, promise or source with no record: answer 404 here, before a loading.tsx streams a 200.
   const page = recordPageKey(pathname);

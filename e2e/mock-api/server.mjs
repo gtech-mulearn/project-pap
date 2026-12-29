@@ -10,8 +10,9 @@ const fixtures = JSON.parse(readFileSync(new URL("./fixtures.json", import.meta.
 const answered = new Set();
 const unhandled = new Set();
 
-/** Parameters applied to a fixture's rows; the promise list has more. */
-const rowFilters = (url) => ["limit", "offset", "status", ...(url.pathname === `${PREFIX}/promises` ? ["topic", "place"] : [])];
+/** Parameters applied to a fixture's rows; the promise and works lists have more. */
+const MORE_FILTERS = { [`${PREFIX}/promises`]: ["topic", "place"], [`${PREFIX}/works`]: ["fy"] };
+const rowFilters = (url) => ["limit", "offset", "status", ...(MORE_FILTERS[url.pathname] ?? [])];
 
 /** "/places?type=local_body": decoded, parameters sorted, without the row filters. */
 function fixtureKey(url) {
@@ -58,7 +59,13 @@ function answer(method, url) {
     fixtureMeta = { ...fixtureMeta, status_counts };
   }
   const status = url.searchParams.get("status");
+  const fy = url.pathname === `${PREFIX}/works` && url.searchParams.get("fy");
+  if (fy) data = data.filter((row) => String(row.financial_year_start) === fy);
   if (status) data = data.filter((row) => row.status === status);
+  if (url.pathname === `${PREFIX}/works` && (fy || status)) {
+    const amounts = data.flatMap((row) => row.sanctioned_paise ?? []);
+    fixtureMeta = { totals: { sanctioned_paise: amounts.length > 0 ? amounts.reduce((a, b) => a + b) : null, works_left_out: 0 } };
+  }
   const meta = { lang: "en", ...fixtureMeta };
   const limit = Number(url.searchParams.get("limit"));
   if (Array.isArray(data) && limit > 0) {

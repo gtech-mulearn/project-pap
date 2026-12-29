@@ -97,6 +97,17 @@ describe("loadBrowsePage", () => {
     ]);
   });
 
+  it("filters works by place, office, year and status, and keeps them on the next page (#134)", async () => {
+    vi.mocked(services.listDepartments).mockResolvedValue([{ id: "ekm", name: { en: "District Collector, Ernakulam" }, works: 379 }]);
+    vi.mocked(services.getWorksPage).mockResolvedValue({ data: [], meta: { lang: "en", total: 45, totals: { sanctioned_paise: 100 } } } as never);
+    const browse = await loadBrowsePage({ category: "money", place: "ernakulam-lok-sabha", department: "ekm", year: "2025", status: "in_progress" });
+    expect(services.getWorksPage).toHaveBeenCalledWith(seat.id, "ekm", "2025", "in_progress", 20, 0);
+    expect(browseHref(browse, 2)).toBe("/browse?category=money&place=ernakulam-lok-sabha&department=ekm&year=2025&status=in_progress&page=2");
+    // The API answers 400 for a status it does not know.
+    await loadBrowsePage({ category: "money", status: "kept" });
+    expect(services.getWorksPage).toHaveBeenLastCalledWith(undefined, "", "", "", 20, 0);
+  });
+
   it("counts topics over the manifestos that match, and pages one topic's promises, newest election first", async () => {
     const list = await loadBrowsePage({ category: "topics", party: "inc" });
     expect(list.rows.map((row) => "link" in row && row.link.href)).toEqual([

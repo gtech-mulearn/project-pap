@@ -66,13 +66,9 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
       recordId={project.id}
       trail={[
         { label: t(lang, "district.kerala"), href: localePath(lang, "/") },
-        ...(place
-          ? [
-              { label: place.name[lang], href: v6Href(lang, place.href) },
-              // The place page lists its projects (the old /projects?place= redirects there).
-              { label: t(lang, "records.project.list"), href: v6Href(lang, place.href) },
-            ]
-          : []),
+        ...(place ? [{ label: place.name[lang], href: v6Href(lang, place.href) }] : []),
+        // The works of its place, or every work when it names none (#123).
+        { label: t(lang, "records.project.list"), href: localePath(lang, place?.worksHref ?? routes.projects()) },
         { label: title },
       ]}
       chain={place?.chain}

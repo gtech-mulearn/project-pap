@@ -1,4 +1,3 @@
-import { fillPlaceNamesMl } from "./place-names";
 import type { Envelope } from "./types";
 import { noteAsOf } from "./as-of";
 
@@ -134,8 +133,6 @@ export async function apiGetEnvelope<T>(
       body.error?.details,
     );
   }
-  // The API names most places in English only; the pilot's Malayalam names come from the catalogue.
-  fillPlaceNamesMl(body.data);
   lastGood.delete(url); // re-insert at the end: the Map's order is the eviction order
   lastGood.set(url, { body, at: Date.now() });
   if (lastGood.size > LAST_GOOD_MAX) lastGood.delete(lastGood.keys().next().value as string);
