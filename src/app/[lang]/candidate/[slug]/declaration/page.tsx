@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PlaceError } from "@/components/sections/places";
 import { DeclarationView } from "@/components/sections/records";
 import { loadDeclaration, loadPerson } from "@/lib/api";
+import { ApiError } from "@/lib/api/client";
 import { isApiPersonId } from "@/lib/api/slugs";
 import { isLang, localePath, t } from "@/lib/i18n";
+import { findDeclaration } from "@/lib/known-pages";
 import { routes } from "@/lib/routes";
 
 type Params = Promise<{ lang: string; slug: string }>;
@@ -18,19 +20,25 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * 16 Full declaration, route /candidate/[pap-person:…]/declaration: the person (GET /people/{id}) and their latest
- * affidavit (v1.2 GET /affidavits). Any other ID is a 404.
+ * affidavit (v1.2 GET /affidavits). The middleware sends a slug to its person's ID address (#61); one reaches this page
+ * only when the API was too slow for the middleware, so it is looked up again here, with the API's full time.
  */
 export default async function DeclarationPage({ params }: { params: Params }) {
   const { lang, slug } = await params;
   const id = decodeURIComponent(slug);
-  if (!isLang(lang) || !isApiPersonId(id)) notFound();
+  if (!isLang(lang)) notFound();
 
-  let entry: Awaited<ReturnType<typeof loadDeclaration>>;
+  let entry: Awaited<ReturnType<typeof loadDeclaration>> = null;
+  let address: string | null = null;
   try {
-    entry = await loadDeclaration(id);
+    if (isApiPersonId(id)) entry = await loadDeclaration(id);
+    else address = await findDeclaration(id);
   } catch (error) {
+    if (error instanceof ApiError && error.isNotFound) notFound();
     return <PlaceError lang={lang} error={error} retryHref={localePath(lang, routes.personDeclaration(id))} />;
   }
+  // Outside the try: redirect() throws Next's redirect signal.
+  if (address) redirect(localePath(lang, address));
   if (!entry) notFound();
 
   return (
