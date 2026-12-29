@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as services from "@/lib/api/services";
 import type { ManifestoDetailApi, PartyListItem, PersonListItem, PlaceListItem, Work } from "@/lib/api/types";
 import { topicCounts } from "@/lib/api/adapters/common";
-import { browseHref, loadBrowsePage, readCategory, workItem } from ".";
+import { browseHref, loadBrowsePage, readCategory, readPage, workItem } from ".";
 
 vi.mock("@/lib/api/services");
 
@@ -139,4 +139,10 @@ it("says a work's amount or year is missing instead of showing zero", () => {
   expect(workItem({ ...work, sanctioned_paise: 0, financial_year_start: 2024 })).toMatchObject({
     link: { caption: { en: "No official record yet · Sanctioned: ₹0 · 2024-25" } },
   });
+});
+
+it("gives page 1 one address, however the query writes it (the canonical link, #50)", () => {
+  const address = (page?: string) => browseHref({ category: "money", filters: [] }, readPage({ page }));
+  for (const page of [undefined, "1", "abc", "-2"]) expect(address(page)).toBe("/browse?category=money");
+  expect(address("2")).toBe("/browse?category=money&page=2");
 });

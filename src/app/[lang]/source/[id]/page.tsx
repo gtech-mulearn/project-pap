@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AsOf } from "@/components/layout";
 import { PlaceError } from "@/components/sections/places";
 import { SourceView } from "@/components/sections/records";
 import { liveCopy } from "@/data/live-copy";
 import { recordCopy } from "@/data/records";
+import { pageAlternates } from "@/lib/alternates";
 import { loadSourceRecord, type LiveSourceRecord } from "@/lib/api";
+import { pageAsOf } from "@/lib/api/as-of";
 import { isSourceHash } from "@/lib/api/slugs";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
@@ -15,7 +18,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { lang, id } = await params;
   if (!isLang(lang) || !isSourceHash(id)) return {};
   const record = await loadSourceRecord(id).catch(() => null);
-  return record ? { title: `${recordCopy.title[lang]} · ${t(lang, "site.name")}` } : {};
+  return record ? { title: `${recordCopy.title[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.record(id)) } : {};
 }
 
 /**
@@ -37,6 +40,7 @@ export default async function SourcePage({ params }: { params: Params }) {
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
       <SourceView lang={lang} record={record} usedOn={record.citedBy > 0 ? liveCopy.source.records(record.citedBy, lang) : null} />
+      <AsOf lang={lang} date={pageAsOf()} />
     </main>
   );
 }

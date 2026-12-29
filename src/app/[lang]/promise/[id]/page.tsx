@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AsOf } from "@/components/layout";
 import { PlaceError } from "@/components/sections/places";
 import { PromiseView } from "@/components/sections/records";
+import { pageAlternates } from "@/lib/alternates";
 import { loadPromiseById, type LivePromise } from "@/lib/api";
+import { pageAsOf } from "@/lib/api/as-of";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 
@@ -12,7 +15,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { lang, id } = await params;
   if (!isLang(lang)) return {};
   const entry = await loadPromiseById(decodeURIComponent(id)).catch(() => null);
-  return entry ? { title: `${entry.promise.title[lang]} · ${t(lang, "site.name")}` } : {};
+  return entry ? { title: `${entry.promise.title[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.promiseById(decodeURIComponent(id))) } : {};
 }
 
 /** 18 Promise at its own address, route /promise/[promise ID], from GET /promises/{id}: a party's, front's or person's. */
@@ -32,6 +35,7 @@ export default async function PromiseByIdPage({ params }: { params: Params }) {
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
       <PromiseView lang={lang} entry={entry} />
+      <AsOf lang={lang} date={pageAsOf()} />
     </main>
   );
 }

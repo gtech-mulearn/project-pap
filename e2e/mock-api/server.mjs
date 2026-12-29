@@ -73,7 +73,7 @@ function answer(method, url) {
     Object.assign(meta, { limit, offset, total: data.length });
     data = data.slice(offset, offset + limit);
   }
-  return { status: 200, has_error: false, data, meta, error: null };
+  return { status: 200, has_error: false, as_of: "2026-12-28", data, meta, error: null };
 }
 
 const port = Number(process.argv[2]);

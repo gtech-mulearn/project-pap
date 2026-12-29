@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AsOf } from "@/components/layout";
 import { PlaceError } from "@/components/sections/places";
 import { FundsView } from "@/components/sections/records";
 import { liveCopy } from "@/data/live-copy";
+import { pageAlternates } from "@/lib/alternates";
 import { findPlaceBySlug, getPlace, loadFunds, localizeFact, type LiveFunds } from "@/lib/api";
+import { pageAsOf } from "@/lib/api/as-of";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 
@@ -15,7 +18,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isLang(lang)) return {};
   const item = await findPlaceBySlug(slug).catch(() => null);
   const detail = item ? await getPlace(item.id).catch(() => null) : null;
-  return detail ? { title: `${liveCopy.funds.title[lang]} · ${localizeFact(detail.name)[lang]} · ${t(lang, "site.name")}` } : {};
+  return detail ? { title: `${liveCopy.funds.title[lang]} · ${localizeFact(detail.name)[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.placeFunds(slug)) } : {};
 }
 
 /**
@@ -43,6 +46,7 @@ export default async function FundsPage({ params, searchParams }: { params: Para
         year={typeof year === "string" ? year : undefined}
         scheme={typeof scheme === "string" ? scheme : undefined}
       />
+      <AsOf lang={lang} date={pageAsOf()} />
     </main>
   );
 }

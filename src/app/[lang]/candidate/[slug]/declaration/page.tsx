@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { AsOf } from "@/components/layout";
 import { PlaceError } from "@/components/sections/places";
 import { DeclarationView } from "@/components/sections/records";
+import { pageAlternates } from "@/lib/alternates";
 import { loadDeclaration, loadPerson } from "@/lib/api";
+import { pageAsOf } from "@/lib/api/as-of";
 import { ApiError } from "@/lib/api/client";
 import { isApiPersonId } from "@/lib/api/slugs";
 import { isLang, localePath, t } from "@/lib/i18n";
@@ -15,7 +18,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { lang, slug } = await params;
   if (!isLang(lang)) return {};
   const person = isApiPersonId(decodeURIComponent(slug)) ? await loadPerson(decodeURIComponent(slug)).catch(() => null) : null;
-  return person ? { title: `${t(lang, "records.declaration.title")} · ${person.name[lang]} · ${t(lang, "site.name")}` } : {};
+  return person ? { title: `${t(lang, "records.declaration.title")} · ${person.name[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.personDeclaration(decodeURIComponent(slug))) } : {};
 }
 
 /**
@@ -44,6 +47,7 @@ export default async function DeclarationPage({ params }: { params: Params }) {
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
       <DeclarationView lang={lang} person={entry.person} declaration={entry.declaration} />
+      <AsOf lang={lang} date={pageAsOf()} />
     </main>
   );
 }

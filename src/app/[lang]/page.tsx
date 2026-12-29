@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ReportFooter } from "@/components/reader";
 import { HomeHero, HomeMap } from "@/components/sections/home";
+import { pageAlternates } from "@/lib/alternates";
 import { isLang } from "@/lib/i18n";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  return isLang(lang) ? { alternates: pageAlternates(lang, "/") } : {};
+}
 
 /** Desktop · 01 · Home · search first (Figma 595:20290). Static: one page per language at build time. */
 export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
@@ -15,6 +23,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         </div>
         <HomeMap lang={lang} className="desk:relative desk:-top-9" />
       </div>
+      <ReportFooter lang={lang} />
     </main>
   );
 }
