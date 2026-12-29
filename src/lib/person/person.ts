@@ -27,10 +27,10 @@ export function countSources(value: unknown): number {
   return sourceIds(value).length;
 }
 
-/** "2026–2031" → { start: "2026", end: "2031" }. */
+/** "2025–2030" → { start: "2025", end: "2030" }; "2024" → { start: "2024", end: null }. */
 function splitTerm(range: string | null) {
   const [start, end] = range?.split("–") ?? [];
-  return start && end ? { start, end } : null;
+  return start ? { start, end: end ?? null } : null;
 }
 
 /**
@@ -53,6 +53,7 @@ export function currentOffices(person: Pick<PersonDetail, "offices" | "sources">
       term: splitTerm(officeTermRange(o.term, factValue(o.start_on), o.end_on)),
       portfolio: factValue(portfolio),
       sources: sourceIds([o.start_on, portfolio, o.party]).map((id) => ({ id, title: titles.get(id) ?? null })),
+      startSourceId: o.start_on?.source ?? null,
       awaiting: { start: awaitsCheck(o.start_on), portfolio: awaitsCheck(portfolio) },
     };
   });

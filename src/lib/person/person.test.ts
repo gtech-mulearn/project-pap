@@ -78,8 +78,17 @@ describe("currentOffices (#49)", () => {
     expect(rest).toEqual([]);
     expect(first).toMatchObject({ level: "mla", place: { en: "Paravur" }, start: "2026-05-05", portfolio: null });
     expect(first.sources).toEqual([{ id: "s-2026-05-05", title: null }]);
+    expect(first.startSourceId).toBe("s-2026-05-05");
     expect(second).toMatchObject({ role: { en: "Chief Minister" }, start: "2026-05-18", portfolio: { en: "Finance, Law" } });
     expect(second.sources).toEqual([{ id: "s-2026-05-18", title: { en: "Council of Ministers" } }]);
+  });
+
+  it("gives an end year only when the API sends one (#59)", () => {
+    const ward = office("ward_member", "Ward 12", "2025-12-21", { term: "2025-2030" });
+    expect(currentOffices({ offices: [mla, ward] }, mla).map((o) => o.term)).toEqual([
+      { start: "2026", end: null },
+      { start: "2025", end: "2030" },
+    ]);
   });
 
   it("never lists a past office as current", () => {

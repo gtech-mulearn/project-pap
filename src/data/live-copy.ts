@@ -39,17 +39,17 @@ export const liveCopy = {
     name: (kind: PastElectionKind, year: number): Localized => mapLocalized((lang) => `${liveCopyElectionKinds[kind][lang]} ${year}`),
     /** A seat with no holder in the API for the chosen term (an empty list is a normal answer). */
     noOfficialRecord,
-    /** "MP 2019–2024" / "MLA 2021–2026" (the role in a past term; no "Former"). */
-    roleInTerm: (role: Localized, range: string): Localized => mapLocalized((lang) => `${role[lang]} ${range}`),
+    /** "MP 2019" / "MLA 2021" (the role, by its election year; no "Former"). */
+    roleInTerm: (role: Localized, year: number): Localized => mapLocalized((lang) => `${role[lang]} ${year}`),
     /** One line under the filter and on the Lok Sabha page when an option other than "Now" is chosen. */
-    showing: (election: Localized, range: string): Localized => ({
-      en: `Showing ${election.en} (${range}). Not the current representatives.`,
-      ml: `${election.ml} (${range}) ആണ് കാണിക്കുന്നത്. നിലവിലെ പ്രതിനിധികളല്ല.`,
+    showing: (election: Localized): Localized => ({
+      en: `Showing ${election.en}. Not the current representatives.`,
+      ml: `${election.ml} ആണ് കാണിക്കുന്നത്. നിലവിലെ പ്രതിനിധികളല്ല.`,
     }),
     /** Lok Sabha page, about the chain's MP pill when a Lok Sabha election is chosen. ML: needs a native check. */
-    chainMp: (election: Localized, range: string): Localized => ({
-      en: `MP from ${election.en} (${range}). Not the current MP.`,
-      ml: `${election.ml} (${range})-ലെ എം.പി. നിലവിലെ എം.പി അല്ല.`,
+    chainMp: (election: Localized): Localized => ({
+      en: `MP from ${election.en}. Not the current MP.`,
+      ml: `${election.ml}-ലെ എം.പി. നിലവിലെ എം.പി അല്ല.`,
     }),
     /** Lok Sabha page, "Who represents" while it still shows today's MP. ML: needs a native check. */
     currentMp: {
@@ -116,8 +116,6 @@ export const liveCopy = {
   councilTerm: (range: string): Localized => ({ en: `Council term ${range}`, ml: `കൗൺസിൽ കാലാവധി ${range}` }),
   /** ML: needs a native check (as councilTerm). */
   panchayatTerm: (range: string): Localized => ({ en: `Panchayat committee term ${range}`, ml: `ഭരണസമിതി കാലാവധി ${range}` }),
-  /** `range` from officeTermRange ("2024–2029"); the same digits in both languages. */
-  term: (range: string): Localized => ({ en: `Term ${range}`, ml: `കാലാവധി ${range}` }),
   counts: {
     wards: plural(["ward", "wards"], ["വാർഡ്", "വാർഡുകൾ"]),
     councillors: plural(["councillor", "councillors"], ["കൗൺസിലർ", "കൗൺസിലർമാർ"]),

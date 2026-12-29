@@ -172,6 +172,8 @@
   "person.mla_role": "Member of the Legislative Assembly, {seat}",
   "person.term": "Term {start} to {end}",
   "person.since": "Since {from}",
+  "person.from_year": "From {start}",
+  "person.years": "{start} to {end}",
   "person.tab_manifesto": "Manifesto & promises",
   "person.tab_projects": "Projects",
   "person.tab_funds": "Funds",

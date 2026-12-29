@@ -3,7 +3,7 @@ import { routes } from "@/lib/routes";
 import { partyAwaitsCheck, partyFromApi, partyText, type PartyRef } from "@/data/parties";
 import { committeeLabel, liveCopy, roleLabel } from "@/data/live-copy";
 import type { TileIconName } from "@/components/ui/TileIcon";
-import { awaitsCheck, factValue, formatCount, localize, officeTermRange } from "../format";
+import { awaitsCheck, factValue, formatCount, localize } from "../format";
 import { getPerson, getPlace, getRepresentatives, getSourceRecord, placeIndex } from "../services";
 import type { Level, Office, PersonDetail } from "../types";
 import { isExecutiveLevel, isSeatOffice, officesInOrder, primaryOffice, SEAT_LEVELS } from "./offices";
@@ -14,6 +14,7 @@ import {
   localBodyIdOf,
   officeAvatar,
   officeRole,
+  officeTerm,
   placeHref,
   placeName,
   type ChainEntry,
@@ -59,14 +60,14 @@ function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeI
   const at = o.committee ? committeeLabel(o.committee) : placeName(o.place, o.place.type);
   const pf = factValue(o.portfolio);
   const party = o.party ? partyText(partyFromApi(o.party.value)) : null;
-  const range = officeTermRange(o.term, factValue(o.start_on), o.end_on); // "2024–2029"
+  const term = officeTerm(o);
   const executive = !seat;
   // A seat office repeats its holder's ministry (the API puts it on both); shown once, on the executive office.
   const showPortfolio = pf && (executive || !executivePortfolios.has(localize(pf).en));
   const caption = [
     ...(seat ? [levelLabel(seat.level, o.place.id)] : []),
     ...(showPortfolio ? [localize(pf)] : []),
-    ...(range ? [liveCopy.term(range)] : []),
+    ...(term ? [term] : []),
     ...(party ? [party] : []),
   ];
   return {
@@ -77,7 +78,7 @@ function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeI
     caption: { en: caption.map((c) => c.en).join(" · "), ml: caption.map((c) => c.ml).join(" · ") },
     // The state has no place page: its office opens Home (the Kerala map), as the "Kerala" crumb does.
     href: seat ? placeHref(o.place.id, o.place.type, index.byId) : routes.home,
-    awaiting: partyAwaitsCheck(o.party) || [showPortfolio ? o.portfolio : null, range ? o.start_on : null].some((f) => awaitsCheck(f)),
+    awaiting: partyAwaitsCheck(o.party) || [showPortfolio ? o.portfolio : null, term ? o.start_on : null].some((f) => awaitsCheck(f)),
   };
 }
 
@@ -130,7 +131,7 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
   const where = office ? placeName(office.place, office.place.type) : null;
   // A past office's portfolio is not shown in the header (it would read as current)
   const portfolio = office?.is_current ? factValue(office.portfolio) : null;
-  const termText = office ? officeTermRange(office.term, factValue(office.start_on), office.end_on) : null;
+  const term = office ? officeTerm(office) : null;
   const executivePortfolios = new Set(
     person.offices.filter((o) => isExecutiveLevel(o.level) && o.portfolio?.value).map((o) => localize(factValue(o.portfolio)).en),
   );
@@ -145,8 +146,8 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
     nameAwaiting: Object.values(person.name).some((f) => awaitsCheck(f)),
     eyebrow: where ? { en: `${role.en} · ${where.en}`, ml: `${role.ml} · ${where.ml}` } : role,
     role: portfolio ? localize(portfolio) : where ? { en: `${role.en}, ${where.en}`, ml: `${role.ml}, ${where.ml}` } : liveCopy.person.notInOffice,
-    term: termText ? liveCopy.term(termText) : liveCopy.person.notInOffice,
-    termAwaiting: !!termText && awaitsCheck(office?.start_on),
+    term: term ?? liveCopy.person.notInOffice,
+    termAwaiting: !!term && awaitsCheck(office?.start_on),
     chain,
     parents,
     offices: officesInOrder(person.offices).map((o, i) => officeRow(o, i, index, executivePortfolios)),

@@ -15,11 +15,14 @@ export type CurrentOffice = {
   place: LangMap;
   /** The day it started (ISO), when known. */
   start: string | null;
-  term: { start: string; end: string } | null;
+  /** Its years; `end` is null unless the API sends one. */
+  term: { start: string; end: string | null } | null;
   /** A Chief Minister's or Minister's departments; null for a seat, which has none of its own. */
   portfolio: LangMap | null;
   /** The official records behind it: the card links to /source/{id}. */
   sources: { id: string; title: LangMap | null }[];
+  /** Which of `sources` is behind `start`; null when the API names none. */
+  startSourceId?: string | null;
   /** Values no second person has checked yet (the "?" mark). */
   awaiting?: { start: boolean; portfolio: boolean };
 };
@@ -40,7 +43,7 @@ export type PersonOverview = {
   /** The party's page (/party/[slug]); absent or null when the API names no party or the slug is unknown. */
   partySlug?: string | null;
   seat: { name: LangMap; slug: string | null };
-  term: { start: string; end: string } | null;
+  term: { start: string; end: string | null } | null;
   /** Every office they hold now, the page's own first (an MLA can be the Chief Minister); a local body head's ward is left out. */
   offices: CurrentOffice[];
   lokSabha: { name: LangMap } | null;

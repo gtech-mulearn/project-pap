@@ -15,12 +15,41 @@ describe("PersonHeader", () => {
     expect(screen.getByText("Member of the Legislative Assembly, Kalamassery")).toBeTruthy();
   });
 
-  it("names an MP's office, with the Lok Sabha term", () => {
+  it("names an MP's office, since the day it started, with no end year", () => {
     render(<PersonHeader lang="en" person={mpFixture} />);
     expect(screen.getByRole("heading", { level: 1, name: "Hibi Eden" })).toBeTruthy();
     expect(screen.getByText("MP · Ernakulam")).toBeTruthy();
     expect(screen.getByText("Member of Parliament, Lok Sabha, Ernakulam")).toBeTruthy();
-    expect(screen.getByText("Term 2024 to 2029")).toBeTruthy();
+    expect(screen.getByText("Since 4 Jun 2024")).toBeTruthy();
+    expect(screen.queryByText(/2029|Term/)).toBeNull();
+    cleanup();
+    render(<PersonHeader lang="ml" person={mpFixture} />);
+    expect(screen.getByText("4 ജൂൺ 2024 മുതൽ")).toBeTruthy();
+    expect(screen.queryByText(/2029|കാലാവധി/)).toBeNull();
+  });
+
+  it("says from which year when the start date is not known or is no date", () => {
+    for (const start of [null, "", "not-a-date", "2024", "2024-13-45", "2024-02-31"]) {
+      const person = { ...mpFixture, offices: [{ ...mpFixture.offices[0], start }] };
+      render(<PersonHeader lang="en" person={person} />);
+      expect(screen.getByText("From 2024")).toBeTruthy();
+      cleanup();
+      render(<PersonHeader lang="ml" person={person} />);
+      expect(screen.getByText("2024 മുതൽ")).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("keeps a council's term from the API, with or without a start date", () => {
+    for (const person of [councillorFixture, headFixture]) {
+      render(<PersonHeader lang="en" person={person} />);
+      expect(screen.getByText("Term 2025 to 2030")).toBeTruthy();
+      expect(screen.queryByText(/Since|From/)).toBeNull();
+      cleanup();
+      render(<PersonHeader lang="ml" person={person} />);
+      expect(screen.getByText("കാലാവധി 2025 മുതൽ 2030 വരെ")).toBeTruthy();
+      cleanup();
+    }
   });
 
   it("names a local body head's office, with their own ward when known", () => {
@@ -45,7 +74,7 @@ describe("PersonHeader", () => {
 
   it("lists every current office with its own dates, the page's own first", () => {
     const { container, rerender } = render(<PersonHeader lang="en" person={ministerFixture} />);
-    expect(screen.getByText("Term 2026 to 2031")).toBeTruthy();
+    expect(screen.getAllByText(/Since/).map((e) => e.textContent)).toEqual(["Since 5 May 2026", "Since 18 May 2026"]);
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "Minister · KeralamSince 18 May 2026Source: Council of Ministers, Kerala (16th KLA)",
     ]);
@@ -82,8 +111,32 @@ describe("PersonHeader", () => {
   it("lists nothing more for a person with one office", () => {
     render(<PersonHeader lang="en" person={personFixture} />);
     expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.queryByText(/Since/)).toBeNull();
-    expect(screen.queryByText(/Source/)).toBeNull();
+    expect(screen.getAllByText(/Since/)).toHaveLength(1);
+  });
+
+  it("links the one source of the start date for a person with one office (#59)", () => {
+    const [office] = personFixture.offices;
+    const party = { id: "abc123def456", title: { en: "Party record" } };
+    const person = { ...personFixture, offices: [{ ...office, sources: [...office.sources, party] }] };
+    for (const [lang, href] of [["en", "/source/0393c5e92b20"], ["ml", "/ml/source/0393c5e92b20"]] as const) {
+      const { container } = render(<PersonHeader lang={lang} person={person} />);
+      const links = [...container.querySelectorAll('a[href*="/source/"]')];
+      expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Council of Ministers, Kerala (16th KLA)", href]]);
+      cleanup();
+    }
+  });
+
+  it("shows no source link when the start date has no source, or when a council's term is shown instead", () => {
+    const [office] = personFixture.offices;
+    for (const person of [
+      { ...personFixture, offices: [{ ...office, startSourceId: null }] },
+      { ...personFixture, offices: [{ ...office, start: null, startSourceId: null }] },
+      councillorFixture,
+    ]) {
+      render(<PersonHeader lang="en" person={person} />);
+      expect(screen.queryByText(/Source/)).toBeNull();
+      cleanup();
+    }
   });
 
   it("marks the name, term and party that await a check, and only those", () => {

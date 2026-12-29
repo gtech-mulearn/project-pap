@@ -1,8 +1,8 @@
 import type { LinkRowData, PersonData } from "@/components/sections/places/places.types";
 import { liveCopy } from "@/data/live-copy";
-import { joinParts, personRow } from "@/lib/api/adapters/common";
+import { joinParts, officeTerm, personRow } from "@/lib/api/adapters/common";
 import { statusLabel, topicLabel } from "@/lib/api/adapters/records";
-import { awaitsCheck, formatCount, formatPaise, localize, localizeFact, officeTermRange, factValue, same } from "@/lib/api/format";
+import { awaitsCheck, formatCount, formatPaise, localize, localizeFact, same } from "@/lib/api/format";
 import {
   getManifesto,
   getPeoplePage,
@@ -96,11 +96,11 @@ const onePage = (rows: BrowseRow[]) => ({ rows, total: rows.length, page: 1, pag
 
 function personItem(holder: PersonListItem, shared: ReadonlySet<string>): BrowseRow {
   const row = personRow({ ...holder, for_place: holder.place } as Representative, shared);
-  const term = officeTermRange(holder.term, factValue(holder.start_on), holder.end_on);
+  const term = officeTerm(holder);
   // "Councillor, Ward 5" repeats in every local body: name the body too.
   const body = holder.level === "ward_member" && holder.local_body?.name ? [localize(holder.local_body.name)] : [];
   return {
-    person: { ...row, role: joinParts([row.role, ...body, ...(term ? [liveCopy.term(term)] : [])]) },
+    person: { ...row, role: joinParts([row.role, ...body, ...(term ? [term] : [])]) },
     former: holder.is_current === false,
     source: (holder.start_on ?? holder.party)?.source,
   };
