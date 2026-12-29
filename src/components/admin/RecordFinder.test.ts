@@ -31,9 +31,9 @@ describe("worked-out columns", () => {
 
 describe("table address", () => {
   it("turns the address into the API query, page size 25, 50 or 100", () => {
-    const query = tableQuery(new URLSearchParams("kind=person&q=hibi&size=100&gender_code=female"));
-    expect(Object.fromEntries(query)).toEqual({ q: "hibi", gender_code: "female", page: "1", page_size: "100" });
-    expect(tableQuery(new URLSearchParams("kind=person&size=7&page=-2")).toString()).toBe("page=1&page_size=50");
+    const query = tableQuery(new URLSearchParams("kind=person&q=hibi&size=100&gender_code=female"), 25);
+    expect(Object.fromEntries(query)).toEqual({ q: "hibi", gender_code: "female", page: "1", page_size: "25" });
+    expect(tableQuery(new URLSearchParams("kind=person&size=7&page=-2"), 10).toString()).toBe("page=1&page_size=10");
   });
 
   it("shows each filter in use as a chip, not the page, size or sort", () => {

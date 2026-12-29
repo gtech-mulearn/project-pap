@@ -9,7 +9,10 @@ import { useMe } from "./AdminShell";
 import { codeLabel, kindLabel } from "./catalogue";
 import { WORKED_OUT, workedText } from "./RecordFinder";
 import { useSections } from "./RecordSections";
-import { Badge, Crumbs, ErrorNote, Labelled, Loading, ReasonAction, inputClass, searchRecords, useKinds, useRecordTitle, withAccepted } from "./parts";
+import { DataTable } from "./DataTable";
+import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
+import { Picker } from "./Picker";
+import { Badge, Crumbs, ErrorNote, Labelled, Loading, Pager, ReasonAction, inputClass, searchRecords, useKinds, useRecordTitle, withAccepted } from "./parts";
 import { SearchSelect } from "./SearchSelect";
 
 /** A code with its words (a state's `code` is null for "Not recorded"). */
@@ -206,13 +209,14 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
   const [dataset, setDataset] = useState("");
   const [cellState, setCellState] = useState("");
   const [page, setPage] = useState(1);
+  const { rows: size } = useMenuState();
   /** Picked cells (place and dataset), kept across pages and filters. */
   const [picked, setPicked] = useState<Map<string, Pick>>(new Map());
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<unknown>(null);
 
   const params = new URLSearchParams(
-    Object.entries({ level, within, q, dataset, coverage_state: cellState, period, page: String(page) }).filter(([, v]) => v),
+    Object.entries({ level, within, q, dataset, coverage_state: cellState, period, page: String(page), page_size: String(size) }).filter(([, v]) => v),
   ).toString();
   const grid = useQuery({
     queryKey: ["staff", "coverage", "grid", params],
@@ -288,14 +292,7 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
           </div>
         </Labelled>
         <Labelled id="grid-level" label="Kind of place">
-          <select id="grid-level" className={inputClass} value={level} onChange={(e) => filter(setLevel)(e.target.value)}>
-            <option value="">Every kind</option>
-            {LEVELS.map(([code, label]) => (
-              <option key={code} value={code}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Picker id="grid-level" value={level} onChange={filter(setLevel)} options={[{ value: "", label: "Every kind" }, ...LEVELS.map(([value, label]) => ({ value, label }))]} />
         </Labelled>
         <Labelled id="grid-within" label="Inside a place" hint="For example a local body, to see its wards.">
           <SearchSelect
@@ -311,34 +308,28 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
           />
         </Labelled>
         <Labelled id="grid-dataset" label="Dataset">
-          <select id="grid-dataset" className={inputClass} value={dataset} onChange={(e) => filter(setDataset)(e.target.value)}>
-            <option value="">Every dataset</option>
-            {datasetList(dataset ? undefined : data?.datasets).map((d) => (
-              <option key={d.code} value={d.code ?? ""}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+          <Picker
+            id="grid-dataset"
+            value={dataset}
+            onChange={filter(setDataset)}
+            options={[{ value: "", label: "Every dataset" }, ...datasetList(dataset ? undefined : data?.datasets).map((d) => ({ value: d.code ?? "", label: d.label }))]}
+          />
         </Labelled>
         <Labelled id="grid-state" label="Has a dataset that is">
-          <select id="grid-state" className={inputClass} value={cellState} onChange={(e) => filter(setCellState)(e.target.value)}>
-            <option value="">Any state</option>
-            {STATES.map(([code, label]) => (
-              <option key={code} value={code}>
-                {label}
-              </option>
-            ))}
-            <option value="not_recorded">Not recorded</option>
-          </select>
+          <Picker
+            id="grid-state"
+            value={cellState}
+            onChange={filter(setCellState)}
+            options={[{ value: "", label: "Any state" }, ...STATES.map(([value, label]) => ({ value, label })), { value: "not_recorded", label: "Not recorded" }]}
+          />
         </Labelled>
         <Labelled id="grid-period" label="Period">
-          <select id="grid-period" className={inputClass} value={period} onChange={(e) => (setPeriod(e.target.value), setPage(1))}>
-            {(data?.periods.length ? data.periods : [{ code: "current", label: "Current" }]).map((p) => (
-              <option key={p.code} value={p.code ?? ""}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+          <Picker
+            id="grid-period"
+            value={period}
+            onChange={(v) => (setPeriod(v), setPage(1))}
+            options={(data?.periods.length ? data.periods : [{ code: "current", label: "Current" }]).map((p) => ({ value: p.code ?? "", label: p.label }))}
+          />
         </Labelled>
       </form>
       <StateLegend />
@@ -353,14 +344,16 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
       <ErrorNote error={grid.error} />
       {data && data.places.length === 0 && <p className="text-note">No place matches these filters.</p>}
       {data && data.places.length > 0 && (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-left text-note">
+        <DataTable
+          busy={grid.isPlaceholderData}
+          footer={<Pager page={data.page} size={size} shown={data.places.length} total={data.total} noun={data.total === 1 ? "place" : "places"} onPage={setPage} sizes={ROW_CHOICES} onSize={setRows} />}
+        >
             <caption className="sr-only">
               Coverage of each place for the period {data.period.label}. Places down the side, datasets across the top.
             </caption>
-            <thead className="text-row-meta text-muted-foreground">
+            <thead>
               <tr>
-                <th scope="col" className="py-1 pr-2">
+                <th scope="col">
                   <input
                     type="checkbox"
                     aria-label="Pick every cell on this page"
@@ -368,12 +361,12 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
                     onChange={(e) => pick(cellsOf(data.places, data.datasets), e.target.checked)}
                   />
                 </th>
-                <th scope="col" className="py-1 pr-4">
+                <th scope="col">
                   Place
                 </th>
                 {data.datasets.map((d) => (
-                  <th key={d.code} scope="col" className="min-w-36 py-1 pr-4">
-                    <label className="flex items-start gap-1.5">
+                  <th key={d.code} scope="col" className="min-w-40">
+                    <label className="flex items-start gap-2 whitespace-normal">
                       <input
                         type="checkbox"
                         className="mt-0.5"
@@ -389,8 +382,8 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
             </thead>
             <tbody>
               {data.places.map((p) => (
-                <tr key={p.id} className="border-t border-border align-top">
-                  <td className="py-1.5 pr-2">
+                <tr key={p.id} className="align-top">
+                  <td>
                     <input
                       type="checkbox"
                       aria-label={`Pick every dataset at ${p.label}`}
@@ -398,7 +391,7 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
                       onChange={(e) => pick(cellsOf([p], data.datasets), e.target.checked)}
                     />
                   </td>
-                  <th scope="row" className="py-1.5 pr-4 font-normal">
+                  <th scope="row">
                     <button type="button" className="text-left underline" onClick={() => onOpen(p.id)}>
                       {p.label}
                     </button>
@@ -408,7 +401,7 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
                     const cell = p.cells[d.code ?? ""];
                     const holds = holdsText(cell?.holds);
                     return (
-                      <td key={d.code} className={cn("py-1.5 pr-4", picked.has(cellKey(p.id, d.code ?? "")) && "bg-accent")}>
+                      <td key={d.code} className={cn(picked.has(cellKey(p.id, d.code ?? "")) && "bg-accent")}>
                         <span className="flex items-center gap-1.5">
                           <input
                             type="checkbox"
@@ -432,15 +425,15 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
               ))}
             </tbody>
             {data.summary.length > 0 && (
-              <tfoot className="text-row-meta">
-                <tr className="border-t-2 border-border align-top">
-                  <th scope="row" colSpan={2} className="py-1.5 pr-4">
+              <tfoot>
+                <tr className="align-top">
+                  <th scope="row" colSpan={2}>
                     Every place that matches, by state
                   </th>
                   {data.datasets.map((d) => {
                     const counts = Object.entries(data.summary.find((s) => s.dataset.code === d.code)?.counts ?? {});
                     return (
-                      <td key={d.code} className="py-1.5 pr-4">
+                      <td key={d.code}>
                         {counts.length ? counts.map(([code, n]) => <span key={code} className="block">{`${stateWords(code)}: ${n}`}</span>) : "—"}
                       </td>
                     );
@@ -448,21 +441,7 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
                 </tr>
               </tfoot>
             )}
-          </table>
-        </div>
-      )}
-      {data && data.pages > 1 && (
-        <div className="flex items-center gap-3 text-note">
-          <Button type="button" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            Previous
-          </Button>
-          <span>
-            Page {data.page} of {data.pages} · {data.total} places
-          </span>
-          <Button type="button" variant="outline" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>
-            Next
-          </Button>
-        </div>
+          </DataTable>
       )}
       {picked.size > 0 && (
         <div className="flex flex-col gap-3">
@@ -589,40 +568,39 @@ function RegisterTable({ register, placeName, focus }: { register: Register; pla
     return <p className="text-note">No entry for {placeName} yet, and none from a place around it.</p>;
   }
   return (
-    <div className="relative overflow-x-auto">
-      <table className="w-full text-left text-note">
+    <DataTable>
         <caption className="sr-only">Coverage of {placeName}, each dataset and period.</caption>
-        <thead className="text-row-meta text-muted-foreground">
+        <thead>
           <tr>
-            <th scope="col" className="py-1 pr-4">Dataset</th>
-            <th scope="col" className="py-1 pr-4">Period</th>
-            <th scope="col" className="py-1 pr-4">State</th>
-            <th scope="col" className="py-1 pr-4">Last checked</th>
-            <th scope="col" className="py-1 pr-4">Source</th>
-            <th scope="col" className="py-1 pr-4">RTI request</th>
+            <th scope="col">Dataset</th>
+            <th scope="col">Period</th>
+            <th scope="col">State</th>
+            <th scope="col">Last checked</th>
+            <th scope="col">Source</th>
+            <th scope="col">RTI request</th>
           </tr>
         </thead>
         <tbody>
           {register.datasets.map(({ dataset, entries, inherited }) =>
             entries.length === 0 ? (
-              <tr key={dataset.code} className={cn("border-t border-border", dataset.code === focus && "bg-accent")}>
-                <th scope="row" className="py-1.5 pr-4 font-normal">{dataset.label}</th>
-                <td className="py-1.5 pr-4">{register.period.label}</td>
-                <td className="py-1.5 pr-4" colSpan={4}>
+              <tr key={dataset.code} data-selected={dataset.code === focus}>
+                <th scope="row">{dataset.label}</th>
+                <td>{register.period.label}</td>
+                <td colSpan={4}>
                   <StateBadge state={inherited?.state} inherited={!!inherited} />
                   {inherited && <span className="ml-2 text-row-meta text-muted-foreground">From {inherited.inherited_from?.label ?? "a place around it"}</span>}
                 </td>
               </tr>
             ) : (
               entries.map((e, i) => (
-                <tr key={`${dataset.code}/${e.period.code}`} className={cn("border-t border-border", dataset.code === focus && "bg-accent")}>
-                  <th scope="row" className="py-1.5 pr-4 font-normal">{i === 0 ? dataset.label : <span className="sr-only">{dataset.label}</span>}</th>
-                  <td className="py-1.5 pr-4">{e.period.label}</td>
-                  <td className="py-1.5 pr-4">
+                <tr key={`${dataset.code}/${e.period.code}`} data-selected={dataset.code === focus}>
+                  <th scope="row">{i === 0 ? dataset.label : <span className="sr-only">{dataset.label}</span>}</th>
+                  <td>{e.period.label}</td>
+                  <td>
                     <StateBadge state={e.state} />
                   </td>
-                  <td className="py-1.5 pr-4">{e.last_checked_on ?? "—"}</td>
-                  <td className="py-1.5 pr-4 break-all">
+                  <td>{e.last_checked_on ?? "—"}</td>
+                  <td className="break-all">
                     {e.source ? (
                       <a className="underline" href={`/admin/record?id=${encodeURIComponent(e.source.id)}`}>
                         {e.source.label}
@@ -631,7 +609,7 @@ function RegisterTable({ register, placeName, focus }: { register: Register; pla
                       "—"
                     )}
                   </td>
-                  <td className="py-1.5 pr-4">
+                  <td>
                     {e.rti_request ? (
                       <a className="underline" href={`/admin/record?id=${encodeURIComponent(e.rti_request.id)}`}>
                         {e.rti_request.label}
@@ -646,8 +624,7 @@ function RegisterTable({ register, placeName, focus }: { register: Register; pla
             ),
           )}
         </tbody>
-      </table>
-    </div>
+      </DataTable>
   );
 }
 
@@ -756,13 +733,7 @@ function SetCoverage({
           </p>
         ) : (
           <Labelled id={id("dataset")} label="Dataset (required)">
-            <select id={id("dataset")} className={inputClass} value={dataset} onChange={(e) => setDataset(e.target.value)}>
-              {datasets.map((d) => (
-                <option key={d.code} value={d.code ?? ""}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
+            <Picker id={id("dataset")} value={dataset} onChange={setDataset} options={datasets.map((d) => ({ value: d.code ?? "", label: d.label }))} />
           </Labelled>
         )}
         <fieldset className="flex flex-col gap-1.5 sm:col-span-2">
@@ -925,14 +896,7 @@ function RtiForm({ place, placeName, onCancel, onFiled }: { place: string; place
       <p className="font-bold">New RTI request for {placeName}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Labelled id="rti-topic" label="Topic (required)">
-          <select id="rti-topic" className={inputClass} value={topic} onChange={(e) => change(() => setTopic(e.target.value))}>
-            <option value="">Choose…</option>
-            {topics.map((t) => (
-              <option key={t.code} value={t.code}>
-                {t.label}
-              </option>
-            ))}
-          </select>
+          <Picker id="rti-topic" value={topic} onChange={(v) => change(() => setTopic(v))} options={topics.map((t) => ({ value: t.code, label: t.label }))} />
         </Labelled>
         <Labelled id="rti-office" label="Sent to (required)" hint="The office, not a person's name.">
           <input id="rti-office" className={inputClass} placeholder="Secretary, Kochi Corporation" value={office} onChange={(e) => change(() => setOffice(e.target.value))} />

@@ -2,11 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { Dialog } from "radix-ui";
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { StaffError, recordPath, staff, type KindSpec, type RecordDetail } from "@/lib/staff/client";
 import { categoryOf, kindHref, kindLabel, splitLabel } from "./catalogue";
+import { Picker } from "./Picker";
 import type { Option } from "./SearchSelect";
 
 /** Small building blocks of the staff console. */
@@ -222,20 +224,17 @@ export function Pager({
       {sizes && onSize && (
         <div className="flex items-center gap-2 text-row-meta text-muted-foreground md:ml-auto">
           <label htmlFor={sizeId}>Rows per page</label>
-          <select
+          <Picker
             id={sizeId}
-            className="h-10 rounded-full border-2 border-border bg-card px-3 font-bold text-foreground"
-            value={size}
-            onChange={(e) => {
-              const next = Number(e.target.value);
+            pill
+            value={String(size)}
+            onChange={(v) => {
+              const next = Number(v);
               onSize(next);
               onPage(Math.floor((first - 1) / next) + 1); // the page that holds the first row now shown
             }}
-          >
-            {sizes.map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
+            options={sizes.map((n) => ({ value: String(n), label: String(n) }))}
+          />
         </div>
       )}
       {pages > 1 && (
@@ -406,5 +405,23 @@ export function ReasonAction({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** A pop-up in the middle of the page; Escape or a click outside closes it unless something is being saved. */
+export function Popup({ title, description, busy, onClose, children }: { title: ReactNode; description: ReactNode; busy: boolean; onClose: () => void; children: ReactNode }) {
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && !busy && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/50" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-md border-2 border-border bg-card p-6">
+          <div>
+            <Dialog.Title className="text-section-title break-words">{title}</Dialog.Title>
+            <Dialog.Description className="mt-1 text-note text-muted-foreground">{description}</Dialog.Description>
+          </div>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

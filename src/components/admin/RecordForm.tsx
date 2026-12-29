@@ -21,6 +21,7 @@ import {
   type RecordDetail,
 } from "@/lib/staff/client";
 import { fieldLabels } from "./catalogue";
+import { DataTable } from "./DataTable";
 import { FieldInput, groupRupees, optionLabel } from "./FieldInput";
 import { fieldApplies } from "./hints";
 import { ErrorNote, Labelled, REASON_MAX, WarningList, codesToAccept, inputClass, useRecordTitle, withAccepted, type SaveWarning } from "./parts";
@@ -442,28 +443,29 @@ function Preview({ answer, editing, fields, labels }: { answer: WriteAnswer; edi
   return (
     <section aria-label="Preview" className="rounded-md border-2 border-foreground bg-card p-4 text-note">
       <p className="font-bold">Preview: nothing is saved yet. Check each value, then confirm.</p>
-      <table className="mt-2 w-full border-collapse text-left">
-        <thead className="text-row-meta text-muted-foreground">
-          <tr className="border-b-2 border-border">
-            <th className="p-2">Field</th>
-            {editing && <th className="p-2">Now</th>}
-            <th className="p-2">{editing ? "After saving" : "Will be saved as"}</th>
+      <div className="mt-3">
+      <DataTable>
+        <thead>
+          <tr>
+            <th>Field</th>
+            {editing && <th>Now</th>}
+            <th>{editing ? "After saving" : "Will be saved as"}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.key} className="border-b border-border align-top">
-              <th scope="row" className="p-2 font-bold">
+            <tr key={r.key} className="align-top">
+              <th scope="row" className="font-bold">
                 {labels[r.key] ?? r.key}
               </th>
               {editing && (
-                <td className="p-2">
+                <td>
                   <del className="text-muted-foreground">
                     <Value field={byKey.get(r.key)} value={r.before} />
                   </del>
                 </td>
               )}
-              <td className="p-2">
+              <td>
                 <ins className="rounded bg-verify px-1 no-underline">
                   <Value field={byKey.get(r.key)} value={r.after} />
                 </ins>
@@ -471,7 +473,8 @@ function Preview({ answer, editing, fields, labels }: { answer: WriteAnswer; edi
             </tr>
           ))}
         </tbody>
-      </table>
+      </DataTable>
+      </div>
       {editing && (answer.unchanged ?? []).length > 0 && <p className="mt-2 text-muted-foreground">Stay the same: {answer.unchanged!.map((k) => labels[k] ?? k).join(", ")}</p>}
       <p className="mt-2 text-row-meta text-muted-foreground">Each saved value shows ? on the public site until a checker verifies it.</p>
     </section>

@@ -12,7 +12,10 @@ import { useMe } from "./AdminShell";
 import { addedOnOwnPage, kindLabel, parentKindsOf, splitLabel } from "./catalogue";
 import { CsvTransfer } from "./CsvTransfer";
 import { optionLabel } from "./FieldInput";
-import { Badge, Crumbs, ErrorNote, Labelled, Loading, inputClass, kindCrumbs, useKinds } from "./parts";
+import { DataTable, rowClick } from "./DataTable";
+import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
+import { Picker } from "./Picker";
+import { Badge, Crumbs, ErrorNote, Labelled, Loading, Pager, inputClass, kindCrumbs, useKinds } from "./parts";
 import { VERIFY_MAX, VerifyPreview, VerifyReport, useBulkVerify } from "./UnverifiedQueue";
 
 /** One value of a table row (GET /kinds/{kind}/records). `verified` is null for values that are part of the record's ID. */
@@ -27,8 +30,6 @@ type Row = {
   verification?: { verified: number; not_verified: number };
 } & Record<string, unknown>;
 type Table = { columns: string[]; rows: Row[]; total: number; page: number; page_size: number; pages: number };
-
-export const PAGE_SIZES = [25, 50, 100];
 
 /** What a table cell shows: the readable label when there is one, else the value in words. */
 export function cellText(cell: Cell | undefined): string {
@@ -100,16 +101,15 @@ export const WORKED_OUT: Record<string, Worked[]> = {
 };
 
 /**
- * The table's address (`/admin?kind=…&q=…&withdrawn=…`) as the API query: a page of 25, 50 or 100 rows. Every key but
+ * The table's address (`/admin?kind=…&q=…&withdrawn=…`) as the API query, `size` rows a page. Every key but
  * `kind` and `size` is sent as is, so a field filter (`gender_code=female`) in the address filters the table.
  */
-export function tableQuery(address: URLSearchParams): URLSearchParams {
+export function tableQuery(address: URLSearchParams, size: number): URLSearchParams {
   const query = new URLSearchParams(address);
-  const size = Number(query.get("size"));
   query.delete("kind");
   query.delete("size");
   query.set("page", String(Math.max(1, Number(query.get("page")) || 1)));
-  query.set("page_size", String(PAGE_SIZES.includes(size) ? size : 50));
+  query.set("page_size", String(size));
   return query;
 }
 
@@ -132,7 +132,7 @@ export function activeFilters(address: URLSearchParams, fields: FieldSpec[]): [s
 
 /**
  * One kind's page (admin notes A19, N2–N9): every record of the kind as a table (GET /kinds/{kind}/records). The search,
- * filters, sort, page and page size live in the address, so Back works and a dashboard figure can link to a filtered table.
+ * filters, sort and page live in the address, so Back works and a dashboard figure can link to a filtered table.
  * A row opens the record; checkers tick rows to verify them together (POST /verify). The field list is shown only inside
  * the add and edit forms (admin notes N24).
  */
@@ -150,9 +150,9 @@ export function RecordFinder({ kind }: { kind: string }) {
     await queryClient.invalidateQueries({ queryKey: ["staff"] });
   });
 
-  const params = tableQuery(address);
+  const { rows: size } = useMenuState();
+  const params = tableQuery(address, size);
   const sort = params.get("sort") ?? "";
-  const page = Number(params.get("page"));
   // The export takes the table's filters, not its page.
   const filters = new URLSearchParams(params);
   filters.delete("page");
@@ -261,7 +261,6 @@ export function RecordFinder({ kind }: { kind: string }) {
               options={[["", "Any"], ...(f.type === "bool" ? [["true", "Yes"], ["false", "No"]] : (f.codes ?? []).map((c) => [c, optionLabel(f, c)]))] as [string, string][]}
             />
           ))}
-          <FilterSelect id="size" label="Rows a page" value={String(tableQuery(address).get("page_size"))} onChange={(v) => go({ size: v === "50" ? "" : v })} options={PAGE_SIZES.map((n) => [String(n), String(n)])} />
         </div>
         {chips.length > 0 && (
           <div className="flex flex-wrap items-center gap-2" aria-label="Filters in use">
@@ -310,11 +309,6 @@ export function RecordFinder({ kind }: { kind: string }) {
       )}
       {table.data && table.data.rows.length > 0 && (
         <div className="flex flex-col gap-2">
-          <p role="status" className="text-row-meta text-muted-foreground">
-            {formatCount((table.data.page - 1) * table.data.page_size + 1)}–{formatCount((table.data.page - 1) * table.data.page_size + table.data.rows.length)} of{" "}
-            {formatCount(table.data.total)} {table.data.total === 1 ? "record" : "records"}
-            {table.isFetching && " · Loading…"}
-          </p>
           {checker && ticked.size > 0 && (
             <div className="sticky top-0 z-10 flex flex-col gap-2 rounded-md border-2 border-foreground bg-card p-3">
               <div className="flex flex-wrap items-center gap-2 text-note">
@@ -336,12 +330,14 @@ export function RecordFinder({ kind }: { kind: string }) {
               )}
             </div>
           )}
-          <div className="relative overflow-x-auto rounded-md border-2 border-border bg-card">
-            <table className="w-full text-left text-note">
-              <thead className="border-b-2 border-border">
+          <DataTable
+            busy={table.isPlaceholderData}
+            footer={<Pager page={table.data.page} size={size} shown={table.data.rows.length} total={table.data.total} noun={table.data.total === 1 ? "record" : "records"} onPage={(n) => go({ page: String(n) })} sizes={ROW_CHOICES} onSize={setRows} />}
+          >
+            <thead>
                 <tr>
                   {checker && (
-                    <th scope="col" className="p-2">
+                    <th scope="col">
                       <input
                         type="checkbox"
                         aria-label="Select every row on this page"
@@ -356,28 +352,27 @@ export function RecordFinder({ kind }: { kind: string }) {
                     ...worked,
                     { key: "unverified", title: "Status" },
                   ].map((col) => (
-                    <th key={col.key} scope="col" className="p-2" aria-sort={sort === col.key ? "ascending" : sort === `-${col.key}` ? "descending" : undefined}>
+                    <th key={col.key} scope="col" aria-sort={sort === col.key ? "ascending" : sort === `-${col.key}` ? "descending" : undefined}>
                       <button type="button" className="font-bold underline-offset-4 hover:underline" onClick={() => go({ sort: sort === col.key ? `-${col.key}` : col.key })}>
                         {col.title}
                         {sort === col.key ? " ↑" : sort === `-${col.key}` ? " ↓" : ""}
                       </button>
                     </th>
                   ))}
-                  <th scope="col" className="p-2">
+                  <th scope="col">
                     <span className="sr-only">Open</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y-2 divide-border">
+              <tbody>
                 {table.data.rows.map((r) => (
                   <tr
-                    key={r.id}
-                    className="cursor-pointer align-top hover:bg-accent"
-                    // The name link is the keyboard way in; a click anywhere else on the row opens the record too.
-                    onClick={(e) => !(e.target as HTMLElement).closest("a, button, input") && router.push(open(r.id))}
+                    key={r.id} className="cursor-pointer"
+                    data-selected={ticked.has(r.id)}
+                    onClick={rowClick(() => router.push(open(r.id)))}
                   >
                     {checker && (
-                      <td className="p-2">
+                      <td>
                         <input
                           type="checkbox"
                           aria-label={`Select ${r.label || r.id}`}
@@ -392,7 +387,7 @@ export function RecordFinder({ kind }: { kind: string }) {
                         />
                       </td>
                     )}
-                    <th scope="row" className="p-2 font-normal">
+                    <th scope="row">
                       <Link href={open(r.id)} className="font-bold underline-offset-4 hover:underline">
                         {r.label || r.id}
                       </Link>
@@ -410,7 +405,7 @@ export function RecordFinder({ kind }: { kind: string }) {
                     {table.data.columns.map((c) => {
                       const cell = r.values?.[c];
                       return (
-                        <td key={c} className="p-2">
+                        <td key={c}>
                           {cellText(cell)}
                           {cell?.verified === false && cellText(cell) !== "—" && (
                             <span className="ml-1 text-muted-foreground" title="Not verified yet">
@@ -423,12 +418,12 @@ export function RecordFinder({ kind }: { kind: string }) {
                     {worked.map((w) => {
                       const v = r[w.key];
                       return (
-                        <td key={w.key} className="p-2">
+                        <td key={w.key}>
                           {w.text && v && typeof v === "object" ? w.text(v as Obj) : workedText(v)}
                         </td>
                       );
                     })}
-                    <td className="p-2 whitespace-nowrap">
+                    <td className="whitespace-nowrap">
                       {!r.verification || r.verification.verified + r.verification.not_verified === 0 ? (
                         "—"
                       ) : r.verification.not_verified > 0 ? (
@@ -437,7 +432,7 @@ export function RecordFinder({ kind }: { kind: string }) {
                         <Badge tone="ok">✓ Verified</Badge>
                       )}
                     </td>
-                    <td className="p-2 whitespace-nowrap text-right">
+                    <td className="whitespace-nowrap text-right">
                       <Link href={open(r.id)} className="underline">
                         View
                       </Link>
@@ -453,21 +448,7 @@ export function RecordFinder({ kind }: { kind: string }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-          {table.data.pages > 1 && (
-            <nav aria-label="Pages" className="flex items-center justify-between gap-2">
-              <Button type="button" variant="outline" disabled={page <= 1} onClick={() => go({ page: String(page - 1) })}>
-                Previous
-              </Button>
-              <span className="text-row-meta text-muted-foreground">
-                Page {table.data.page} of {table.data.pages}
-              </span>
-              <Button type="button" variant="outline" disabled={page >= table.data.pages} onClick={() => go({ page: String(page + 1) })}>
-                Next
-              </Button>
-            </nav>
-          )}
+          </DataTable>
         </div>
       )}
     </section>
@@ -479,13 +460,7 @@ function FilterSelect({ id, label, value, onChange, options }: { id: string; lab
   return (
     <div className="w-48">
       <Labelled id={id} label={label}>
-        <select id={id} className={inputClass} value={value} onChange={(e) => onChange(e.target.value)}>
-          {options.map(([v, words]) => (
-            <option key={v} value={v}>
-              {words}
-            </option>
-          ))}
-        </select>
+        <Picker id={id} value={value} onChange={onChange} options={options.map(([v, words]) => ({ value: v, label: words }))} />
       </Labelled>
     </div>
   );

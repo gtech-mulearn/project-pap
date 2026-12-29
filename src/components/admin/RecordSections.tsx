@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui";
 import { formText, recordPath, staff, type KindSpec, type NextOffer, type RecordDetail } from "@/lib/staff/client";
 import { splitLabel } from "./catalogue";
 import { NextOffers } from "./NewRecord";
+import { DataTable } from "./DataTable";
 import { Badge, ErrorNote, Loading, ReasonAction, useKinds, withAccepted } from "./parts";
 import { RecordForm } from "./RecordForm";
 import { cellText } from "./RecordFinder";
@@ -155,32 +156,31 @@ export function SectionPanel({ parent, section, spec, own, editing }: { parent: 
       {section.rows.length === 0 ? (
         <p className="text-note text-muted-foreground">None yet.</p>
       ) : (
-        <div className="relative overflow-x-auto rounded-md border-2 border-border bg-card">
-          <table className="w-full text-left text-note">
-            <thead className="border-b-2 border-border">
+        <DataTable>
+            <thead>
               <tr>
-                <th scope="col" className="p-2">
+                <th scope="col">
                   Name
                 </th>
                 {columns.map((c) => (
-                  <th key={c} scope="col" className="p-2">
+                  <th key={c} scope="col">
                     {fields.find((f) => f.key === c)?.label ?? c}
                   </th>
                 ))}
-                <th scope="col" className="p-2">
+                <th scope="col">
                   Status
                 </th>
                 {changeable && (
-                  <th scope="col" className="p-2">
+                  <th scope="col">
                     <span className="sr-only">Change</span>
                   </th>
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y-2 divide-border">
+            <tbody>
               {section.rows.map((row) => (
                 <tr key={row.id} className="align-top">
-                  <th scope="row" className="p-2 font-normal">
+                  <th scope="row">
                     <Link className="font-bold underline" href={recordHref(row.id)}>
                       {row.label ?? row.id}
                     </Link>
@@ -191,15 +191,15 @@ export function SectionPanel({ parent, section, spec, own, editing }: { parent: 
                     )}
                   </th>
                   {columns.map((c) => (
-                    <td key={c} className="p-2">
+                    <td key={c}>
                       {cellText(row.values?.[c])}
                     </td>
                   ))}
-                  <td className="p-2 whitespace-nowrap">
+                  <td className="whitespace-nowrap">
                     {row.verification?.not_verified ? <Badge tone="warn">? {row.verification.not_verified} not verified yet</Badge> : row.verification?.verified ? <Badge tone="ok">✓ Verified</Badge> : "—"}
                   </td>
                   {changeable && (
-                    <td className="p-2 whitespace-nowrap">
+                    <td className="whitespace-nowrap">
                       {row.withdrawn ? (
                         <Button variant="ghost" size="back" onClick={() => (setAdding(false), setOpen({ row, what: "restore" }))}>
                           Restore
@@ -221,8 +221,7 @@ export function SectionPanel({ parent, section, spec, own, editing }: { parent: 
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </DataTable>
       )}
       {section.count > section.rows.length && <p className="text-row-meta text-muted-foreground">Showing {section.rows.length} of {section.count}.</p>}
     </div>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { formText, isoToDmy, parseValue, staff, type FieldSpec, type KindSpec, type SourceInput } from "@/lib/staff/client";
 import { optionLabel } from "./FieldInput";
+import { Picker } from "./Picker";
 import { ErrorNote, Labelled, inputClass, searchRecords, useKinds } from "./parts";
 import { SearchSelect, type Option } from "./SearchSelect";
 
@@ -236,10 +237,15 @@ export function SourceBox({
             </Labelled>
           )}
           <Labelled id="source-republish" label="May be republished" hint="Choose No when the document's terms do not allow copying: only the link is kept, and the values citing it are not shown publicly.">
-            <select id="source-republish" className={inputClass} value={value.republish} onChange={(e) => set({ republish: e.target.value as "yes" | "no" })}>
-              <option value="yes">Yes</option>
-              <option value="no">No, link only</option>
-            </select>
+            <Picker
+              id="source-republish"
+              value={value.republish}
+              onChange={(republish: "yes" | "no") => set({ republish })}
+              options={[
+                { value: "yes", label: "Yes" },
+                { value: "no", label: "No, link only" },
+              ]}
+            />
           </Labelled>
           <Details id="source" value={value} set={set} />
         </div>

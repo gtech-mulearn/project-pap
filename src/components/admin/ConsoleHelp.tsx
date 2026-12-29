@@ -27,9 +27,9 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     title: "Reader feedback",
     points: [
       "Comments, error reports and rights of reply from the public site. They are private: only staff see them, never the public.",
-      "Filter by status (Received, Checked, Closed) and type; open a message to read it, its sender's masked email and every reply.",
+      "Use the buttons (New, Checked, Closed) and the type list to narrow the messages, then click one to read it with its replies.",
       "Editors and admins reply by email to the reader's verified address, after a preview. A failed email can be tried again.",
-      "Mark a message as checked once you have compared it with the record. Close it as answered or rejected (nothing public), or as corrected or explained, which puts your dated note on the record's public page. A comment is only answered or rejected.",
+      "Mark a message as checked once you have compared it with the record. Press Close message to end it as answered or rejected (nothing public), or as corrected or explained, which puts your dated note on the record's public page. For corrected, pick the edit that fixed the record. A comment is only answered or rejected.",
     ],
   },
   {

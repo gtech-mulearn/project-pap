@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { StaffError, staff } from "@/lib/staff/client";
+import { DataTable } from "./DataTable";
 import { ErrorNote, Labelled, REASON_MAX, inputClass, useKinds } from "./parts";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
 
@@ -174,27 +175,25 @@ function ImportResult({ report }: { report: ImportReport }) {
       </p>
       {saved && report.added.length + report.changed.length > 0 && <p>The values show a ? until a checker verifies them.</p>}
       {bad && (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-left">
+        <DataTable>
             <caption className="sr-only">Problems in the file</caption>
             <thead>
               <tr>
-                <th scope="col" className="p-1">Row</th>
-                <th scope="col" className="p-1">Column</th>
-                <th scope="col" className="p-1">Problem</th>
+                <th scope="col">Row</th>
+                <th scope="col">Column</th>
+                <th scope="col">Problem</th>
               </tr>
             </thead>
             <tbody>
               {report.problems.map((p, i) => (
                 <tr key={i}>
-                  <td className="p-1">{p.row}</td>
-                  <td className="p-1">{p.column ?? "—"}</td>
-                  <td className="p-1">{p.message}</td>
+                  <td>{p.row}</td>
+                  <td>{p.column ?? "—"}</td>
+                  <td>{p.message}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </DataTable>
       )}
       {report.unknown_columns.length > 0 && <p>Columns not read (unknown headings): {report.unknown_columns.join(", ")}.</p>}
       {report.added.length > 0 && (

@@ -3,8 +3,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon, ExternalLinkIcon, FilterIcon, LayoutGridIcon } from "lucide-react";
 import Link from "next/link";
-import { Dialog } from "radix-ui";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { canVerify, isoToDmy, recordPath, staff, type RecordDetail } from "@/lib/staff/client";
@@ -12,9 +11,10 @@ import { cn } from "@/lib/utils";
 import { useMe } from "./AdminShell";
 import { kindLabel, splitLabel } from "./catalogue";
 import { useOverview } from "./Dashboard";
+import { DataTable, WIDE } from "./DataTable";
 import { FieldInput } from "./FieldInput";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
-import { Crumbs, ErrorNote, Loading, Pager, recordTitle, useKinds, useRecordTitle } from "./parts";
+import { Crumbs, ErrorNote, Loading, Pager, Popup, recordTitle, useKinds, useRecordTitle } from "./parts";
 import { shownText } from "./RecordView";
 
 type Queue = { more: boolean; records: { id: string; kind: string; unverified: number; waiting_since: string }[] };
@@ -97,7 +97,6 @@ const recordQuery = (id: string) =>
   queryOptions({ queryKey: ["staff", "record", id], staleTime: 60_000, retry: false, queryFn: () => staff<RecordDetail>(recordPath(id)) });
 
 const num = (n: number) => n.toLocaleString("en-IN");
-const checkboxClass = "size-5 cursor-pointer accent-foreground";
 
 /**
  * The checker's work queue (§30, N42): records with values still showing ?. Verify opens one record's waiting
@@ -183,7 +182,6 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
   };
 
   const tickedHere = items.filter((it) => ticked.has(it.id)).length;
-  const th = "px-3 py-2.5 font-bold whitespace-nowrap";
 
   return (
     <section className="flex flex-col gap-5">
@@ -252,16 +250,21 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
         </p>
       )}
       {source.data && total > 0 && (
-        <div className={cn("flex flex-col gap-4 rounded-md border-2 border-border bg-card pb-4 transition-opacity", source.isPlaceholderData && "opacity-60")}>
-          <div className="overflow-x-auto rounded-t-[14px]">
-            <table className="w-full border-collapse text-left text-note">
-              <thead className="bg-secondary text-row-meta">
+        <DataTable
+          busy={source.isPlaceholderData}
+          footer={
+            <>
+              <Pager page={page} size={size} shown={items.length} total={!kind && queue.data?.more ? `${total}+` : total} noun="records" onPage={setPage} sizes={sizes} onSize={setRows} />
+              {!kind && queue.data?.more && <p className="text-row-meta text-muted-foreground">These are the {LIMIT} waiting longest. Choose a kind above to see all of its records.</p>}
+            </>
+          }
+        >
+          <thead>
                 <tr>
                   {checker && (
-                    <th scope="col" className="w-12 py-2.5 pl-5">
+                    <th scope="col" className="w-12">
                       <input
                         type="checkbox"
-                        className={cn(checkboxClass, "block")}
                         aria-label={`Select all ${items.length} on this page`}
                         checked={tickedHere === items.length}
                         ref={(box) => {
@@ -271,15 +274,15 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
                       />
                     </th>
                   )}
-                  <th scope="col" className={cn(th, !checker && "pl-5")}>Record</th>
-                  <th scope="col" className={cn(th, "text-right")}>
+                  <th scope="col">Record</th>
+                  <th scope="col" className="text-right">
                     <span className="md:hidden">Values</span>
                     <span className="hidden md:inline">Values waiting</span>
                   </th>
-                  {!kind && <th scope="col" className={cn(th, "hidden md:table-cell")}>Waiting for</th>}
-                  <th scope="col" className={cn(th, "hidden md:table-cell")}>Check against</th>
+                  {!kind && <th scope="col" className={WIDE}>Waiting for</th>}
+                  <th scope="col" className={WIDE}>Check against</th>
                   {checker && (
-                    <th scope="col" className={cn(th, "pr-5")}>
+                    <th scope="col">
                       <span className="sr-only">Verify</span>
                     </th>
                   )}
@@ -289,34 +292,34 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
                 {items.map((it, i) => {
                   const loading = !kind && !!records[i]?.isPending;
                   return (
-                      <tr key={it.id} className={cn("border-t-2 border-line first:border-t-0", ticked.has(it.id) ? "bg-secondary/50" : "hover:bg-background")}>
+                      <tr key={it.id} data-selected={ticked.has(it.id)}>
                         {checker && (
-                          <td className="py-3 pl-5 align-middle">
-                            <input type="checkbox" className={cn(checkboxClass, "block")} aria-label={`Select ${it.label ?? it.id}`} checked={ticked.has(it.id)} onChange={(e) => tick([it], e.target.checked)} />
+                          <td>
+                            <input type="checkbox" aria-label={`Select ${it.label ?? it.id}`} checked={ticked.has(it.id)} onChange={(e) => tick([it], e.target.checked)} />
                           </td>
                         )}
-                        <td className={cn("min-w-0 px-3 py-3", !checker && "pl-5")}>
+                        <td>
                           <Link href={`/admin/record?id=${encodeURIComponent(it.id)}`} className="font-bold break-words underline-offset-4 hover:underline">
                             {it.label ?? (loading ? "Loading…" : <LinkedName record={records[i]?.data} fallback={it.id} />)}
                           </Link>
                           {!kind && <span className="block text-row-meta text-muted-foreground">{name(it.kind)}</span>}
                         </td>
-                        <td className="px-3 py-3 text-right">
+                        <td className="text-right">
                           <span className="inline-flex min-w-9 justify-center rounded-full bg-verify px-2.5 py-0.5 font-bold tabular-nums">{num(it.unverified)}</span>
                         </td>
                         {!kind && (
-                          <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground md:table-cell" title={it.waitingSince && `Since ${isoToDmy(it.waitingSince.slice(0, 10))}`}>
+                          <td className={cn(WIDE, "whitespace-nowrap text-muted-foreground")} title={it.waitingSince && `Since ${isoToDmy(it.waitingSince.slice(0, 10))}`}>
                             {it.waitingSince && waitedFor(it.waitingSince, Date.now())}
                           </td>
                         )}
-                        <td className="hidden px-3 py-3 md:table-cell">
+                        <td className={WIDE}>
                           <span className="flex flex-wrap gap-x-4 gap-y-1">
                             {it.sources?.map((s, n) => <SourceLink key={s} id={s} text={it.sources!.length > 1 ? `Source ${n + 1}` : "Open source"} />)}
                             {it.sources?.length === 0 && <span className="text-muted-foreground">No source linked</span>}
                           </span>
                         </td>
                         {checker && (
-                          <td className="py-3 pr-5 pl-3 text-right">
+                          <td className="text-right">
                             <Button type="button" size="back" className="h-9 px-4" aria-label={`Verify ${it.label ?? it.id}`} disabled={busy} onClick={() => setOne(it)}>
                               Verify
                             </Button>
@@ -326,13 +329,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
                   );
                 })}
               </tbody>
-            </table>
-          </div>
-          <div className="flex flex-col gap-2 px-5">
-            <Pager page={page} size={size} shown={items.length} total={!kind && queue.data?.more ? `${total}+` : total} noun="records" onPage={setPage} sizes={sizes} onSize={setRows} />
-            {!kind && queue.data?.more && <p className="text-row-meta text-muted-foreground">These are the {LIMIT} waiting longest. Choose a kind above to see all of its records.</p>}
-          </div>
-        </div>
+        </DataTable>
       )}
 
       {/* A small frosted pill floating over the table; solid for anyone who asks for less transparency. */}
@@ -461,23 +458,6 @@ export function replacedValue(field: RecordField): { value: unknown } | null {
 
 function FieldValue({ field, value }: { field: RecordField; value: unknown }) {
   return field.type === "ref" && typeof value === "string" && !field.literals?.includes(value) ? <RefName id={value} /> : <>{shownText(field, value)}</>;
-}
-
-function Popup({ title, description, busy, onClose, children }: { title: ReactNode; description: ReactNode; busy: boolean; onClose: () => void; children: ReactNode }) {
-  return (
-    <Dialog.Root open onOpenChange={(open) => !open && !busy && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/50" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-md border-2 border-border bg-card p-6">
-          <div>
-            <Dialog.Title className="text-section-title break-words">{title}</Dialog.Title>
-            <Dialog.Description className="mt-1 text-note text-muted-foreground">{description}</Dialog.Description>
-          </div>
-          {children}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
 }
 
 /**

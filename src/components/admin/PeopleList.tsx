@@ -2,11 +2,15 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui";
 import { canEdit, canVerify, formText, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { Badge, Crumbs, ErrorNote, Labelled, Loading, inputClass, kindCrumbs } from "./parts";
+import { DataTable, rowClick } from "./DataTable";
+import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
+import { Picker } from "./Picker";
+import { Badge, Crumbs, ErrorNote, Labelled, Loading, Pager, inputClass, kindCrumbs } from "./parts";
 
 type Ref = { id: string; label: string | null };
 type Counts = { verified: number; not_verified: number };
@@ -38,13 +42,12 @@ type Detail = {
 
 export type PeopleFilters = { q: string; page: number; sort: string; published: "" | "true" | "false"; complete: "" | "true" | "false"; missingMl: boolean; needsChecking: boolean };
 
-const PAGE_SIZE = 50;
 const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
 const personHref = (id: string) => `/admin/people?id=${encodeURIComponent(id)}`;
 
 /** The query of GET /staff/v1/people: only the filters that are set. */
-export function peopleParams(f: PeopleFilters): URLSearchParams {
-  const p = new URLSearchParams({ page: String(f.page), page_size: String(PAGE_SIZE) });
+export function peopleParams(f: PeopleFilters, size: number): URLSearchParams {
+  const p = new URLSearchParams({ page: String(f.page), page_size: String(size) });
   if (f.q.trim()) p.set("q", f.q.trim());
   if (f.sort) p.set("sort", f.sort);
   if (f.published) p.set("published", f.published);
@@ -81,7 +84,9 @@ function PeopleTable() {
   const [text, setText] = useState("");
   const [f, setF] = useState<PeopleFilters>({ q: "", page: 1, sort: "", published: "", complete: "", missingMl: false, needsChecking: false });
   const set = (patch: Partial<PeopleFilters>) => setF({ ...f, page: 1, ...patch });
-  const params = peopleParams(f);
+  const router = useRouter();
+  const { rows: size } = useMenuState();
+  const params = peopleParams(f, size);
   const table = useQuery({
     queryKey: ["staff", "people", params.toString()],
     placeholderData: keepPreviousData,
@@ -128,32 +133,47 @@ function PeopleTable() {
         <div className="flex flex-wrap items-end gap-4">
           <div className="w-48">
             <Labelled id="people-published" label="Public page">
-              <select id="people-published" className={inputClass} value={f.published} onChange={(e) => set({ published: e.target.value as PeopleFilters["published"] })}>
-                <option value="">Any</option>
-                <option value="true">Published</option>
-                <option value="false">Not published</option>
-              </select>
+              <Picker
+                id="people-published"
+                value={f.published}
+                onChange={(published: PeopleFilters["published"]) => set({ published })}
+                options={[
+                  { value: "", label: "Any" },
+                  { value: "true", label: "Published" },
+                  { value: "false", label: "Not published" },
+                ]}
+              />
             </Labelled>
           </div>
           <div className="w-48">
             <Labelled id="people-complete" label="Completeness">
-              <select id="people-complete" className={inputClass} value={f.complete} onChange={(e) => set({ complete: e.target.value as PeopleFilters["complete"] })}>
-                <option value="">Any</option>
-                <option value="true">All 7 filled</option>
-                <option value="false">Something missing</option>
-              </select>
+              <Picker
+                id="people-complete"
+                value={f.complete}
+                onChange={(complete: PeopleFilters["complete"]) => set({ complete })}
+                options={[
+                  { value: "", label: "Any" },
+                  { value: "true", label: "All 7 filled" },
+                  { value: "false", label: "Something missing" },
+                ]}
+              />
             </Labelled>
           </div>
           <div className="w-56">
             <Labelled id="people-sort" label="Order">
-              <select id="people-sort" className={inputClass} value={f.sort} onChange={(e) => set({ sort: e.target.value })}>
-                <option value="">Default</option>
-                <option value="label">Name A–Z</option>
-                <option value="completeness">Least complete first</option>
-                <option value="-completeness">Most complete first</option>
-                <option value="family_verification">Fewest values showing ? first</option>
-                <option value="-family_verification">Most values showing ? first</option>
-              </select>
+              <Picker
+                id="people-sort"
+                value={f.sort}
+                onChange={(sort) => set({ sort })}
+                options={[
+                  { value: "", label: "Default" },
+                  { value: "label", label: "Name A–Z" },
+                  { value: "completeness", label: "Least complete first" },
+                  { value: "-completeness", label: "Most complete first" },
+                  { value: "family_verification", label: "Fewest values showing ? first" },
+                  { value: "-family_verification", label: "Most values showing ? first" },
+                ]}
+              />
             </Labelled>
           </div>
           <label className="flex items-center gap-2 pb-2 text-note">
@@ -171,25 +191,22 @@ function PeopleTable() {
       {table.isPending && <Loading />}
       {table.data && table.data.rows.length === 0 && <p className="text-note">No people to show.</p>}
       {table.data && table.data.rows.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p role="status" className="text-row-meta text-muted-foreground">
-            {table.data.total} {table.data.total === 1 ? "person" : "people"}
-            {table.isFetching && " · Loading…"}
-          </p>
-          <div className="relative overflow-x-auto rounded-md border-2 border-border bg-card">
-            <table className="w-full text-left text-note">
-              <thead className="border-b-2 border-border">
+        <DataTable
+          busy={table.isPlaceholderData}
+          footer={<Pager page={table.data.page} size={size} shown={table.data.rows.length} total={table.data.total} noun={table.data.total === 1 ? "person" : "people"} onPage={(page) => setF({ ...f, page })} sizes={ROW_CHOICES} onSize={setRows} />}
+        >
+          <thead>
                 <tr>
-                  <th scope="col" className="p-2">Name</th>
-                  <th scope="col" className="p-2">Complete</th>
-                  <th scope="col" className="p-2">Verified</th>
-                  <th scope="col" className="p-2">Links · terms · candidacies</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Complete</th>
+                  <th scope="col">Verified</th>
+                  <th scope="col">Links · terms · candidacies</th>
                 </tr>
               </thead>
-              <tbody className="divide-y-2 divide-border">
+              <tbody>
                 {table.data.rows.map((p) => (
-                  <tr key={p.id} className="align-top hover:bg-accent">
-                    <th scope="row" className="p-2 font-normal">
+                  <tr key={p.id} className="cursor-pointer" onClick={rowClick(() => router.push(personHref(p.id)))}>
+                    <th scope="row">
                       <Link href={personHref(p.id)} className="font-bold underline-offset-4 hover:underline">
                         {p.label || p.id}
                       </Link>
@@ -200,33 +217,18 @@ function PeopleTable() {
                         {p.malayalam_name_missing && <Badge tone="warn">No Malayalam name</Badge>}
                       </span>
                     </th>
-                    <td className="p-2">
+                    <td>
                       <Meter label="Completeness" value={p.completeness.filled} max={p.completeness.counted} text={`${p.completeness.filled} of ${p.completeness.counted}`} />
                       {p.completeness.missing.length > 0 && (
                         <span className="block text-row-meta text-muted-foreground">Missing: {p.completeness.missing.map((m) => m.label).join(", ")}</span>
                       )}
                     </td>
-                    <td className="p-2">{verifiedMeter(p.family_verification, "Verified values")}</td>
-                    <td className="p-2 whitespace-nowrap">{p.counts ? `${p.counts.profile_links} · ${p.counts.office_terms} · ${p.counts.candidacies}` : "—"}</td>
+                    <td>{verifiedMeter(p.family_verification, "Verified values")}</td>
+                    <td className="whitespace-nowrap">{p.counts ? `${p.counts.profile_links} · ${p.counts.office_terms} · ${p.counts.candidacies}` : "—"}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-          {table.data.pages > 1 && (
-            <nav aria-label="Pages" className="flex items-center justify-between gap-2">
-              <Button type="button" variant="outline" disabled={f.page <= 1} onClick={() => setF({ ...f, page: f.page - 1 })}>
-                Previous
-              </Button>
-              <span className="text-row-meta text-muted-foreground">
-                Page {table.data.page} of {table.data.pages}
-              </span>
-              <Button type="button" variant="outline" disabled={f.page >= table.data.pages} onClick={() => setF({ ...f, page: f.page + 1 })}>
-                Next
-              </Button>
-            </nav>
-          )}
-        </div>
+        </DataTable>
       )}
     </section>
   );

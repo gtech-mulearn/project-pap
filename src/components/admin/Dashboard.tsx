@@ -9,7 +9,10 @@ import { STATE_NAMES, canVerify, staff, type Me } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { splitLabel } from "./catalogue";
 import { CHART_COLOURS, Legend, LineChart, StackedBars, TableView, coverageColour } from "./DashboardCharts";
-import { ErrorNote, Pager, inputClass } from "./parts";
+import { DataTable, WIDE } from "./DataTable";
+import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
+import { Picker } from "./Picker";
+import { ErrorNote, Pager } from "./parts";
 
 type KindCount = { kind: string; label: string; records: number; withdrawn: number; verified_values: number; unverified_values: number };
 /** GET /overview (§29): the dashboard's figures, counted when asked. */
@@ -26,8 +29,6 @@ type Overview = {
 
 /** The activity ranges offered (N48); the API takes 7 to 365 days. */
 const RANGES = [30, 90];
-/** Rows on one page of "Every kind of record". */
-const KINDS_SHOWN = 10;
 /** Rows in "Waiting most for a checker"; the table of every kind has the rest. */
 const WAITING_SHOWN = 5;
 const OTHER_COLOUR = "#8a8a8a";
@@ -88,14 +89,7 @@ export function Dashboard() {
           <label htmlFor="dash-state" className="text-note font-bold">
             State
           </label>
-          <select id="dash-state" className={cn(inputClass, "w-44")} value={state} onChange={(e) => setState(e.target.value)}>
-            <option value="">All states</option>
-            {stateChoices(me).map((c) => (
-              <option key={c} value={c}>
-                {STATE_NAMES[c] ?? c.toUpperCase()}
-              </option>
-            ))}
-          </select>
+          <Picker id="dash-state" pill className="w-44" value={state} onChange={setState} options={[{ value: "", label: "All states" }, ...stateChoices(me).map((c) => ({ value: c, label: STATE_NAMES[c] ?? c.toUpperCase() }))]} />
         </div>
       </div>
       <ErrorNote error={overview.error} />
@@ -346,49 +340,55 @@ function Verification({ o }: { o: Overview }) {
 /** Every kind, also those the side menu leaves out, with links to its records and to the ones still waiting. */
 function KindTable({ o, state }: { o: Overview; state: string }) {
   const [page, setPage] = useState(1);
+  const { rows: size } = useMenuState();
   const kinds = o.sections.flatMap((g) => g.kinds.map((k) => ({ ...k, group: g.group })));
-  const pages = Math.max(1, Math.ceil(kinds.length / KINDS_SHOWN));
+  const pages = Math.max(1, Math.ceil(kinds.length / size));
   const at = Math.min(page, pages);
-  const first = (at - 1) * KINDS_SHOWN;
-  const rows = kinds.slice(first, first + KINDS_SHOWN);
-  const head = "px-3 py-2.5 font-bold whitespace-nowrap first:pl-5 last:pr-5";
-  const cell = "h-12 px-3 py-1.5 first:pl-5 last:pr-5";
-  const wide = "hidden md:table-cell"; // left out on a phone
+  const first = (at - 1) * size;
+  const rows = kinds.slice(first, first + size);
   const count = (n: number) => <span className={cn(!n && "text-muted-foreground")}>{num(n)}</span>;
   return (
-    <Card title="Every kind of record" note="Open a kind to see its records, or its waiting number for the ones a checker still has to verify.">
-      {/* As tall as a full page, so the buttons stay under the pointer on a shorter last page. */}
-      <div className={cn("-mx-5 overflow-x-auto", pages > 1 && "md:min-h-132")}>
-        <table className="w-full border-collapse text-left text-note">
-          <thead className="bg-background text-row-meta text-muted-foreground">
+    <section aria-labelledby="every-kind" className="flex min-w-0 flex-col gap-3">
+      <div>
+        <h2 id="every-kind" className="text-brand">
+          Every kind of record
+        </h2>
+        <p className="text-row-meta text-muted-foreground">Open a kind to see its records, or its waiting number for the ones a checker still has to verify.</p>
+      </div>
+      {/* As tall as a full page of 10, so the buttons stay under the pointer on a shorter last page. */}
+      <DataTable
+        className={cn(pages > 1 && size === 10 && "md:min-h-138")}
+        footer={<Pager page={at} size={size} shown={rows.length} total={kinds.length} noun="kinds" onPage={setPage} sizes={ROW_CHOICES} onSize={setRows} />}
+      >
+          <thead>
             <tr>
-              <th scope="col" className={head}>Kind</th>
-              <th scope="col" className={cn(head, wide)}>Group</th>
-              <th scope="col" className={cn(head, "text-right")}>Records</th>
-              <th scope="col" className={cn(head, wide, "text-right")}>Withdrawn</th>
-              <th scope="col" className={cn(head, wide, "text-right")}>Verified</th>
-              <th scope="col" className={cn(head, "text-right")}>Waiting</th>
+              <th scope="col">Kind</th>
+              <th scope="col" className={WIDE}>Group</th>
+              <th scope="col" className="text-right">Records</th>
+              <th scope="col" className={cn(WIDE, "text-right")}>Withdrawn</th>
+              <th scope="col" className={cn(WIDE, "text-right")}>Verified</th>
+              <th scope="col" className="text-right">Waiting</th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
             {rows.map((k) => (
-              <tr key={k.kind} className="border-b-2 border-line last:border-b-0 hover:bg-background">
-                <td className={cell}>
+              <tr key={k.kind}>
+                <td>
                   <Link href={tableHref(k.kind, { state })} title={k.label} className="font-bold underline-offset-4 hover:underline">
                     {splitLabel(k.label).name}
                   </Link>
                   <span className="block text-row-meta text-muted-foreground md:hidden">{k.group}</span>
                 </td>
-                <td className={cn(cell, wide, "text-muted-foreground")}>{k.group}</td>
-                <td className={cn(cell, "text-right")}>{count(k.records)}</td>
-                <td className={cn(cell, wide, "text-right")}>{count(k.withdrawn)}</td>
-                <td className={cn(cell, wide, "text-right")}>{count(k.verified_values)}</td>
-                <td className={cn(cell, "text-right")}>
+                <td className={cn(WIDE, "text-muted-foreground")}>{k.group}</td>
+                <td className="text-right">{count(k.records)}</td>
+                <td className={cn(WIDE, "text-right")}>{count(k.withdrawn)}</td>
+                <td className={cn(WIDE, "text-right")}>{count(k.verified_values)}</td>
+                <td className="text-right">
                   {k.unverified_values ? (
                     <Link
                       href={tableHref(k.kind, { state, unverified: "true" })}
                       aria-label={`${num(k.unverified_values)} waiting: ${k.label}`}
-                      className="inline-flex min-w-10 justify-center rounded-full bg-secondary px-2.5 py-0.5 font-bold underline-offset-4 hover:underline"
+                      className="inline-flex min-w-10 justify-center rounded-full bg-verify px-2.5 py-0.5 font-bold underline-offset-4 hover:underline"
                     >
                       {num(k.unverified_values)}
                     </Link>
@@ -399,10 +399,8 @@ function KindTable({ o, state }: { o: Overview; state: string }) {
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
-      {rows.length > 0 && <Pager page={at} size={KINDS_SHOWN} shown={rows.length} total={kinds.length} noun="kinds" onPage={setPage} />}
-    </Card>
+      </DataTable>
+    </section>
   );
 }
 

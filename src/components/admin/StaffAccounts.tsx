@@ -7,7 +7,10 @@ import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { canAdmin, staff, type StaffRole, type StaffUser } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { Badge, Crumbs, ErrorNote, Labelled, Loading, REASON_MAX, inputClass } from "./parts";
+import { DataTable } from "./DataTable";
+import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
+import { Picker } from "./Picker";
+import { Badge, Crumbs, ErrorNote, Labelled, Loading, Pager, REASON_MAX, inputClass } from "./parts";
 
 /** GET /users/roles: the role and state drop-downs (§28). */
 type Choices = {
@@ -58,7 +61,8 @@ export function StaffAccounts() {
   const [filter, setFilter] = useState({ q: "", role: "", status: "" });
   const [text, setText] = useState("");
   const [page, setPage] = useState(1);
-  const params = new URLSearchParams({ page: String(page), page_size: "50", ...(filter.q && { q: filter.q }), ...(filter.role && { role: filter.role }), ...STATUS[filter.status].query });
+  const { rows: size } = useMenuState();
+  const params = new URLSearchParams({ page: String(page), page_size: String(size), ...(filter.q && { q: filter.q }), ...(filter.role && { role: filter.role }), ...STATUS[filter.status].query });
   const users = useQuery({
     queryKey: ["staff", "users", params.toString()],
     enabled: canAdmin(me),
@@ -94,39 +98,31 @@ export function StaffAccounts() {
           <input id="acc-q" type="search" className={inputClass} value={text} onChange={(e) => setText(e.target.value)} />
         </Labelled>
         <Labelled id="acc-filter-role" label="Role">
-          <select id="acc-filter-role" className={inputClass} value={filter.role} onChange={(e) => change({ role: e.target.value })}>
-            <option value="">Any role</option>
-            {choices.roles.map((r) => (
-              <option key={r.code} value={r.code}>
-                {r.label}
-              </option>
-            ))}
-          </select>
+          <Picker id="acc-filter-role" value={filter.role} onChange={(role) => change({ role })} options={[{ value: "", label: "Any role" }, ...choices.roles.map((r) => ({ value: r.code as string, label: r.label }))]} />
         </Labelled>
         <Labelled id="acc-filter-status" label="Status">
-          <select id="acc-filter-status" className={inputClass} value={filter.status} onChange={(e) => change({ status: e.target.value })}>
-            {Object.entries(STATUS).map(([code, s]) => (
-              <option key={code} value={code}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+          <Picker id="acc-filter-status" value={filter.status} onChange={(status) => change({ status })} options={Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label }))} />
         </Labelled>
         <Button type="submit">Search</Button>
       </form>
       {users.isPending && <Loading />}
       <ErrorNote error={users.error} />
-      {users.data && (
-        <div className="relative overflow-x-auto">
-          <table className="w-full border-collapse text-left text-note">
-            <thead>
-              <tr className="border-b-2 border-border text-row-meta text-muted-foreground">
-                <th className="p-2">Account</th>
-                <th className="p-2">Roles</th>
-                <th className="p-2">Status</th>
-                <th className="p-2">2FA</th>
-                <th className="p-2">Last sign-in</th>
-                <th className="p-2" />
+      {users.data && list.length === 0 && <p className="rounded-md border-2 border-border bg-card p-8 text-center text-note">No accounts match.</p>}
+      {users.data && list.length > 0 && (
+        <DataTable
+          busy={users.isPlaceholderData}
+          footer={<Pager page={users.data.page} size={size} shown={list.length} total={users.data.total} noun={users.data.total === 1 ? "account" : "accounts"} onPage={setPage} sizes={ROW_CHOICES} onSize={setRows} />}
+        >
+          <thead>
+              <tr>
+                <th scope="col">Account</th>
+                <th scope="col">Roles</th>
+                <th scope="col">Status</th>
+                <th scope="col">2FA</th>
+                <th scope="col">Last sign-in</th>
+                <th scope="col">
+                <span className="sr-only">Manage</span>
+              </th>
               </tr>
             </thead>
             <tbody>
@@ -134,20 +130,7 @@ export function StaffAccounts() {
                 <AccountRow key={u.id} user={u} self={u.id === me.id} choices={choices} open={open === u.id} onToggle={() => setOpen(open === u.id ? null : u.id)} />
               ))}
             </tbody>
-          </table>
-          {list.length === 0 && <p className="p-2 text-note">No accounts match.</p>}
-          <nav aria-label="Pages" className="flex flex-wrap items-center gap-3 p-2 text-note">
-            <span>
-              {users.data.total} account{users.data.total === 1 ? "" : "s"} · page {users.data.page} of {Math.max(users.data.pages, 1)}
-            </span>
-            <Button variant="outline" size="back" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              Previous
-            </Button>
-            <Button variant="outline" size="back" disabled={page >= users.data.pages} onClick={() => setPage(page + 1)}>
-              Next
-            </Button>
-          </nav>
-        </div>
+        </DataTable>
       )}
     </section>
   );
@@ -156,12 +139,12 @@ export function StaffAccounts() {
 function AccountRow({ user, self, choices, open, onToggle }: { user: StaffUser; self: boolean; choices: ChoiceHelpers; open: boolean; onToggle: () => void }) {
   return (
     <>
-      <tr className="border-b border-border align-top">
-        <td className="p-2">
+      <tr className="align-top">
+        <td>
           <span className="block font-bold">{user.display_name}</span>
           <span className="block text-row-meta text-muted-foreground">{user.username}</span>
         </td>
-        <td className="p-2">
+        <td>
           {user.roles.length ? (
             user.roles.map((g) => (
               <span key={g.id} className="block">
@@ -172,24 +155,24 @@ function AccountRow({ user, self, choices, open, onToggle }: { user: StaffUser; 
             <span className="text-muted-foreground">No role</span>
           )}
         </td>
-        <td className="p-2">
+        <td>
           <div className="flex flex-wrap gap-1">
             {user.is_active ? <Badge tone="ok">✓ Active</Badge> : <Badge tone="bad">Deactivated</Badge>}
             {user.locked && <Badge tone="bad">Locked</Badge>}
             {user.must_change_password && <Badge tone="muted">Temporary password</Badge>}
           </div>
         </td>
-        <td className="p-2">{user.mfa_enrolled ? "Set up" : "Not set up"}</td>
-        <td className="p-2">{when(user.last_sign_in_at)}</td>
-        <td className="p-2">
+        <td>{user.mfa_enrolled ? "Set up" : "Not set up"}</td>
+        <td>{when(user.last_sign_in_at)}</td>
+        <td>
           <Button variant="outline" size="back" aria-expanded={open} onClick={onToggle}>
             {open ? "Close" : "Manage"}
           </Button>
         </td>
       </tr>
       {open && (
-        <tr className="border-b border-border">
-          <td colSpan={6} className="p-2">
+        <tr>
+          <td colSpan={6}>
             <ManageAccount user={user} self={self} choices={choices} />
           </td>
         </tr>
@@ -348,23 +331,15 @@ function RoleChoice({ id, choices, role, state, onRole, onState }: { id: string;
   return (
     <>
       <Labelled id={`${id}-role`} label="Role">
-        <select id={`${id}-role`} className={inputClass} value={role} onChange={(e) => onRole(e.target.value as StaffRole)}>
-          {choices.roles.map((r) => (
-            <option key={r.code} value={r.code}>
-              {r.label}: {r.description}
-              {r.requires_mfa ? " (needs 2FA)" : ""}
-            </option>
-          ))}
-        </select>
+        <Picker
+          id={`${id}-role`}
+          value={role}
+          onChange={onRole}
+          options={choices.roles.map((r) => ({ value: r.code, label: r.label, hint: `${r.description}${r.requires_mfa ? " (needs 2FA)" : ""}` }))}
+        />
       </Labelled>
       <Labelled id={`${id}-state`} label="State it covers">
-        <select id={`${id}-state`} className={inputClass} value={state} onChange={(e) => onState(e.target.value)}>
-          {choices.states.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.code === NATIONAL ? `${s.label} (admin only)` : s.label}
-            </option>
-          ))}
-        </select>
+        <Picker id={`${id}-state`} value={state} onChange={onState} options={choices.states.map((s) => ({ value: s.code, label: s.code === NATIONAL ? `${s.label} (admin only)` : s.label }))} />
       </Labelled>
     </>
   );

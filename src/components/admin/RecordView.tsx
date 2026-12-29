@@ -12,6 +12,7 @@ import { Tabs } from "@/components/shared/Tabs";
 import { codeLabel, fieldLabels, ownSection, splitLabel } from "./catalogue";
 import { PersonBars } from "./PeopleList";
 import { rememberRecent } from "./RecentRecords";
+import { DataTable } from "./DataTable";
 import { Badge, Crumbs, ErrorNote, Loading, ReasonAction, kindCrumbs, recordTitle, shortList, useKinds, withAccepted } from "./parts";
 import { RecordForm } from "./RecordForm";
 import { WORKED_OUT, workedText } from "./RecordFinder";
@@ -109,23 +110,27 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
 
   const details = (
     <div className="flex flex-col gap-6">
-      <section aria-label="Values" className="relative overflow-x-auto">
-        <table className="w-full border-collapse text-left text-note">
+      <section aria-label="Values">
+        <DataTable>
           <thead>
-            <tr className="border-b-2 border-border text-row-meta text-muted-foreground">
-              {checker && !r.withdrawn && <th className="p-2">Tick</th>}
-              <th className="p-2">Field</th>
-              <th className="p-2">Value</th>
-              <th className="p-2">Status</th>
-              <th className="p-2">Source</th>
-              {editor && <th className="p-2" />}
+            <tr>
+              {checker && !r.withdrawn && <th>Tick</th>}
+              <th>Field</th>
+              <th>Value</th>
+              <th>Status</th>
+              <th>Source</th>
+              {editor && (
+                <th>
+                  <span className="sr-only">Clear</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
             {r.fields.map((f) => (
-              <tr key={f.key} className="border-b border-border align-top">
+              <tr key={f.key} className="align-top">
                 {checker && !r.withdrawn && (
-                  <td className="p-2">
+                  <td>
                     {f.shown && !f.shown.verified && (
                       <input
                         type="checkbox"
@@ -141,11 +146,11 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
                     )}
                   </td>
                 )}
-                <td className="p-2">
+                <td>
                   <span className="font-bold">{f.label}</span>
                   {f.required && <span className="block text-row-meta text-muted-foreground">Required</span>}
                 </td>
-                <td className="p-2 break-words">
+                <td className="break-words">
                   {f.shown ? shownText(f, f.shown.value) : <span className="text-muted-foreground">Not added</span>}
                   {f.history.length > 0 && (
                     <details className="mt-1">
@@ -161,10 +166,10 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
                     </details>
                   )}
                 </td>
-                <td className="p-2">
+                <td>
                   {f.shown ? f.shown.verified ? <Badge tone="ok">✓ Verified</Badge> : <Badge tone="warn">? Not verified yet</Badge> : <Badge tone="muted">—</Badge>}
                 </td>
-                <td className="p-2 text-row-meta">
+                <td className="text-row-meta">
                   {f.shown?.source ? (
                     <>
                       <a className="underline" href={`/source/${f.shown.source}`} target="_blank" rel="noreferrer">
@@ -178,7 +183,7 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
                   {f.shown?.source_kind && <span className="block text-muted-foreground">{f.shown.source_kind.replace(/_/g, " ")}</span>}
                 </td>
                 {editor && (
-                  <td className="p-2">
+                  <td>
                     {!r.withdrawn && f.shown && !f.required && !f.create_only && (
                       <Button variant="ghost" size="back" onClick={() => (action.reset(), setCheckError(null), setPanel({ clear: f.key }))}>
                         Clear
@@ -189,7 +194,7 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </section>
 
       {r.withdrawal_history.length > 0 && (
@@ -391,24 +396,24 @@ function WorkedOut({ kind, row }: { kind: string; row: Record<string, unknown> }
           Totals (worked out)
         </h2>
         {owners.length > 0 && (
-          <table className="text-left">
-            <thead className="text-row-meta text-muted-foreground">
+          <DataTable>
+            <thead>
               <tr>
-                <th className="pr-6">Owner</th>
-                <th className="pr-6">Assets</th>
+                <th>Owner</th>
+                <th>Assets</th>
                 <th>Liabilities</th>
               </tr>
             </thead>
             <tbody>
               {owners.map((o) => (
                 <tr key={o} className={o === "all" ? "font-bold" : undefined}>
-                  <td className="pr-6">{o === "all" ? "All" : codeLabel(o)}</td>
-                  <td className="pr-6">{money(totals?.assets?.[o])}</td>
+                  <td>{o === "all" ? "All" : codeLabel(o)}</td>
+                  <td>{money(totals?.assets?.[o])}</td>
                   <td>{money(totals?.liabilities?.[o])}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         )}
         <p className="text-muted-foreground">A pending case is not a conviction.</p>
       </section>

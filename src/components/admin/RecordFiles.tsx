@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { formText, parseValue, recordPath, staff, type KindSpec } from "@/lib/staff/client";
 import { codeLabel } from "./catalogue";
 import { optionLabel } from "./FieldInput";
+import { Picker } from "./Picker";
 import { Badge, ErrorNote, Labelled, Loading, REASON_MAX, inputClass, useKinds } from "./parts";
 import { Box, RowEdit, RowReason, readable } from "./RecordSections";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
@@ -280,13 +281,7 @@ function ImageUpload({ parent, parentKind, spec, onSaved }: { parent: string; pa
         <input id="image-file" type="file" accept=".jpg,.jpeg,.png,.webp" className="text-note" onChange={(e) => change(() => setFile(e.target.files?.[0] ?? null))} />
       </Labelled>
       <Labelled id="image-role" label="What it is (required)">
-        <select id="image-role" className={inputClass} value={role} onChange={(e) => change(() => setRole(e.target.value))}>
-          {roles.map((r) => (
-            <option key={r} value={r}>
-              {codeLabel(r)}
-            </option>
-          ))}
-        </select>
+        <Picker id="image-role" value={role} onChange={(v) => change(() => setRole(v))} options={roles.map((r) => ({ value: r, label: codeLabel(r) }))} />
       </Labelled>
       <Labelled id="image-alt" label="Description in English (required)" hint="What the photo shows, for people who cannot see it.">
         <input id="image-alt" className={inputClass} placeholder="Hibi Eden, portrait" value={alt} onChange={(e) => change(() => setAlt(e.target.value))} />
@@ -298,13 +293,12 @@ function ImageUpload({ parent, parentKind, spec, onSaved }: { parent: string; pa
         <input id="image-credit" className={inputClass} placeholder="Kerala Legislative Assembly" value={credit} onChange={(e) => change(() => setCredit(e.target.value))} />
       </Labelled>
       <Labelled id="image-licence" label="Licence" hint="Unknown: the photo is kept but not shown publicly.">
-        <select id="image-licence" className={inputClass} value={licence} onChange={(e) => change(() => setLicence(e.target.value))}>
-          {(licenceField?.codes ?? ["unknown"]).map((c) => (
-            <option key={c} value={c}>
-              {c === "unknown" ? "Unknown (not shown publicly)" : optionLabel(licenceField, c)}
-            </option>
-          ))}
-        </select>
+        <Picker
+          id="image-licence"
+          value={licence}
+          onChange={(v) => change(() => setLicence(v))}
+          options={(licenceField?.codes ?? ["unknown"]).map((c) => ({ value: c, label: c === "unknown" ? "Unknown (not shown publicly)" : optionLabel(licenceField, c) }))}
+        />
       </Labelled>
       {needsFaces && <FacesTick checked={faces} onChange={(v) => change(() => setFaces(v))} />}
       <label className="flex items-center gap-2 text-note md:col-span-2">

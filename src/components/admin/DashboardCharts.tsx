@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { DataTable } from "./DataTable";
 
 /**
  * The dashboard's charts (admin notes N48), drawn with plain HTML and SVG: no chart library. Colours are the checked
@@ -59,12 +60,12 @@ export function TableView({ head, rows }: { head: string[]; rows: ReactNode[][] 
   return (
     <details className="text-note">
       <summary className="cursor-pointer text-row-meta text-muted-foreground">Show as a table</summary>
-      <div className="relative mt-2 overflow-x-auto">
-        <table className="w-full border-collapse text-left">
+      <div className="mt-2">
+      <DataTable>
           <thead>
-            <tr className="text-row-meta text-muted-foreground">
+            <tr>
               {head.map((h, i) => (
-                <th key={h} className={cn("border-b border-border p-1.5", i > 0 && "text-right")}>
+                <th key={h} scope="col" className={cn(i > 0 && "text-right")}>
                   {h}
                 </th>
               ))}
@@ -74,14 +75,14 @@ export function TableView({ head, rows }: { head: string[]; rows: ReactNode[][] 
             {rows.map((r, i) => (
               <tr key={i}>
                 {r.map((c, j) => (
-                  <td key={j} className={cn("border-b border-border p-1.5", j > 0 && "text-right")}>
+                  <td key={j} className={cn(j > 0 && "text-right tabular-nums")}>
                     {c}
                   </td>
                 ))}
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </div>
     </details>
   );
