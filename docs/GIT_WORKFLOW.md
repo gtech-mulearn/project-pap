@@ -44,7 +44,7 @@ Of the 82 fixtures, 49 are dev API answers saved in December 2026, without portr
 | `/people/test-councillor-synthetic` | A made-up councillor for Kalamassery municipality ward 1 |
 | `/people/not-a-person`, `/people/pap-person%3Asynthetic-seena` | "Not found" answers |
 | `/promises?manifesto=pap-manifesto:eci/in/2024-04/pc-general#pap-party:in/inc@en` | 120 placeholder promises, half with no record, for paging and the status filter |
-| `/places/ocd-division/country:in/state:kl/delimitation:2008/ac:76` | Aluva constituency |
+| `/places/ocd-division/country:in/state:kl/delimitation:2008/ac:76` | Aluva constituency, with one of those made-up people as its MP |
 | `/places/ocd-division/country:in/state:kl/mty:252224/wards`, `/places/ocd-division/country:in/state:kl/mty:252224/delimitation:2025/{ward:1,ward:2}` | Kalamassery municipality: its ward list (wards 1 and 2 only) and those wards; ward 2 has the same two made-up people |
 | `/people/pap-person:01a2a697-8aa7-7363-ad26-612d48ae2eab` | Kochi mayor's page: a placeholder, "Test Mayor (synthetic)", at the real page's address |
 | `/places/ocd-division/country:in/state:kl/delimitation:2008/ac:81` | Thripunithura constituency |
