@@ -1,6 +1,7 @@
-import { ApiError, apiGet } from "@/lib/api/client";
+import { ApiError, apiGet, apiGetOrNull } from "@/lib/api/client";
 import { LOK_SABHA_SUFFIX, parseWardSlug } from "@/lib/api/slugs";
 import type { Level, PartyListItem, PersonDetail, PlaceListItem, WardRow } from "@/lib/api/types";
+import { routes } from "@/lib/routes";
 
 /**
  * For the middleware: does a person, place, ward, party, promise or source page have a record behind its address? The pages
@@ -19,15 +20,15 @@ const WAIT_MS = 2000;
 /** Answers kept per isolate, so random addresses cannot grow the map forever. */
 const CAP = 2000;
 
-const answers = new Map<string, { at: number; value: boolean }>();
+const answers = new Map<string, { at: number; value: unknown }>();
 
 /**
  * `ask`'s answer for `key`, kept TTL_MS. A 404 from the API is false; a slow API (over WAIT_MS) or any other error is
  * null and is not kept, so the next request asks again.
  */
-async function remembered(key: string, ask: () => Promise<boolean>): Promise<boolean | null> {
+async function remembered<T>(key: string, ask: () => Promise<T>): Promise<T | false | null> {
   const kept = answers.get(key);
-  if (kept && Date.now() - kept.at <= TTL_MS) return kept.value;
+  if (kept && Date.now() - kept.at <= TTL_MS) return kept.value as T;
   const asked = ask().catch((err) => (err instanceof ApiError && err.isNotFound ? false : null));
   const value = await Promise.race([asked, new Promise<null>((done) => setTimeout(() => done(null), WAIT_MS))]);
   if (value !== null) {
@@ -46,13 +47,38 @@ const PERSON_LEVELS: string[] = ["mp", "mla", "local_body_head", "ward_member"] 
 export function isKnownPerson(key: string): Promise<boolean | null> {
   return remembered(`person:${key}`, async () => {
     try {
-      const person = await apiGet<PersonDetail>(`/people/${encodeURIComponent(key)}`);
-      return person.offices.some((o) => o.is_current && PERSON_LEVELS.includes(o.level));
+      return inOffice(await apiGet<PersonDetail>(`/people/${encodeURIComponent(key)}`));
     } catch (err) {
       if (err instanceof ApiError && err.code === "shared_slug") return true;
       throw err;
     }
   });
+}
+
+const inOffice = (person: PersonDetail) => person.offices.some((o) => o.is_current && PERSON_LEVELS.includes(o.level));
+
+/**
+ * Where /candidate/[slug]/declaration leads (#61): the declaration at the person's ID. A slug several records share is
+ * the one person in office, as at /mla/[slug]; with several in office, "Which person?" (any office's address shows
+ * it); with none, the search for that name. Throws ApiError: 404 when nobody has the slug, else the API failed.
+ */
+export async function findDeclaration(slug: string): Promise<string> {
+  try {
+    return routes.personDeclaration((await apiGet<PersonDetail>(`/people/${encodeURIComponent(slug)}`)).id);
+  } catch (err) {
+    if (!(err instanceof ApiError && err.code === "shared_slug")) throw err;
+    const { people = [] } = (err.details ?? {}) as { people?: { id: string }[] };
+    const records = await Promise.all(people.map(({ id }) => apiGetOrNull<PersonDetail>(`/people/${encodeURIComponent(id)}`)));
+    const holders = records.filter((person) => person !== null).filter(inOffice);
+    if (holders.length === 1) return routes.personDeclaration(holders[0].id);
+    if (holders.length > 1) return routes.office("member", slug);
+    return `${routes.search}?${new URLSearchParams({ q: slug.replaceAll("-", " ") })}`;
+  }
+}
+
+/** findDeclaration for the middleware: its address, false when nobody has the slug, null when the API could not be read. */
+export function declarationAddress(slug: string): Promise<string | false | null> {
+  return remembered(`declaration:${slug}`, () => findDeclaration(slug));
 }
 
 /** The place a /place/[slug] or ward address names, as services findPlaceBySlug reads it: GET /places?slug=. */
