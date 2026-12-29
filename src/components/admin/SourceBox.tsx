@@ -1,15 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDownIcon, FolderSearchIcon, LinkIcon, PinIcon, UploadIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import { ChevronDownIcon, FolderSearchIcon, HistoryIcon, LinkIcon, PinIcon, UploadIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { Button } from "./Button";
+import { DateInput } from "./DateInput";
 import { cn } from "@/lib/utils";
 import { formText, isoToDmy, parseValue, staff, type FieldSpec, type KindSpec, type SourceInput } from "@/lib/staff/client";
 import { optionLabel } from "./FieldInput";
 import { Picker } from "./Picker";
 import { ErrorNote, Labelled, fileClass, inputClass, searchRecords, useKinds, choiceClass } from "./parts";
+import { lastSource } from "./remember";
 import { SearchSelect, type Option } from "./SearchSelect";
 
 export type SourceMode = "keep" | "link" | "existing" | "upload" | "collector";
@@ -115,6 +117,23 @@ export function sourceOption(r: SourceRow): Option {
 const findSources = async (q: string) =>
   (await staff<{ rows: SourceRow[] }>(`sources?${new URLSearchParams({ page_size: "20", withdrawn: "false", ...(q && { q }) })}`)).rows.map(sourceOption);
 
+/** The source PAP already holds for a web link, or null. */
+async function sourceAt(url: string): Promise<Option | null> {
+  const r = await staff<{ rows: SourceRow[] }>(`sources?${new URLSearchParams({ q: url, page_size: "5" })}`);
+  const row = r.rows.find((x) => x.values?.url?.value === url);
+  return row ? sourceOption(row) : null;
+}
+
+/** A source to cite again: a web link that was saved is in PAP now, so it is picked there instead of being sent as new. */
+export async function citeAgain(s: SourceState): Promise<SourceState> {
+  if (s.mode !== "link") return s;
+  const known = await sourceAt(s.url.trim()).catch(() => null);
+  return known ? { ...emptySource("existing"), id: known.value, idLabel: known.label, idDetail: known.hint ?? "" } : s;
+}
+
+/** A remembered source in a few words. */
+export const sourceWords = (s: SourceState) => (s.mode === "collector" ? `Collected by ${s.team}` : s.idLabel || s.title || s.url);
+
 /** POST /documents (§33): at most 10 MB, and these types (the server reads the bytes and has the last word). */
 const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 const DOCUMENT_TYPES = ".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.pptx,.odt,.ods,.odp,.csv,.txt";
@@ -193,6 +212,10 @@ export function SourceBox({
   const types = (typeField?.codes ?? []).map((c) => ({ value: c, label: optionLabel(typeField, c) }));
   const set = (patch: Partial<SourceState>) => onChange({ ...value, ...patch });
   const [checkedUrl, setCheckedUrl] = useState("");
+  // Offered until this form has a source of its own; read once, when the form opens.
+  const [last] = useState(lastSource);
+  const [finding, setFinding] = useState(false);
+  const offered = last && (last.mode !== "collector" || collectorAllowed(kind)) && !value.id && !value.url && !value.title && !value.team ? last : null;
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-4">
@@ -213,6 +236,23 @@ export function SourceBox({
           </label>
         ))}
       </div>
+
+      {offered && (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-auto min-h-control max-w-full self-start py-1.5 text-left whitespace-normal"
+          disabled={finding}
+          onClick={async () => {
+            setFinding(true);
+            onChange(await citeAgain(offered));
+            setFinding(false);
+          }}
+        >
+          <HistoryIcon aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 break-words">Use the last source again: {sourceWords(offered)}</span>
+        </Button>
+      )}
 
       {value.mode === "link" && (
         <div className="grid gap-3 md:grid-cols-2">
@@ -237,7 +277,7 @@ export function SourceBox({
             <PublisherInput id="source-publisher" placeholder="Kerala Legislative Assembly Secretariat" value={value.publisher} onChange={(publisher) => set({ publisher })} />
           </Labelled>
           <Labelled id="source-date" label="Dated" hint="The date printed on the document, not today's date: 31-03-2026.">
-            <input id="source-date" inputMode="numeric" className={inputClass} placeholder="31-03-2026" value={value.document_on} onChange={(e) => set({ document_on: e.target.value })} />
+            <DateInput id="source-date" value={value.document_on} onChange={(typed) => set({ document_on: typed })} />
           </Labelled>
           <Labelled id="source-republish" label="May be republished" hint="No, when its terms do not allow copying.">
             <Picker
@@ -325,7 +365,7 @@ function CollectorSource({ value, set }: { value: SourceState; set: (p: Partial<
           <input id="source-team" className={inputClass} placeholder="Ernakulam field team" value={value.team} onChange={(e) => set({ team: e.target.value })} />
         </Labelled>
         <Labelled id="source-collected-on" label={<>Collected on <Req /></>} hint="The date the team collected it, not a future date: 31-03-2026.">
-          <input id="source-collected-on" inputMode="numeric" className={inputClass} placeholder="31-03-2026" value={value.collected_on} onChange={(e) => set({ collected_on: e.target.value })} />
+          <DateInput id="source-collected-on" value={value.collected_on} onChange={(typed) => set({ collected_on: typed })} />
         </Labelled>
         <Labelled id="source-method" label={<>How it was collected <Req /></>}>
           <SearchSelect id="source-method" value={value.method} onChange={(v) => set({ method: v })} options={methods} />
@@ -405,13 +445,10 @@ function KnownLink({ url, onUse }: { url: string; onUse: (o: Option) => void }) 
     queryKey: ["staff", "source-url", url],
     enabled: /^https:\/\/\S+$/.test(url),
     staleTime: 60_000,
-    queryFn: async () => {
-      const r = await staff<{ rows: SourceRow[] }>(`sources?${new URLSearchParams({ q: url, page_size: "5" })}`);
-      return r.rows.find((row) => row.values?.url?.value === url) ?? null;
-    },
+    queryFn: () => sourceAt(url),
   });
   if (!known.data) return null;
-  const o = sourceOption(known.data);
+  const o = known.data;
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-secondary px-4 py-3 text-note">
       <span>
@@ -485,7 +522,7 @@ function UploadSource({ value, set, reason, types }: { value: SourceState; set: 
         <PublisherInput id="source-up-publisher" placeholder="Local Self Government Department" value={value.publisher} onChange={(publisher) => (set({ publisher }), setChecked(false))} />
       </Labelled>
       <Labelled id="source-up-date" label="Dated" hint="The date printed on the document: 31-03-2026.">
-        <input id="source-up-date" inputMode="numeric" className={inputClass} placeholder="31-03-2026" value={value.document_on} onChange={(e) => (set({ document_on: e.target.value }), setChecked(false))} />
+        <DateInput id="source-up-date" value={value.document_on} onChange={(typed) => (set({ document_on: typed }), setChecked(false))} />
       </Labelled>
       <Details id="source-up" value={value} set={(p) => (set(p), setChecked(false))} types={types} />
       <div className="flex flex-col gap-2 md:col-span-2">

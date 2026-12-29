@@ -264,6 +264,10 @@ export function SectionPanel({ parent, section, spec, own, editing, editHref }: 
             kind={spec}
             parent={{ id: parent, field: section.via }}
             onCancel={() => setAdding(false)}
+            onAnother={() => {
+              toast.success(`${name} added. Its source and reason are kept for the next one.`);
+              void reload();
+            }}
             onSaved={async (id, answer) => {
               toast.success(`${name} added. Its values show a ? until a checker verifies them.`);
               setAdding(false);
@@ -291,7 +295,7 @@ export function SectionPanel({ parent, section, spec, own, editing, editHref }: 
 /** What an editor may do with one row: edit and withdraw, or restore a withdrawn one. */
 export function RowButtons({ name, withdrawn, canEdit, onPick }: { name: string; withdrawn?: boolean; canEdit: boolean; onPick: (what: "edit" | "withdraw" | "restore") => void }) {
   const button = (what: "edit" | "withdraw" | "restore", label: string, Icon: LucideIcon) => (
-    <Button size="icon" type="button" variant="ghost" title={label} aria-label={`${label} ${name}`} onClick={() => onPick(what)}>
+    <Button size="icon" type="button" variant="ghost" className={what === "withdraw" ? "text-destructive" : undefined} title={label} aria-label={`${label} ${name}`} onClick={() => onPick(what)}>
       <Icon aria-hidden className="size-4" />
     </Button>
   );
@@ -322,7 +326,7 @@ export function Box({ title, description = "Nothing is saved until you confirm."
 export function RowEdit({ id, spec, onSaved, onCancel }: { id: string; spec: KindSpec; onSaved: () => void; onCancel?: () => void }) {
   const q = useQuery({ queryKey: ["staff", "record", id], queryFn: () => staff<RecordDetail>(recordPath(id)) });
   if (q.isPending) return <FormSkeleton />;
-  if (q.error) return <ErrorNote error={q.error} />;
+  if (q.error) return <ErrorNote error={q.error} onRetry={q.refetch} />;
   return <RecordForm kind={spec} record={q.data} onSaved={onSaved} onCancel={onCancel} />;
 }
 
@@ -346,6 +350,7 @@ export function RowReason({ row, what, onCancel, onDone }: { row: { id: string; 
     >
       <ReasonAction
         label={what === "withdraw" ? "Withdraw" : "Restore"}
+        danger={what === "withdraw"}
         busyLabel="Saving…"
         busy={save.isPending}
         error={save.error}
@@ -372,7 +377,7 @@ export function RecordHistory({ id }: { id: string }) {
     queryFn: () => staff<History>(recordPath(id, "/history")),
   });
   if (q.isPending) return <LinesSkeleton lines={6} />;
-  if (q.error) return <ErrorNote error={q.error} />;
+  if (q.error) return <ErrorNote error={q.error} onRetry={q.refetch} />;
   const { entries, total } = q.data;
   if (entries.length === 0) return <Empty icon={HistoryIcon} title="No changes recorded" />;
   return (
@@ -442,7 +447,7 @@ export function CitedBy({ id, canVerifyAll = false }: { id: string; canVerifyAll
   });
   const verify = useBulkVerify(() => queryClient.invalidateQueries({ queryKey: ["staff"] }));
   if (q.isPending) return <TableLoading label="Loading where this source is cited…" />;
-  if (q.error) return <ErrorNote error={q.error} />;
+  if (q.error) return <ErrorNote error={q.error} onRetry={q.refetch} />;
   const d = q.data;
   if (d.rows.length === 0) return <Empty icon={FileTextIcon} title="Nothing cites this source yet" hint="Records that take a value from this document are listed here." />;
   const items = d.rows.slice(0, VERIFY_MAX).map((row) => ({ id: row.id, fields: row.fields.map((f) => f.key) }));

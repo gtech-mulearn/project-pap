@@ -35,10 +35,11 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     id: "tables",
     title: "A kind's table (from the side menu)",
     points: [
-      "Use the tabs (To verify, Verified, Withdrawn), search, filter, or click a column heading to sort. The address keeps your choices, so you can share or bookmark a filtered table.",
+      "Use the tabs (To verify, Verified, Withdrawn), search, filter, or click a column heading to sort. The table narrows as you type. The address keeps your choices, so you can share or bookmark a filtered table.",
+      "Back, and the kind’s name at the top of a record, return to the table as you left it: same filters, same page. The side menu opens it afresh.",
       "Click a row to view the record, or its pencil to open it ready to change.",
       "Export CSV downloads every row that matches the filters. Import CSV checks a file first and saves nothing until you confirm.",
-      "Checkers press Verify on a row to see its waiting values beside their source, or tick several rows and verify them together, after a preview.",
+      "Checkers press Verify on a row to see its waiting values beside their source, or tick several rows and verify them together, after a preview. “Then next” goes to the next waiting row without closing the box; Skip leaves one waiting.",
     ],
   },
   {
@@ -58,8 +59,9 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     points: [
       "Fill in the required fields, say where they come from and why, then press Preview. The preview lists any warnings; tick that you have read them to save.",
       "A long form starts with its main fields. “Show more optional fields” opens the rest.",
-      "A form you leave is kept as a draft in this browser, and offered when you open it again.",
-      "Dates are typed day first: 31-03-2026.",
+      "Adding several from one document? In the preview press “Save and add another”: the source and the reason stay filled in. “Use the last source again” brings back the source of your last save.",
+      "Leaving a form with unsaved changes asks first. The form is also kept as a draft in this browser, and offered when you open it again.",
+      "Dates are typed day first (31-03-2026) or picked with the calendar button.",
     ],
   },
   {
@@ -137,7 +139,7 @@ export function ConsoleHelp() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader crumbs={[{ label: "Help" }]} title="Help" description="How each page works, and what the words mean.">
-        <SearchBox label="Search the help" placeholder="Search, such as withdraw" typed={typed} onTyped={setTyped} />
+        <SearchBox label="Search the help" placeholder="Search, such as withdraw" value={typed} onSearch={setTyped} delay={0} />
       </PageHeader>
       <div className="grid items-start gap-4 desk:grid-cols-[14rem_minmax(0,1fr)]">
         <nav aria-label="On this page" className="hidden text-note desk:sticky desk:top-0 desk:block">

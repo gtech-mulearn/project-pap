@@ -98,7 +98,6 @@ function AccountList({ filters }: { filters: AccountFilters }) {
   const router = useRouter();
   const choices = useChoices();
   const { rows: size } = useMenuState();
-  const [typed, setTyped] = useState(filters.q);
   const [adding, setAdding] = useState(false);
   const go = (next: Partial<AccountFilters>) => router.push(href({ ...filters, page: 1, ...next }));
   const path = listPath(filters, size);
@@ -125,15 +124,15 @@ function AccountList({ filters }: { filters: AccountFilters }) {
       {adding && <AddAccount choices={choices} onClose={() => setAdding(false)} />}
       <StatusTabs filters={filters} listed={users.isPlaceholderData ? undefined : users.data?.total} />
       <div className="flex flex-wrap items-center gap-2">
-        <SearchBox label="Search accounts by name or username" placeholder="Search a name, then Enter" typed={typed} onTyped={setTyped} onSearch={(q) => q !== filters.q && go({ q })} />
+        <SearchBox label="Search accounts by name or username" placeholder="Search a name" value={filters.q} onSearch={(q) => (filters.q ? router.replace : router.push)(href({ ...filters, page: 1, q }), { scroll: false })} />
         <Picker label="Role" pill value={filters.role} onChange={(role) => go({ role })} options={[{ value: "", label: "Every role" }, ...choices.roles.map((r) => ({ value: r.code as string, label: r.label }))]} />
       </div>
       {users.isPending && <TableLoading />}
-      <ErrorNote error={users.error} />
+      <ErrorNote error={users.error} onRetry={users.refetch} />
       {users.data && total === 0 && (
         <Empty icon={UsersIcon} title="No accounts match" hint="Try another name, role or status.">
           {filtered && (
-            <Button variant="outline" onClick={() => (setTyped(""), router.push("/admin/accounts"))}>
+            <Button variant="outline" onClick={() => router.push("/admin/accounts")}>
               Show all accounts
             </Button>
           )}
@@ -232,7 +231,17 @@ function TwoFactor({ user, choices }: { user: StaffUser; choices: ChoiceHelpers 
 }
 
 /** `run(reason, true)` is the ?check=1 preview: the server runs every guard and saves nothing. */
-type Action = { title: string; confirm: string; effect: ReactNode; warning?: string; needsReason?: boolean; run: (reason: string, check: boolean) => Promise<unknown> };
+type Action = {
+  title: string;
+  confirm: string;
+  effect: ReactNode;
+  warning?: string;
+  needsReason?: boolean;
+  /** It takes access away: a red button. */
+  danger?: boolean;
+  /** Asks for the "I have checked this change" tick: it takes access away or ends someone's session. */
+  tick?: boolean; run: (reason: string, check: boolean) => Promise<unknown>;
+};
 
 function AccountPage({ id, back }: { id: string; back: string }) {
   const me = useMe();
@@ -259,7 +268,7 @@ function AccountPage({ id, back }: { id: string; back: string }) {
       <section className="flex flex-col gap-4">
         <Crumbs items={[{ label: "Staff accounts", href: back }, { label: "Account" }]} />
         {account.isPending && <DetailSkeleton />}
-        <ErrorNote error={account.error} />
+        <ErrorNote error={account.error} onRetry={account.refetch} />
       </section>
     );
 
@@ -272,6 +281,8 @@ function AccountPage({ id, back }: { id: string; back: string }) {
       confirm: "Remove role",
       effect: `${name} loses the ${role} role for ${choices.stateLabel(g.state)}.`,
       needsReason: true,
+      danger: true,
+      tick: true,
       run: (reason, check) => staff(`${path}/roles/${encodeURIComponent(g.id)}`, { method: "DELETE", body: { reason }, check }),
     };
   };
@@ -280,6 +291,7 @@ function AccountPage({ id, back }: { id: string; back: string }) {
     return {
       title: "Reset password",
       confirm: "Reset password",
+      tick: true,
       effect: `${name} gets a new temporary password. You see it once, to hand over. They choose their own at the next sign-in, and any open session of theirs ends.`,
       warning: signsYouOut,
       run: async (_, check) => {
@@ -333,7 +345,7 @@ function AccountPage({ id, back }: { id: string; back: string }) {
                     {self && g.role === "admin" ? (
                       <span className="max-w-40 text-right text-row-meta text-muted-foreground">Only another admin can remove this</span>
                     ) : (
-                      <Button size="sm" variant="outline" aria-label={`Remove the ${choices.roleLabel(g.role)} role, ${choices.stateLabel(g.state)}`} onClick={() => setAction(removeRole(g))}>
+                      <Button size="sm" variant="danger" aria-label={`Remove the ${choices.roleLabel(g.role)} role, ${choices.stateLabel(g.state)}`} onClick={() => setAction(removeRole(g))}>
                         Remove
                       </Button>
                     )}
@@ -386,6 +398,7 @@ function AccountPage({ id, back }: { id: string; back: string }) {
                   setAction({
                     title: "Reset 2FA",
                     confirm: "Reset 2FA",
+                    tick: true,
                     effect: `Two-factor sign-in is turned off for ${name}, and any open session of theirs ends. If their role needs it, they set it up again at the next sign-in.`,
                     warning: signsYouOut,
                     run: (_, check) => post("mfa/reset", undefined, check),
@@ -403,6 +416,8 @@ function AccountPage({ id, back }: { id: string; back: string }) {
                     setAction({
                       title: "Deactivate the account",
                       confirm: "Deactivate",
+                      danger: true,
+                      tick: true,
                       effect: `${name} can no longer sign in, and any open session of theirs ends at once. Their past work stays, and you can reactivate the account later.`,
                       needsReason: true,
                       run: (reason, check) => post("deactivate", { reason }, check),
@@ -442,21 +457,22 @@ function ActionRow({ icon: Icon, title, hint, danger, disabled, onClick }: { ico
   );
 }
 
-/** Preview (?check=1), a tick, then the change. `reset` puts it back to Preview after the form changes. */
-function useTwoSteps(run: (check: boolean) => Promise<unknown>, onSaved: () => void) {
+/** Preview (?check=1), a tick when the change `needsTick`, then the change. `reset` puts it back to Preview after the form changes. */
+function useTwoSteps(run: (check: boolean) => Promise<unknown>, onSaved: () => void, needsTick = false) {
   const [previewed, setPreviewed] = useState(false);
   const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   return {
     previewed,
-    ticked,
+    needsTick,
+    ticked: ticked || !needsTick,
     setTicked,
     busy,
     error,
     reset: () => (setPreviewed(false), setTicked(false), setError(null)),
     submit: async () => {
-      if (busy || (previewed && !ticked)) return;
+      if (busy || (previewed && needsTick && !ticked)) return;
       setBusy(true);
       setError(null);
       try {
@@ -472,8 +488,8 @@ function useTwoSteps(run: (check: boolean) => Promise<unknown>, onSaved: () => v
   };
 }
 
-/** The end of each form: the preview with its tick, the server's refusal, and the two buttons. */
-function Steps({ steps, confirm, summary, disabled, onCancel }: { steps: ReturnType<typeof useTwoSteps>; confirm: string; summary?: ReactNode; disabled?: boolean; onCancel: () => void }) {
+/** The end of each form: the preview (with its tick, if any), the server's refusal, and the two buttons. */
+function Steps({ steps, confirm, danger, summary, disabled, onCancel }: { steps: ReturnType<typeof useTwoSteps>; confirm: string; danger?: boolean; summary?: ReactNode; disabled?: boolean; onCancel: () => void }) {
   const { previewed, ticked, busy } = steps;
   return (
     <>
@@ -482,16 +498,18 @@ function Steps({ steps, confirm, summary, disabled, onCancel }: { steps: ReturnT
         <section aria-label="Preview" className="flex flex-col gap-2 rounded-sm bg-secondary p-4 text-note">
           <p className="font-bold">The server accepts this change. Nothing is saved yet.</p>
           {summary && <p>{summary}</p>}
-          <label className="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={ticked} onChange={(e) => steps.setTicked(e.target.checked)} />I have checked this change
-          </label>
+          {steps.needsTick && (
+            <label className="flex cursor-pointer items-center gap-3">
+              <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={ticked} onChange={(e) => steps.setTicked(e.target.checked)} />I have checked this change
+            </label>
+          )}
         </section>
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
-        <Button type="submit" disabled={busy || disabled || (previewed && !ticked)}>
+        <Button type="submit" variant={danger && previewed ? "danger" : "default"} disabled={busy || disabled || (previewed && !ticked)}>
           {busy ? (previewed ? "Saving…" : "Checking…") : previewed ? confirm : "Preview"}
         </Button>
       </div>
@@ -510,7 +528,7 @@ function ReasonBox({ id, value, error, onChange }: { id: string; value: string; 
 function ActionPopup({ action, onClose, onDone }: { action: Action; onClose: () => void; onDone: () => void }) {
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string>();
-  const steps = useTwoSteps((check) => action.run(reason.trim(), check), onDone);
+  const steps = useTwoSteps((check) => action.run(reason.trim(), check), onDone, action.tick);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (action.needsReason && !reason.trim()) return setProblem("Give a reason.");
@@ -521,7 +539,7 @@ function ActionPopup({ action, onClose, onDone }: { action: Action; onClose: () 
       <form className="flex flex-col gap-4" onSubmit={submit}>
         {action.warning && <p className="notice-warn p-3 text-note">{action.warning}</p>}
         {action.needsReason && <ReasonBox id="account-reason" value={reason} error={problem} onChange={(v) => (setReason(v), setProblem(undefined), steps.reset())} />}
-        <Steps steps={steps} confirm={action.confirm} onCancel={onClose} />
+        <Steps steps={steps} confirm={action.confirm} danger={action.danger} onCancel={onClose} />
       </form>
     </Popup>
   );
@@ -612,7 +630,7 @@ function AccountHistory({ id, choices }: { id: string; choices: ChoiceHelpers })
     <section className="rounded-md border border-border bg-card p-4 text-note">
       <h2 className="text-panel-title">History</h2>
       {history.isPending && <LinesSkeleton className="mt-3" />}
-      <ErrorNote error={history.error} />
+      <ErrorNote error={history.error} onRetry={history.refetch} />
       {history.data && events.length === 0 && <p className="mt-3 text-muted-foreground">Nothing has happened to this account yet.</p>}
       {events.length > 0 && (
         <ol className="mt-4 flex flex-col">

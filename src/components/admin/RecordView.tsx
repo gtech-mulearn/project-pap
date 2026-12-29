@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, CopyIcon, EyeOffIcon, FileTextIcon, PencilIcon, RotateCcwIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
@@ -55,7 +55,15 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
   useEffect(() => {
     if (openedId && openedLabel) rememberRecent({ id: openedId, label: openedLabel });
   }, [openedId, openedLabel]);
-  const [tab, setTab] = useState("details");
+  // The open tab is in the address, so Back from a linked record returns to it; changing it is not a step of its own.
+  const address = useSearchParams();
+  const tab = address.get("tab") ?? "details";
+  const setTab = (key: string) => {
+    const next = new URLSearchParams(address);
+    if (key === "details") next.delete("tab");
+    else next.set("tab", key);
+    window.history.replaceState(null, "", `/admin/record?${next}`);
+  };
   const [panel, setPanel] = useState<Panel>(null);
   const [cascade, setCascade] = useState(false);
   /** The records that belong to this one, when the server says they must be withdrawn with it. */
@@ -98,9 +106,9 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
     setPanel(next);
   };
 
-  const self = `/admin/record?id=${encodeURIComponent(id)}`;
+  const self = `/admin/record?id=${encodeURIComponent(id)}${tab === "details" ? "" : `&tab=${encodeURIComponent(tab)}`}`;
   if (record.isPending || kinds.isPending) return <DetailSkeleton />;
-  if (record.error || kinds.error) return <ErrorNote error={record.error ?? kinds.error} />;
+  if (record.error || kinds.error) return <ErrorNote error={record.error ?? kinds.error} onRetry={() => Promise.all([record.refetch(), kinds.refetch()])} />;
 
   const r = record.data;
   const labels = fieldLabels(r.fields);
@@ -253,11 +261,11 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
       {!editing && r.kind === "person" && <PersonBars id={r.id} />}
       {!editing && sections.data && <WorkedOut kind={r.kind} row={sections.data.record} />}
 
-      <ErrorNote error={sections.error} />
+      <ErrorNote error={sections.error} onRetry={sections.refetch} />
       {sections.isPending ? <TableLoading label="Loading the record…" rows={5} /> : <ConsoleTabs label="Parts of this record" tabs={tabs} value={tab} onChange={setTab} />}
 
       {panel === "verify" && (
-        <VerifyOne item={{ id: r.id, kind: r.kind, label: title, unverified: unverified.length }} kindName={kindName} onRecord onClose={() => setPanel(null)} onVerified={() => setPanel(null)} />
+        <VerifyOne item={{ id: r.id, kind: r.kind, label: title, unverified: unverified.length }} kindName={kindName} onRecord onClose={() => setPanel(null)} />
       )}
       {panel !== null && panel !== "verify" && (
         <Popup
@@ -274,6 +282,7 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
         >
           <ReasonAction
             label={clearing !== null ? "Remove the value" : panel === "withdraw" ? "Withdraw" : "Restore"}
+            danger={panel !== "restore"}
             busyLabel="Saving…"
             busy={action.isPending}
             error={action.error}

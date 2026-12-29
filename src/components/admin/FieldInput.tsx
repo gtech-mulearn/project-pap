@@ -5,7 +5,8 @@ import { formatCount } from "@/lib/api/format";
 import { parseValue, rupeesToPaise, type FieldSpec } from "@/lib/staff/client";
 import { addedOnOwnPage, codeLabel, kindLabel } from "./catalogue";
 import { codesFor, fieldHint, narrowFor } from "./hints";
-import { Labelled, inputClass, searchRecords, useKinds, useRecordTitle } from "./parts";
+import { DateInput } from "./DateInput";
+import { Labelled, describedBy as describedByIds, inputClass, searchRecords, useKinds, useRecordTitle } from "./parts";
 import { SearchSelect } from "./SearchSelect";
 
 /** An amount in words, as staff say it: 12000000000 paise → "12 crore rupees", 350000 → "3,500 rupees". */
@@ -85,7 +86,8 @@ export function FieldInput({
       {field.required && <span className="ml-2 text-row-meta font-normal text-destructive">Required</span>}
     </>
   );
-  const described = error ? `${id}-error` : undefined;
+  const help = [...new Set([field.help ?? hint.help, typeHint(field, value.trim())].filter(Boolean))].join(" ");
+  const described = describedByIds(id, help, error);
   const common = { id, "aria-invalid": !!error, "aria-required": field.required || undefined, "aria-describedby": described, className: inputClass };
 
   let control: React.ReactNode;
@@ -116,6 +118,8 @@ export function FieldInput({
     );
   } else if (field.type === "ref") {
     control = <RefInput id={id} kind={kind} field={field} value={value} values={values} onChange={onChange} invalid={!!error} describedBy={described} kindName={(c) => kindLabel(kinds.data, c)} asFilter={filter} />;
+  } else if (field.type === "date") {
+    control = <DateInput {...common} placeholder={placeholder ?? "31-03-2026"} value={value} onChange={onChange} onBlur={onBlur} />;
   } else {
     const numeric = ["whole", "year"].includes(field.type);
     control = (
@@ -124,7 +128,7 @@ export function FieldInput({
         type={field.type === "url" ? "url" : "text"}
         inputMode={field.type === "paise" || field.type === "number" ? "decimal" : numeric ? "numeric" : undefined}
         lang={field.language}
-        placeholder={placeholder ?? (field.type === "paise" ? "1,20,00,000" : field.type === "date" ? "31-03-2026" : undefined)}
+        placeholder={placeholder ?? (field.type === "paise" ? "1,20,00,000" : undefined)}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
@@ -132,7 +136,6 @@ export function FieldInput({
     );
   }
 
-  const help = [...new Set([field.help ?? hint.help, typeHint(field, value.trim())].filter(Boolean))].join(" ");
   return (
     <Labelled id={id} label={label} hint={help || undefined} error={error}>
       {control}

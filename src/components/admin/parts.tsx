@@ -4,12 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2Icon, XIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
-import { useId, useState, type ReactNode } from "react";
+import { cloneElement, isValidElement, useId, useState, type ReactElement, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { StaffError, recordPath, staff, type KindSpec, type RecordDetail } from "@/lib/staff/client";
 import { Button } from "./Button";
 import { categoryOf, kindHref, kindLabel, splitLabel } from "./catalogue";
 import { Picker } from "./Picker";
+import { lastList } from "./remember";
 import type { Option } from "./SearchSelect";
 
 /** Small building blocks of the staff console. */
@@ -86,8 +87,11 @@ export async function searchRecords(targets: string[], q: string, kindName: (cod
   return lists.flat();
 }
 
-/** An API refusal or failure, with every field problem (named by `labels`, key → label) and any detail the API sent. */
-export function ErrorNote({ error, className, labels }: { error: unknown; className?: string; labels?: Record<string, string> }) {
+/**
+ * An API refusal or failure, with every field problem (named by `labels`, key → label) and any detail the API sent.
+ * `onRetry` adds "Try again" (D35), for something that could not be read.
+ */
+export function ErrorNote({ error, className, labels, onRetry }: { error: unknown; className?: string; labels?: Record<string, string>; onRetry?: () => unknown }) {
   if (!error) return null;
   const e = error instanceof StaffError ? error : null;
   const fields = e ? Object.entries(e.fieldErrors) : [];
@@ -116,6 +120,11 @@ export function ErrorNote({ error, className, labels }: { error: unknown; classN
             </li>
           ))}
         </ul>
+      )}
+      {onRetry && (
+        <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => void onRetry()}>
+          Try again
+        </Button>
       )}
     </div>
   );
@@ -202,10 +211,19 @@ export function Crumbs({ items }: { items: Crumb[] }) {
   );
 }
 
-/** The group and kind steps of a trail: "People and offices › Person". */
+/** The group and kind steps of a trail: "People and offices › Person". The kind leads back to its list as it was left. */
 export function kindCrumbs(kinds: KindSpec[] | undefined, code: string): Crumb[] {
   const group = categoryOf(code);
-  return [...(group ? [{ label: group.title }] : []), { label: splitLabel(kindLabel(kinds, code)).name, href: kindHref(code) }];
+  return [...(group ? [{ label: group.title }] : []), { label: splitLabel(kindLabel(kinds, code)).name, href: lastList(kindHref(code)) }];
+}
+
+/** With more pages than this, the page number is a box to type in. */
+const JUMP_FROM = 3;
+
+/** The page typed in the box, kept within the pages there are; null when it is not a number. */
+export function pageTyped(text: string, pages: number): number | null {
+  const n = /^\d+$/.test(text.trim()) ? Number(text) : 0;
+  return n < 1 ? null : Math.min(n, pages);
 }
 
 /** Under a table: which rows are shown, how many at a time (with `sizes`), and Previous / Next when there is more than one page. */
@@ -257,9 +275,25 @@ export function Pager({
           <Button type="button" variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
             Previous
           </Button>
-          <span className="text-row-meta text-muted-foreground">
-            Page {page} of {pages}
-          </span>
+          {pages > JUMP_FROM ? (
+            <form
+              className="flex items-center gap-1.5 text-row-meta text-muted-foreground"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const next = pageTyped(String(new FormData(e.currentTarget).get("page")), pages);
+                if (next && next !== page) onPage(next);
+              }}
+            >
+              <label htmlFor={`${sizeId}-page`}>Page</label>
+              {/* A new page fills the box afresh. */}
+              <input key={page} id={`${sizeId}-page`} name="page" inputMode="numeric" autoComplete="off" title="Type a page and press Enter" defaultValue={page} onFocus={(e) => e.target.select()} className={cn(inputClass, "w-14 px-1 text-center text-note")} />
+              of {pages.toLocaleString("en-IN")}
+            </form>
+          ) : (
+            <span className="text-row-meta text-muted-foreground">
+              Page {page} of {pages}
+            </span>
+          )}
           <Button type="button" variant="outline" disabled={page >= pages} onClick={() => onPage(page + 1)}>
             Next
           </Button>
@@ -278,15 +312,24 @@ export function Loading({ label = "Loading…" }: { label?: string }) {
   );
 }
 
-/** A labelled control with its problem under it. */
+/** `aria-describedby` for a control inside Labelled: its hint and its problem, when it has them. */
+export const describedBy = (id: string, hint: unknown, error: unknown) => [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+
+/** A labelled control with its hint and problem under it; a plain box is tied to both, so a screen reader says them. */
 export function Labelled({ id, label, hint, error, children }: { id: string; label: ReactNode; hint?: ReactNode; error?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-row-title font-bold">
         {label}
       </label>
-      {children}
-      {hint && <p className="text-row-meta text-muted-foreground">{hint}</p>}
+      {isValidElement(children) && ["input", "textarea", "select"].includes(children.type as string)
+        ? cloneElement(children as ReactElement<{ "aria-describedby"?: string }>, { "aria-describedby": describedBy(id, hint, error) })
+        : children}
+      {hint && (
+        <p id={`${id}-hint`} className="text-row-meta text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} className="text-row-meta text-destructive">
           {error}
@@ -312,7 +355,8 @@ export const REASON_MAX = 1000;
 /**
  * "Every write needs a reason" (§9), with a preview and a second confirmation (admin notes N17): a reason box and an
  * optional cascade choice; "Preview" runs `onPreview` (the same request with ?check=1: the server checks it and
- * saves nothing) and shows `effect`; then staff tick "I have checked this change" and confirm, which runs `onSubmit`.
+ * saves nothing) and shows `effect`; then staff confirm, which runs `onSubmit`. A `danger` change (it takes something
+ * away or cannot be undone), or a warning that needs accepting, also asks for the "I have checked this change" tick.
  */
 export function ReasonAction({
   label,
@@ -323,6 +367,7 @@ export function ReasonAction({
   error,
   busy,
   cascade,
+  danger,
   onCancel,
 }: {
   label: string;
@@ -336,6 +381,7 @@ export function ReasonAction({
   error?: unknown;
   busy: boolean;
   cascade?: { checked: boolean; onChange: (v: boolean) => void; children: string[] };
+  danger?: boolean;
   onCancel: () => void;
 }) {
   const [reason, setReason] = useState("");
@@ -345,6 +391,7 @@ export function ReasonAction({
   const [checkError, setCheckError] = useState<unknown>(null);
   const [ticked, setTicked] = useState(false);
   const [warnings, setWarnings] = useState<SaveWarning[]>([]);
+  const needsTick = danger || codesToAccept(warnings).length > 0;
   const reset = () => (setPreviewed(false), setTicked(false));
   // A save refused for new warnings goes back to the Preview step (state adjusted during render, not in an effect).
   const [seenError, setSeenError] = useState(error);
@@ -380,7 +427,7 @@ export function ReasonAction({
       onSubmit={(e) => {
         e.preventDefault();
         if (!previewed) return void preview();
-        if (ticked) onSubmit(reason.trim(), codesToAccept(warnings));
+        if (ticked || !needsTick) onSubmit(reason.trim(), codesToAccept(warnings));
       }}
     >
       <Labelled id="action-reason" label="Reason (required)" error={problem}>
@@ -401,15 +448,17 @@ export function ReasonAction({
           <p className="font-bold">Preview: nothing is saved yet.</p>
           <div>{effect}</div>
           <WarningList warnings={warnings} />
-          <label className="flex items-center gap-2">
-            <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
-            {codesToAccept(warnings).length ? "I have read the warnings and checked this change." : "I have checked this change."}
-          </label>
+          {needsTick && (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
+              {codesToAccept(warnings).length ? "I have read the warnings and checked this change." : "I have checked this change."}
+            </label>
+          )}
         </section>
       )}
       <div className="flex gap-2">
         {previewed ? (
-          <Button type="submit" disabled={busy || !ticked}>
+          <Button type="submit" variant={danger ? "danger" : "default"} disabled={busy || (needsTick && !ticked)}>
             {busy ? busyLabel : `Confirm: ${label.charAt(0).toLowerCase()}${label.slice(1)}`}
           </Button>
         ) : (

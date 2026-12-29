@@ -12,14 +12,15 @@ import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { canEdit, canImport, canVerify, staff, type FieldSpec } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { addedOnOwnPage, kindLabel, parentKindsOf, splitLabel } from "./catalogue";
+import { addedOnOwnPage, kindHref, kindLabel, parentKindsOf, splitLabel } from "./catalogue";
+import { rememberList } from "./remember";
 import { CsvTransfer } from "./CsvTransfer";
 import { optionLabel } from "./FieldInput";
 import { DataTable, WIDE, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
 import { Picker } from "./Picker";
 import { Badge, ErrorNote, Pager, SelectionBar, kindCrumbs, useKinds, Empty } from "./parts";
-import { ConfirmVerify, VERIFY_MAX, VerifyOne, VerifyReport, toVerify, useBulkVerify, type ToVerify } from "./UnverifiedQueue";
+import { ConfirmVerify, VERIFY_MAX, VerifyOne, after, VerifyReport, toVerify, useBulkVerify, type ToVerify } from "./UnverifiedQueue";
 import { useTabCounts } from "./useTabCounts";
 import { PageSkeleton, TableLoading } from "./Skeleton";
 
@@ -183,7 +184,6 @@ export function RecordFinder({ kind }: { kind: string }) {
   const address = useSearchParams();
   const kinds = useKinds();
   const queryClient = useQueryClient();
-  const [typed, setTyped] = useState(address.get("q") ?? "");
   const [moreFilters, setMoreFilters] = useState(false);
   /** The ticked records, kept across pages, each with the claims it showed. */
   const [ticked, setTicked] = useState<Map<string, ToVerify>>(new Map());
@@ -244,9 +244,16 @@ export function RecordFinder({ kind }: { kind: string }) {
     if (!("page" in changes) && !("sort" in changes)) setTicked(new Map());
     router.push(addressWith(changes), { scroll: false });
   };
+  // The first search is a step Back undoes; typing on replaces it.
+  const search = (q: string) => {
+    setTicked(new Map());
+    (address.get("q") ? router.replace : router.push)(addressWith({ q }), { scroll: false });
+  };
+  const listAddress = `/admin?${address}`;
+  useEffect(() => rememberList(kindHref(kind), listAddress), [kind, listAddress]);
 
   if (kinds.isPending) return <PageSkeleton />;
-  if (kinds.error) return <ErrorNote error={kinds.error} />;
+  if (kinds.error) return <ErrorNote error={kinds.error} onRetry={kinds.refetch} />;
   const spec = kinds.data.find((k) => k.kind === kind);
   if (!spec) {
     return (
@@ -273,7 +280,6 @@ export function RecordFinder({ kind }: { kind: string }) {
   const worked = WORKED_OUT[kind] ?? [];
   const open = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
   const clear = () => {
-    setTyped("");
     setTicked(new Map());
     router.push(`/admin?kind=${encodeURIComponent(kind)}`, { scroll: false });
   };
@@ -331,7 +337,7 @@ export function RecordFinder({ kind }: { kind: string }) {
       <ViewTabs kind={kind} path={path} filters={filters} listed={table.isPlaceholderData ? undefined : table.data?.total} hrefOf={(v) => addressWith({ unverified: "", withdrawn: "", ...(v.key && { [v.key]: v.value }) })} onGo={() => setTicked(new Map())} />
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchBox label={`Search ${label}`} placeholder="Search, then Enter" typed={typed} onTyped={setTyped} onSearch={(q) => q !== (address.get("q") ?? "") && go({ q })} />
+        <SearchBox label={`Search ${label}`} placeholder="Search by any word" value={address.get("q") ?? ""} onSearch={search} />
         {shownFields.map((f) => (
           <Picker
             key={f.key}
@@ -372,7 +378,7 @@ export function RecordFinder({ kind }: { kind: string }) {
         )}
         <ErrorNote error={verify.error} />
       </div>
-      <ErrorNote error={table.error} />
+      <ErrorNote error={table.error} onRetry={table.refetch} />
       {table.isPending && <TableLoading />}
       {table.data && total === 0 && (
         <Empty icon={FolderOpenIcon} title={chips.length ? `No ${label} matches` : `No ${label} yet`} hint={chips.length ? "Try another word or filter." : "Records appear here once they are added or loaded."}>
@@ -502,11 +508,10 @@ export function RecordFinder({ kind }: { kind: string }) {
         <VerifyOne
           item={one}
           kindName={name}
+          next={after(waiting, one)}
+          onNext={setOne}
           onClose={() => setOne(null)}
-          onVerified={() => {
-            setOne(null);
-            tick([one], false);
-          }}
+          onVerified={() => tick([one], false)}
         />
       )}
       {verify.preview && <ConfirmVerify preview={verify.preview} names={names} everything={false} busy={verify.busy} onConfirm={() => void send(false)} onCancel={() => verify.setPreview(null)} />}

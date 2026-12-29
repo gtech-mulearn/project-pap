@@ -14,6 +14,8 @@ import { splitLabel } from "./catalogue";
 import { DataTable, WIDE, WIDEST, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
 import { Picker } from "./Picker";
+import { rememberList } from "./remember";
+import { VerifyOne, after, type ToVerify } from "./UnverifiedQueue";
 import { Badge, Crumbs, ErrorNote, Pager, kindCrumbs, Empty } from "./parts";
 import { useTabCounts } from "./useTabCounts";
 import { DetailSkeleton, PanelsSkeleton, TableLoading } from "./Skeleton";
@@ -173,10 +175,11 @@ function ViewTabs({ search, listed }: { search: PeopleSearch; listed?: number })
 function PeopleTable({ search }: { search: PeopleSearch }) {
   const me = useMe();
   const router = useRouter();
-  const [typed, setTyped] = useState(search.q);
   const { rows: size } = useMenuState();
   const go = (next: Partial<PeopleSearch>) => router.push(href({ ...search, page: 1, ...next }));
   const params = peopleParams(viewFilters(search), size).toString();
+  const here = href(search);
+  useEffect(() => rememberList("/admin/people", here), [here]);
   const table = useQuery({ queryKey: ["staff", "people", "list", params], placeholderData: keepPreviousData, queryFn: () => staff<Table>(`people?${params}`) });
   const rows = table.data?.rows ?? [];
   const total = table.data?.total ?? 0;
@@ -209,15 +212,15 @@ function PeopleTable({ search }: { search: PeopleSearch }) {
       </PageHeader>
       <ViewTabs search={search} listed={table.isPlaceholderData ? undefined : table.data?.total} />
       <div className="flex flex-wrap items-center gap-2">
-        <SearchBox label="Search people by name, in English or Malayalam" placeholder="Search a name, then Enter" typed={typed} onTyped={setTyped} onSearch={(q) => q !== search.q && go({ q })} />
+        <SearchBox label="Search people by name, in English or Malayalam" placeholder="Search a name" value={search.q} onSearch={(q) => (search.q ? router.replace : router.push)(href({ ...search, page: 1, q }), { scroll: false })} />
         <Picker label="Order" pill value={search.sort} onChange={(sort) => go({ sort })} options={SORTS} />
       </div>
       {table.isPending && <TableLoading />}
-      <ErrorNote error={table.error} />
+      <ErrorNote error={table.error} onRetry={table.refetch} />
       {table.data && total === 0 && (
         <Empty icon={UsersIcon} title="No people match" hint="Try another name, or another button above.">
           {(search.q || search.view) && (
-            <Button variant="outline" onClick={() => (setTyped(""), router.push("/admin/people"))}>
+            <Button variant="outline" onClick={() => router.push("/admin/people")}>
               Show everyone
             </Button>
           )}
@@ -241,6 +244,11 @@ function PeopleTable({ search }: { search: PeopleSearch }) {
               <th scope="col" className={cn(WIDEST, "text-right")}>
                 Elections
               </th>
+              {canEdit(me) && (
+                <th scope="col" className={WIDE}>
+                  <span className="sr-only">Edit</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -281,6 +289,15 @@ function PeopleTable({ search }: { search: PeopleSearch }) {
                   </td>
                   <Count n={p.counts?.office_terms} />
                   <Count n={p.counts?.candidacies} />
+                  {canEdit(me) && (
+                    <td className={cn(WIDE, "w-12")}>
+                      {!p.withdrawn && !p.merged_into && (
+                        <Link href={`${recordHref(p.id)}&edit=1`} aria-label={`Edit ${p.label || p.id}`} title="Edit" className="inline-flex size-control-sm items-center justify-center rounded-sm hover:bg-secondary">
+                          <PencilIcon aria-hidden className="size-4" />
+                        </Link>
+                      )}
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -357,20 +374,35 @@ function RecordRows({ rows }: { rows: Row[] }) {
 
 const GROUPS_SHOWN = 4;
 function WaitingCard({ d }: { d: Detail }) {
+  const me = useMe();
   const [all, setAll] = useState(false);
+  /** The record whose Verify button was pressed. */
+  const [one, setOne] = useState<ToVerify | null>(null);
   const groups = waitingByRecord(d.verification.waiting);
   const names = new Map(d.sections.flatMap((s) => s.rows.map((r) => [r.id, rowName(r)] as const)));
   const kinds = new Map(d.sections.map((s) => [s.kind, splitLabel(s.label).name]));
-  if (groups.length === 0) return null;
+  const nameOf = (g: (typeof groups)[number]) => (g.record === d.record.id ? "Personal details" : (names.get(g.record) ?? g.label ?? g.record));
+  const kindOf = (code: string) => kinds.get(code) ?? "Person";
+  const items = groups.map((g): ToVerify => ({ id: g.record, kind: g.kind, label: nameOf(g), unverified: g.values.length }));
+  if (groups.length === 0 && !one) return null;
   return (
     <Panel title="Waiting for a checker" count={d.verification.waiting.length}>
       <ul className="divide-y divide-line">
         {(all ? groups : groups.slice(0, GROUPS_SHOWN)).map((g) => (
           <li key={g.record} className="py-3 first:pt-0 last:pb-0">
-            <Link href={recordHref(g.record)} className="font-bold break-words underline-offset-4 hover:underline">
-              {g.record === d.record.id ? "Personal details" : (names.get(g.record) ?? g.label ?? g.record)}
-            </Link>
-            {kinds.has(g.kind) && <span className="text-muted-foreground"> · {kinds.get(g.kind)}</span>}
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0">
+                <Link href={recordHref(g.record)} className="font-bold break-words underline-offset-4 hover:underline">
+                  {nameOf(g)}
+                </Link>
+                {kinds.has(g.kind) && <span className="text-muted-foreground"> · {kinds.get(g.kind)}</span>}
+              </p>
+              {canVerify(me) && (
+                <Button size="sm" aria-label={`Verify ${nameOf(g)}`} onClick={() => setOne(items.find((it) => it.id === g.record)!)}>
+                  Verify
+                </Button>
+              )}
+            </div>
             <dl className="mt-1.5 grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-1">
               {g.values.map((w) => (
                 <div key={w.claim_id} className="contents">
@@ -387,6 +419,7 @@ function WaitingCard({ d }: { d: Detail }) {
           {all ? "Show less" : `Show ${groups.length - GROUPS_SHOWN} more`}
         </Button>
       )}
+      {one && <VerifyOne item={one} kindName={kindOf(one.kind)} next={after(items, one)} onNext={setOne} onClose={() => setOne(null)} />}
     </Panel>
   );
 }
@@ -400,7 +433,7 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
       <section className="flex flex-col gap-4">
         <Crumbs items={[...crumbs, { label: "Person" }]} />
         {q.isPending && <DetailSkeleton />}
-        <ErrorNote error={q.error} />
+        <ErrorNote error={q.error} onRetry={q.refetch} />
       </section>
     );
   const d = q.data;
@@ -427,9 +460,9 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
             </div>
           </div>
           <Button asChild>
-            <Link href={recordHref(p.id)}>
+            <Link href={canEdit(me) && !p.withdrawn ? `${recordHref(p.id)}&edit=1` : recordHref(p.id)}>
               <PencilIcon aria-hidden className="size-4" />
-              {canEdit(me) ? "Edit record" : "Open record"}
+              {canEdit(me) && !p.withdrawn ? "Edit record" : "Open record"}
             </Link>
           </Button>
         </div>

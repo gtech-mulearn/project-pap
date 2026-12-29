@@ -3,10 +3,11 @@
 import { keepPreviousData, queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon, ExternalLinkIcon, FilterIcon, LayoutGridIcon } from "lucide-react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
-import { FilterTabs, PageHeader } from "./kit";
+import { FilterTabs, PageHeader, SearchBox } from "./kit";
 import { canVerify, isoToDmy, recordPath, staff, type RecordDetail } from "@/lib/staff/client";
 import { cn } from "@/lib/utils";
 import { useMe } from "./AdminShell";
@@ -100,39 +101,48 @@ const recordQuery = (id: string) =>
 
 const num = (n: number) => n.toLocaleString("en-IN");
 
+/** The record to check after this one: the next waiting on the page. */
+export function after(items: ToVerify[], one: ToVerify): ToVerify | undefined {
+  const at = items.findIndex((it) => it.id === one.id);
+  return at < 0 ? undefined : items[at + 1];
+}
+
 /**
  * The checker's work queue (§30, N42): records with values still showing ?. Verify opens one record's waiting
  * values beside their sources to confirm; ticked records are verified together after a preview. With a kind chosen it reads that kind's
  * table filtered to "waiting" (GET /kinds/{kind}/records?unverified=true). For every kind it reads GET /unverified
  * (longest waiting first) and then each record shown, for its name and sources. Either way the claims seen go with
- * the verify, so a record changed meanwhile is skipped.
+ * the verify, so a record changed meanwhile is skipped. The page, search and filters are in the address, so Back works.
  */
 export function UnverifiedQueue({ kind }: { kind: string }) {
   const me = useMe();
   const kinds = useKinds();
   const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
+  const router = useRouter();
+  const address = useSearchParams();
+  const page = Math.max(1, Math.floor(Number(address.get("page"))) || 1);
+  const q = kind ? (address.get("q") ?? "") : "";
   const [filtersOpen, setFiltersOpen] = useState(false);
   /** The record whose Verify button was pressed. */
   const [one, setOne] = useState<ToVerify | null>(null);
-  /** With a kind chosen: its link fields as filters (person, seat, election…), field key → record ID. */
-  const [links, setLinks] = useState<Record<string, string>>({});
   const { rows } = useMenuState();
   const sizes = kind ? ROW_CHOICES : ROW_CHOICES.filter((n) => n <= QUEUE_ROWS_MAX);
   const size = Math.min(rows, sizes[sizes.length - 1]);
-  const linkFilters = Object.fromEntries(Object.entries(links).filter(([, v]) => v));
-  const filterCount = Object.keys(linkFilters).length;
   const refFields = (kinds.data?.find((k) => k.kind === kind)?.fields ?? []).filter((f) => f.type === "ref");
+  /** With a kind chosen: its link fields as filters (person, seat, election…), field key → record ID. */
+  const links = Object.fromEntries([...address].filter(([key, v]) => v && kind && !["kind", "page", "q"].includes(key)));
+  const filterCount = Object.keys(links).length;
+  const narrowed = filterCount > 0 || q !== "";
   const queue = useQuery({
     queryKey: ["staff", "unverified", ""],
     enabled: !kind,
     queryFn: () => staff<Queue>(`unverified?limit=${LIMIT}`),
   });
   const table = useQuery({
-    queryKey: ["staff", "table", kind, "to-verify", page, size, linkFilters],
+    queryKey: ["staff", "table", kind, "to-verify", page, size, q, links],
     enabled: !!kind,
     placeholderData: keepPreviousData,
-    queryFn: () => staff<Table>(`kinds/${encodeURIComponent(kind)}/records?${new URLSearchParams({ ...linkFilters, unverified: "true", withdrawn: "false", page: String(page), page_size: String(size) })}`),
+    queryFn: () => staff<Table>(`kinds/${encodeURIComponent(kind)}/records?${new URLSearchParams({ ...links, ...(q && { q }), unverified: "true", withdrawn: "false", page: String(page), page_size: String(size) })}`),
   });
   const queued = kind ? [] : (queue.data?.records ?? []).slice((page - 1) * size, page * size);
   const records = useQueries({ queries: queued.map((r) => recordQuery(r.id)) });
@@ -151,7 +161,6 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
   const { preview, setPreview, result, error, busy, run } = useBulkVerify(async () => {
     setTarget(null);
     setTicked(new Map());
-    setPage(1);
     await queryClient.invalidateQueries({ queryKey: ["staff"] });
   });
 
@@ -169,10 +178,26 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
     }
     setTicked(next);
   };
-  const filter = (next: Record<string, string>) => {
-    setLinks(next);
-    setPage(1);
+  const hrefOf = (next: Record<string, string>, to = 1) => {
+    const p = new URLSearchParams({ ...(kind && { kind }), ...Object.fromEntries(Object.entries(next).filter(([, v]) => v)), ...(to > 1 && { page: String(to) }) });
+    return `/admin/queue${p.size ? `?${p}` : ""}`;
   };
+  const filter = (next: Record<string, string>) => {
+    setTicked(new Map()); // a filter can hide ticked rows: nothing unseen is verified
+    router.push(hrefOf({ ...next, q }), { scroll: false });
+  };
+  const search = (words: string) => {
+    setTicked(new Map());
+    (q ? router.replace : router.push)(hrefOf({ ...links, q: words }), { scroll: false });
+  };
+  const setPage = (to: number) => router.push(hrefOf({ ...links, q }, to), { scroll: false });
+
+  // The last page empties as its records are verified: go to the last page there is.
+  const last = Math.max(1, Math.ceil(total / size));
+  const past = source.data && !source.isPlaceholderData && page > last ? hrefOf({ ...links, q }, last) : null;
+  useEffect(() => {
+    if (past) router.replace(past, { scroll: false });
+  }, [past, router]);
 
   const send = (what: "items" | "all", check: boolean) => {
     if (check) {
@@ -189,7 +214,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
     <section className="flex flex-col gap-4">
       <PageHeader crumbs={[{ label: "To verify" }]} title="To verify" description={checker ? "Press Verify to see a record's new values, compare them with the source, then confirm." : "Records with values a checker still has to confirm."}>
         {/* "Every record waiting" is the whole kind on the server: hidden while filtered, so it never verifies more than is shown. */}
-        {checker && total > 0 && filterCount === 0 && (
+        {checker && total > 0 && !narrowed && (
           <Button type="button" variant="outline" disabled={busy} onClick={() => void send("all", true)}>
             {kind ? `Verify every ${name(kind).toLowerCase()}` : "Verify everything"}
           </Button>
@@ -198,20 +223,23 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
 
       <KindTabs kind={kind} />
 
-      {kind && refFields.length > 0 && (
+      {kind && (
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchBox label={`Search ${name(kind).toLowerCase()} waiting for a checker`} placeholder="Search by any word" value={q} onSearch={search} />
+            {refFields.length > 0 && (
             <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="queue-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
               <FilterIcon className="size-4" />
               Filters{filterCount > 0 && ` (${filterCount})`}
             </Button>
+            )}
             {filterCount > 0 && (
               <Button type="button" variant="ghost" onClick={() => filter({})}>
                 Clear filters
               </Button>
             )}
           </div>
-          <fieldset id="queue-filters" hidden={!filtersOpen} className="rounded-md border border-border bg-card p-4">
+          <fieldset id="queue-filters" hidden={!filtersOpen || refFields.length === 0} className="rounded-md border border-border bg-card p-4">
             <legend className="sr-only">Only records linked to</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               {refFields.map((f) => (
@@ -239,10 +267,16 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
         )}
         <ErrorNote error={error} />
       </div>
-      <ErrorNote error={source.error} />
+      <ErrorNote error={source.error} onRetry={source.refetch} />
       {source.isPending && <TableLoading />}
       {source.data && total === 0 && (
-        <Empty title={filterCount ? "No waiting record matches these filters." : "Nothing is waiting here: every value is verified."} />
+        <Empty title={narrowed ? "No waiting record matches." : "Nothing is waiting here: every value is verified."} hint={narrowed ? "Try another word or filter." : undefined}>
+          {narrowed && (
+            <Button type="button" variant="outline" onClick={() => router.push(hrefOf({}), { scroll: false })}>
+              Show all
+            </Button>
+          )}
+        </Empty>
       )}
       {source.data && total > 0 && (
         <DataTable
@@ -339,12 +373,10 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
         <VerifyOne
           item={one}
           kindName={name(one.kind)}
+          next={after(items, one)}
+          onNext={setOne}
           onClose={() => setOne(null)}
-          onVerified={() => {
-            setOne(null);
-            tick([one], false);
-            if (items.length === 1 && page > 1) setPage(page - 1); // the page is empty now
-          }}
+          onVerified={() => tick([one], false)}
         />
       )}
       {preview && target && (
@@ -430,33 +462,85 @@ export function FieldValue({ field, value }: { field: RecordField; value: unknow
 /**
  * One record's Verify: its waiting values, what each replaced and its source, then Confirm. This is the preview, so
  * exactly the claims listed are sent (`fields` and `expected`): a value changed meanwhile is refused, not verified.
+ * With a `next` record, the checker goes through the list without closing the pop-up; each record is still confirmed on
+ * its own.
  */
-export function VerifyOne({ item, kindName, onRecord, onClose, onVerified }: { item: ToVerify; kindName: string; /** Opened on the record itself: no link to it. */ onRecord?: boolean; onClose: () => void; onVerified: () => void }) {
+export function VerifyOne({
+  item,
+  kindName,
+  onRecord,
+  next,
+  onNext,
+  onClose,
+  onVerified,
+}: {
+  item: ToVerify;
+  kindName: string;
+  /** Opened on the record itself: no link to it. */
+  onRecord?: boolean;
+  next?: ToVerify;
+  onNext?: (next: ToVerify) => void;
+  onClose: () => void;
+  onVerified?: () => void;
+}) {
   const queryClient = useQueryClient();
   const record = useQuery(recordQuery(item.id));
   const waiting = record.data?.fields.filter((f) => f.shown && !f.shown.verified) ?? [];
   /** Values left out of this step: every value starts ticked. */
   const [left, setLeft] = useState<Set<string>>(new Set());
+  // Another record: every value is ticked again.
+  const [shownId, setShownId] = useState(item.id);
+  if (shownId !== item.id) {
+    setShownId(item.id);
+    setLeft(new Set());
+  }
+  // A double click must never verify the next record unseen: its buttons wait a moment, and focus goes to its values.
+  const [readyId, setReadyId] = useState("");
+  const values = useRef<HTMLDivElement>(null);
+  const firstId = useRef(item.id);
+  useEffect(() => {
+    if (firstId.current !== item.id) {
+      firstId.current = "";
+      values.current?.focus();
+    }
+    const timer = setTimeout(() => setReadyId(item.id), 500);
+    return () => clearTimeout(timer);
+  }, [item.id]);
   const chosen = waiting.filter((f) => !left.has(f.key));
   const title = item.label ?? <LinkedName record={record.data} fallback={item.id} />;
-  const verify = useMutation({
+  const verify = useMutation<VerifyAnswer, Error, "next" | "close">({
     mutationFn: () => {
       const expected = Object.fromEntries(chosen.map((f) => [f.key, f.shown!.claim_id]));
       return staff<VerifyAnswer>("verify", { method: "POST", body: { items: [{ id: item.id, fields: Object.keys(expected), expected }] } });
     },
-    onSuccess: async (answer) => {
+    onSuccess: (answer, to) => {
       if (answer.verified_records > 0) {
         toast.success(`Verified ${answer.verified_values} ${answer.verified_values === 1 ? "value" : "values"}${item.label ? `: ${item.label}` : ""}`);
-        onVerified();
+        onVerified?.();
+        if (to === "next" && next) onNext?.(next);
+        else onClose();
       }
-      await queryClient.invalidateQueries({ queryKey: ["staff"] });
+      void queryClient.invalidateQueries({ queryKey: ["staff"] });
+    },
+    onSettled: () => {
+      sending.current = false;
     },
   });
+  // Both clicks of a double click come before the button is drawn as disabled.
+  const sending = useRef(false);
+  const send = (to: "next" | "close") => {
+    if (sending.current) return;
+    sending.current = true;
+    verify.mutate(to);
+  };
+  const cannot = verify.isPending || record.isFetching || chosen.length === 0 || readyId !== item.id;
+  const count = chosen.length === 0 ? "" : chosen.length === 1 ? " 1 value" : ` ${chosen.length} values`;
   const refused = verify.data?.verified_records === 0 ? (verify.data.skipped[0]?.message ?? "Nothing was verified.") : null;
   return (
     <Popup title={title} description={`${kindName}. Compare each value with its source${waiting.length > 1 ? " and untick any you are not sure of" : ""}.`} busy={verify.isPending} onClose={onClose}>
+      <div ref={values} tabIndex={-1} className="flex flex-col gap-4 outline-none">
       {record.isPending && <LinesSkeleton lines={5} />}
-      <ErrorNote error={record.error} />
+      <ErrorNote error={record.error} onRetry={record.refetch} />
       {record.data && waiting.length === 0 && <p className="text-note">Nothing is waiting on this record any more.</p>}
       {waiting.length > 0 && (
         <dl className="flex flex-col divide-y divide-line rounded-sm border border-line px-4 text-note">
@@ -507,6 +591,7 @@ export function VerifyOne({ item, kindName, onRecord, onClose, onVerified }: { i
           })}
         </dl>
       )}
+      </div>
       {refused && (
         <p role="alert" className="text-note text-destructive">
           Not verified: {refused} The values above are the latest; check them again.
@@ -519,12 +604,28 @@ export function VerifyOne({ item, kindName, onRecord, onClose, onVerified }: { i
             Open full record
           </Link>
         )}
-        <Button type="button" variant="outline" disabled={verify.isPending} onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="button" disabled={verify.isPending || record.isFetching || chosen.length === 0} onClick={() => verify.mutate()}>
-          {verify.isPending ? "Verifying…" : `Verify ${chosen.length === 1 ? "1 value" : `${chosen.length} values`}`}
-        </Button>
+        {next && onNext ? (
+          <>
+            <Button type="button" variant="ghost" disabled={verify.isPending} onClick={() => (verify.reset(), onNext(next))}>
+              Skip
+            </Button>
+            <Button type="button" variant="outline" disabled={cannot} onClick={() => send("close")}>
+              Verify and close
+            </Button>
+            <Button type="button" disabled={cannot} onClick={() => send("next")}>
+              {verify.isPending ? "Verifying…" : `Verify${count}, then next`}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button type="button" variant="outline" disabled={verify.isPending} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="button" disabled={cannot} onClick={() => send("close")}>
+              {verify.isPending ? "Verifying…" : `Verify${count}`}
+            </Button>
+          </>
+        )}
       </div>
     </Popup>
   );

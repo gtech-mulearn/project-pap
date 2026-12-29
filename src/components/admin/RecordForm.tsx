@@ -26,7 +26,9 @@ import { DataTable } from "./DataTable";
 import { FieldInput, groupRupees, optionLabel } from "./FieldInput";
 import { fieldApplies } from "./hints";
 import { ErrorNote, Labelled, Popup, REASON_MAX, actionBarClass, WarningList, codesToAccept, inputClass, useRecordTitle, withAccepted, type SaveWarning } from "./parts";
-import { SourceBox, emptySource, readSource } from "./SourceBox";
+import { LeaveGuard } from "./LeaveGuard";
+import { rememberSource } from "./remember";
+import { SourceBox, citeAgain, emptySource, readSource, type SourceState } from "./SourceBox";
 
 type Change = { field: string; before: { value: unknown } | null; after: { value: unknown } | null };
 /** A write's answer (§29): `changed`/`unchanged` for a correction, `id`/`values` for a new record. */
@@ -50,7 +52,7 @@ const asText = (f: FieldSpec, value: unknown) =>
 
 /** Drafts are read straight from the browser's storage; nothing outside this form changes them. */
 const noSubscribe = () => () => {};
-type Draft = { values: Record<string, string>; reason: string };
+type Draft = { values: Record<string, string>; reason: string; source?: SourceState };
 const readDraft = (raw: string | null): Draft | null => {
   try {
     const d: unknown = raw ? JSON.parse(raw) : null;
@@ -69,7 +71,8 @@ const OPTIONAL_SHOWN = 4;
  * ?check=1 first and saved only on "Confirm and save" (admin notes N17). Added on its `parent`'s page (A33, N50), it
  * goes to POST /records/{parent}/add/{kind}: the server fills the parent field, so it is neither shown nor sent.
  * `onRemove` offers to remove a stored optional value (its own request, asked for in a pop-up by the page); `onCancel`
- * adds a Cancel button.
+ * adds a Cancel button. `onAnother` offers "Save and add another" on a new record: the form empties for the next one and
+ * keeps the source and the reason.
  * `prefill` and `prefillSource` start a new record with values (and a source ID) already filled in, such as a `next` offer.
  */
 export function RecordForm({
@@ -81,6 +84,7 @@ export function RecordForm({
   onSaved,
   onRemove,
   onCancel,
+  onAnother,
 }: {
   kind: KindSpec;
   record?: RecordDetail;
@@ -90,6 +94,7 @@ export function RecordForm({
   onSaved: (id: string, answer: WriteAnswer) => void;
   onRemove?: (key: string) => void;
   onCancel?: () => void;
+  onAnother?: (id: string, answer: WriteAnswer) => void;
 }) {
   const editing = !!record;
   // A source cites itself: its form has no Source box (admin notes N39, A30).
@@ -133,6 +138,8 @@ export function RecordForm({
   });
   const parentSource = parentRecord.data?.fields.find((f) => f.shown?.source)?.shown?.source;
   const [sourceTouched, setSourceTouched] = useState(false);
+  /** What "Save and add another" carried over: not a change of this form. */
+  const [carried, setCarried] = useState<{ reason: string; source: SourceState } | null>(null);
   const activeSource = !sourceTouched && parentSource && !prefillSource ? { ...emptySource("existing"), id: parentSource, idLabel: "The source the parent record cites" } : source;
   const [forceNew, setForceNew] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
@@ -144,22 +151,19 @@ export function RecordForm({
   const toAccept = codesToAccept(preview?.warnings);
 
   // Leaving with unsaved changes asks first (N16).
-  const dirty = reason.trim() !== "" || fields.some((f) => (values[f.key] ?? "") !== (initial[f.key] ?? ""));
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  const filled = (v: Record<string, string>) => fields.some((f) => (v[f.key] ?? "") !== (initial[f.key] ?? ""));
+  // Choosing how to give a source (link, file…) is not a change yet; saying which one is.
+  const sourceGiven = sourceTouched && !!(source.id || source.url || source.title || source.publisher || source.team) && JSON.stringify(source) !== JSON.stringify(carried?.source);
+  const dirty = reason.trim() !== (carried?.reason ?? "") || filled(values) || sourceGiven;
 
   // A draft of the values and reason is kept in this browser, one per form (N16): offered back when the form opens again.
   const draftKey = `pap-console-draft:${kind.kind}:${record?.id ?? parent?.id ?? "new"}`;
   const draft = readDraft(useSyncExternalStore(noSubscribe, () => localStorage.getItem(draftKey), () => null));
   const [draftDone, setDraftDone] = useState(false);
-  const offerDraft = !draftDone && !dirty && !!draft && (draft.reason.trim() !== "" || fields.some((f) => (draft.values[f.key] ?? "") !== (initial[f.key] ?? "")));
+  const offerDraft = !draftDone && !dirty && !!draft && (draft.reason.trim() !== "" || !!draft.source || filled(draft.values));
   useEffect(() => {
-    if (dirty) localStorage.setItem(draftKey, JSON.stringify({ values, reason }));
-  }, [dirty, draftKey, values, reason]);
+    if (dirty) localStorage.setItem(draftKey, JSON.stringify({ values, reason, ...(sourceGiven && { source }) }));
+  }, [dirty, draftKey, values, reason, sourceGiven, source]);
 
   /** Leaving a typed field checks it at once (N15) and tidies a valid amount or date. A missing required value waits for the preview. */
   const checkField = (f: FieldSpec) => {
@@ -250,7 +254,7 @@ export function RecordForm({
     };
   };
 
-  const send = async (check: boolean) => {
+  const send = async (check: boolean, another = false) => {
     const { body, problems: found } = build();
     setProblems(found);
     if (!body) {
@@ -278,8 +282,21 @@ export function RecordForm({
       }
       else {
         localStorage.removeItem(draftKey);
+        if (!citesItself) rememberSource(activeSource);
         setValues(initial);
+        if (another && onAnother) {
+          const kept = citesItself ? activeSource : { ...(await citeAgain(activeSource)), page: "" };
+          setCarried({ reason: reason.trim(), source: kept });
+          setSource(kept);
+          setSourceTouched(true);
+          setForceNew(false);
+          setPreview(null);
+          onAnother(answer.id, answer);
+          requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("fieldset input, fieldset textarea")?.focus());
+          return;
+        }
         setReason("");
+        setSourceTouched(false);
         onSaved(answer.id, answer);
       }
     } catch (err) {
@@ -319,12 +336,22 @@ export function RecordForm({
         void send(true);
       }}
     >
+      <LeaveGuard dirty={dirty} />
       {offerDraft && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-sm bg-secondary px-4 py-3 text-note">
           <span className="mr-auto">
-            <strong>You have an unsaved draft of this form.</strong> Its source is not kept.
+            <strong>You have an unsaved draft of this form.</strong>
           </span>
-          <Button size="sm" type="button" onClick={() => (setValues({ ...initial, ...draft!.values }), setReason(draft!.reason), setDraftDone(true), touch())}>
+          <Button size="sm" type="button" onClick={() => {
+              setValues({ ...initial, ...draft!.values });
+              setReason(draft!.reason);
+              if (draft!.source) {
+                setSource({ ...emptySource("link"), ...draft!.source });
+                setSourceTouched(true);
+              }
+              setDraftDone(true);
+              touch();
+            }}>
             Continue it
           </Button>
           <Button size="sm" type="button" variant="ghost" onClick={() => (localStorage.removeItem(draftKey), setDraftDone(true))}>
@@ -470,6 +497,11 @@ export function RecordForm({
             <Button type="button" variant="outline" disabled={busy} onClick={() => setPreview(null)}>
               Back to the form
             </Button>
+            {!editing && onAnother && (
+              <Button type="button" variant="outline" disabled={busy || (toAccept.length > 0 && !accepted)} onClick={() => void send(false, true)}>
+                Save and add another
+              </Button>
+            )}
             <Button type="button" disabled={busy || (toAccept.length > 0 && !accepted)} onClick={() => void send(false)}>
               <CheckIcon aria-hidden className="size-4" />
               {busy ? "Saving…" : "Confirm and save"}
@@ -490,7 +522,7 @@ function Value({ field, value }: { field?: FieldSpec; value: unknown }) {
   if (field?.type === "code" && typeof value === "string") return <>{optionLabel(field, value)}</>;
   if (field?.type === "bool") return <>{value === true || value === "true" ? "Yes" : "No"}</>;
   if (field?.type === "paise" && typeof value === "number") return <>{formatPaise(value, "en")}</>;
-  return <>{formText(value)}</>;
+  return <>{field?.type === "date" ? isoToDmy(formText(value)) : formText(value)}</>;
 }
 
 function Preview({ answer, editing, fields, labels }: { answer: WriteAnswer; editing: boolean; fields: FieldSpec[]; labels: Record<string, string> }) {

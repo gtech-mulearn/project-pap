@@ -165,7 +165,7 @@ function ConsoleNav({ me, rail, onNavigate }: { me: Me; rail: boolean; onNavigat
         <p className="mt-2.5 border-t border-border px-2.5 pt-3 pb-1 text-row-meta font-bold text-muted-foreground">Records</p>
       )}
       {kinds.isPending && !rail && <MenuSkeleton />}
-      {kinds.error && !rail && <ErrorNote error={kinds.error} />}
+      {kinds.error && !rail && <ErrorNote error={kinds.error} onRetry={kinds.refetch} />}
       {kinds.data &&
         categorise(kinds.data).map((group) => {
           const items = group.kinds.filter((k) => inMenu(k.kind));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,9 +11,11 @@ import { cn } from "@/lib/utils";
 import { canEdit, offerTarget, recordPath, staff, type KindSpec, type NextOffer, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { BulkAdd, RecordForm } from "./lazy";
-import { fieldLabels, splitLabel } from "./catalogue";
+import { fieldLabels, kindHref, splitLabel } from "./catalogue";
 import { CHILDREN } from "./hints";
+import { leaving } from "./LeaveGuard";
 import { Crumbs, ErrorNote, kindCrumbs, useKinds, useRecordTitle, choiceClass } from "./parts";
+import { lastList } from "./remember";
 import { PageSkeleton } from "./Skeleton";
 
 const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
@@ -28,6 +30,7 @@ const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
 export function NewRecord({ kind, parentField, parent, values, source, bulk: bulkFirst }: { kind: string; parentField?: string; parent?: string; values?: string; source?: string; bulk?: boolean }) {
   const me = useMe();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const kinds = useKinds();
   const parentTitle = useRecordTitle(parent);
   // The same query as useRecordTitle, read here for the election's type.
@@ -50,7 +53,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
   const [saved, setSaved] = useState<{ id: string; next: NextOffer[] } | null>(null);
 
   if (kinds.isPending) return <PageSkeleton />;
-  if (kinds.error) return <ErrorNote error={kinds.error} />;
+  if (kinds.error) return <ErrorNote error={kinds.error} onRetry={kinds.refetch} />;
   const spec = kinds.data.find((k) => k.kind === kind);
   if (!spec) return <p className="text-note">There is no kind “{kind}”.</p>;
   if (!canEdit(me)) return <p className="text-note">Adding records needs the editor or admin role.</p>;
@@ -123,7 +126,11 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
                 parent={field && parent ? { id: parent, field: field.key } : undefined}
                 prefill={prefill}
                 prefillSource={source}
-                onCancel={() => router.push(field && parent ? recordHref(parent) : `/admin?kind=${encodeURIComponent(kind)}`)}
+                onCancel={() => router.push(field && parent ? recordHref(parent) : lastList(kindHref(kind)))}
+                onAnother={(id) => {
+                  toast.success(`${name} added. Its source and reason are kept for the next one.`, { action: { label: "Open it", onClick: () => leaving(() => router.push(recordHref(id))) } });
+                  void queryClient.invalidateQueries({ queryKey: ["staff"] });
+                }}
                 onSaved={(id, answer) => {
                   toast.success(`${name} added. Its values show a ? until a checker verifies them.`);
                   if (answer.next?.length) setSaved({ id, next: answer.next });

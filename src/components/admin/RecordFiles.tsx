@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
+import { DateInput } from "./DateInput";
 import { cn } from "@/lib/utils";
 import { formText, parseValue, recordPath, staff, type KindSpec } from "@/lib/staff/client";
 import { codeLabel } from "./catalogue";
@@ -340,7 +341,7 @@ export function BoundariesPanel({ place, editing }: { place: string; editing: bo
   const [open, setOpen] = useState<{ row: BoundaryRow; what: "withdraw" | "restore" } | null>(null);
   const reload = () => queryClient.invalidateQueries({ queryKey: ["staff"] });
   if (q.isPending) return <TableLoading rows={3} />;
-  if (q.error) return <ErrorNote error={q.error} />;
+  if (q.error) return <ErrorNote error={q.error} onRetry={q.refetch} />;
   const rows = listOf<BoundaryRow>(q.data, ["boundaries", "versions", "rows"]);
   return (
     <div className="flex flex-col gap-3">
@@ -456,7 +457,7 @@ function BoundaryUpload({ place, onSaved }: { place: string; onSaved: () => Prom
         <input id="boundary-version" className={inputClass} placeholder="2025" value={versionKey} onChange={(e) => change(() => setVersionKey(e.target.value))} />
       </Labelled>
       <Labelled id="boundary-date" label="Version date" hint="Optional: 31-03-2026.">
-        <input id="boundary-date" inputMode="numeric" className={inputClass} placeholder="31-03-2026" value={versionOn} onChange={(e) => change(() => setVersionOn(e.target.value))} />
+        <DateInput id="boundary-date" value={versionOn} onChange={(typed) => change(() => setVersionOn(typed))} />
       </Labelled>
       <label className="flex items-center gap-2 text-note md:col-span-2">
         <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={provisional} onChange={(e) => change(() => setProvisional(e.target.checked))} />
@@ -481,7 +482,7 @@ export function ObservationDocs({ id, editing }: { id: string; editing: boolean 
   const q = useQuery({ queryKey: ["staff", "record", id, "observation-sources"], queryFn: () => staff<unknown>(recordPath(id, "/observation-sources")) });
   const [adding, setAdding] = useState(false);
   if (q.isPending) return <TableLoading rows={3} />;
-  if (q.error) return <ErrorNote error={q.error} />;
+  if (q.error) return <ErrorNote error={q.error} onRetry={q.refetch} />;
   const docs = listOf<ObservationDoc>(q.data, ["sources", "documents", "rows"]);
   return (
     <div className="flex flex-col gap-3">

@@ -16,6 +16,7 @@ import { DataTable, WIDE, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
 import { Picker } from "./Picker";
 import { Badge, ErrorNote, Labelled, Pager, Popup, ReasonAction, inputClass, useRecordTitle, Empty } from "./parts";
+import { SearchSelect } from "./SearchSelect";
 import { shownText } from "./shownText";
 import { waitedFor } from "./UnverifiedQueue";
 import { useTabCounts } from "./useTabCounts";
@@ -168,7 +169,7 @@ function ReportList({ filters }: { filters: Filters }) {
         />
       </div>
       {list.isPending && <TableLoading />}
-      <ErrorNote error={list.error} />
+      <ErrorNote error={list.error} onRetry={list.refetch} />
       {list.data && total === 0 && (
         <Empty icon={InboxIcon} title={filtered ? "No messages match" : "No messages yet"} hint={filtered ? "Try another status or type." : "Messages readers send from the public site appear here."}>
           {filtered && (
@@ -297,7 +298,7 @@ function ReportDetail({ reference, back }: { reference: string; back: string }) 
         description={r && `${reference}${r.issue ? ` · ${label(ISSUES, r.issue)}` : ""}`}
       />
       {report.isPending && <DetailSkeleton header={false} />}
-      <ErrorNote error={report.error} />
+      <ErrorNote error={report.error} onRetry={report.refetch} />
       {r && (
         <div className="grid items-start gap-4 desk:grid-cols-[minmax(0,1fr)_20rem]">
           <section aria-label="Conversation" className="flex min-w-0 flex-col gap-4 rounded-md border border-border bg-card p-4">
@@ -494,36 +495,68 @@ function ReplyForm({ report, onDone }: { report: Report; onDone: () => Promise<v
   );
 }
 
-/** Which edit fixed the record: picked from its history, or typed when the message names no record. */
+type Found = { id: string; label: string | null; kind_label: string };
+/** Any record, found by its name (GET /staff/v1/search): staff never type an ID (N40). */
+function RecordPicker({ id, label, hint, value, onChange }: { id: string; label: string; hint: string; value: string; onChange: (recordId: string) => void }) {
+  const title = useRecordTitle(value || undefined);
+  return (
+    <Labelled id={id} label={label} hint={hint}>
+      <SearchSelect
+        id={id}
+        value={value}
+        selectedLabel={title}
+        onChange={onChange}
+        placeholder="Search a record by name"
+        searchKey="any-record"
+        search={async (q) => (q.length < 2 ? [] : (await staff<{ results: Found[] }>(`search?${new URLSearchParams({ q, limit: "20" })}`)).results.map((r) => ({ value: r.id, label: r.label || r.id, hint: r.kind_label })))}
+      />
+    </Labelled>
+  );
+}
+
+/** Which edit fixed the record, picked from its history; the record is picked first when the message names none. */
 function CorrectingEdit({ report, value, onChange }: { report: Report; value: string; onChange: (claimId: string) => void }) {
+  const [picked, setPicked] = useState("");
+  const recordId = report.record_id ?? picked;
   const record = useQuery({
-    queryKey: ["staff", "record", report.record_id],
-    enabled: !!report.record_id,
+    queryKey: ["staff", "record", recordId],
+    enabled: !!recordId,
     retry: false,
-    queryFn: () => staff<RecordDetail>(recordPath(report.record_id!)),
+    queryFn: () => staff<RecordDetail>(recordPath(recordId)),
   });
-  if (!report.record_id || record.error)
+  const picker = !report.record_id && (
+    <RecordPicker id="close-corrected" label="Which record was fixed?" hint="This message names no record: search the one that was corrected." value={picked} onChange={(id) => (setPicked(id), onChange(""))} />
+  );
+  if (!recordId) return picker;
+  if (record.error)
     return (
-      <Labelled id="close-claim" label="Claim ID of the correcting edit" hint="The edit that fixed the record, made after this message came in: copy its claim ID from the record's history.">
-        <input id="close-claim" className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} />
-      </Labelled>
+      <>
+        {picker}
+        <ErrorNote error={record.error} onRetry={record.refetch} />
+      </>
     );
   if (!record.data) return <LinesSkeleton lines={2} />;
   const edits = correctingEdits(record.data, report.received_at);
   if (edits.length === 0)
     return (
+      <>
+      {picker}
       <p className="notice-warn p-3 text-note">
         The record has not been edited since this message came in.{" "}
-        <Link href={`/admin/record?id=${encodeURIComponent(report.record_id)}`} className="font-bold underline underline-offset-4">
+        <Link href={`/admin/record?id=${encodeURIComponent(recordId)}`} className="font-bold underline underline-offset-4">
           Open the record
         </Link>{" "}
         and fix it first.
       </p>
+      </>
     );
   return (
+    <>
+    {picker}
     <Labelled id="close-claim" label="Which edit fixed it?" hint="Edits made to the record since this message came in.">
       <Picker id="close-claim" value={value} onChange={onChange} options={edits.map((e) => ({ value: e.claimId, label: `${e.field.label}: ${shownText(e.field, e.value)}`, hint: when(e.at) }))} />
     </Labelled>
+    </>
   );
 }
 
@@ -637,9 +670,7 @@ function ReportActions({ report, editor, onDone }: { report: Report; editor: boo
           </fieldset>
           {resolution === "corrected" && <CorrectingEdit report={report} value={claimId} onChange={setClaimId} />}
           {resolution === "explained" && !report.record_id && (
-            <Labelled id="close-record" label="Record the note goes on" hint="This message names no record: give the record's ID.">
-              <input id="close-record" className={inputClass} value={recordId} onChange={(e) => setRecordId(e.target.value)} />
-            </Labelled>
+            <RecordPicker id="close-record" label="Record the note goes on" hint="This message names no record: search the one it is about." value={recordId} onChange={setRecordId} />
           )}
           {isPublic && (
             <>
@@ -656,6 +687,7 @@ function ReportActions({ report, editor, onDone }: { report: Report; editor: boo
               // A changed choice or note starts the preview again.
               key={JSON.stringify(closeBody(""))}
               label="Close the message"
+              danger
               busyLabel="Closing…"
               effect={isPublic ? "The message closes and the note above appears, dated, on the record's public page." : "The message closes. Nothing is shown on the public site."}
               onPreview={(reason) => staff(path("close"), { method: "POST", body: closeBody(reason), check: true })}

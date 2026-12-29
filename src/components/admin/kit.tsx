@@ -2,7 +2,7 @@
 
 import { SearchIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Crumbs, inputClass, type Crumb } from "./parts";
 import { Skeleton } from "./Skeleton";
@@ -94,10 +94,44 @@ export function FilterTabs({ label, tabs, wrap, children }: { label: string; tab
   );
 }
 
-/** The search box above a list. It searches on Enter (`onSearch`), and shows everything again when it is emptied. */
-export function SearchBox({ label, placeholder, typed, onTyped, onSearch, className }: { label: string; placeholder: string; typed: string; onTyped: (text: string) => void; onSearch?: (text: string) => void; className?: string }) {
+/**
+ * The search box above a list. It searches as you type (D35), `delay` ms after the last key; Enter searches at once.
+ * `value` is the search now in use, often from the address: the box follows it when it changes by another way (Back,
+ * "Clear all"), but never while its own searches come in.
+ */
+export function SearchBox({ label, placeholder, value, onSearch, delay = 350, className }: { label: string; placeholder: string; value: string; onSearch: (text: string) => void; delay?: number; className?: string }) {
+  const [typed, setTyped] = useState(value);
+  /** Searches sent whose `value` has not come back yet: one that does is ours, anything else came from elsewhere. */
+  const [pending, setPending] = useState<string[]>([]);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    const at = pending.lastIndexOf(value);
+    setSeen(value);
+    setPending(at < 0 ? [] : pending.slice(at + 1));
+    if (at < 0) setTyped(value);
+  }
+  const text = typed.trim();
+  const sent = pending[pending.length - 1] ?? value;
+  // The list may be filtered another way meanwhile: always search with the latest handler.
+  const latest = useRef(onSearch);
+  useEffect(() => {
+    latest.current = onSearch;
+  });
+  const search = () => {
+    if (text === sent) return;
+    setPending((p) => [...p, text]);
+    latest.current(text);
+  };
+  useEffect(() => {
+    if (text === sent) return;
+    const timer = setTimeout(() => {
+      setPending((p) => [...p, text]);
+      latest.current(text);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [text, sent, delay]);
   return (
-    <form role="search" className={cn("relative w-full sm:w-72", className)} onSubmit={(e) => (e.preventDefault(), onSearch?.(typed.trim()))}>
+    <form role="search" className={cn("relative w-full sm:w-72", className)} onSubmit={(e) => (e.preventDefault(), search())}>
       <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <input
         type="search"
@@ -105,10 +139,8 @@ export function SearchBox({ label, placeholder, typed, onTyped, onSearch, classN
         placeholder={placeholder}
         className={cn(inputClass, "pl-9")}
         value={typed}
-        onChange={(e) => {
-          onTyped(e.target.value);
-          if (!e.target.value) onSearch?.("");
-        }}
+        autoComplete="off"
+        onChange={(e) => setTyped(e.target.value)}
       />
     </form>
   );

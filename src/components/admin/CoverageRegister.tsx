@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
+import { DateInput } from "./DateInput";
 import { FilterTabs, PageHeader, SearchBox } from "./kit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -235,7 +236,6 @@ function PlaceList() {
   const address = useSearchParams();
   const get = (key: string) => address.get(key) ?? "";
   const { rows: size } = useMenuState();
-  const [typed, setTyped] = useState(get("q"));
   const [more, setMore] = useState(!!get("within"));
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<unknown>(null);
@@ -258,14 +258,15 @@ function PlaceList() {
     placeholderData: keepPreviousData,
   });
   const data = grid.data;
-  const go = (changes: Record<string, string>) => {
+  /** `replace`: typing on in the search box is not a new step for Back. */
+  const go = (changes: Record<string, string>, replace = false) => {
     const next = new URLSearchParams(address);
     if (!("page" in changes)) next.delete("page");
     for (const [k, v] of Object.entries(changes)) {
       if (v) next.set(k, v);
       else next.delete(k);
     }
-    router.push(`/admin/coverage${next.size ? `?${next}` : ""}`, { scroll: false });
+    (replace ? router.replace : router.push)(`/admin/coverage${next.size ? `?${next}` : ""}`, { scroll: false });
   };
   const open = (id: string) => {
     const next = new URLSearchParams(address);
@@ -334,7 +335,7 @@ function PlaceList() {
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <SearchBox label="Search places by name" placeholder="Search a place, then Enter" typed={typed} onTyped={setTyped} onSearch={(q) => q !== get("q") && go({ q })} />
+          <SearchBox label="Search places by name" placeholder="Search a place" value={get("q")} onSearch={(q) => go({ q }, !!get("q"))} />
           <Picker
             label="Dataset"
             pill
@@ -361,7 +362,7 @@ function PlaceList() {
             Inside a place
           </Button>
           {filtered && (
-            <Button type="button" variant="ghost" onClick={() => (setTyped(""), setMore(false), router.push("/admin/coverage"))}>
+            <Button type="button" variant="ghost" onClick={() => (setMore(false), router.push("/admin/coverage"))}>
               Clear filters
             </Button>
           )}
@@ -381,7 +382,7 @@ function PlaceList() {
       </div>
 
       <ErrorNote error={exportError} />
-      <ErrorNote error={grid.error} />
+      <ErrorNote error={grid.error} onRetry={grid.refetch} />
       {grid.isPending && <TableLoading label="Loading the places…" />}
       {data && places.length === 0 && <Empty title={filtered ? "No place matches these filters." : "No places yet."} />}
       {places.length > 0 && data && (
@@ -571,7 +572,7 @@ function PlaceView({ place, startPeriod, back }: { place: string; startPeriod: s
             <Link href={`/admin/record?id=${encodeURIComponent(place)}`}>Open its record</Link>
           </Button>
       </PageHeader>
-      <ErrorNote error={register.error} />
+      <ErrorNote error={register.error} onRetry={register.refetch} />
       {register.isPending && <TableLoading label="Loading the register…" />}
       {register.data && rows.length === 0 && <Empty title="The register has no datasets yet." />}
       {rows.length > 0 && (
@@ -795,7 +796,7 @@ function SetCoverage({ runs, title, placeName, nameOf, period: startPeriod, onCl
           <Labelled id="coverage-rti" label="RTI request (required)" hint={rtis.data?.length === 0 ? "No RTI request is on record." : undefined}>
             <SearchSelect id="coverage-rti" value={rti} onChange={setRti} options={(rtis.data ?? []).map((r) => ({ value: r.id, label: rtiLabel(r) }))} />
           </Labelled>
-          <ErrorNote error={rtis.error} />
+          <ErrorNote error={rtis.error} onRetry={rtis.refetch} />
           {one && !filing && (
             <Button type="button" variant="outline" className="self-start" onClick={() => setFiling(true)}>
               + File a new RTI request
@@ -841,7 +842,7 @@ function SetCoverage({ runs, title, placeName, nameOf, period: startPeriod, onCl
             </Labelled>
           </div>
           <Labelled id="coverage-checked" label="Checked on" hint="Today when left empty. For example 31-03-2026." error={checked === null ? "Use a real date as DD-MM-YYYY." : undefined}>
-            <input id="coverage-checked" inputMode="numeric" className={inputClass} placeholder="31-03-2026" value={checkedOn} onChange={(e) => setCheckedOn(e.target.value)} />
+            <DateInput id="coverage-checked" value={checkedOn} onChange={(typed) => setCheckedOn(typed)} />
           </Labelled>
           <Labelled id="coverage-period" label="Period" hint="current, a year such as 2026, or a term such as 2025-30.">
             <input id="coverage-period" className={inputClass} value={period} onChange={(e) => setPeriod(e.target.value)} />
@@ -947,7 +948,7 @@ function RtiForm({ place, placeName, onCancel, onFiled }: { place: string; place
           <input id="rti-text" className={inputClass} placeholder="The 2025 ward map" value={text} onChange={(e) => change(() => setText(e.target.value))} />
         </Labelled>
         <Labelled id="rti-filed" label="Filed on" hint="Optional: 31-03-2026.">
-          <input id="rti-filed" inputMode="numeric" className={inputClass} placeholder={isoToDmy(new Date().toISOString().slice(0, 10))} value={filedOn} onChange={(e) => change(() => setFiledOn(e.target.value))} />
+          <DateInput id="rti-filed" value={filedOn} onChange={(typed) => change(() => setFiledOn(typed))} />
         </Labelled>
         <Labelled id="rti-reason" label="Reason (required)">
           <input id="rti-reason" className={inputClass} placeholder="Ward maps are not published online" value={reason} onChange={(e) => change(() => setReason(e.target.value))} />

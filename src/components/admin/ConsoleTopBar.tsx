@@ -16,6 +16,7 @@ import { initials } from "./kit";
 import { GlobalSearch } from "./GlobalSearch";
 import { toggleMenu, useMenuState } from "./menuState";
 import { RecentRecords, forgetRecent } from "./RecentRecords";
+import { forgetRemembered } from "./remember";
 
 /**
  * The console's top bar. The brand sits over the side menu (same width, only the logo when the menu is
@@ -68,7 +69,7 @@ export function ConsoleTopBar({ me, menuOpen, onMenu }: { me: Me | null; menuOpe
           </Button>
           <div className="order-last w-full md:order-none md:w-auto md:min-w-0 md:flex-1 md:pr-8 md:pl-2">
             {/* Another page starts with an empty search. */}
-            <GlobalSearch key={pathname} />
+            <GlobalSearch key={pathname} me={me} />
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <RecentRecords />
@@ -105,6 +106,7 @@ function AccountMenu({ me }: { me: Me }) {
       return;
     }
     forgetRecent();
+    forgetRemembered();
     // Drop what this person loaded, but keep "who is signed in" and ask it again: its 401 is what shows the sign-in page.
     queryClient.removeQueries({ queryKey: ["staff"], predicate: (q) => q.queryKey[1] !== "me" });
     await queryClient.resetQueries({ queryKey: ["staff", "me"] });

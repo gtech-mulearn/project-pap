@@ -2,9 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
-import { Button } from "./Button";
+import { Suspense, createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { SIGNED_OUT_EVENT, StaffError, staff, type Me } from "@/lib/staff/client";
 import { cn } from "@/lib/utils";
 import { ConsoleSidebar } from "./ConsoleSidebar";
@@ -12,7 +10,7 @@ import { ConsoleTopBar } from "./ConsoleTopBar";
 import { useMenuState } from "./menuState";
 import { ErrorNote, Loading } from "./parts";
 import { PageSkeleton, Skeleton } from "./Skeleton";
-
+import { useKeepScroll } from "./useKeepScroll";
 
 /** Seen once per sign-in, so their code loads only then. */
 const PendingSteps = dynamic(() => import("./PendingSteps").then((m) => m.PendingSteps), { loading: () => <Loading /> });
@@ -62,14 +60,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   else if (me.error instanceof StaffError && me.error.status === 401) body = <SignIn onSignedIn={signedIn} />;
   else if (!me.data)
     // Network failure or server error: not "signed out", so say so and offer a retry.
-    body = (
-      <div className="flex flex-col gap-3">
-        <ErrorNote error={me.error} />
-        <Button variant="outline" className="self-start" onClick={() => void me.refetch()}>
-          Try again
-        </Button>
-      </div>
-    );
+    body = <ErrorNote error={me.error} onRetry={me.refetch} />;
   else if (me.data.pending.length > 0) body = <PendingSteps me={me.data} onDone={signedIn} />;
   else body = <MeContext.Provider value={me.data}>{children}</MeContext.Provider>;
 
@@ -90,7 +81,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </main>
       </div>
       <Suspense>
-        <StartAtTop main={main} />
+        <KeepScroll main={main} />
       </Suspense>
     </div>
   );
@@ -110,15 +101,9 @@ function MenuWaiting() {
   );
 }
 
-/** Another page, kind or record starts at its top; a filter, a sort or a page of the same list stays where it was. */
-function StartAtTop({ main }: { main: RefObject<HTMLElement | null> }) {
-  const path = usePathname();
-  const address = useSearchParams();
-  const place = [path, ...["kind", "id", "user", "ref", "place", "parent"].map((key) => address.get(key) ?? "")].join("|");
-  useLayoutEffect(() => {
-    // A link to a part of a page (Help) goes to that part.
-    if (!window.location.hash) main.current?.scrollTo(0, 0);
-  }, [place, main]);
+/** Where each page opens. On its own, so a change of address does not draw the whole shell again. */
+function KeepScroll({ main }: { main: RefObject<HTMLElement | null> }) {
+  useKeepScroll(main);
   return null;
 }
 

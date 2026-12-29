@@ -88,7 +88,7 @@ export function Dashboard() {
           </label>
           <Picker id="dash-state" pill className="w-44" value={state} onChange={setState} options={[{ value: "", label: "All states" }, ...stateChoices(me).map((c) => ({ value: c, label: STATE_NAMES[c] ?? c.toUpperCase() }))]} />
       </PageHeader>
-      <ErrorNote error={overview.error} />
+      <ErrorNote error={overview.error} onRetry={overview.refetch} />
       {overview.isPending && <DashboardSkeleton />}
       {o && (
         <div className={cn("flex flex-col gap-4 transition-opacity", overview.isPlaceholderData && "opacity-60")}>
@@ -243,7 +243,7 @@ function Attention({ o }: { o: Overview }) {
           { label: "People not on the public site", count: o.people.not_published, href: "/admin/people?view=unpublished" },
         ]}
       />
-      <ErrorNote error={incomplete.error} />
+      <ErrorNote error={incomplete.error} onRetry={incomplete.refetch} />
     </Panel>
   );
 }
