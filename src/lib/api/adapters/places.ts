@@ -339,6 +339,7 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
     slug,
     name,
     nameAwaiting: awaitsCheck(detail.name),
+    nameMlMissing: !detail.name?.value?.ml,
     header: { eyebrow: liveCopy.localBodyEyebrows[type] ?? liveCopy.localBody, summary: joinParts(summary) },
     chain,
     parent: seat ? { name: localizeFact(seat.name), href: routes.place(placeSlug(seat)) } : undefined,
