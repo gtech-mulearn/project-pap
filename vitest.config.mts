@@ -9,6 +9,7 @@ export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
   test: {
     environment: "node",
+    env: { PAP_API_BASE_URL: "https://api.example.org/api/v1" },
     include: ["src/**/*.test.{ts,tsx}"],
   },
 });
