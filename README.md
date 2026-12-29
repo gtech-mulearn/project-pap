@@ -40,7 +40,7 @@ The live site is the Cloudflare Worker `project-pap`: https://project-pap.pap-de
 
 **From the command line** (needs access to the Cloudflare account):
 
-1. Switch to an up-to-date `dev` with no local changes, and run `npm ci`.
+1. Use Node 22 (`nvm use`), switch to an up-to-date `dev` with no local changes, and run `npm ci`.
 2. Check that `PAP_API_BASE_URL` in `.env` is the API the live site should use. The build reads it.
 3. Sign in: `npx wrangler login`.
 4. Deploy: `npm run cf:deploy`. It runs all the checks first and stops if one fails. See [Before a production release](docs/GIT_WORKFLOW.md#before-a-production-release).
