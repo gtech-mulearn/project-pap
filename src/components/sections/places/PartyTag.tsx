@@ -7,7 +7,7 @@ export function PartyTag({ lang, party, className }: PartyTagProps) {
   return (
     <span
       className={cn(
-        "inline-flex min-h-6.25 max-w-32 min-w-9 shrink-0 items-center justify-center rounded-sm bg-party-none px-2 text-center text-xs font-bold text-party-none-foreground",
+        "inline-flex min-h-6.25 max-w-32 min-w-9 shrink-0 items-center justify-center rounded-sm bg-party-none px-2 py-0.5 text-center text-xs font-bold text-party-none-foreground",
         className,
       )}
     >

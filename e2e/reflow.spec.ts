@@ -39,3 +39,40 @@ for (const path of PATHS) {
     });
   }
 }
+
+// #52: a party with no name to show has a long label. In a row of people it must never cover the person's name.
+const NOT_ON_RECORD = { person: { en: "Test Representative One (synthetic)", ml: "പരീക്ഷണ പ്രതിനിധി ഒന്ന് (സാങ്കൽപ്പികം)" }, label: { en: "Party not on record", ml: "പാർട്ടി രേഖയിൽ ഇല്ല" } };
+const NAME_NOT_ADDED = { person: { en: "Test Representative Two (synthetic)", ml: "പരീക്ഷണ പ്രതിനിധി രണ്ട് (സാങ്കൽപ്പികം)" }, label: { en: "Party name not added yet", ml: "പാർട്ടിയുടെ പേര് ഇതുവരെ ചേർത്തിട്ടില്ല" } };
+const SHORT_NAME = { person: { en: "Hibi Eden", ml: "ഹൈബി ഈഡൻ" }, label: { en: "INC", ml: "INC" } };
+const SHORT_NAME_MLA = { person: { en: "Mathew Kuzhalnadan", ml: "മാത്യു കുഴൽനാടൻ" }, label: { en: "INC", ml: "INC" } };
+
+for (const [path, people] of [
+  ["/party/inc", [NOT_ON_RECORD, NAME_NOT_ADDED, SHORT_NAME_MLA]],
+  ["/ward/kalamassery-municipality-ward-2", [NOT_ON_RECORD, NAME_NOT_ADDED, SHORT_NAME]],
+] as const) {
+  for (const lang of ["en", "ml"] as const) {
+    test(`${lang === "ml" ? "/ml" : ""}${path} keeps the party chip off the name on a phone (#52)`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 844 });
+      // Not the pages behind the rows: the mock API has no records for most of these people.
+      await page.route(/[?&]_rsc=/, (route) => route.abort());
+      await page.goto(lang === "ml" ? `/ml${path}` : path);
+      for (const { person, label } of people) {
+        const chip = page.getByRole("main").getByRole("link").filter({ hasText: person[lang] }).getByText(label[lang], { exact: true });
+        await expect(chip, person.en).toBeVisible();
+        const { name, box } = await chip.evaluate((el, text) => {
+          // The text's own box: a word wider than its column runs past the element's box.
+          const nodes = document.createTreeWalker(el.closest("a")!, NodeFilter.SHOW_TEXT);
+          while (nodes.nextNode()) if (nodes.currentNode.textContent === text) break;
+          const range = document.createRange();
+          range.selectNodeContents(nodes.currentNode);
+          return { name: range.getBoundingClientRect().toJSON() as DOMRect, box: el.getBoundingClientRect().toJSON() as DOMRect };
+        }, person[lang]);
+        expect(name.width, `${person.en}: the name is drawn`).toBeGreaterThan(0);
+        const apart = box.left >= name.right || box.right <= name.left || box.top >= name.bottom || box.bottom <= name.top;
+        expect(apart, `${person.en}: chip ${JSON.stringify(box)}, name ${JSON.stringify(name)}`).toBe(true);
+        // A short name stays beside the person's name.
+        if (label.en === "INC") expect(box.left, `${person.en}: the chip is beside the name`).toBeGreaterThanOrEqual(name.right);
+      }
+    });
+  }
+}
