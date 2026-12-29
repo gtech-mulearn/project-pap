@@ -2,7 +2,7 @@
 
 import { LogInIcon, SmartphoneIcon } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
 import { StaffError, staff, type Me } from "@/lib/staff/client";
 import { cn } from "@/lib/utils";
 import { GateCard, PasswordInput, Problem } from "./GateCard";
@@ -85,14 +85,14 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     <GateCard icon={SmartphoneIcon} title="Enter your code" hint="Open your authenticator app and type the 6 digits it shows for PAP.">
       <form className="flex flex-col gap-4" onSubmit={submitCode} noValidate>
         <Labelled id="code" label="Code" hint="Lost your phone? Type one of your recovery codes instead.">
-          <input id="code" className={cn(inputClass, "h-12 text-center text-section-title tracking-widest")} autoFocus autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} value={code} onChange={(e) => (setCode(e.target.value), setProblem(null))} required />
+          <input id="code" className={cn(inputClass, "h-11 text-center text-page-title tracking-widest")} autoFocus autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} value={code} onChange={(e) => (setCode(e.target.value), setProblem(null))} required />
         </Labelled>
         <Problem>{problem}</Problem>
         <ErrorNote error={error} />
         <Button type="submit" size="wide" disabled={busy}>
           {busy ? "Checking…" : "Continue"}
         </Button>
-        <Button type="button" variant="ghost" size="back" className="h-10 self-center px-4" onClick={() => (setMfaToken(null), setProblem(null), setError(null))} disabled={busy}>
+        <Button type="button" variant="ghost" className="self-center" onClick={() => (setMfaToken(null), setProblem(null), setError(null))} disabled={busy}>
           Start again
         </Button>
       </form>

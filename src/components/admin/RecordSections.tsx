@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
 import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { formText, recordPath, staff, type KindSpec, type NextOffer, type RecordDetail } from "@/lib/staff/client";
@@ -14,10 +14,11 @@ import { splitLabel } from "./catalogue";
 import { NextOffers } from "./NewRecord";
 import { DataTable, WIDE, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
-import { Empty, ErrorNote, Loading, Pager, Popup, ReasonAction, shortList, useKinds, withAccepted } from "./parts";
-import { RecordForm } from "./RecordForm";
+import { Empty, ErrorNote, Pager, Popup, ReasonAction, shortList, useKinds, withAccepted } from "./parts";
+import { RecordForm } from "./lazy";
 import { cellText, shownCell, tableColumns } from "./RecordFinder";
 import { ConfirmVerify, VERIFY_MAX, VerifyReport, useBulkVerify } from "./UnverifiedQueue";
+import { FormSkeleton, LinesSkeleton, TableLoading } from "./Skeleton";
 
 /** Parts of the record page read from their own staff calls: its sections, change history, where a source is cited. */
 
@@ -130,21 +131,21 @@ export function SectionPanel({ parent, section, spec, own, editing, editHref }: 
   const add = changeable && spec?.can_create && (
     <>
       {bulk && (
-        <Button asChild variant="outline" size="back" className="h-10 gap-2 px-4">
+        <Button asChild variant="outline">
           <Link href={`/admin/new?${new URLSearchParams({ kind: section.kind, field: section.via, parent, bulk: "1" })}`}>
             <ListPlusIcon aria-hidden className="size-4" />
             Add many at once
           </Link>
         </Button>
       )}
-      <Button type="button" size="back" className="h-10 gap-2 px-4" onClick={() => (setAdding(true), setNext(null))}>
+      <Button type="button" onClick={() => (setAdding(true), setNext(null))}>
         <PlusIcon aria-hidden className="size-4" />
         Add {name.toLowerCase()}
       </Button>
     </>
   );
   const change = editHref && (
-    <Button asChild variant="outline" size="back" className="h-10 gap-2 px-4">
+    <Button asChild variant="outline">
       <Link href={editHref} scroll={false}>
         <PencilIcon aria-hidden className="size-4" />
         Add or change
@@ -235,7 +236,7 @@ export function SectionPanel({ parent, section, spec, own, editing, editHref }: 
                     {row.withdrawn ? (
                       <span className="text-destructive">Withdrawn</span>
                     ) : row.verification?.not_verified ? (
-                      <span className="rounded-full bg-verify px-2.5 py-0.5 text-row-meta">{row.verification.not_verified} to verify</span>
+                      <span className="rounded-xs bg-verify px-1.5 text-row-meta font-bold text-foreground">{row.verification.not_verified} to verify</span>
                     ) : row.verification?.verified ? (
                       <span className="inline-flex items-center gap-1.5">
                         <CheckIcon aria-hidden className="size-4" />
@@ -290,7 +291,7 @@ export function SectionPanel({ parent, section, spec, own, editing, editHref }: 
 /** What an editor may do with one row: edit and withdraw, or restore a withdrawn one. */
 export function RowButtons({ name, withdrawn, canEdit, onPick }: { name: string; withdrawn?: boolean; canEdit: boolean; onPick: (what: "edit" | "withdraw" | "restore") => void }) {
   const button = (what: "edit" | "withdraw" | "restore", label: string, Icon: LucideIcon) => (
-    <Button type="button" variant="ghost" size="back" className="size-10 p-0" title={label} aria-label={`${label} ${name}`} onClick={() => onPick(what)}>
+    <Button size="icon" type="button" variant="ghost" title={label} aria-label={`${label} ${name}`} onClick={() => onPick(what)}>
       <Icon aria-hidden className="size-4" />
     </Button>
   );
@@ -320,7 +321,7 @@ export function Box({ title, description = "Nothing is saved until you confirm."
 /** A section row's correction form: the row's full record is read first (GET /records/{id}). */
 export function RowEdit({ id, spec, onSaved, onCancel }: { id: string; spec: KindSpec; onSaved: () => void; onCancel?: () => void }) {
   const q = useQuery({ queryKey: ["staff", "record", id], queryFn: () => staff<RecordDetail>(recordPath(id)) });
-  if (q.isPending) return <Loading />;
+  if (q.isPending) return <FormSkeleton />;
   if (q.error) return <ErrorNote error={q.error} />;
   return <RecordForm kind={spec} record={q.data} onSaved={onSaved} onCancel={onCancel} />;
 }
@@ -370,17 +371,17 @@ export function RecordHistory({ id }: { id: string }) {
     queryKey: ["staff", "record", id, "history"],
     queryFn: () => staff<History>(recordPath(id, "/history")),
   });
-  if (q.isPending) return <Loading />;
+  if (q.isPending) return <LinesSkeleton lines={6} />;
   if (q.error) return <ErrorNote error={q.error} />;
   const { entries, total } = q.data;
   if (entries.length === 0) return <Empty icon={HistoryIcon} title="No changes recorded" />;
   return (
-    <section aria-label="Change history" className="rounded-md border-2 border-border bg-card p-5 text-note">
+    <section aria-label="Change history" className="rounded-md border border-border bg-card p-4 text-note">
       <ol className="flex flex-col">
         {entries.slice(0, limit).map((e, i, shown) => (
           <li key={`${e.claim_id ?? e.at}/${i}`} className="relative flex gap-4 pb-5 last:pb-0">
             {i < shown.length - 1 && <span aria-hidden className="absolute top-3 bottom-0 left-[5px] w-0.5 bg-line" />}
-            <span aria-hidden className={cn("relative mt-1.5 size-3 shrink-0 rounded-full border-2 border-foreground", e.change === "verified" ? "bg-foreground" : "bg-secondary")} />
+            <span aria-hidden className={cn("relative mt-1.5 size-3 shrink-0 rounded-full border border-foreground", e.change === "verified" ? "bg-foreground" : "bg-secondary")} />
             <div className="min-w-0 [overflow-wrap:anywhere]">
               <p>
                 <strong>
@@ -413,7 +414,7 @@ export function RecordHistory({ id }: { id: string }) {
         ))}
       </ol>
       {entries.length > limit && (
-        <Button type="button" variant="outline" size="back" className="mt-4 h-10 px-4" onClick={() => setLimit(limit + 20)}>
+        <Button type="button" variant="outline" className="mt-4" onClick={() => setLimit(limit + 20)}>
           Show older
         </Button>
       )}
@@ -440,7 +441,7 @@ export function CitedBy({ id, canVerifyAll = false }: { id: string; canVerifyAll
     queryFn: () => staff<CitedBy>(recordPath(id, "/cited-by")),
   });
   const verify = useBulkVerify(() => queryClient.invalidateQueries({ queryKey: ["staff"] }));
-  if (q.isPending) return <Loading label="Loading where this source is cited…" />;
+  if (q.isPending) return <TableLoading label="Loading where this source is cited…" />;
   if (q.error) return <ErrorNote error={q.error} />;
   const d = q.data;
   if (d.rows.length === 0) return <Empty icon={FileTextIcon} title="Nothing cites this source yet" hint="Records that take a value from this document are listed here." />;
@@ -453,14 +454,14 @@ export function CitedBy({ id, canVerifyAll = false }: { id: string; canVerifyAll
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-note text-muted-foreground">{d.by_kind.map((k) => `${splitLabel(k.label).name} ${k.records.toLocaleString("en-IN")}`).join(" · ")}</p>
         {canVerifyAll && (
-          <Button type="button" size="back" className="h-10 gap-2 px-4" disabled={verify.busy} onClick={() => void verify.run({ items }, true)}>
+          <Button type="button" disabled={verify.busy} onClick={() => void verify.run({ items }, true)}>
             <CheckIcon aria-hidden className="size-4" />
             {verify.busy && !verify.preview ? "Checking…" : "Verify the values from this source"}
           </Button>
         )}
       </div>
       {verify.result && (
-        <div className="rounded-md border-2 border-border bg-badge-done-bg p-4">
+        <div className="notice-ok p-3">
           <VerifyReport answer={verify.result} names={names} />
         </div>
       )}

@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, FolderSearchIcon, LinkIcon, PinIcon, UploadIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
 import { cn } from "@/lib/utils";
 import { formText, isoToDmy, parseValue, staff, type FieldSpec, type KindSpec, type SourceInput } from "@/lib/staff/client";
 import { optionLabel } from "./FieldInput";
 import { Picker } from "./Picker";
-import { ErrorNote, Labelled, fileClass, inputClass, searchRecords, useKinds } from "./parts";
+import { ErrorNote, Labelled, fileClass, inputClass, searchRecords, useKinds, choiceClass } from "./parts";
 import { SearchSelect, type Option } from "./SearchSelect";
 
 export type SourceMode = "keep" | "link" | "existing" | "upload" | "collector";
@@ -196,16 +196,13 @@ export function SourceBox({
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-4">
-      <legend className="text-brand">Where does it come from?</legend>
+      <legend className="text-panel-title">Where does it come from?</legend>
       <p className="text-note text-muted-foreground">Every value cites a document.{editing && " Pick a new one only when the correction comes from another document."}</p>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2 text-note">
         {MODES.filter((m) => (editing || m.mode !== "keep") && (m.mode !== "collector" || collectorAllowed(kind))).map((m) => (
           <label
             key={m.mode}
-            className={cn(
-              "flex cursor-pointer items-start gap-2.5 rounded-md border-2 p-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-label",
-              value.mode === m.mode ? "border-foreground bg-secondary" : "border-border bg-card hover:bg-accent",
-            )}
+            className={choiceClass(value.mode === m.mode)}
           >
             <input type="radio" name="source-mode" className="sr-only" checked={value.mode === m.mode} onChange={() => set({ mode: m.mode, id: "", idLabel: "", idDetail: "" })} />
             <m.icon aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -267,7 +264,7 @@ export function SourceBox({
         </Labelled>
       )}
       {value.mode === "link" && value.republish === "no" && (
-        <p className="rounded-md bg-verify p-3 text-note" role="note">
+        <p className="notice-warn p-3 text-note" role="note">
           A link-only source is never published, so the values citing it stay hidden on the public site, and it cannot be made republishable later.
         </p>
       )}
@@ -283,7 +280,7 @@ function Details({ id, value, set, types, typeHint }: { id: string; value: Sourc
   const [open, setOpen] = useState(!!(value.record_type || value.title_ml || value.official_reference || value.page_count));
   if (!open) {
     return (
-      <Button type="button" variant="outline" size="back" className="h-10 gap-2 self-start justify-self-start px-4 md:col-span-2" onClick={() => setOpen(true)}>
+      <Button type="button" variant="outline" className="self-start justify-self-start md:col-span-2" onClick={() => setOpen(true)}>
         More details (optional)
         <ChevronDownIcon aria-hidden className="size-4" />
       </Button>
@@ -365,19 +362,19 @@ function ExistingSource({ value, set }: { value: SourceState; set: (p: Partial<S
 /** The picked source: title, details, a link to it and a way to pick another. */
 function SourceCard({ value, onChange }: { value: SourceState; onChange?: () => void }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border-2 border-foreground bg-card px-4 py-3 text-note">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-input bg-background px-3 py-2 text-note">
       <div className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
         <strong>{value.idLabel || value.id}</strong>
         {value.idDetail && <span className="text-row-meta text-muted-foreground">{value.idDetail}</span>}
       </div>
       <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="back" className="h-9 px-4">
+        <Button size="sm" asChild variant="ghost">
           <Link href={`/admin/record?id=${encodeURIComponent(value.id)}`} target="_blank" rel="noreferrer">
             View (new tab)
           </Link>
         </Button>
         {onChange && (
-          <Button type="button" variant="outline" size="back" className="h-9 px-4" onClick={onChange}>
+          <Button size="sm" type="button" variant="outline" onClick={onChange}>
             Change
           </Button>
         )}
@@ -416,12 +413,12 @@ function KnownLink({ url, onUse }: { url: string; onUse: (o: Option) => void }) 
   if (!known.data) return null;
   const o = sourceOption(known.data);
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-secondary px-4 py-3 text-note">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-secondary px-4 py-3 text-note">
       <span>
         Already in PAP: <strong>{o.label}</strong>
         {o.hint && <span className="block text-row-meta text-muted-foreground">{o.hint}</span>}
       </span>
-      <Button type="button" size="back" className="h-9 px-4" onClick={() => onUse(o)}>
+      <Button size="sm" type="button" onClick={() => onUse(o)}>
         Use this one
       </Button>
     </div>
@@ -496,11 +493,11 @@ function UploadSource({ value, set, reason, types }: { value: SourceState; set: 
         <ErrorNote error={error} />
         {checked && <p className="text-note">The file was checked. Storing it adds it to PAP as a source document, even if you then cancel this form.</p>}
         <div className="flex gap-2">
-          <Button type="button" variant={checked ? "outline" : "default"} size="back" className="h-10 px-4" disabled={busy} onClick={() => void send(true)}>
+          <Button type="button" variant={checked ? "outline" : "default"} disabled={busy} onClick={() => void send(true)}>
             {busy && !checked ? "Checking…" : "Check file"}
           </Button>
           {checked && (
-            <Button type="button" size="back" className="h-10 px-4" disabled={busy} onClick={() => void send(false)}>
+            <Button type="button" disabled={busy} onClick={() => void send(false)}>
               {busy ? "Storing…" : "Store file as the source"}
             </Button>
           )}

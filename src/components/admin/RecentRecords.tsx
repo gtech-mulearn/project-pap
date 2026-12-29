@@ -3,7 +3,7 @@
 import { HistoryIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 /** The last records opened in this browser (admin notes, guideline 2). Cleared on sign-out (AdminShell). */
@@ -51,15 +51,15 @@ export function RecentRecords() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-11 px-3 text-note" aria-label="Recently opened">
-          <HistoryIcon className="size-5" />
+        <Button variant="ghost" size="sm" aria-label="Recently opened">
+          <HistoryIcon className="size-4" />
           <span className="hidden desk:inline">Recent</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={12} className="w-72 border-2 border-border">
+      <DropdownMenuContent align="end" sideOffset={8} className="w-72 rounded-md shadow-lg">
         <DropdownMenuLabel>Recently opened</DropdownMenuLabel>
         {list.map((r) => (
-          <DropdownMenuItem key={r.id} asChild className="min-h-10 cursor-pointer">
+          <DropdownMenuItem key={r.id} asChild className="min-h-8 cursor-pointer">
             <Link href={`/admin/record?id=${encodeURIComponent(r.id)}`}>
               <span className="truncate">{r.label}</span>
             </Link>

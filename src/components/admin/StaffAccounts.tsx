@@ -1,20 +1,22 @@
 "use client";
 
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CopyIcon, KeyRoundIcon, LockOpenIcon, PlusIcon, RefreshCwIcon, SearchIcon, SmartphoneIcon, UserCheckIcon, UserXIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CopyIcon, KeyRoundIcon, LockOpenIcon, PlusIcon, RefreshCwIcon, SmartphoneIcon, UserCheckIcon, UserXIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
+import { Avatar, FilterTabs, PageHeader, SearchBox } from "./kit";
 import { cn } from "@/lib/utils";
 import { canAdmin, staff, type StaffGrant, type StaffRole, type StaffUser } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { initials } from "./ConsoleTopBar";
 import { DataTable, WIDE, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
 import { Picker } from "./Picker";
-import { Badge, Crumbs, ErrorNote, Labelled, Loading, Pager, Popup, REASON_MAX, inputClass } from "./parts";
+import { Badge, Crumbs, ErrorNote, Labelled, Pager, Popup, REASON_MAX, inputClass, Empty, choiceClass } from "./parts";
+import { useTabCounts } from "./useTabCounts";
+import { DetailSkeleton, LinesSkeleton, TableLoading } from "./Skeleton";
 
 /** GET /users/roles: the role and state choices (§28). */
 type RoleInfo = { code: StaffRole; label: string; description: string; national: boolean; requires_mfa: boolean };
@@ -83,35 +85,11 @@ export function StaffAccounts({ filters, user }: { filters: AccountFilters; user
   return user ? <AccountPage id={user} back={href(filters)} /> : <AccountList filters={filters} />;
 }
 
-function StatusTabs({ filters }: { filters: AccountFilters }) {
+function StatusTabs({ filters, listed }: { filters: AccountFilters; listed?: number }) {
   const codes = Object.keys(STATUS);
-  const counts = useQueries({
-    queries: codes.map((status) => {
-      const path = listPath({ ...filters, status, page: 1 }, 1);
-      return { queryKey: ["staff", "users", "count", path], queryFn: () => staff<UserPage>(path) };
-    }),
-  });
+  const counts = useTabCounts(["users"], codes.map((status) => ({ key: status, path: listPath({ ...filters, status, page: 1 }, 1), current: status === filters.status })), listed);
   return (
-    <nav aria-label="Status">
-      <ul className="flex flex-wrap gap-2">
-        {codes.map((code, i) => {
-          const current = code === filters.status;
-          const count = counts[i].data?.total;
-          return (
-            <li key={code}>
-              <Link
-                href={href({ ...filters, status: code, page: 1 })}
-                aria-current={current ? "page" : undefined}
-                className={cn("inline-flex h-10 items-center gap-2 rounded-full border-2 border-border px-4 text-note font-bold whitespace-nowrap", current ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}
-              >
-                {STATUS[code].label}
-                {count !== undefined && <span className={cn("font-normal tabular-nums", !current && "text-muted-foreground")}>{count.toLocaleString("en-IN")}</span>}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <FilterTabs label="Status" tabs={codes.map((code, i) => ({ key: code, label: STATUS[code].label, ...counts[i], current: code === filters.status, href: href({ ...filters, status: code, page: 1 }) }))} />
   );
 }
 
@@ -136,51 +114,30 @@ function AccountList({ filters }: { filters: AccountFilters }) {
   }, [past, router]);
 
   return (
-    <section className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Crumbs items={[{ label: "Staff accounts" }]} />
-          <h1 className="mt-1 text-district-name">Staff accounts</h1>
-          <p className="text-note text-muted-foreground">Who can sign in to the console, and what each person may do.</p>
-        </div>
-        <Button size="back" className="h-10 gap-2 px-4" onClick={() => setAdding(true)} disabled={choices.roles.length === 0}>
+    <section className="flex flex-col gap-4">
+      <PageHeader crumbs={[{ label: "Staff accounts" }]} title="Staff accounts" description="Who can sign in to the console, and what each person may do.">
+        <Button onClick={() => setAdding(true)} disabled={choices.roles.length === 0}>
           <PlusIcon aria-hidden className="size-4" />
           Add account
         </Button>
-      </div>
+      </PageHeader>
       <ErrorNote error={choices.error} />
       {adding && <AddAccount choices={choices} onClose={() => setAdding(false)} />}
-      <StatusTabs filters={filters} />
+      <StatusTabs filters={filters} listed={users.isPlaceholderData ? undefined : users.data?.total} />
       <div className="flex flex-wrap items-center gap-2">
-        <form role="search" className="relative w-full sm:w-72" onSubmit={(e) => (e.preventDefault(), go({ q: typed.trim() }))}>
-          <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-4 size-4 text-muted-foreground" />
-          <input
-            type="search"
-            aria-label="Search accounts by name or username"
-            placeholder="Search a name, then Enter"
-            className={cn(inputClass, "rounded-full pl-10 text-note focus-visible:-outline-offset-2")}
-            value={typed}
-            onChange={(e) => {
-              setTyped(e.target.value);
-              if (!e.target.value && filters.q) go({ q: "" }); // the box's own clear button
-            }}
-          />
-        </form>
+        <SearchBox label="Search accounts by name or username" placeholder="Search a name, then Enter" typed={typed} onTyped={setTyped} onSearch={(q) => q !== filters.q && go({ q })} />
         <Picker label="Role" pill value={filters.role} onChange={(role) => go({ role })} options={[{ value: "", label: "Every role" }, ...choices.roles.map((r) => ({ value: r.code as string, label: r.label }))]} />
       </div>
-      {users.isPending && <Loading />}
+      {users.isPending && <TableLoading />}
       <ErrorNote error={users.error} />
       {users.data && total === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-md border-2 border-border bg-card px-5 py-12 text-center">
-          <UsersIcon aria-hidden className="size-8 text-muted-foreground" />
-          <p className="text-brand">No accounts match</p>
-          <p className="text-note text-muted-foreground">Try another name, role or status.</p>
+        <Empty icon={UsersIcon} title="No accounts match" hint="Try another name, role or status.">
           {filtered && (
-            <Button variant="outline" size="back" className="mt-2 h-10 px-4" onClick={() => (setTyped(""), router.push("/admin/accounts"))}>
+            <Button variant="outline" onClick={() => (setTyped(""), router.push("/admin/accounts"))}>
               Show all accounts
             </Button>
           )}
-        </div>
+        </Empty>
       )}
       {list.length > 0 && (
         <DataTable
@@ -209,7 +166,7 @@ function AccountList({ filters }: { filters: AccountFilters }) {
                 <tr key={u.id} className="cursor-pointer" onClick={rowClick(() => router.push(link))}>
                   <td>
                     <span className="flex items-center gap-3">
-                      <Avatar user={u} />
+                      <Avatar name={u.display_name} muted={!u.is_active} />
                       <span className="min-w-0">
                         <Link href={link} className="font-bold break-words underline-offset-4 hover:underline">
                           {u.display_name}
@@ -244,23 +201,12 @@ function AccountList({ filters }: { filters: AccountFilters }) {
   );
 }
 
-function Avatar({ user, large }: { user: StaffUser; large?: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full border-2 border-border font-bold", large ? "size-14 text-brand" : "size-9 text-row-meta", user.is_active ? "bg-secondary" : "bg-background text-muted-foreground")}
-    >
-      {initials(user.display_name)}
-    </span>
-  );
-}
-
 function RoleChips({ roles, choices }: { roles: StaffGrant[]; choices: ChoiceHelpers }) {
   if (roles.length === 0) return <span className="text-muted-foreground">No role</span>;
   return (
     <span className="flex flex-wrap gap-1.5">
       {roles.map((g) => (
-        <span key={g.id} className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-0.5 text-row-meta whitespace-nowrap">
+        <span key={g.id} className="inline-flex items-center gap-1 rounded-xs bg-secondary px-1.5 text-row-meta whitespace-nowrap">
           <strong>{choices.roleLabel(g.role)}</strong> {choices.stateLabel(g.state)}
         </span>
       ))}
@@ -310,9 +256,9 @@ function AccountPage({ id, back }: { id: string; back: string }) {
 
   if (!user)
     return (
-      <section className="flex flex-col gap-5">
+      <section className="flex flex-col gap-4">
         <Crumbs items={[{ label: "Staff accounts", href: back }, { label: "Account" }]} />
-        {account.isPending && <Loading />}
+        {account.isPending && <DetailSkeleton />}
         <ErrorNote error={account.error} />
       </section>
     );
@@ -344,13 +290,13 @@ function AccountPage({ id, back }: { id: string; back: string }) {
   };
 
   return (
-    <section className="flex flex-col gap-5">
+    <section className="flex flex-col gap-4">
       <div>
         <Crumbs items={[{ label: "Staff accounts", href: back }, { label: name }]} />
         <div className="mt-2 flex flex-wrap items-center gap-4">
-          <Avatar user={user} large />
+          <Avatar name={user.display_name} muted={!user.is_active} large />
           <div className="min-w-0">
-            <h1 className="text-district-name break-words">
+            <h1 className="text-page-title break-words">
               {name}
               {self && <span className="text-note font-normal text-muted-foreground"> (you)</span>}
             </h1>
@@ -361,12 +307,12 @@ function AccountPage({ id, back }: { id: string; back: string }) {
         </div>
       </div>
       <ErrorNote error={choices.error} />
-      <div className="grid items-start gap-5 desk:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <section className="rounded-md border-2 border-border bg-card p-5">
+      <div className="grid items-start gap-4 desk:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <section className="rounded-md border border-border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-brand">Roles</h2>
-              <Button variant="outline" size="back" className="h-9 gap-2 px-4" onClick={() => setAddingRole(true)} disabled={!user.is_active || choices.roles.length === 0}>
+              <h2 className="text-panel-title">Roles</h2>
+              <Button size="sm" variant="outline" onClick={() => setAddingRole(true)} disabled={!user.is_active || choices.roles.length === 0}>
                 <PlusIcon aria-hidden className="size-4" />
                 Add role
               </Button>
@@ -375,7 +321,7 @@ function AccountPage({ id, back }: { id: string; back: string }) {
             {user.roles.length === 0 ? (
               <p className="mt-3 text-note text-muted-foreground">No role yet. Without one, {self ? "you" : name} can sign in but do nothing.</p>
             ) : (
-              <ul className="mt-3 divide-y-2 divide-line">
+              <ul className="mt-3 divide-y divide-line">
                 {user.roles.map((g) => (
                   <li key={g.id} className="flex items-center justify-between gap-3 py-3 last:pb-0">
                     <div className="min-w-0 text-note">
@@ -387,7 +333,7 @@ function AccountPage({ id, back }: { id: string; back: string }) {
                     {self && g.role === "admin" ? (
                       <span className="max-w-40 text-right text-row-meta text-muted-foreground">Only another admin can remove this</span>
                     ) : (
-                      <Button variant="outline" size="back" className="h-9 px-4" aria-label={`Remove the ${choices.roleLabel(g.role)} role, ${choices.stateLabel(g.state)}`} onClick={() => setAction(removeRole(g))}>
+                      <Button size="sm" variant="outline" aria-label={`Remove the ${choices.roleLabel(g.role)} role, ${choices.stateLabel(g.state)}`} onClick={() => setAction(removeRole(g))}>
                         Remove
                       </Button>
                     )}
@@ -398,9 +344,9 @@ function AccountPage({ id, back }: { id: string; back: string }) {
           </section>
           <AccountHistory id={id} choices={choices} />
         </div>
-        <div className="order-first flex flex-col gap-5 desk:order-none">
-          <section className="rounded-md border-2 border-border bg-card p-5 text-note">
-            <h2 className="text-brand">Sign-in</h2>
+        <div className="order-first flex flex-col gap-4 desk:order-none">
+          <section className="rounded-md border border-border bg-card p-4 text-note">
+            <h2 className="text-panel-title">Sign-in</h2>
             <dl className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 [&>dd]:text-right [&>dt]:text-muted-foreground">
               <dt>Last sign-in</dt>
               <dd>{when(user.last_sign_in_at)}</dd>
@@ -420,9 +366,9 @@ function AccountPage({ id, back }: { id: string; back: string }) {
               )}
             </dl>
           </section>
-          <section className="rounded-md border-2 border-border bg-card p-5">
-            <h2 className="text-brand">Account actions</h2>
-            <ul className="mt-1 divide-y-2 divide-line">
+          <section className="rounded-md border border-border bg-card p-4">
+            <h2 className="text-panel-title">Account actions</h2>
+            <ul className="mt-1 divide-y divide-line">
               {user.locked && (
                 <ActionRow
                   icon={LockOpenIcon}
@@ -486,7 +432,7 @@ function ActionRow({ icon: Icon, title, hint, danger, disabled, onClick }: { ico
   return (
     <li className="py-1.5 last:pb-0">
       <button type="button" disabled={disabled} onClick={onClick} className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent">
-        <Icon aria-hidden className={cn("size-5 shrink-0", danger && "text-destructive")} />
+        <Icon aria-hidden className={cn("size-4 shrink-0", danger && "text-destructive")} />
         <span>
           <span className={cn("block text-note font-bold", danger && "text-destructive")}>{title}</span>
           <span className="block text-row-meta text-muted-foreground">{hint}</span>
@@ -533,19 +479,19 @@ function Steps({ steps, confirm, summary, disabled, onCancel }: { steps: ReturnT
     <>
       <ErrorNote error={steps.error} />
       {previewed && (
-        <section aria-label="Preview" className="flex flex-col gap-2 rounded-md bg-secondary p-4 text-note">
+        <section aria-label="Preview" className="flex flex-col gap-2 rounded-sm bg-secondary p-4 text-note">
           <p className="font-bold">The server accepts this change. Nothing is saved yet.</p>
           {summary && <p>{summary}</p>}
           <label className="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={ticked} onChange={(e) => steps.setTicked(e.target.checked)} />I have checked this change
+            <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={ticked} onChange={(e) => steps.setTicked(e.target.checked)} />I have checked this change
           </label>
         </section>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" size="back" className="h-10 px-4" onClick={onCancel} disabled={busy}>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
-        <Button type="submit" size="back" className="h-10 px-4" disabled={busy || disabled || (previewed && !ticked)}>
+        <Button type="submit" disabled={busy || disabled || (previewed && !ticked)}>
           {busy ? (previewed ? "Saving…" : "Checking…") : previewed ? confirm : "Preview"}
         </Button>
       </div>
@@ -573,7 +519,7 @@ function ActionPopup({ action, onClose, onDone }: { action: Action; onClose: () 
   return (
     <Popup title={action.title} description={action.effect} busy={steps.busy} onClose={onClose}>
       <form className="flex flex-col gap-4" onSubmit={submit}>
-        {action.warning && <p className="rounded-md bg-verify p-3 text-note">{action.warning}</p>}
+        {action.warning && <p className="notice-warn p-3 text-note">{action.warning}</p>}
         {action.needsReason && <ReasonBox id="account-reason" value={reason} error={problem} onChange={(v) => (setReason(v), setProblem(undefined), steps.reset())} />}
         <Steps steps={steps} confirm={action.confirm} onCancel={onClose} />
       </form>
@@ -590,7 +536,7 @@ function RoleChoice({ id, choices, role, state, onChange }: { id: string; choice
         <legend className="mb-1 text-row-title font-bold">Role</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {choices.roles.map((r) => (
-            <label key={r.code} className={cn("flex cursor-pointer items-start gap-3 rounded-md border-2 p-3 text-note hover:bg-background", role === r.code ? "border-foreground bg-secondary" : "border-border")}>
+            <label key={r.code} className={choiceClass(role === r.code)}>
               <input
                 type="radio"
                 name={`${id}-role`}
@@ -643,7 +589,7 @@ function AddRole({ user, choices, run, onClose, onDone }: { user: StaffUser; cho
         }}
       >
         <RoleChoice id="add-role" choices={choices} role={pick.role} state={pick.state} onChange={(r, s) => (pick.set(r, s), steps.reset())} />
-        {held && <p className="rounded-md bg-verify p-3 text-note">{`${user.display_name} already has this role for ${choices.stateLabel(pick.state)}.`}</p>}
+        {held && <p className="notice-warn p-3 text-note">{`${user.display_name} already has this role for ${choices.stateLabel(pick.state)}.`}</p>}
         <ReasonBox id="add-role-reason" value={reason} error={problem} onChange={(v) => (setReason(v), setProblem(undefined), steps.reset())} />
         <Steps steps={steps} confirm="Add role" disabled={held || !pick.state} onCancel={onClose} summary={`${user.display_name} gets the ${role} role for ${choices.stateLabel(pick.state)}.`} />
       </form>
@@ -663,9 +609,9 @@ function AccountHistory({ id, choices }: { id: string; choices: ChoiceHelpers })
   });
   const events = history.data?.events ?? [];
   return (
-    <section className="rounded-md border-2 border-border bg-card p-5 text-note">
-      <h2 className="text-brand">History</h2>
-      {history.isPending && <Loading />}
+    <section className="rounded-md border border-border bg-card p-4 text-note">
+      <h2 className="text-panel-title">History</h2>
+      {history.isPending && <LinesSkeleton className="mt-3" />}
       <ErrorNote error={history.error} />
       {history.data && events.length === 0 && <p className="mt-3 text-muted-foreground">Nothing has happened to this account yet.</p>}
       {events.length > 0 && (
@@ -673,7 +619,7 @@ function AccountHistory({ id, choices }: { id: string; choices: ChoiceHelpers })
           {events.slice(0, limit).map((ev, i, shown) => (
             <li key={`${ev.at}-${i}`} className="relative flex gap-4 pb-4 last:pb-0">
               {i < shown.length - 1 && <span aria-hidden className="absolute top-3 bottom-0 left-[5px] w-0.5 bg-line" />}
-              <span aria-hidden className={cn("relative mt-1.5 size-3 shrink-0 rounded-full border-2 border-foreground", ev.by === null || ev.by === "system" ? "bg-card" : "bg-secondary")} />
+              <span aria-hidden className={cn("relative mt-1.5 size-3 shrink-0 rounded-full border border-foreground", ev.by === null || ev.by === "system" ? "bg-card" : "bg-secondary")} />
               <div className="min-w-0">
                 <p>
                   <strong>{ev.label}</strong>
@@ -690,7 +636,7 @@ function AccountHistory({ id, choices }: { id: string; choices: ChoiceHelpers })
         </ol>
       )}
       {events.length > limit && (
-        <Button variant="outline" size="back" className="mt-4 h-9 px-4" onClick={() => setLimit(limit + 20)}>
+        <Button size="sm" variant="outline" className="mt-4" onClick={() => setLimit(limit + 20)}>
           Show older
         </Button>
       )}
@@ -707,12 +653,10 @@ function AccountHistory({ id, choices }: { id: string; choices: ChoiceHelpers })
 function PasswordPopup({ title, password, name, onDone }: { title: string; password: string; name: string; onDone: () => void }) {
   return (
     <Popup title={title} description={`Give this temporary password to ${name} privately. It is shown only now; they choose their own at the next sign-in.`} busy onClose={onDone}>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-secondary p-4">
-        <code className="text-brand break-all select-all">{password}</code>
-        <Button
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-secondary p-4">
+        <code className="text-panel-title break-all select-all">{password}</code>
+        <Button size="sm"
           variant="outline"
-          size="back"
-          className="h-9 gap-2 px-4"
           onClick={() =>
             navigator.clipboard.writeText(password).then(
               () => toast.success("Password copied."),
@@ -724,7 +668,7 @@ function PasswordPopup({ title, password, name, onDone }: { title: string; passw
           Copy
         </Button>
       </div>
-      <Button size="back" className="h-10 self-end px-4" onClick={onDone}>
+      <Button className="self-end" onClick={onDone}>
         I have saved it
       </Button>
     </Popup>
@@ -771,7 +715,7 @@ function AddAccount({ choices, onClose }: { choices: ChoiceHelpers; onClose: () 
         <Labelled id="acc-password" label="Temporary password" hint="You see it once more after saving. They choose their own at the first sign-in.">
           <div className="flex gap-2">
             <input id="acc-password" className={cn(inputClass, "min-w-0 font-mono")} autoComplete="new-password" value={form.password} onChange={(e) => set("password", e.target.value)} />
-            <Button type="button" variant="outline" size="back" className="h-10 shrink-0 gap-2 px-4" onClick={() => set("password", generatePassword())}>
+            <Button type="button" variant="outline" className="shrink-0" onClick={() => set("password", generatePassword())}>
               <RefreshCwIcon aria-hidden className="size-4" />
               New
             </Button>

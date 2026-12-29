@@ -1,20 +1,22 @@
 "use client";
 
-import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
-import { CheckIcon, CircleCheckIcon, PencilIcon, PlusIcon, SearchIcon, UsersIcon } from "lucide-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { CheckIcon, CircleCheckIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
+import { Avatar, FilterTabs, PageHeader, Panel, SearchBox } from "./kit";
 import { cn } from "@/lib/utils";
 import { canEdit, canVerify, formText, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { splitLabel } from "./catalogue";
-import { initials } from "./ConsoleTopBar";
-import { DataTable, WIDE, rowClick } from "./DataTable";
+import { DataTable, WIDE, WIDEST, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
 import { Picker } from "./Picker";
-import { Badge, Crumbs, ErrorNote, Loading, Pager, inputClass, kindCrumbs } from "./parts";
+import { Badge, Crumbs, ErrorNote, Pager, kindCrumbs, Empty } from "./parts";
+import { useTabCounts } from "./useTabCounts";
+import { DetailSkeleton, PanelsSkeleton, TableLoading } from "./Skeleton";
 
 type Ref = { id: string; label: string | null };
 type Counts = { verified: number; not_verified: number };
@@ -126,8 +128,8 @@ const missingName = (s: string) => {
 function Meter({ label, value, max, text }: { label: string; value: number; max: number; text: ReactNode }) {
   return (
     <div className="flex min-w-28 flex-col gap-1">
-      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={`${value} of ${max}`} className="h-2.5 w-full overflow-hidden rounded-full border border-border bg-background">
-        <div className="h-full bg-foreground" style={{ width: `${max ? (100 * value) / max : 0}%` }} />
+      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={`${value} of ${max}`} className="h-1.5 w-full overflow-hidden rounded-xs bg-muted">
+        <div className="h-full bg-badge-done-fg" style={{ width: `${max ? (100 * value) / max : 0}%` }} />
       </div>
       <span className="text-row-meta text-muted-foreground">{text}</span>
     </div>
@@ -136,7 +138,7 @@ function Meter({ label, value, max, text }: { label: string; value: number; max:
 
 function Done({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 align-middle whitespace-nowrap">
       <CheckIcon aria-hidden className="size-4" />
       {children}
     </span>
@@ -156,35 +158,15 @@ export function PeopleList({ search, id }: { search: PeopleSearch; id?: string }
   return id ? <PersonDetail id={id} back={href(search)} /> : <PeopleTable search={search} />;
 }
 
-function ViewTabs({ search }: { search: PeopleSearch }) {
+function ViewTabs({ search, listed }: { search: PeopleSearch; listed?: number }) {
   const codes = Object.keys(VIEWS);
-  const counts = useQueries({
-    queries: codes.map((view) => {
-      const params = peopleParams(viewFilters({ q: search.q, view, sort: "", page: 1 }), 1).toString();
-      return { queryKey: ["staff", "people", "count", params], staleTime: 60_000, queryFn: () => staff<Table>(`people?${params}`) };
-    }),
-  });
+  const counts = useTabCounts(
+    ["people"],
+    codes.map((view) => ({ key: view, path: `people?${peopleParams(viewFilters({ q: search.q, view, sort: "", page: 1 }), 1)}`, current: view === search.view })),
+    listed,
+  );
   return (
-    <nav aria-label="Which people">
-      <ul className="flex flex-wrap gap-2">
-        {codes.map((code, i) => {
-          const current = code === search.view;
-          const count = counts[i].data?.total;
-          return (
-            <li key={code}>
-              <Link
-                href={href({ ...search, view: code, page: 1 })}
-                aria-current={current ? "page" : undefined}
-                className={cn("inline-flex h-10 items-center gap-2 rounded-full border-2 border-border px-4 text-note font-bold whitespace-nowrap", current ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}
-              >
-                {VIEWS[code].label}
-                {count !== undefined && <span className={cn("font-normal tabular-nums", !current && "text-muted-foreground")}>{num(count)}</span>}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <FilterTabs label="Which people" tabs={codes.map((code, i) => ({ key: code, label: VIEWS[code].label, ...counts[i], current: code === search.view, href: href({ ...search, view: code, page: 1 }) }))} />
   );
 }
 
@@ -206,16 +188,10 @@ function PeopleTable({ search }: { search: PeopleSearch }) {
   }, [past, router]);
 
   return (
-    <section className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Crumbs items={kindCrumbs(undefined, "person")} />
-          <h1 className="mt-1 text-district-name">People</h1>
-          <p className="text-note text-muted-foreground">Everyone on record, with what is missing and what still needs a checker.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <section className="flex flex-col gap-4">
+      <PageHeader crumbs={kindCrumbs(undefined, "person")} title="People" description="Everyone on record, with what is missing and what still needs a checker.">
           {canVerify(me) && (
-            <Button asChild variant="outline" size="back" className="h-10 gap-2 px-4">
+            <Button asChild variant="outline">
               <Link href="/admin/queue?kind=person">
                 <CircleCheckIcon aria-hidden className="size-4" />
                 Verify people
@@ -223,46 +199,29 @@ function PeopleTable({ search }: { search: PeopleSearch }) {
             </Button>
           )}
           {canEdit(me) && (
-            <Button asChild size="back" className="h-10 gap-2 px-4">
+            <Button asChild>
               <Link href="/admin/new?kind=person">
                 <PlusIcon aria-hidden className="size-4" />
                 Add person
               </Link>
             </Button>
           )}
-        </div>
-      </div>
-      <ViewTabs search={search} />
+      </PageHeader>
+      <ViewTabs search={search} listed={table.isPlaceholderData ? undefined : table.data?.total} />
       <div className="flex flex-wrap items-center gap-2">
-        <form role="search" className="relative w-full sm:w-80" onSubmit={(e) => (e.preventDefault(), go({ q: typed.trim() }))}>
-          <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-4 size-4 text-muted-foreground" />
-          <input
-            type="search"
-            aria-label="Search people by name, in English or Malayalam"
-            placeholder="Search a name, then Enter"
-            className={cn(inputClass, "rounded-full pl-10 text-note focus-visible:-outline-offset-2")}
-            value={typed}
-            onChange={(e) => {
-              setTyped(e.target.value);
-              if (!e.target.value && search.q) go({ q: "" }); // the box's own clear button
-            }}
-          />
-        </form>
+        <SearchBox label="Search people by name, in English or Malayalam" placeholder="Search a name, then Enter" typed={typed} onTyped={setTyped} onSearch={(q) => q !== search.q && go({ q })} />
         <Picker label="Order" pill value={search.sort} onChange={(sort) => go({ sort })} options={SORTS} />
       </div>
-      {table.isPending && <Loading />}
+      {table.isPending && <TableLoading />}
       <ErrorNote error={table.error} />
       {table.data && total === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-md border-2 border-border bg-card px-5 py-12 text-center">
-          <UsersIcon aria-hidden className="size-8 text-muted-foreground" />
-          <p className="text-brand">No people match</p>
-          <p className="text-note text-muted-foreground">Try another name, or another button above.</p>
+        <Empty icon={UsersIcon} title="No people match" hint="Try another name, or another button above.">
           {(search.q || search.view) && (
-            <Button variant="outline" size="back" className="mt-2 h-10 px-4" onClick={() => (setTyped(""), router.push("/admin/people"))}>
+            <Button variant="outline" onClick={() => (setTyped(""), router.push("/admin/people"))}>
               Show everyone
             </Button>
           )}
-        </div>
+        </Empty>
       )}
       {rows.length > 0 && (
         <DataTable
@@ -276,10 +235,10 @@ function PeopleTable({ search }: { search: PeopleSearch }) {
                 Details
               </th>
               <th scope="col">Verified</th>
-              <th scope="col" className={cn(WIDE, "text-right")}>
+              <th scope="col" className={cn(WIDEST, "text-right")}>
                 Office terms
               </th>
-              <th scope="col" className={cn(WIDE, "text-right")}>
+              <th scope="col" className={cn(WIDEST, "text-right")}>
                 Elections
               </th>
             </tr>
@@ -333,18 +292,7 @@ function PeopleTable({ search }: { search: PeopleSearch }) {
 }
 
 function Count({ n }: { n: number | undefined }) {
-  return <td className={cn(WIDE, "text-right tabular-nums", !n && "text-muted-foreground")}>{n ?? "–"}</td>;
-}
-
-function Avatar({ name, muted, large }: { name: string; muted?: boolean; large?: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full border-2 border-border font-bold", large ? "size-14 text-brand" : "size-9 text-row-meta", muted ? "bg-background text-muted-foreground" : "bg-secondary")}
-    >
-      {initials(name)}
-    </span>
-  );
+  return <td className={cn(WIDEST, "text-right tabular-nums", !n && "text-muted-foreground")}>{n ?? "–"}</td>;
 }
 
 /** One person (GET /staff/v1/people/{id}): sections, affidavits, official IDs, merges and the values still showing ?. */
@@ -354,18 +302,6 @@ const usePerson = (id: string) =>
     queryFn: () => staff<Detail>(`people/${encodeURIComponent(id)}`),
   });
 
-function Card({ title, count, children, className }: { title: string; count?: number; children: ReactNode; className?: string }) {
-  return (
-    <section className={cn("rounded-md border-2 border-border bg-card p-5 text-note", className)}>
-      <h2 className="flex items-center gap-2 text-brand">
-        {title}
-        {count !== undefined && <span className="text-note font-normal text-muted-foreground tabular-nums">{num(count)}</span>}
-      </h2>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
-
 function DetailsMeter({ c }: { c: Completeness }) {
   return (
     <>
@@ -373,7 +309,7 @@ function DetailsMeter({ c }: { c: Completeness }) {
       {c.missing.length > 0 && (
         <ul aria-label="Missing" className="mt-3 flex flex-wrap gap-1.5">
           {c.missing.map((m) => (
-            <li key={m.item} className="rounded-full bg-verify px-2.5 py-0.5 text-row-meta">
+            <li key={m.item} className="rounded-xs bg-secondary px-1.5 text-row-meta">
               No {missingName(m.label)}
             </li>
           ))}
@@ -390,28 +326,29 @@ const VerifiedMeter = ({ c }: { c: Counts }) => {
 /** The two bars at the top of a person's record page (N10); nothing while loading or if it fails. */
 export function PersonBars({ id }: { id: string }) {
   const q = usePerson(id);
+  if (q.isPending) return <PanelsSkeleton label="Loading what is missing…" />;
   if (!q.data) return null;
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      <Card title="Details">
+    <div className="grid gap-4 md:grid-cols-2">
+      <Panel title="Details">
         <DetailsMeter c={q.data.completeness} />
-      </Card>
-      <Card title="Verified">
+      </Panel>
+      <Panel title="Verified">
         <VerifiedMeter c={q.data.verification} />
-      </Card>
+      </Panel>
     </div>
   );
 }
 
 function RecordRows({ rows }: { rows: Row[] }) {
   return (
-    <ul className="divide-y-2 divide-line">
+    <ul className="divide-y divide-line">
       {rows.map((r) => (
         <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0">
           <Link href={recordHref(r.id)} className="min-w-0 break-words underline-offset-4 hover:underline">
             {rowName(r)}
           </Link>
-          {r.withdrawn ? <Badge tone="bad">Withdrawn</Badge> : !!r.verification?.not_verified && <span className="rounded-full bg-verify px-2.5 py-0.5 text-row-meta whitespace-nowrap">{r.verification.not_verified} to verify</span>}
+          {r.withdrawn ? <Badge tone="bad">Withdrawn</Badge> : !!r.verification?.not_verified && <span className="rounded-xs bg-verify px-1.5 text-row-meta font-bold text-foreground whitespace-nowrap">{r.verification.not_verified} to verify</span>}
         </li>
       ))}
     </ul>
@@ -426,8 +363,8 @@ function WaitingCard({ d }: { d: Detail }) {
   const kinds = new Map(d.sections.map((s) => [s.kind, splitLabel(s.label).name]));
   if (groups.length === 0) return null;
   return (
-    <Card title="Waiting for a checker" count={d.verification.waiting.length}>
-      <ul className="divide-y-2 divide-line">
+    <Panel title="Waiting for a checker" count={d.verification.waiting.length}>
+      <ul className="divide-y divide-line">
         {(all ? groups : groups.slice(0, GROUPS_SHOWN)).map((g) => (
           <li key={g.record} className="py-3 first:pt-0 last:pb-0">
             <Link href={recordHref(g.record)} className="font-bold break-words underline-offset-4 hover:underline">
@@ -446,11 +383,11 @@ function WaitingCard({ d }: { d: Detail }) {
         ))}
       </ul>
       {groups.length > GROUPS_SHOWN && (
-        <Button variant="outline" size="back" className="mt-4 h-9 px-4" onClick={() => setAll(!all)}>
+        <Button size="sm" variant="outline" className="mt-4" onClick={() => setAll(!all)}>
           {all ? "Show less" : `Show ${groups.length - GROUPS_SHOWN} more`}
         </Button>
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -460,9 +397,9 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
   const crumbs = kindCrumbs(undefined, "person").map((c) => (c.href ? { ...c, href: back } : c));
   if (!q.data)
     return (
-      <section className="flex flex-col gap-5">
+      <section className="flex flex-col gap-4">
         <Crumbs items={[...crumbs, { label: "Person" }]} />
-        {q.isPending && <Loading />}
+        {q.isPending && <DetailSkeleton />}
         <ErrorNote error={q.error} />
       </section>
     );
@@ -474,14 +411,14 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
   const none = [...d.sections.filter((s) => s.rows.length === 0).map((s) => splitLabel(s.label).name), ...(d.affidavits.length ? [] : ["Affidavit"])];
   const { merged_into: into, merged_from: from } = d.merges;
   return (
-    <section className="flex flex-col gap-5">
+    <section className="flex flex-col gap-4">
       <div>
         <Crumbs items={[...crumbs, { label: name }]} />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
             <Avatar name={p.label ?? ""} large muted={!d.published} />
             <div className="min-w-0">
-              <h1 className="text-district-name break-words">{name}</h1>
+              <h1 className="text-page-title break-words">{name}</h1>
               <p className="flex flex-wrap items-center gap-2 text-note text-muted-foreground">
                 {ml && <span lang="ml">{ml}</span>}
                 <Badge tone={d.published ? "ok" : "muted"}>{d.published ? "On the public site" : "Not on the public site"}</Badge>
@@ -489,7 +426,7 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
               </p>
             </div>
           </div>
-          <Button asChild size="back" className="h-10 gap-2 px-4">
+          <Button asChild>
             <Link href={recordHref(p.id)}>
               <PencilIcon aria-hidden className="size-4" />
               {canEdit(me) ? "Edit record" : "Open record"}
@@ -497,19 +434,19 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
           </Button>
         </div>
       </div>
-      {d.redirected_from && <p className="rounded-md bg-verify p-3 text-note">The person you opened was merged into this one.</p>}
-      <div className="grid items-start gap-5 desk:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-5">
+      {d.redirected_from && <p className="notice-warn p-3 text-note">The person you opened was merged into this one.</p>}
+      <div className="grid items-start gap-4 desk:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-4">
           <WaitingCard d={d} />
           {filled.map((s) => (
-            <Card key={`${s.kind}/${s.via}`} title={splitLabel(s.label).name} count={s.count}>
+            <Panel key={`${s.kind}/${s.via}`} title={splitLabel(s.label).name} count={s.count}>
               <RecordRows rows={s.rows} />
-            </Card>
+            </Panel>
           ))}
           {d.affidavits.length > 0 && (
-            <Card title="Affidavit" count={d.affidavits.length}>
+            <Panel title="Affidavit" count={d.affidavits.length}>
               <RecordRows rows={d.affidavits} />
-            </Card>
+            </Panel>
           )}
           {none.length > 0 && (
             <p className="text-note text-muted-foreground">
@@ -517,15 +454,15 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
             </p>
           )}
         </div>
-        <div className="order-first flex min-w-0 flex-col gap-5 desk:order-none">
-          <Card title="Details">
+        <div className="order-first flex min-w-0 flex-col gap-4 desk:order-none">
+          <Panel title="Details">
             <DetailsMeter c={d.completeness} />
-          </Card>
-          <Card title="Verified">
+          </Panel>
+          <Panel title="Verified">
             <VerifiedMeter c={d.verification} />
-          </Card>
+          </Panel>
           {d.external_ids.length > 0 && (
-            <Card title="Official IDs">
+            <Panel title="Official IDs">
               <dl className="flex flex-col gap-3">
                 {d.external_ids.map((x) => (
                   <div key={x.id}>
@@ -539,10 +476,10 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
                   </div>
                 ))}
               </dl>
-            </Card>
+            </Panel>
           )}
           {(into || from.length > 0) && (
-            <Card title="Merges">
+            <Panel title="Merges">
               <ul className="flex flex-col gap-2">
                 {into && (
                   <li>
@@ -561,7 +498,7 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
                   </li>
                 ))}
               </ul>
-            </Card>
+            </Panel>
           )}
         </div>
       </div>

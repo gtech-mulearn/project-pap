@@ -5,7 +5,8 @@ import { ChevronDownIcon, ExternalLinkIcon, FilterIcon, LayoutGridIcon } from "l
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
+import { FilterTabs, PageHeader } from "./kit";
 import { canVerify, isoToDmy, recordPath, staff, type RecordDetail } from "@/lib/staff/client";
 import { cn } from "@/lib/utils";
 import { useMe } from "./AdminShell";
@@ -14,8 +15,9 @@ import { useOverview } from "./Dashboard";
 import { DataTable, WIDE } from "./DataTable";
 import { FieldInput } from "./FieldInput";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
-import { Crumbs, ErrorNote, Loading, Pager, Popup, SelectionBar, recordTitle, useKinds, useRecordTitle } from "./parts";
-import { shownText } from "./RecordView";
+import { ErrorNote, Pager, Popup, SelectionBar, recordTitle, useKinds, useRecordTitle, Empty } from "./parts";
+import { shownText } from "./shownText";
+import { LinesSkeleton, TableLoading } from "./Skeleton";
 
 type Queue = { more: boolean; records: { id: string; kind: string; unverified: number; waiting_since: string }[] };
 
@@ -184,37 +186,32 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
   const tickedHere = items.filter((it) => ticked.has(it.id)).length;
 
   return (
-    <section className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Crumbs items={[{ label: "To verify" }]} />
-          <h1 className="mt-1 text-district-name">To verify</h1>
-          <p className="text-note text-muted-foreground">{checker ? "Press Verify to see a record's new values, compare them with the source, then confirm." : "Records with values a checker still has to confirm."}</p>
-        </div>
+    <section className="flex flex-col gap-4">
+      <PageHeader crumbs={[{ label: "To verify" }]} title="To verify" description={checker ? "Press Verify to see a record's new values, compare them with the source, then confirm." : "Records with values a checker still has to confirm."}>
         {/* "Every record waiting" is the whole kind on the server: hidden while filtered, so it never verifies more than is shown. */}
         {checker && total > 0 && filterCount === 0 && (
-          <Button type="button" variant="outline" className="h-10 px-5 text-note" disabled={busy} onClick={() => void send("all", true)}>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => void send("all", true)}>
             {kind ? `Verify every ${name(kind).toLowerCase()}` : "Verify everything"}
           </Button>
         )}
-      </div>
+      </PageHeader>
 
       <KindTabs kind={kind} />
 
       {kind && refFields.length > 0 && (
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="back" className="h-10 px-4" aria-expanded={filtersOpen} aria-controls="queue-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+            <Button type="button" variant="outline" aria-expanded={filtersOpen} aria-controls="queue-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
               <FilterIcon className="size-4" />
               Filters{filterCount > 0 && ` (${filterCount})`}
             </Button>
             {filterCount > 0 && (
-              <Button type="button" variant="ghost" size="back" className="h-10 px-4" onClick={() => filter({})}>
+              <Button type="button" variant="ghost" onClick={() => filter({})}>
                 Clear filters
               </Button>
             )}
           </div>
-          <fieldset id="queue-filters" hidden={!filtersOpen} className="rounded-md border-2 border-border bg-card p-5">
+          <fieldset id="queue-filters" hidden={!filtersOpen} className="rounded-md border border-border bg-card p-4">
             <legend className="sr-only">Only records linked to</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               {refFields.map((f) => (
@@ -236,18 +233,16 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
 
       <div ref={outcome} className="empty:hidden">
         {result && (
-          <div className="rounded-md border-2 border-border bg-badge-done-bg p-4">
+          <div className="notice-ok p-3">
             <VerifyReport answer={result} names={names} />
           </div>
         )}
         <ErrorNote error={error} />
       </div>
       <ErrorNote error={source.error} />
-      {source.isPending && <Loading />}
+      {source.isPending && <TableLoading />}
       {source.data && total === 0 && (
-        <p className="rounded-md border-2 border-border bg-card p-8 text-center text-note">
-          {filterCount ? "No waiting record matches these filters." : "Nothing is waiting here: every value is verified."}
-        </p>
+        <Empty title={filterCount ? "No waiting record matches these filters." : "Nothing is waiting here: every value is verified."} />
       )}
       {source.data && total > 0 && (
         <DataTable
@@ -305,7 +300,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
                           {!kind && <span className="block text-row-meta text-muted-foreground">{name(it.kind)}</span>}
                         </td>
                         <td className="text-right">
-                          <span className="inline-flex min-w-9 justify-center rounded-full bg-verify px-2.5 py-0.5 font-bold tabular-nums">{num(it.unverified)}</span>
+                          <span className="inline-flex min-w-7 justify-center rounded-xs bg-verify px-1.5 font-bold tabular-nums">{num(it.unverified)}</span>
                         </td>
                         {!kind && (
                           <td className={cn(WIDE, "whitespace-nowrap text-muted-foreground")} title={it.waitingSince && `Since ${isoToDmy(it.waitingSince.slice(0, 10))}`}>
@@ -320,7 +315,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
                         </td>
                         {checker && (
                           <td className="text-right">
-                            <Button type="button" size="back" className="h-9 px-4" aria-label={`Verify ${it.label ?? it.id}`} disabled={busy} onClick={() => setOne(it)}>
+                            <Button size="sm" variant="outline" type="button" aria-label={`Verify ${it.label ?? it.id}`} disabled={busy} onClick={() => setOne(it)}>
                               Verify
                             </Button>
                           </td>
@@ -334,7 +329,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
 
       {checker && ticked.size > 0 && (
         <SelectionBar count={ticked.size} max={VERIFY_MAX} busy={busy} onClear={() => setTicked(new Map())}>
-          <Button type="button" size="back" className="h-9 px-4" disabled={busy || ticked.size > VERIFY_MAX} onClick={() => void send("items", true)}>
+          <Button size="sm" type="button" disabled={busy || ticked.size > VERIFY_MAX} onClick={() => void send("items", true)}>
             {busy ? "Checking…" : "Verify selected"}
           </Button>
         </SelectionBar>
@@ -378,34 +373,17 @@ function KindTabs({ kind }: { kind: string }) {
   const offered = counted ?? (overview.error ? (kinds.data ?? []).map((k) => ({ code: k.kind, label: k.label, waiting: null })) : []);
   const tabs = offered.filter((k) => k.waiting !== 0 || k.code === kind).sort((a, b) => (b.waiting ?? 0) - (a.waiting ?? 0));
   const main = mainTabs(tabs, kind);
-  const tab = (code: string, label: string, waiting: number | null | undefined) => (
-    <li key={code}>
-      <Link
-        href={code ? `/admin/queue?kind=${encodeURIComponent(code)}` : "/admin/queue"}
-        aria-current={code === kind ? "page" : undefined}
-        className={cn("inline-flex h-10 items-center gap-2 rounded-full border-2 border-border px-4 text-note font-bold whitespace-nowrap", code === kind ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}
-      >
-        {label}
-        {waiting != null && <span className={cn("font-normal tabular-nums", code !== kind && "text-muted-foreground")}>{num(waiting)}</span>}
-      </Link>
-    </li>
-  );
+  const tab = (code: string, label: string, count: number | null | undefined) => ({ key: code || "all", label, count, current: code === kind, href: code ? `/admin/queue?kind=${encodeURIComponent(code)}` : "/admin/queue" });
   return (
-    <nav aria-label="Kind of record">
-      <ul className="flex flex-wrap gap-2">
-        {tab("", "All", overview.data?.totals.unverified_values)}
-        {(all ? tabs : main).map((k) => tab(k.code, splitLabel(k.label).name, k.waiting))}
-        {main.length < tabs.length && (
-          <li>
-            <Button type="button" variant="outline" className="h-10 gap-2 bg-secondary px-4 text-note hover:bg-verify" aria-expanded={all} onClick={() => setAll(!all)}>
-              <LayoutGridIcon className="size-4" />
-              {all ? "Show less" : `${tabs.length - main.length} more`}
-              <ChevronDownIcon className={cn("size-4 transition-transform motion-reduce:transition-none", all && "rotate-180")} />
-            </Button>
-          </li>
-        )}
-      </ul>
-    </nav>
+    <FilterTabs label="Kind of record" wrap={all} tabs={[{ ...tab("", "All", overview.data?.totals.unverified_values), counting: overview.isPending }, ...(all ? tabs : main).map((k) => tab(k.code, splitLabel(k.label).name, k.waiting))]}>
+      {main.length < tabs.length && (
+        <Button type="button" variant="outline" size="sm" className="ml-2" aria-expanded={all} onClick={() => setAll(!all)}>
+          <LayoutGridIcon className="size-4" />
+          {all ? "Show less" : `${tabs.length - main.length} more`}
+          <ChevronDownIcon className={cn("size-4 transition-transform motion-reduce:transition-none", all && "rotate-180")} />
+        </Button>
+      )}
+    </FilterTabs>
   );
 }
 
@@ -477,11 +455,11 @@ export function VerifyOne({ item, kindName, onRecord, onClose, onVerified }: { i
   const refused = verify.data?.verified_records === 0 ? (verify.data.skipped[0]?.message ?? "Nothing was verified.") : null;
   return (
     <Popup title={title} description={`${kindName}. Compare each value with its source${waiting.length > 1 ? " and untick any you are not sure of" : ""}.`} busy={verify.isPending} onClose={onClose}>
-      {record.isPending && <Loading />}
+      {record.isPending && <LinesSkeleton lines={5} />}
       <ErrorNote error={record.error} />
       {record.data && waiting.length === 0 && <p className="text-note">Nothing is waiting on this record any more.</p>}
       {waiting.length > 0 && (
-        <dl className="flex flex-col divide-y-2 divide-line rounded-sm border-2 border-line px-4 text-note">
+        <dl className="flex flex-col divide-y divide-line rounded-sm border border-line px-4 text-note">
           {waiting.map((f) => {
             const before = replacedValue(f);
             return (
@@ -491,7 +469,7 @@ export function VerifyOne({ item, kindName, onRecord, onClose, onVerified }: { i
                     <label className="flex w-fit cursor-pointer items-center gap-2">
                       <input
                         type="checkbox"
-                        className="size-5 shrink-0 cursor-pointer accent-foreground"
+                        className="size-4 shrink-0 cursor-pointer accent-foreground"
                         disabled={verify.isPending}
                         checked={!left.has(f.key)}
                         onChange={(e) => {
@@ -605,7 +583,7 @@ export function useBulkVerify(onDone: () => Promise<void>) {
 /** A bulk verify preview with its Confirm and Cancel buttons. */
 export function VerifyPreview({ preview, busy, onConfirm, onCancel }: { preview: VerifyAnswer; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
   return (
-    <section aria-label="Preview" className="flex flex-col gap-2 rounded-md border-2 border-foreground p-3 text-note">
+    <section aria-label="Preview" className="flex flex-col gap-2 rounded-sm border border-input bg-background p-3 text-note">
       <p className="font-bold">Preview: nothing is saved yet.</p>
       <VerifyReport answer={preview} />
       <div className="flex gap-2">

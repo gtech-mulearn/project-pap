@@ -1,11 +1,12 @@
 "use client";
 
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, FilterIcon, FolderOpenIcon, PencilIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, FilterIcon, FolderOpenIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
+import { FilterTabs, PageHeader, SearchBox } from "./kit";
 import { formatCount, formatPaise } from "@/lib/api/format";
 import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -17,8 +18,10 @@ import { optionLabel } from "./FieldInput";
 import { DataTable, WIDE, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
 import { Picker } from "./Picker";
-import { Badge, Crumbs, ErrorNote, Loading, Pager, SelectionBar, inputClass, kindCrumbs, useKinds } from "./parts";
+import { Badge, ErrorNote, Pager, SelectionBar, kindCrumbs, useKinds, Empty } from "./parts";
 import { ConfirmVerify, VERIFY_MAX, VerifyOne, VerifyReport, toVerify, useBulkVerify, type ToVerify } from "./UnverifiedQueue";
+import { useTabCounts } from "./useTabCounts";
+import { PageSkeleton, TableLoading } from "./Skeleton";
 
 /** One value of a table row (GET /kinds/{kind}/records). `verified` is null for values that are part of the record's ID. */
 type Cell = { value: unknown; label?: string; verified?: boolean | null; claim_id?: string; source?: string };
@@ -242,7 +245,7 @@ export function RecordFinder({ kind }: { kind: string }) {
     router.push(addressWith(changes), { scroll: false });
   };
 
-  if (kinds.isPending) return <Loading />;
+  if (kinds.isPending) return <PageSkeleton />;
   if (kinds.error) return <ErrorNote error={kinds.error} />;
   const spec = kinds.data.find((k) => k.kind === kind);
   if (!spec) {
@@ -311,46 +314,24 @@ export function RecordFinder({ kind }: { kind: string }) {
   };
 
   return (
-    <section className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <Crumbs items={kindCrumbs(kinds.data, kind)} />
-          <h1 className="mt-1 text-district-name">{name}</h1>
-          <p className="max-w-2xl text-note text-muted-foreground">
-            {note && `${note.charAt(0).toUpperCase()}${note.slice(1)}. `}
-            <WhereAdded kind={kind} label={label} canCreate={spec.can_create} />
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <section className="flex flex-col gap-4">
+      <PageHeader crumbs={kindCrumbs(kinds.data, kind)} title={name} description={<>{note && `${note.charAt(0).toUpperCase()}${note.slice(1)}. `}
+            <WhereAdded kind={kind} label={label} canCreate={spec.can_create} /></>}>
           <CsvTransfer kind={kind} filters={filters} canImport={canImport(me)} />
           {canAdd && (
-            <Button asChild size="back" className="h-10 gap-2 px-4">
+            <Button asChild>
               <Link href={`/admin/new?kind=${encodeURIComponent(kind)}`}>
                 <PlusIcon aria-hidden className="size-4" />
                 Add {label}
               </Link>
             </Button>
           )}
-        </div>
-      </div>
+      </PageHeader>
 
-      <ViewTabs path={path} filters={filters} hrefOf={(v) => addressWith({ unverified: "", withdrawn: "", ...(v.key && { [v.key]: v.value }) })} onGo={() => setTicked(new Map())} />
+      <ViewTabs kind={kind} path={path} filters={filters} listed={table.isPlaceholderData ? undefined : table.data?.total} hrefOf={(v) => addressWith({ unverified: "", withdrawn: "", ...(v.key && { [v.key]: v.value }) })} onGo={() => setTicked(new Map())} />
 
       <div className="flex flex-wrap items-center gap-2">
-        <form role="search" className="relative w-full sm:w-80" onSubmit={(e) => (e.preventDefault(), go({ q: typed.trim() }))}>
-          <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-4 size-4 text-muted-foreground" />
-          <input
-            type="search"
-            aria-label={`Search ${label}`}
-            placeholder="Search, then Enter"
-            className={cn(inputClass, "rounded-full pl-10 text-note focus-visible:-outline-offset-2")}
-            value={typed}
-            onChange={(e) => {
-              setTyped(e.target.value);
-              if (!e.target.value && address.get("q")) go({ q: "" }); // the box's own clear button
-            }}
-          />
-        </form>
+        <SearchBox label={`Search ${label}`} placeholder="Search, then Enter" typed={typed} onTyped={setTyped} onSearch={(q) => q !== (address.get("q") ?? "") && go({ q })} />
         {shownFields.map((f) => (
           <Picker
             key={f.key}
@@ -365,19 +346,19 @@ export function RecordFinder({ kind }: { kind: string }) {
           />
         ))}
         {hidden > 0 && (
-          <Button type="button" variant="outline" size="back" className="h-10 gap-2 bg-secondary px-4 hover:bg-verify" aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}>
+          <Button type="button" variant="outline" aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}>
             <FilterIcon aria-hidden className="size-4" />
             {moreFilters ? "Fewer filters" : `${hidden} more filters`}
           </Button>
         )}
         {loose.map(([key, words]) => (
-          <button key={key} type="button" className="inline-flex h-10 max-w-full items-center gap-2 rounded-full border-2 border-border bg-secondary px-4 text-note hover:bg-accent" aria-label={`Remove filter ${words}`} onClick={() => go({ [key]: "" })}>
+          <button key={key} type="button" className="inline-flex h-control max-w-full cursor-pointer items-center gap-1.5 rounded-sm bg-secondary px-2.5 text-note hover:bg-muted" aria-label={`Remove filter ${words}`} onClick={() => go({ [key]: "" })}>
             <span className="truncate">{words}</span>
             <XIcon aria-hidden className="size-4 shrink-0" />
           </button>
         ))}
         {chips.length > 0 && (
-          <Button type="button" variant="ghost" size="back" className="h-10 px-4" onClick={clear}>
+          <Button type="button" variant="ghost" onClick={clear}>
             Clear all
           </Button>
         )}
@@ -385,25 +366,22 @@ export function RecordFinder({ kind }: { kind: string }) {
 
       <div ref={outcome} className="empty:hidden">
         {verify.result && (
-          <div className="rounded-md border-2 border-border bg-badge-done-bg p-4">
+          <div className="notice-ok p-3">
             <VerifyReport answer={verify.result} names={names} />
           </div>
         )}
         <ErrorNote error={verify.error} />
       </div>
       <ErrorNote error={table.error} />
-      {table.isPending && <Loading />}
+      {table.isPending && <TableLoading />}
       {table.data && total === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-md border-2 border-border bg-card px-5 py-12 text-center">
-          <FolderOpenIcon aria-hidden className="size-8 text-muted-foreground" />
-          <p className="text-brand">{chips.length ? `No ${label} matches` : `No ${label} yet`}</p>
-          <p className="text-note text-muted-foreground">{chips.length ? "Try another word or filter." : "Records appear here once they are added or loaded."}</p>
+        <Empty icon={FolderOpenIcon} title={chips.length ? `No ${label} matches` : `No ${label} yet`} hint={chips.length ? "Try another word or filter." : "Records appear here once they are added or loaded."}>
           {chips.length > 0 && (
-            <Button type="button" variant="outline" size="back" className="mt-2 h-10 px-4" onClick={clear}>
+            <Button type="button" variant="outline" onClick={clear}>
               Show all
             </Button>
           )}
-        </div>
+        </Empty>
       )}
       {rows.length > 0 && (
         <DataTable
@@ -482,11 +460,11 @@ export function RecordFinder({ kind }: { kind: string }) {
                   <td className="whitespace-nowrap">
                     {item.unverified > 0 ? (
                       checker && !r.withdrawn ? (
-                        <Button type="button" size="back" className="h-9 px-4" aria-label={`Verify ${r.label || r.id}`} disabled={verify.busy} onClick={() => setOne(item)}>
+                        <Button size="sm" variant="outline" type="button" aria-label={`Verify ${r.label || r.id}`} disabled={verify.busy} onClick={() => setOne(item)}>
                           Verify {formatCount(item.unverified)}
                         </Button>
                       ) : (
-                        <span className="rounded-full bg-verify px-2.5 py-0.5 text-row-meta">{formatCount(item.unverified)} to verify</span>
+                        <span className="rounded-xs bg-verify px-1.5 text-row-meta font-bold text-foreground">{formatCount(item.unverified)} to verify</span>
                       )
                     ) : r.verification?.verified ? (
                       <span className="inline-flex items-center gap-1.5">
@@ -500,7 +478,7 @@ export function RecordFinder({ kind }: { kind: string }) {
                   {canEdit(me) && (
                     <td className={cn(WIDE, "w-12")}>
                       {!r.withdrawn && (
-                        <Link href={`${open(r.id)}&edit=1`} aria-label={`Edit ${r.label || r.id}`} title="Edit" className="inline-flex size-9 items-center justify-center rounded-full border-2 border-transparent hover:border-border hover:bg-accent">
+                        <Link href={`${open(r.id)}&edit=1`} aria-label={`Edit ${r.label || r.id}`} title="Edit" className="inline-flex size-control-sm items-center justify-center rounded-sm hover:bg-secondary">
                           <PencilIcon aria-hidden className="size-4" />
                         </Link>
                       )}
@@ -515,7 +493,7 @@ export function RecordFinder({ kind }: { kind: string }) {
 
       {checker && ticked.size > 0 && (
         <SelectionBar count={ticked.size} max={VERIFY_MAX} busy={verify.busy} onClear={() => setTicked(new Map())}>
-          <Button type="button" size="back" className="h-9 px-4" disabled={verify.busy || ticked.size > VERIFY_MAX} onClick={() => void send(true)}>
+          <Button size="sm" type="button" disabled={verify.busy || ticked.size > VERIFY_MAX} onClick={() => void send(true)}>
             {verify.busy ? "Checking…" : "Verify selected"}
           </Button>
         </SelectionBar>
@@ -549,40 +527,21 @@ function TextCell({ words, className, children }: { words: string; className: st
 }
 
 /** All, To verify, Verified and Withdrawn, each with its count under the other filters in use. */
-function ViewTabs({ path, filters, hrefOf, onGo }: { path: string; filters: URLSearchParams; hrefOf: (v: (typeof VIEWS)[number]) => string; onGo: () => void }) {
-  const counts = useQueries({
-    queries: VIEWS.map((v) => {
+function ViewTabs({ kind, path, filters, listed, hrefOf, onGo }: { kind: string; path: string; filters: URLSearchParams; listed?: number; hrefOf: (v: (typeof VIEWS)[number]) => string; onGo: () => void }) {
+  const chosen = VIEWS.find((v) => v.key && filters.get(v.key) === v.value) ?? VIEWS[0];
+  const counts = useTabCounts(
+    ["table", kind],
+    VIEWS.map((v) => {
       const p = new URLSearchParams(filters);
       for (const key of ["unverified", "withdrawn", "sort"]) p.delete(key);
       if (v.key) p.set(v.key, v.value);
       p.set("page_size", "1");
-      return { queryKey: ["staff", "table", path, "count", p.toString()], queryFn: () => staff<Table>(`${path}?${p}`) };
+      return { key: v.label, path: `${path}?${p}`, current: v === chosen };
     }),
-  });
-  const chosen = VIEWS.find((v) => v.key && filters.get(v.key) === v.value) ?? VIEWS[0];
+    listed,
+  );
   return (
-    <nav aria-label="Which records">
-      <ul className="flex flex-wrap gap-2">
-        {VIEWS.map((v, i) => {
-          const current = v === chosen;
-          const count = counts[i].data?.total;
-          return (
-            <li key={v.label}>
-              <Link
-                href={hrefOf(v)}
-                scroll={false}
-                onClick={onGo}
-                aria-current={current ? "page" : undefined}
-                className={cn("inline-flex h-10 items-center gap-2 rounded-full border-2 border-border px-4 text-note font-bold whitespace-nowrap", current ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}
-              >
-                {v.label}
-                {count !== undefined && <span className={cn("font-normal tabular-nums", !current && "text-muted-foreground")}>{formatCount(count)}</span>}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <FilterTabs label="Which records" tabs={VIEWS.map((v, i) => ({ key: v.label, label: v.label, ...counts[i], current: v === chosen, href: hrefOf(v), onSelect: onGo }))} />
   );
 }
 

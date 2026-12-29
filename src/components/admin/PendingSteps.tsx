@@ -3,7 +3,7 @@
 import { CheckIcon, CircleIcon, CopyIcon, DownloadIcon, KeyRoundIcon, LogInIcon, ShieldCheckIcon, SmartphoneIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
 import { staff, type Me } from "@/lib/staff/client";
 import { cn } from "@/lib/utils";
 import { GateCard, PasswordInput, Problem } from "./GateCard";
@@ -130,7 +130,7 @@ function EnrolMfa({ onDone }: { onDone: () => void }) {
   ) : (
     <GateCard icon={SmartphoneIcon} title="Connect your phone">
       <form
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-4"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -143,7 +143,7 @@ function EnrolMfa({ onDone }: { onDone: () => void }) {
           <p>
             <strong>1. Add PAP to your authenticator app.</strong> Choose “Enter a setup key” in the app and type this key:
           </p>
-          <div className="flex items-center justify-between gap-2 rounded-md border-2 border-border bg-background py-2 pr-2 pl-4">
+          <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-background py-2 pr-2 pl-4">
             <code className="font-mono break-all">{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
             <CopyButton text={setup.secret} what="Key" />
           </div>
@@ -155,7 +155,7 @@ function EnrolMfa({ onDone }: { onDone: () => void }) {
           </p>
         </div>
         <Labelled id="mfa-code" label="2. Type the 6 digits the app shows">
-          <input id="mfa-code" className={cn(inputClass, "h-12 text-center text-section-title tracking-widest")} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+          <input id="mfa-code" className={cn(inputClass, "h-11 text-center text-page-title tracking-widest")} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
         </Labelled>
         <ErrorNote error={error} />
         <Button type="submit" size="wide" disabled={busy || code.length !== 6}>
@@ -171,8 +171,7 @@ function CopyButton({ text, what, label }: { text: string; what: string; label?:
     <Button
       type="button"
       variant="outline"
-      size="back"
-      className={cn("h-9", label ? "gap-2 px-4" : "size-9 p-0")}
+      size={label ? "sm" : "icon"}
       aria-label={label ? undefined : `Copy ${what.toLowerCase()}`}
       onClick={() => void navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied.`), () => toast.error("The browser did not allow copying. Copy it by hand."))}
     >
@@ -187,14 +186,14 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   const [kept, setKept] = useState(false);
   return (
     <GateCard icon={KeyRoundIcon} title="Save your recovery codes" hint="If you lose your phone, each code signs you in once. They are shown only now.">
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border-2 border-border bg-background p-4 text-center font-mono text-note">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-border bg-background p-4 text-center font-mono text-note">
         {codes.map((c) => (
           <li key={c}>{c}</li>
         ))}
       </ul>
       <div className="flex flex-wrap gap-2">
         <CopyButton text={codes.join("\n")} what="Codes" label="Copy" />
-        <Button asChild variant="outline" size="back" className="h-9 gap-2 px-4">
+        <Button size="sm" asChild variant="outline">
           <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(`PAP staff console recovery codes. Each works once.\n\n${codes.join("\n")}\n`)}`} download="pap-recovery-codes.txt">
             <DownloadIcon aria-hidden className="size-4" />
             Download
@@ -202,7 +201,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
         </Button>
       </div>
       <label className="flex cursor-pointer items-start gap-2 text-note">
-        <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={kept} onChange={(e) => setKept(e.target.checked)} />I have saved them somewhere safe, not on the same phone.
+        <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={kept} onChange={(e) => setKept(e.target.checked)} />I have saved them somewhere safe, not on the same phone.
       </label>
       <Button size="wide" disabled={!kept} onClick={onDone}>
         Open the console

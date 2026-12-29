@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { tabClass, tabCountClass, tabRowClass } from "./kit";
 
 export type ConsoleTab = { key: string; label: string; count?: number; panel: ReactNode };
 
@@ -27,7 +27,7 @@ export function ConsoleTabs({ label, tabs, value, onChange }: { label: string; t
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label={label} className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label={label} className={tabRowClass()}>
         {tabs.map((t) => {
           const chosen = t === current;
           return (
@@ -44,13 +44,10 @@ export function ConsoleTabs({ label, tabs, value, onChange }: { label: string; t
               tabIndex={chosen ? 0 : -1}
               onClick={() => onChange(t.key)}
               onKeyDown={onKeyDown}
-              className={cn(
-                "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border-2 border-border px-4 text-note font-bold whitespace-nowrap",
-                chosen ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent",
-              )}
+              className={tabClass(chosen)}
             >
               {t.label}
-              {t.count !== undefined && <span className={cn("text-row-meta font-normal", !chosen && "text-muted-foreground")}>{t.count.toLocaleString("en-IN")}</span>}
+              {t.count !== undefined && <span className={tabCountClass}>{t.count.toLocaleString("en-IN")}</span>}
             </button>
           );
         })}

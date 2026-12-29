@@ -4,7 +4,7 @@ import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
 import { formatPaise } from "@/lib/api/format";
 import { cn } from "@/lib/utils";
 import {
@@ -312,7 +312,7 @@ export function RecordForm({
   return (
     <form
       ref={formRef}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -320,14 +320,14 @@ export function RecordForm({
       }}
     >
       {offerDraft && (
-        <div role="status" className="flex flex-wrap items-center gap-2 rounded-md bg-secondary px-4 py-3 text-note">
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-sm bg-secondary px-4 py-3 text-note">
           <span className="mr-auto">
             <strong>You have an unsaved draft of this form.</strong> Its source is not kept.
           </span>
-          <Button type="button" size="back" className="h-9 px-4" onClick={() => (setValues({ ...initial, ...draft!.values }), setReason(draft!.reason), setDraftDone(true), touch())}>
+          <Button size="sm" type="button" onClick={() => (setValues({ ...initial, ...draft!.values }), setReason(draft!.reason), setDraftDone(true), touch())}>
             Continue it
           </Button>
-          <Button type="button" variant="ghost" size="back" className="h-9 px-4" onClick={() => (localStorage.removeItem(draftKey), setDraftDone(true))}>
+          <Button size="sm" type="button" variant="ghost" onClick={() => (localStorage.removeItem(draftKey), setDraftDone(true))}>
             Discard
           </Button>
         </div>
@@ -339,7 +339,7 @@ export function RecordForm({
         (group) =>
           group.list.length > 0 && (
             <fieldset key={group.title} className="flex flex-col gap-3">
-              <legend className="mb-3 text-brand">{group.title}</legend>
+              <legend className="mb-3 text-panel-title">{group.title}</legend>
               <div className="grid gap-4 md:grid-cols-2">
                 {group.list.map((f) => (
                   <div key={f.key} className="relative min-w-0">
@@ -360,7 +360,7 @@ export function RecordForm({
                     }}
                   />
                   {onRemove && !f.required && shown.get(f.key) && (
-                    <Button type="button" variant="ghost" size="back" className="absolute -top-1 -right-3 font-normal text-muted-foreground" disabled={dirty} title={dirty ? "Save or cancel your other changes first" : undefined} aria-label={`Remove the value of ${f.label}`} onClick={() => onRemove(f.key)}>
+                    <Button size="sm" type="button" variant="ghost" className="absolute -top-1 -right-3 font-normal text-muted-foreground" disabled={dirty} title={dirty ? "Save or cancel your other changes first" : undefined} aria-label={`Remove the value of ${f.label}`} onClick={() => onRemove(f.key)}>
                       Remove value
                     </Button>
                   )}
@@ -368,7 +368,7 @@ export function RecordForm({
                 ))}
               </div>
               {group.folded > 0 && (
-                <Button type="button" variant="outline" size="back" className="h-10 gap-2 self-start px-4" onClick={() => setAllFields(true)}>
+                <Button type="button" variant="outline" className="self-start" onClick={() => setAllFields(true)}>
                   Show {group.folded} more optional {group.folded === 1 ? "field" : "fields"}
                   <ChevronDownIcon aria-hidden className="size-4" />
                 </Button>
@@ -410,7 +410,7 @@ export function RecordForm({
       <ErrorNote error={error} labels={labels} />
       {duplicate && (
         <label className="flex cursor-pointer items-center gap-2 text-note">
-          <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={forceNew} onChange={(e) => (setForceNew(e.target.checked), touch())} />
+          <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={forceNew} onChange={(e) => (setForceNew(e.target.checked), touch())} />
           It really is a different record: add it anyway.
         </label>
       )}
@@ -427,11 +427,11 @@ export function RecordForm({
       )}
 
       <div className={actionBarClass}>
-        <Button type="submit" size="back" className="h-10 px-5" disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {busy && !preview ? "Checking…" : "Preview"}
         </Button>
         {onCancel && (
-          <Button type="button" variant="outline" size="back" className="h-10 px-4" disabled={busy} onClick={onCancel}>
+          <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
             Cancel
           </Button>
         )}
@@ -453,7 +453,7 @@ export function RecordForm({
         >
           <Preview answer={preview} editing={editing} fields={kind.fields} labels={labels} />
           {warnings.length > 0 && (
-            <ul role="note" aria-label="Warnings" className="flex flex-col gap-1 rounded-md bg-verify p-3 text-note">
+            <ul role="note" aria-label="Warnings" className="flex flex-col gap-1 notice-warn p-3 text-note">
               {warnings.map((w) => (
                 <li key={w}>{w}</li>
               ))}
@@ -462,7 +462,7 @@ export function RecordForm({
           <WarningList warnings={preview.warnings} />
           {toAccept.length > 0 && (
             <label className="flex cursor-pointer items-center gap-2 text-note">
-              <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />I have read the warnings and want to save anyway.
+              <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />I have read the warnings and want to save anyway.
             </label>
           )}
           <p className="text-row-meta text-muted-foreground">Saved values go live at once with a ? until a checker verifies them.</p>

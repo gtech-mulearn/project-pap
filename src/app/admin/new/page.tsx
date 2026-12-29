@@ -1,4 +1,4 @@
-import { AdminShell, NewRecord } from "@/components/admin";
+import { NewRecord } from "@/components/admin/NewRecord";
 
 type Search = Promise<{ kind?: string; field?: string; parent?: string; values?: string; source?: string; bulk?: string }>;
 
@@ -10,9 +10,5 @@ type Search = Promise<{ kind?: string; field?: string; parent?: string; values?:
 export default async function AdminNew({ searchParams }: { searchParams: Search }) {
   const params = await searchParams;
   const { kind, field, parent, values, source, bulk } = params;
-  return (
-    <AdminShell kind={kind}>
-      {kind ? <NewRecord key={JSON.stringify(params)} kind={kind} parentField={field} parent={parent} values={values} source={source} bulk={bulk === "1"} /> : <p>No kind chosen.</p>}
-    </AdminShell>
-  );
+  return kind ? <NewRecord key={JSON.stringify(params)} kind={kind} parentField={field} parent={parent} values={values} source={source} bulk={bulk === "1"} /> : <p>No kind chosen.</p>;
 }

@@ -6,15 +6,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
 import { cn } from "@/lib/utils";
 import { canEdit, offerTarget, recordPath, staff, type KindSpec, type NextOffer, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { BulkAdd } from "./BulkAdd";
+import { BulkAdd, RecordForm } from "./lazy";
 import { fieldLabels, splitLabel } from "./catalogue";
 import { CHILDREN } from "./hints";
-import { Crumbs, ErrorNote, Loading, kindCrumbs, useKinds, useRecordTitle } from "./parts";
-import { RecordForm } from "./RecordForm";
+import { Crumbs, ErrorNote, kindCrumbs, useKinds, useRecordTitle, choiceClass } from "./parts";
+import { PageSkeleton } from "./Skeleton";
 
 const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
 
@@ -49,7 +49,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
   const [bulk, setBulk] = useState(!!bulkFirst);
   const [saved, setSaved] = useState<{ id: string; next: NextOffer[] } | null>(null);
 
-  if (kinds.isPending) return <Loading />;
+  if (kinds.isPending) return <PageSkeleton />;
   if (kinds.error) return <ErrorNote error={kinds.error} />;
   const spec = kinds.data.find((k) => k.kind === kind);
   if (!spec) return <p className="text-note">There is no kind “{kind}”.</p>;
@@ -69,7 +69,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
         : null;
 
   return (
-    <section className="flex max-w-5xl flex-col gap-5">
+    <section className="flex max-w-5xl flex-col gap-4">
       <div>
         <Crumbs
           items={[
@@ -77,7 +77,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
             { label: `Add ${name.toLowerCase()}` },
           ]}
         />
-        <h1 className="mt-1 text-district-name">Add {name.toLowerCase()}</h1>
+        <h1 className="text-page-title">Add {name.toLowerCase()}</h1>
         {!saved && (
           <p className="text-note text-muted-foreground">
             {field && parent ? (
@@ -105,10 +105,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
               ].map((c) => (
                 <label
                   key={c.label}
-                  className={cn(
-                    "cursor-pointer rounded-md border-2 px-4 py-3 text-note focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-label",
-                    bulk === c.on ? "border-foreground bg-secondary" : "border-border bg-card hover:bg-accent",
-                  )}
+                  className={cn(choiceClass(bulk === c.on), "block")}
                 >
                   <input type="radio" name="add-how" className="sr-only" checked={bulk === c.on} onChange={() => setBulk(c.on)} />
                   <span className="block font-bold">{c.label}</span>
@@ -117,7 +114,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
               ))}
             </div>
           )}
-          <div className="rounded-md border-2 border-border bg-card px-4 pt-5 sm:px-6">
+          <div className="rounded-md border border-border bg-card px-4 pt-4 sm:px-5">
             {bulkMode && parent && bulk ? (
               <BulkAdd mode={bulkMode} parent={parent} prefillSource={source} onDone={() => router.push(recordHref(parent))} onCancel={() => router.push(recordHref(parent))} />
             ) : (
@@ -144,20 +141,20 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
 /** The `next` offers of a save (A33): each opens the add page already filled in. */
 export function NextOffers({ saved, kinds }: { saved: { id: string; next: NextOffer[] }; kinds: KindSpec[] }) {
   return (
-    <section aria-label="What to add next" className="flex flex-col gap-4 rounded-md border-2 border-border bg-card p-5 text-note">
+    <section aria-label="What to add next" className="flex flex-col gap-4 rounded-md border border-border bg-card p-4 text-note">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="inline-flex items-center gap-2 text-brand">
-            <CheckIcon aria-hidden className="size-5" />
+          <h2 className="inline-flex items-center gap-2 text-panel-title">
+            <CheckIcon aria-hidden className="size-4" />
             Saved
           </h2>
           <p className="text-muted-foreground">You may want to add these next. The form opens already filled in.</p>
         </div>
-        <Button asChild variant="outline" size="back" className="h-10 px-4">
+        <Button asChild variant="outline">
           <Link href={recordHref(saved.id)}>Open the new record</Link>
         </Button>
       </div>
-      <ul className="flex flex-col divide-y-2 divide-line border-t-2 border-line">
+      <ul className="flex flex-col divide-y divide-line border-t border-line">
         {saved.next.map((o) => {
           const t = offerTarget(o);
           const labels = fieldLabels(kinds.find((k) => k.kind === t?.kind)?.fields ?? []);
@@ -179,7 +176,7 @@ export function NextOffers({ saved, kinds }: { saved: { id: string; next: NextOf
                 {(o.missing?.length ?? 0) > 0 && <span className="block text-row-meta text-muted-foreground">Still to pick: {o.missing!.map((k) => labels[k] ?? k).join(", ")}.</span>}
               </div>
               {href && (
-                <Button asChild size="back" className="h-10 gap-2 px-4">
+                <Button asChild>
                   <Link href={href} aria-label={o.label}>
                     <PlusIcon aria-hidden className="size-4" />
                     Add

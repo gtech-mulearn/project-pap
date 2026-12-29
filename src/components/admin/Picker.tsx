@@ -47,17 +47,17 @@ export function Picker<T extends string>({
         id={id}
         aria-label={label}
         className={cn(
-          "h-10 min-w-0 focus-visible:-outline-offset-2 data-[state=open]:bg-accent [&>span]:min-w-0 [&>span]:truncate",
-          pill ? "max-w-full text-note font-bold" : "w-full rounded-md pl-3 text-body font-normal",
+          "h-control min-w-0 rounded-sm border pr-2.5 pl-3 hover:border-foreground hover:bg-card focus-visible:-outline-offset-2 data-[state=open]:border-foreground [&>svg]:size-4 [&>span]:min-w-0 [&>span]:truncate",
+          pill ? "max-w-full text-note" : "w-full text-body font-normal",
           className,
         )}
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       {/* As wide as its longest option, so names stay on one line; never wider than the screen. */}
-      <SelectContent align={pill ? "end" : "start"} collisionPadding={16} className="w-max! max-w-[min(28rem,calc(100vw-2rem))] min-w-(--radix-select-trigger-width)">
+      <SelectContent align={pill ? "end" : "start"} collisionPadding={16} className="w-max! border shadow-lg max-w-[min(28rem,calc(100vw-2rem))] min-w-(--radix-select-trigger-width)">
         {options.map((o) => (
-          <SelectItem key={o.value} value={o.value || EMPTY} hint={o.hint} className="cursor-pointer text-note outline-none! data-[state=checked]:font-bold">
+          <SelectItem key={o.value} value={o.value || EMPTY} hint={o.hint} className="cursor-pointer py-1.5 text-note outline-none! data-[state=checked]:font-bold">
             {o.label}
           </SelectItem>
         ))}

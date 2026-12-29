@@ -377,6 +377,13 @@
   --container-band: 1096px;
   --breakpoint-desk: 900px;
 
+  /* Staff console only: control heights and page title (sized in .console below) */
+  --spacing-control: 2.25rem;
+  --spacing-control-sm: 1.875rem;
+  --text-page-title: 20px;
+  --text-page-title--line-height: 1.3;
+  --text-page-title--font-weight: 700;
+
   /* Text styles (Foundations V6/*) */
   --text-home-title: 110px;
   --text-home-title--line-height: 0.88;
@@ -968,4 +975,59 @@
       transition: none !important;
     }
   }
+}
+
+/*
+ * Staff console (src/app/admin): the same palette and fonts as the public site, tuned for dense, daily work.
+ * The class sits on <html>, so pop-ups and menus drawn at the end of <body> get it too. The rules:
+ * - Lines are hairlines in a warm neutral; ink is kept for text, the main button, and focus.
+ * - Yellow (bg-verify) only ever means "waiting for a checker" or a warning; green is done, pink is destructive.
+ * - Corners are small, shadows only lift what floats, and there are two control heights: control and control-sm.
+ */
+.console {
+  --secondary: #f3edd9;
+  --accent: #f8f3e4;
+  --muted: #ece4cc;
+  --line: #ece4cc;
+  --border: #d9cfb2;
+  --input: #8f866b; /* 3.6:1 on white: a control's edge must be visible (WCAG 1.4.11) */
+
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --text-panel-title: 15px;
+  --text-panel-title--line-height: 1.35;
+  --text-row-title: 14px;
+  --text-row-title--line-height: 1.4;
+  --text-body--line-height: 1.5;
+  --text-button: 14px;
+  --text-button--line-height: 1.4;
+  --text-note--line-height: 1.45;
+  --text-row-meta--line-height: 1.4;
+  --text-stat: 26px;
+
+  --spacing-control: 2.5rem;
+  --spacing-control-sm: 2.25rem;
+
+  /* From tablet up: a mouse, so smaller controls. A phone keeps 16px boxes, or iOS zooms in on them. */
+  @media (min-width: 48rem) {
+    --text-body: 14px;
+    --spacing-control: 2.25rem;
+    --spacing-control-sm: 1.875rem;
+  }
+}
+
+/* A message inside a page or pop-up: something to be careful about, and something that went well. */
+@utility notice-warn {
+  border: 1px solid var(--kasavu-gold);
+  border-radius: var(--radius-sm);
+  background-color: color-mix(in srgb, var(--verify) 35%, var(--card));
+}
+
+@utility notice-ok {
+  border: 1px solid color-mix(in srgb, var(--badge-done-fg) 35%, transparent);
+  border-radius: var(--radius-sm);
+  background-color: var(--badge-done-bg);
 }

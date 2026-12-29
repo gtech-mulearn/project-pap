@@ -71,7 +71,7 @@ export function GlobalSearch() {
       <label htmlFor={`${listId}-input`} className="sr-only">
         Search every record
       </label>
-      <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
+      <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <input
         ref={input}
         id={`${listId}-input`}
@@ -82,7 +82,7 @@ export function GlobalSearch() {
         aria-autocomplete="list"
         aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
         aria-keyshortcuts="/"
-        className={cn(inputClass, "h-11 rounded-full bg-background pr-11 pl-11")}
+        className={cn(inputClass, "border-border bg-background pr-10 pl-9")}
         placeholder="Search records by name or ID"
         autoComplete="off"
         value={text}
@@ -103,12 +103,12 @@ export function GlobalSearch() {
         }}
       />
       {!text && (
-        <kbd aria-hidden className="pointer-events-none absolute top-1/2 right-3.5 hidden size-6 -translate-y-1/2 items-center justify-center rounded-bar border border-line bg-card font-sans text-row-meta text-muted-foreground group-focus-within:hidden md:flex">
+        <kbd aria-hidden className="pointer-events-none absolute top-1/2 right-2 hidden size-4 -translate-y-1/2 items-center justify-center rounded-bar border border-line bg-card font-sans text-row-meta text-muted-foreground group-focus-within:hidden md:flex">
           /
         </kbd>
       )}
       {shown && (
-        <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-96 overflow-y-auto rounded-md border-2 border-border bg-card shadow-md">
+        <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-96 overflow-y-auto rounded-md border border-border bg-card shadow-lg">
           <ul id={listId} role="listbox" aria-label="Search results">
             {results.map((r, i) => (
               <li

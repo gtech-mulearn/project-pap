@@ -1,12 +1,13 @@
 "use client";
 
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleHelpIcon, DownloadIcon, MapPinIcon, SearchIcon } from "lucide-react";
+import { CircleHelpIcon, DownloadIcon, MapPinIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
+import { FilterTabs, PageHeader, SearchBox } from "./kit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { canEdit, isoToDmy, parseValue, staff } from "@/lib/staff/client";
@@ -15,11 +16,12 @@ import { codeLabel, kindLabel, splitLabel } from "./catalogue";
 import { Legend, coverageColour } from "./DashboardCharts";
 import { DataTable, WIDE, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
-import { Badge, Crumbs, ErrorNote, Labelled, Loading, Pager, Popup, ReasonAction, SelectionBar, inputClass, searchRecords, useKinds, useRecordTitle, withAccepted, type SaveWarning } from "./parts";
+import { Badge, ErrorNote, Labelled, Pager, Popup, ReasonAction, SelectionBar, inputClass, searchRecords, useKinds, useRecordTitle, withAccepted, type SaveWarning, Empty, choiceClass } from "./parts";
 import { Picker } from "./Picker";
 import { WORKED_OUT, workedText } from "./RecordFinder";
 import { useSections } from "./RecordSections";
 import { SearchSelect } from "./SearchSelect";
+import { TableLoading } from "./Skeleton";
 
 /** A code with its words (a state's `code` is null for "Not recorded"). */
 type Coded = { code: string | null; label: string; meaning?: string };
@@ -194,12 +196,12 @@ function StateGuide() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="back" className="h-10 gap-2 px-4">
+        <Button type="button" variant="outline">
           <CircleHelpIcon className="size-4" />
           What the states mean
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" collisionPadding={16} className="w-96 max-w-[calc(100vw-2rem)] rounded-md border-2 border-border bg-card p-5">
+      <PopoverContent align="end" collisionPadding={16} className="w-96 max-w-[calc(100vw-2rem)] rounded-md border border-border bg-card p-4">
         <ul className="flex flex-col gap-3 text-note">
           {[...STATES, NOT_RECORDED].map(([code, label, meaning]) => (
             <li key={label}>
@@ -207,7 +209,7 @@ function StateGuide() {
               <span className="mt-0.5 block text-row-meta text-muted-foreground">{meaning}</span>
             </li>
           ))}
-          <li className="border-t-2 border-line pt-3 text-row-meta text-muted-foreground">A lighter state comes from a bigger place around it, because the place has none of its own.</li>
+          <li className="border-t border-line pt-3 text-row-meta text-muted-foreground">A lighter state comes from a bigger place around it, because the place has none of its own.</li>
         </ul>
       </PopoverContent>
     </Popover>
@@ -218,7 +220,7 @@ function StateGuide() {
 function StateBar({ counts }: { counts: ReturnType<typeof stateCounts> }) {
   const words = counts.map((c) => `${c.label}: ${c.count}`).join(", ");
   return (
-    <span role="img" aria-label={words} title={words} className="flex h-2.5 w-full min-w-24 gap-0.5 overflow-hidden rounded-full">
+    <span role="img" aria-label={words} title={words} className="flex h-1.5 w-full min-w-24 gap-px overflow-hidden rounded-xs">
       {counts.map((c) => (
         <span key={c.code} style={{ flexGrow: c.count, background: coverageColour(c.code) }} />
       ))}
@@ -319,55 +321,20 @@ function PlaceList() {
   };
 
   return (
-    <section className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Crumbs items={[{ label: "Coverage register" }]} />
-          <h1 className="mt-1 text-district-name">Coverage register</h1>
-          <p className="text-note text-muted-foreground">What we hold for each place, and what is still missing. Public pages use it to say &ldquo;Not added yet&rdquo;.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <StateGuide />
-          <Button type="button" variant="outline" size="back" className="h-10 gap-2 px-4" disabled={exporting || !data?.total} onClick={() => void exportCsv()}>
+    <section className="flex flex-col gap-4">
+      <PageHeader crumbs={[{ label: "Coverage register" }]} title="Coverage register" description={<>What we hold for each place, and what is still missing. Public pages use it to say &ldquo;Not added yet&rdquo;.</>}>
+        <StateGuide />
+          <Button type="button" variant="outline" disabled={exporting || !data?.total} onClick={() => void exportCsv()}>
             <DownloadIcon className="size-4" />
             {exporting ? "Making the CSV…" : "Export CSV"}
           </Button>
-        </div>
-      </div>
+      </PageHeader>
 
-      <nav aria-label="Kind of place">
-        <ul className="flex flex-wrap gap-2">
-          {[["", "All places"] as const, ...LEVELS].map(([code, label]) => (
-            <li key={code}>
-              <button
-                type="button"
-                aria-pressed={code === get("level")}
-                className={cn("inline-flex h-10 items-center rounded-full border-2 border-border px-4 text-note font-bold whitespace-nowrap", code === get("level") ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}
-                onClick={() => go({ level: code })}
-              >
-                {label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <FilterTabs label="Kind of place" tabs={[["", "All places"] as const, ...LEVELS].map(([code, label]) => ({ key: code, label, current: code === get("level"), onSelect: () => go({ level: code }) }))} />
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <form role="search" className="relative w-full sm:w-72" onSubmit={(e) => (e.preventDefault(), go({ q: typed.trim() }))}>
-            <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-4 size-4 text-muted-foreground" />
-            <input
-              type="search"
-              aria-label="Search places by name"
-              placeholder="Search a place, then Enter"
-              className={cn(inputClass, "rounded-full pl-10 text-note focus-visible:-outline-offset-2")}
-              value={typed}
-              onChange={(e) => {
-                setTyped(e.target.value);
-                if (!e.target.value && get("q")) go({ q: "" }); // the box's own clear button
-              }}
-            />
-          </form>
+          <SearchBox label="Search places by name" placeholder="Search a place, then Enter" typed={typed} onTyped={setTyped} onSearch={(q) => q !== get("q") && go({ q })} />
           <Picker
             label="Dataset"
             pill
@@ -389,17 +356,17 @@ function PlaceList() {
           {(data?.periods.length ?? 0) > 1 && (
             <Picker label="Period" pill value={period} onChange={(v) => go({ period: v === "current" ? "" : v })} options={data!.periods.map((p) => ({ value: p.code ?? "", label: p.label }))} />
           )}
-          <Button type="button" variant="outline" size="back" className="h-10 gap-2 bg-secondary px-4 hover:bg-verify" aria-expanded={more} aria-controls="coverage-more" onClick={() => setMore(!more)}>
+          <Button type="button" variant="outline" aria-expanded={more} aria-controls="coverage-more" onClick={() => setMore(!more)}>
             <MapPinIcon className="size-4" />
             Inside a place
           </Button>
           {filtered && (
-            <Button type="button" variant="ghost" size="back" className="h-10 px-4" onClick={() => (setTyped(""), setMore(false), router.push("/admin/coverage"))}>
+            <Button type="button" variant="ghost" onClick={() => (setTyped(""), setMore(false), router.push("/admin/coverage"))}>
               Clear filters
             </Button>
           )}
         </div>
-        <div id="coverage-more" hidden={!more} className="max-w-xl rounded-md border-2 border-border bg-card p-5">
+        <div id="coverage-more" hidden={!more} className="max-w-xl rounded-md border border-border bg-card p-4">
           <Labelled id="coverage-within" label="Only places inside" hint="A district, seat or local body. For example a panchayat, to see its wards.">
             <SearchSelect
               id="coverage-within"
@@ -415,8 +382,8 @@ function PlaceList() {
 
       <ErrorNote error={exportError} />
       <ErrorNote error={grid.error} />
-      {grid.isPending && <Loading label="Loading the places…" />}
-      {data && places.length === 0 && <p className="rounded-md border-2 border-border bg-card p-8 text-center text-note">{filtered ? "No place matches these filters." : "No places yet."}</p>}
+      {grid.isPending && <TableLoading label="Loading the places…" />}
+      {data && places.length === 0 && <Empty title={filtered ? "No place matches these filters." : "No places yet."} />}
       {places.length > 0 && data && (
         <>
           {canEdit(me) && !dataset && <p className="text-note text-muted-foreground">Open a place to update it. To update many places at once, choose a dataset first.</p>}
@@ -475,7 +442,7 @@ function PlaceList() {
                         <td className={cn(WIDE, "whitespace-nowrap text-muted-foreground")}>{cell?.last_checked_on ? isoToDmy(cell.last_checked_on) : "–"}</td>
                         {editing && (
                           <td className={cn(WIDE, "text-right")}>
-                            <Button type="button" size="back" className="h-9 px-4" aria-label={`Update ${p.label}`} onClick={() => setSetting([{ dataset, places: [p.id], label: p.label }])}>
+                            <Button size="sm" variant="outline" type="button" aria-label={`Update ${p.label}`} onClick={() => setSetting([{ dataset, places: [p.id], label: p.label }])}>
                               Update
                             </Button>
                           </td>
@@ -518,7 +485,7 @@ function PlaceList() {
                         </td>
                         <td className={cn(WIDE, "text-right tabular-nums", !of("requested") && "text-muted-foreground")}>{num(of("requested"))}</td>
                         <td className="text-right">
-                          {toAdd ? <span className="inline-flex min-w-9 justify-center rounded-full bg-verify px-2.5 py-0.5 font-bold tabular-nums">{num(toAdd)}</span> : <span className="text-muted-foreground">0</span>}
+                          {toAdd ? <span className="inline-flex min-w-7 justify-center rounded-xs bg-verify px-1.5 font-bold tabular-nums">{num(toAdd)}</span> : <span className="text-muted-foreground">0</span>}
                         </td>
                       </tr>
                     );
@@ -533,10 +500,8 @@ function PlaceList() {
 
       {editing && ticked.size > 0 && (
         <SelectionBar count={ticked.size} max={PLACES_MAX} onClear={() => tick([...ticked.keys()].map((id) => ({ id }) as Grid["places"][number]), false)}>
-          <Button
+          <Button size="sm"
             type="button"
-            size="back"
-            className="h-9 px-4"
             disabled={ticked.size > PLACES_MAX}
             onClick={() => setSetting([{ dataset, places: [...ticked.keys()], label: ticked.size === 1 ? [...ticked.values()][0] : `${num(ticked.size)} places` }])}
           >
@@ -598,41 +563,21 @@ function PlaceView({ place, startPeriod, back }: { place: string; startPeriod: s
   const periods = new Map([["current", "Current"], [period, register.data?.period.code === period ? register.data.period.label : period], ...rows.flatMap((r) => [...(r.entry ? [r.entry] : []), ...r.others].map((e) => [e.period.code ?? "current", e.period.label] as [string, string]))] as [string, string][]);
 
   return (
-    <section className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Crumbs items={[{ label: "Coverage register", href: back }, { label: name }]} />
-          <h1 className="mt-1 text-district-name">{name}</h1>
-          <PlaceFacts place={place} />
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <section className="flex flex-col gap-4">
+      <PageHeader crumbs={[{ label: "Coverage register", href: back }, { label: name }]} title={name} description={<PlaceFacts place={place} />}>
           {periods.size > 1 && <Picker label="Period" pill value={period} onChange={(v) => (setPeriod(v), setTicked(new Set()), setPage(1))} options={[...periods].map(([value, label]) => ({ value, label }))} />}
           <StateGuide />
-          <Button asChild variant="outline" size="back" className="h-10 px-4">
+          <Button asChild variant="outline">
             <Link href={`/admin/record?id=${encodeURIComponent(place)}`}>Open its record</Link>
           </Button>
-        </div>
-      </div>
+      </PageHeader>
       <ErrorNote error={register.error} />
-      {register.isPending && <Loading label="Loading the register…" />}
-      {register.data && rows.length === 0 && <p className="rounded-md border-2 border-border bg-card p-8 text-center text-note">The register has no datasets yet.</p>}
+      {register.isPending && <TableLoading label="Loading the register…" />}
+      {register.data && rows.length === 0 && <Empty title="The register has no datasets yet." />}
       {rows.length > 0 && (
         <>
-          <div role="group" aria-label="State" className="flex flex-wrap gap-2">
-            {[{ code: null, label: "All", count: rows.length }, ...tabs].map((t) => (
-              <button
-                key={t.code ?? "all"}
-                type="button"
-                aria-pressed={t.code === state}
-                className={cn("inline-flex h-10 items-center gap-2 rounded-full border-2 border-border px-4 text-note font-bold whitespace-nowrap", t.code === state ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}
-                onClick={() => (setState(t.code), setPage(1))}
-              >
-                {t.label}
-                <span className={cn("font-normal tabular-nums", t.code !== state && "text-muted-foreground")}>{t.count}</span>
-              </button>
-            ))}
-          </div>
-          {shown.length === 0 && <p className="rounded-md border-2 border-border bg-card p-8 text-center text-note">No dataset is in this state now.</p>}
+          <FilterTabs label="State" tabs={[{ code: null, label: "All", count: rows.length }, ...tabs].map((t) => ({ key: t.code ?? "all", label: t.label, count: t.count, current: t.code === state, onSelect: () => (setState(t.code), setPage(1)) }))} />
+          {shown.length === 0 && <Empty title="No dataset is in this state now." />}
           {shown.length > 0 && (
             <DataTable
               busy={register.isPlaceholderData}
@@ -703,7 +648,7 @@ function PlaceView({ place, startPeriod, back }: { place: string; startPeriod: s
                     <td className={cn(WIDE, "whitespace-nowrap text-muted-foreground")}>{r.entry?.last_checked_on ? isoToDmy(r.entry.last_checked_on) : "–"}</td>
                     {editor && (
                       <td className="text-right">
-                        <Button type="button" size="back" className="h-9 px-4" aria-label={`Update ${r.label}`} onClick={() => setSetting([r.code])}>
+                        <Button size="sm" variant="outline" type="button" aria-label={`Update ${r.label}`} onClick={() => setSetting([r.code])}>
                           Update
                         </Button>
                       </td>
@@ -718,7 +663,7 @@ function PlaceView({ place, startPeriod, back }: { place: string; startPeriod: s
       )}
       {editor && ticked.size > 0 && (
         <SelectionBar count={ticked.size} onClear={() => setTicked(new Set())}>
-          <Button type="button" size="back" className="h-9 px-4" onClick={() => setSetting([...ticked])}>
+          <Button size="sm" type="button" onClick={() => setSetting([...ticked])}>
             Update selected
           </Button>
         </SelectionBar>
@@ -825,7 +770,7 @@ function SetCoverage({ runs, title, placeName, nameOf, period: startPeriod, onCl
     } finally {
       setBusy(false);
       // Also after a refusal: with many datasets, the ones before it are saved.
-      await client.invalidateQueries({ queryKey: ["staff", "coverage"] });
+      await client.invalidateQueries({ queryKey: ["staff"] });
     }
   };
 
@@ -835,7 +780,7 @@ function SetCoverage({ runs, title, placeName, nameOf, period: startPeriod, onCl
         <legend className="mb-1 text-row-title font-bold">What is its state?</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {STATES.map(([code, label, meaning]) => (
-            <label key={code} className={cn("flex cursor-pointer items-start gap-3 rounded-md border-2 p-3 text-note hover:bg-background", state === code ? "border-foreground bg-secondary" : "border-border")}>
+            <label key={code} className={choiceClass(state === code)}>
               <input type="radio" name="coverage-state" className="mt-0.5 size-4 shrink-0 accent-foreground" checked={state === code} onChange={() => (setState(code), setFiling(false))} />
               <span>
                 <span className="block font-bold">{label}</span>
@@ -852,7 +797,7 @@ function SetCoverage({ runs, title, placeName, nameOf, period: startPeriod, onCl
           </Labelled>
           <ErrorNote error={rtis.error} />
           {one && !filing && (
-            <Button type="button" variant="outline" size="back" className="h-10 self-start px-4" onClick={() => setFiling(true)}>
+            <Button type="button" variant="outline" className="self-start" onClick={() => setFiling(true)}>
               + File a new RTI request
             </Button>
           )}
@@ -864,7 +809,7 @@ function SetCoverage({ runs, title, placeName, nameOf, period: startPeriod, onCl
               onCancel={() => setFiling(false)}
               onFiled={async (newId) => {
                 setFiling(false);
-                await client.invalidateQueries({ queryKey: ["staff", "rti-requests"] });
+                await client.invalidateQueries({ queryKey: ["staff"] });
                 setRti(newId);
               }}
             />
@@ -873,7 +818,7 @@ function SetCoverage({ runs, title, placeName, nameOf, period: startPeriod, onCl
       )}
       {!places.every(isWard) && (
         <label className="flex items-start gap-3 text-note">
-          <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-foreground" checked={inside} onChange={(e) => setInside(e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-foreground" checked={inside} onChange={(e) => setInside(e.target.checked)} />
           <span>Also set the places inside {one ? "it" : "them"}, such as a local body&rsquo;s wards.</span>
         </label>
       )}
@@ -905,7 +850,7 @@ function SetCoverage({ runs, title, placeName, nameOf, period: startPeriod, onCl
       </details>
       {waitingFor ? (
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" variant="outline" size="back" className="h-10 px-5" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
           <span className="text-row-meta text-muted-foreground">{waitingFor}</span>
@@ -989,7 +934,7 @@ function RtiForm({ place, placeName, onCancel, onFiled }: { place: string; place
   };
 
   return (
-    <section aria-label="File a new RTI request" className="flex flex-col gap-3 rounded-md border-2 border-foreground p-3">
+    <section aria-label="File a new RTI request" className="flex flex-col gap-3 rounded-sm border border-input bg-background p-3">
       <p className="font-bold">New RTI request for {placeName}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Labelled id="rti-topic" label="Topic (required)">

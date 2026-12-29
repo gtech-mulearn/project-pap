@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon, CheckIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { STATE_NAMES, canVerify, staff, type Me } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
@@ -12,7 +12,9 @@ import { CHART_COLOURS, Legend, LineChart, StackedBars, TableView, coverageColou
 import { DataTable, WIDE } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
 import { Picker } from "./Picker";
+import { PageHeader, Panel } from "./kit";
 import { ErrorNote, Pager } from "./parts";
+import { DashboardSkeleton, Skeleton } from "./Skeleton";
 
 type KindCount = { kind: string; label: string; records: number; withdrawn: number; verified_values: number; unverified_values: number };
 /** GET /overview (§29): the dashboard's figures, counted when asked. */
@@ -63,6 +65,8 @@ export function useOverview(days = RANGES[0], state = "") {
     queryKey: ["staff", "overview", days, state],
     placeholderData: keepPreviousData,
     queryFn: () => staff<Overview>(`overview?${new URLSearchParams({ days: String(days), ...(state && { state }) })}`),
+    // Counting everything is slow: the same figures serve a minute, and a save counts them again.
+    staleTime: 60_000,
   });
 }
 
@@ -77,31 +81,23 @@ export function Dashboard() {
   const overview = useOverview(days, state);
   const o = overview.data;
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-district-name">Dashboard</h1>
-          <p role="status" className="text-note text-muted-foreground">
-            {overview.isFetching ? "Counting…" : o ? `Counted at ${new Date(o.as_of).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Dashboard" description={<span role="status">{overview.isFetching ? "Counting…" : o ? `Counted at ${new Date(o.as_of).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}</span>}>
           <label htmlFor="dash-state" className="text-note font-bold">
             State
           </label>
           <Picker id="dash-state" pill className="w-44" value={state} onChange={setState} options={[{ value: "", label: "All states" }, ...stateChoices(me).map((c) => ({ value: c, label: STATE_NAMES[c] ?? c.toUpperCase() }))]} />
-        </div>
-      </div>
+      </PageHeader>
       <ErrorNote error={overview.error} />
-      {overview.isPending && <Placeholder />}
+      {overview.isPending && <DashboardSkeleton />}
       {o && (
-        <div className={cn("flex flex-col gap-6 transition-opacity", overview.isPlaceholderData && "opacity-60")}>
+        <div className={cn("flex flex-col gap-4 transition-opacity", overview.isPlaceholderData && "opacity-60")}>
           <Figures o={o} queueHref={canVerify(me) ? "/admin/queue" : undefined} />
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-3">
             <Activity o={o} days={days} onDays={setDays} />
             <Attention o={o} />
           </div>
-          <div className="grid items-start gap-6 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-3">
             <Verification o={o} />
             <Waiting o={o} state={state} toQueue={canVerify(me)} />
           </div>
@@ -114,47 +110,14 @@ export function Dashboard() {
   );
 }
 
-/** The page's shape while the first figures load, so nothing jumps when they arrive. */
-function Placeholder() {
-  const block = "animate-pulse rounded-md bg-muted motion-reduce:animate-none";
-  return (
-    <div aria-hidden className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={cn(block, "h-32")} />
-        ))}
-      </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className={cn(block, "h-72 lg:col-span-2")} />
-        <div className={cn(block, "h-72")} />
-      </div>
-    </div>
-  );
-}
-
-function Card({ title, aside, note, className, children }: { title: ReactNode; aside?: ReactNode; note?: string; className?: string; children: ReactNode }) {
-  return (
-    <section className={cn("flex min-w-0 flex-col gap-4 rounded-md border-2 border-border bg-card p-5", className)}>
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h2 className="text-brand">{title}</h2>
-          {aside}
-        </div>
-        {note && <p className="text-row-meta text-muted-foreground">{note}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 /** One headline figure. With `href` the whole tile opens the list it counts. */
 function Figure({ label, value, note, href, share, alert }: { label: string; value: string; note: string; href?: string; share?: number | null; alert?: boolean }) {
   // A <dl> may hold only <div> groups of <dt>/<dd>: a linked tile keeps that, and its label's link covers the whole tile.
   return (
-    <div className={cn("group relative flex flex-col rounded-md border-2 border-border bg-card p-4 transition-colors", alert && "bg-secondary", href && "hover:bg-accent")}>
-      <dt className="flex items-start justify-between gap-2 text-note font-bold">
+    <div className={cn("group relative flex flex-col bg-card px-4 py-3 transition-colors", alert && "shadow-[inset_3px_0_0_var(--kasavu-gold)]", href && "hover:bg-accent")}>
+      <dt className="flex items-start justify-between gap-2 text-note text-muted-foreground">
         {href ? (
-          <Link href={href} className="after:absolute after:inset-0 after:rounded-md">
+          <Link href={href} className="after:absolute after:inset-0">
             {label}
           </Link>
         ) : (
@@ -162,13 +125,13 @@ function Figure({ label, value, note, href, share, alert }: { label: string; val
         )}
         {href && <ArrowRightIcon aria-hidden className="mt-0.5 size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />}
       </dt>
-      <dd className="mt-2 text-person-name-phone">{value}</dd>
+      <dd className="mt-0.5 text-stat tabular-nums">{value}</dd>
       {share != null && (
-        <dd aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-          <span className="block h-full rounded-full" style={{ width: `${share}%`, background: CHART_COLOURS.verified }} />
+        <dd aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-xs bg-muted">
+          <span className="block h-full" style={{ width: `${share}%`, background: CHART_COLOURS.verified }} />
         </dd>
       )}
-      <dd className="mt-auto pt-2 text-row-meta text-muted-foreground">{note}</dd>
+      <dd className="mt-auto pt-1 text-row-meta text-muted-foreground">{note}</dd>
     </div>
   );
 }
@@ -176,7 +139,7 @@ function Figure({ label, value, note, href, share, alert }: { label: string; val
 function Figures({ o, queueHref }: { o: Overview; queueHref?: string }) {
   const { records, verified_values: verified, unverified_values: waiting, verified_share: share } = o.totals;
   return (
-    <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border lg:grid-cols-4">
       <Figure label="Waiting for a checker" value={num(waiting)} note={waiting ? "values showing a ?" : "Every value is verified"} href={queueHref} alert={waiting > 0} />
       <Figure label="Verified" value={shareText(share)} note={`${num(verified)} of ${num(verified + waiting)} values`} share={share} />
       <Figure label="Records" value={num(records)} note="live in the database" />
@@ -189,14 +152,14 @@ function Activity({ o, days, onDays }: { o: Overview; days: number; onDays: (day
   const { series } = o.activity;
   const title = `Activity, last ${o.activity.days} days`;
   return (
-    <Card
+    <Panel
       className="lg:col-span-2"
       title="Activity"
       aside={
-        <fieldset className="flex rounded-full border-2 border-border p-0.5 text-row-meta font-bold">
+        <fieldset className="flex rounded-sm border border-input p-0.5 text-row-meta">
           <legend className="sr-only">Show activity over</legend>
           {RANGES.map((d) => (
-            <label key={d} className="flex h-7 cursor-pointer items-center rounded-full px-3 has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+            <label key={d} className="flex h-6 cursor-pointer items-center rounded-xs px-2.5 has-checked:bg-primary has-checked:font-bold has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
               <input type="radio" name="dash-days" className="sr-only" checked={days === d} onChange={() => onDays(d)} />
               {d} days
             </label>
@@ -223,23 +186,27 @@ function Activity({ o, days, onDays }: { o: Overview; days: number; onDays: (day
         head={["Day", "Values changed", "Values verified"]}
         rows={[...series].reverse().map((d) => [new Date(d.date).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "UTC" }), num(d.values_changed), num(d.values_verified)])}
       />
-    </Card>
+    </Panel>
   );
 }
 
 /** One count per line; with `href` the line opens where the work is done. */
-function CountList({ rows }: { rows: { label: string; count: number; href?: string }[] }) {
+function CountList({ rows }: { rows: { label: string; /** undefined while it is still being counted. */ count: number | undefined; href?: string }[] }) {
   return (
-    <ul className="-my-1 flex flex-col divide-y-2 divide-line">
+    <ul className="-my-1 flex flex-col divide-y divide-line">
       {rows.map((r) => {
         const line = (
           <>
             <span className="min-w-0 flex-1">{r.label}</span>
-            <span className={cn("font-bold tabular-nums", !r.count && "font-normal text-muted-foreground")}>{num(r.count)}</span>
+            {r.count === undefined ? (
+              <Skeleton className="h-3 w-7" />
+            ) : (
+              <span className={cn("font-bold tabular-nums", !r.count && "font-normal text-muted-foreground")}>{num(r.count)}</span>
+            )}
             {r.href ? <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : <span aria-hidden className="w-4" />}
           </>
         );
-        const row = "flex min-h-11 items-center gap-2 py-1.5 text-note";
+        const row = "flex min-h-9 items-center gap-2 py-1 text-note";
         return (
           <li key={r.label}>
             {r.href ? (
@@ -262,21 +229,22 @@ function Attention({ o }: { o: Overview }) {
   const incomplete = useQuery({
     queryKey: ["staff", "people", "incomplete-count"],
     queryFn: () => staff<{ total: number }>("people?complete=false&page_size=1").then((r) => r.total),
+    staleTime: 60_000,
   });
   return (
-    <Card title="Needs attention">
+    <Panel title="Needs attention">
       <CountList
         rows={[
           { label: "Readers' reports open", count: o.queues.reports_open, href: "/admin/reports" },
           { label: "RTI requests open", count: o.queues.rti_requests_open, href: "/admin/coverage" },
           { label: "Possible duplicate people", count: o.queues.merge_cases_open },
-          ...(incomplete.data === undefined ? [] : [{ label: "People with missing details (all states)", count: incomplete.data, href: "/admin/people?view=incomplete" }]),
+          ...(incomplete.isError ? [] : [{ label: "People with missing details (all states)", count: incomplete.data, href: "/admin/people?view=incomplete" }]),
           { label: "People without a Malayalam name", count: o.people.malayalam_name_missing, href: "/admin/people?view=noml" },
           { label: "People not on the public site", count: o.people.not_published, href: "/admin/people?view=unpublished" },
         ]}
       />
       <ErrorNote error={incomplete.error} />
-    </Card>
+    </Panel>
   );
 }
 
@@ -286,12 +254,12 @@ function Ring({ share }: { share: number | null }) {
   const around = 2 * Math.PI * r;
   const filled = share === null ? 0 : share < 100 ? Math.min(share, 98.5) : 100;
   return (
-    <span className="relative block size-22">
+    <span className="relative block size-18">
       <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden>
-        <circle cx={50} cy={50} r={r} fill="none" strokeWidth={10} className="stroke-muted" />
-        {filled > 0 && <circle cx={50} cy={50} r={r} fill="none" strokeWidth={10} stroke={CHART_COLOURS.verified} strokeDasharray={`${(around * filled) / 100} ${around}`} />}
+        <circle cx={50} cy={50} r={r} fill="none" strokeWidth={8} className="stroke-muted" />
+        {filled > 0 && <circle cx={50} cy={50} r={r} fill="none" strokeWidth={8} stroke={CHART_COLOURS.verified} strokeDasharray={`${(around * filled) / 100} ${around}`} />}
       </svg>
-      <span className={cn("absolute inset-0 flex items-center justify-center text-brand", share === null && "text-muted-foreground")}>{shareText(share)}</span>
+      <span className={cn("absolute inset-0 flex items-center justify-center text-note font-bold tabular-nums", share === null && "text-muted-foreground")}>{shareText(share)}</span>
     </span>
   );
 }
@@ -302,7 +270,7 @@ function Verification({ o }: { o: Overview }) {
   const done = groups.filter((g) => g.share === 100).length;
   const most = groups[0];
   return (
-    <Card
+    <Panel
       className="lg:col-span-2"
       title="How much is verified"
       note={
@@ -333,7 +301,7 @@ function Verification({ o }: { o: Overview }) {
           </li>
         ))}
       </ul>
-    </Card>
+    </Panel>
   );
 }
 
@@ -350,14 +318,14 @@ function KindTable({ o, state }: { o: Overview; state: string }) {
   return (
     <section aria-labelledby="every-kind" className="flex min-w-0 flex-col gap-3">
       <div>
-        <h2 id="every-kind" className="text-brand">
+        <h2 id="every-kind" className="text-panel-title">
           Every kind of record
         </h2>
         <p className="text-row-meta text-muted-foreground">Open a kind to see its records, or its waiting number for the ones a checker still has to verify.</p>
       </div>
       {/* As tall as a full page of 10, so the buttons stay under the pointer on a shorter last page. */}
       <DataTable
-        className={cn(pages > 1 && size === 10 && "md:min-h-138")}
+        className={cn(pages > 1 && size === 10 && "md:min-h-104")}
         footer={<Pager page={at} size={size} shown={rows.length} total={kinds.length} noun="kinds" onPage={setPage} sizes={ROW_CHOICES} onSize={setRows} />}
       >
           <thead>
@@ -388,7 +356,7 @@ function KindTable({ o, state }: { o: Overview; state: string }) {
                     <Link
                       href={tableHref(k.kind, { state, unverified: "true" })}
                       aria-label={`${num(k.unverified_values)} waiting: ${k.label}`}
-                      className="inline-flex min-w-10 justify-center rounded-full bg-verify px-2.5 py-0.5 font-bold underline-offset-4 hover:underline"
+                      className="inline-flex min-w-7 justify-center rounded-xs bg-verify px-1.5 font-bold underline-offset-4 hover:underline"
                     >
                       {num(k.unverified_values)}
                     </Link>
@@ -407,7 +375,7 @@ function KindTable({ o, state }: { o: Overview; state: string }) {
 function Waiting({ o, state, toQueue }: { o: Overview; state: string; toQueue: boolean }) {
   const rows = o.waiting_for_checker.filter((k) => k.unverified_values > 0).slice(0, WAITING_SHOWN);
   return (
-    <Card title="Waiting most for a checker">
+    <Panel title="Waiting most for a checker">
       {rows.length === 0 ? (
         <p className="text-note text-muted-foreground">Nothing is waiting: every value is verified.</p>
       ) : (
@@ -419,7 +387,7 @@ function Waiting({ o, state, toQueue }: { o: Overview; state: string; toQueue: b
           }))}
         />
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -429,7 +397,7 @@ function Coverage({ o }: { o: Overview }) {
   const shown = states.slice(0, states.length > 8 ? 7 : 8);
   const rest = states.slice(shown.length);
   return (
-    <Card
+    <Panel
       title="Coverage by dataset"
       note="How many places have each kind of data, and how far along it is."
       aside={
@@ -459,6 +427,6 @@ function Coverage({ o }: { o: Overview }) {
           <TableView head={["Dataset", "Places", ...states.map((st) => st.label)]} rows={datasets.map((d) => [d.label, num(d.places), ...states.map((st) => num(d.counts[st.code] ?? 0))])} />
         </>
       )}
-    </Card>
+    </Panel>
   );
 }

@@ -5,15 +5,16 @@ import { FileTextIcon, ImageIcon, MapIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
 import { cn } from "@/lib/utils";
 import { formText, parseValue, recordPath, staff, type KindSpec } from "@/lib/staff/client";
 import { codeLabel } from "./catalogue";
 import { optionLabel } from "./FieldInput";
 import { Picker } from "./Picker";
-import { Badge, Empty, ErrorNote, Labelled, Loading, REASON_MAX, fileClass, inputClass, useKinds } from "./parts";
+import { Badge, Empty, ErrorNote, Labelled, REASON_MAX, fileClass, inputClass, useKinds } from "./parts";
 import { Box, RowButtons, RowEdit, RowReason, readable } from "./RecordSections";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
+import { TableLoading } from "./Skeleton";
 
 /**
  * Files that hang on a record (admin notes N31, N36, N39, N47; API §33): its photos, a place's boundary versions and a
@@ -107,13 +108,13 @@ function UploadButtons({ busy, checked, problem, error, onCheck, onSave, saveLab
         </p>
       )}
       <ErrorNote error={error} />
-      {checked && <p role="status" className="rounded-md bg-badge-done-bg p-3 text-note"><strong>Checked: it can be saved.</strong> Nothing is stored until you press {saveLabel}.</p>}
+      {checked && <p role="status" className="notice-ok p-3 text-note"><strong>Checked: it can be saved.</strong> Nothing is stored until you press {saveLabel}.</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant={checked ? "outline" : "default"} size="back" className="h-10 px-5" disabled={busy} onClick={onCheck}>
+        <Button type="button" variant={checked ? "outline" : "default"} disabled={busy} onClick={onCheck}>
           {busy && !checked ? "Checking…" : checked ? "Check again" : "Check"}
         </Button>
         {checked && (
-          <Button type="button" size="back" className="h-10 px-5" disabled={busy} onClick={onSave}>
+          <Button type="button" disabled={busy} onClick={onSave}>
             {busy ? "Saving…" : saveLabel}
           </Button>
         )}
@@ -134,7 +135,7 @@ function ReasonBox({ id, value, onChange }: { id: string; value: string; onChang
 function FacesTick({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex items-start gap-2 text-note md:col-span-2">
-      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-foreground" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-foreground" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>
         The faces of private people in it are blurred, and it shows no phone number, address or vehicle number. <span className="text-destructive">Required</span>
       </span>
@@ -166,7 +167,7 @@ export function PhotosPanel({ parent, parentKind, images, editing }: { parent: s
           A photo with an unknown licence is kept but not shown publicly.
         </p>
         {editing && !adding && (
-          <Button type="button" size="back" className="h-10 gap-2 px-4" onClick={() => setAdding(true)}>
+          <Button type="button" onClick={() => setAdding(true)}>
             <PlusIcon aria-hidden className="size-4" />
             Upload a photo
           </Button>
@@ -194,16 +195,16 @@ export function PhotosPanel({ parent, parentKind, images, editing }: { parent: s
             const role = img.role_label ?? (codeOf(img.role) ? codeLabel(codeOf(img.role)) : "");
             const licence = codeOf(img.licence_code ?? img.licence);
             return (
-              <li key={img.id ?? i} className="flex flex-col overflow-hidden rounded-md border-2 border-border bg-card text-note">
+              <li key={img.id ?? i} className="flex flex-col overflow-hidden rounded-md border border-border bg-card text-note">
                 <Thumb img={img} alt={description} />
-                <div className="flex flex-1 flex-col gap-1 border-t-2 border-line p-4">
+                <div className="flex flex-1 flex-col gap-1 border-t border-line p-4">
                   <span className="font-bold">{img.id ? <Link className="underline" href={recordHref(img.id)}>{description}</Link> : description}</span>
                   <span className="text-row-meta text-muted-foreground">
                     {[role, readable(img.credit) && `Credit: ${readable(img.credit)}`, `Licence: ${licenceWords(licence)}`].filter(Boolean).join(" · ")}
                   </span>
                   <span className="flex flex-wrap gap-1">
                     {img.withdrawn && <Badge tone="bad">Withdrawn</Badge>}
-                    {img.verification?.not_verified ? <span className="rounded-full bg-verify px-2.5 py-0.5 text-row-meta">{img.verification.not_verified} to verify</span> : img.verification?.verified ? <Badge tone="ok">✓ Verified</Badge> : null}
+                    {img.verification?.not_verified ? <span className="rounded-xs bg-verify px-1.5 text-row-meta font-bold text-foreground">{img.verification.not_verified} to verify</span> : img.verification?.verified ? <Badge tone="ok">✓ Verified</Badge> : null}
                   </span>
                 </div>
                 {editing && img.id && (
@@ -291,7 +292,7 @@ function ImageUpload({ parent, parentKind, spec, onSaved }: { parent: string; pa
       </Labelled>
       {needsFaces && <FacesTick checked={faces} onChange={(v) => change(() => setFaces(v))} />}
       <label className="flex items-center gap-2 text-note md:col-span-2">
-        <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={withSource} onChange={(e) => change(() => setWithSource(e.target.checked))} />
+        <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={withSource} onChange={(e) => change(() => setWithSource(e.target.checked))} />
         Say where the photo comes from (optional)
       </label>
       {withSource && (
@@ -338,7 +339,7 @@ export function BoundariesPanel({ place, editing }: { place: string; editing: bo
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<{ row: BoundaryRow; what: "withdraw" | "restore" } | null>(null);
   const reload = () => queryClient.invalidateQueries({ queryKey: ["staff"] });
-  if (q.isPending) return <Loading />;
+  if (q.isPending) return <TableLoading rows={3} />;
   if (q.error) return <ErrorNote error={q.error} />;
   const rows = listOf<BoundaryRow>(q.data, ["boundaries", "versions", "rows"]);
   return (
@@ -346,7 +347,7 @@ export function BoundariesPanel({ place, editing }: { place: string; editing: bo
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-note text-muted-foreground">The place shows its newest live boundary that cites a publishable source.</p>
         {editing && !adding && (
-          <Button type="button" size="back" className="h-10 gap-2 px-4" onClick={() => setAdding(true)}>
+          <Button type="button" onClick={() => setAdding(true)}>
             <PlusIcon aria-hidden className="size-4" />
             Upload a boundary version
           </Button>
@@ -361,11 +362,11 @@ export function BoundariesPanel({ place, editing }: { place: string; editing: bo
       {rows.length === 0 ? (
         <Empty icon={MapIcon} title="No boundary yet" hint="A boundary is the place's shape on the map, from a GeoJSON file." />
       ) : (
-        <ul className="flex flex-col divide-y-2 divide-line rounded-md border-2 border-border bg-card">
+        <ul className="flex flex-col divide-y divide-line rounded-md border border-border bg-card">
           {rows.map((b) => {
             const area = b.area_km2 ?? b.area;
             return (
-              <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-note">
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-note">
                 <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
                   <Link className="font-bold underline" href={recordHref(b.id)}>
                     {b.label ?? `Version ${b.version_key ?? b.id}`}
@@ -444,7 +445,7 @@ function BoundaryUpload({ place, onSaved }: { place: string; onSaved: () => Prom
       </Labelled>
       <div className="flex items-center gap-3">
         {shape ? (
-          <svg viewBox="0 0 200 200" role="img" aria-label="Preview of the boundary's shape" className="size-40 rounded-md border-2 border-border bg-card">
+          <svg viewBox="0 0 200 200" role="img" aria-label="Preview of the boundary's shape" className="size-40 rounded-md border border-border bg-card">
             <path d={shape} fillRule="evenodd" className="fill-foreground/20 stroke-foreground" strokeWidth={1.5} />
           </svg>
         ) : (
@@ -458,7 +459,7 @@ function BoundaryUpload({ place, onSaved }: { place: string; onSaved: () => Prom
         <input id="boundary-date" inputMode="numeric" className={inputClass} placeholder="31-03-2026" value={versionOn} onChange={(e) => change(() => setVersionOn(e.target.value))} />
       </Labelled>
       <label className="flex items-center gap-2 text-note md:col-span-2">
-        <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={provisional} onChange={(e) => change(() => setProvisional(e.target.checked))} />
+        <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={provisional} onChange={(e) => change(() => setProvisional(e.target.checked))} />
         Provisional: not yet the final, notified boundary
       </label>
       <div className="md:col-span-2">
@@ -479,7 +480,7 @@ export function ObservationDocs({ id, editing }: { id: string; editing: boolean 
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ["staff", "record", id, "observation-sources"], queryFn: () => staff<unknown>(recordPath(id, "/observation-sources")) });
   const [adding, setAdding] = useState(false);
-  if (q.isPending) return <Loading />;
+  if (q.isPending) return <TableLoading rows={3} />;
   if (q.error) return <ErrorNote error={q.error} />;
   const docs = listOf<ObservationDoc>(q.data, ["sources", "documents", "rows"]);
   return (
@@ -487,7 +488,7 @@ export function ObservationDocs({ id, editing }: { id: string; editing: boolean 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-note text-muted-foreground">Photos and notes from the visit. Photos are not shown publicly until faces are blurred.</p>
         {editing && !adding && (
-          <Button type="button" size="back" className="h-10 gap-2 px-4" onClick={() => setAdding(true)}>
+          <Button type="button" onClick={() => setAdding(true)}>
             <PlusIcon aria-hidden className="size-4" />
             Add a photo or note
           </Button>
@@ -508,12 +509,12 @@ export function ObservationDocs({ id, editing }: { id: string; editing: boolean 
       {docs.length === 0 ? (
         <Empty icon={FileTextIcon} title="No documents yet" />
       ) : (
-        <ul className="flex flex-col divide-y-2 divide-line rounded-md border-2 border-border bg-card text-note">
+        <ul className="flex flex-col divide-y divide-line rounded-md border border-border bg-card text-note">
           {docs.map((d, i) => {
             const src = typeof d.source === "string" ? d.source : codeOf((d.source as { id?: unknown } | undefined)?.id);
             const text: ReactNode = d.label ?? (readable(d.title) || d.url || src || "Document");
             return (
-              <li key={d.id ?? src ?? i} className="px-5 py-3 [overflow-wrap:anywhere]">
+              <li key={d.id ?? src ?? i} className="px-4 py-3 [overflow-wrap:anywhere]">
                 {src ? (
                   <a className="underline" href={`/source/${encodeURIComponent(src)}`} target="_blank" rel="noreferrer">
                     {text}

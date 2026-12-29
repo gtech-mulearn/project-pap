@@ -2,22 +2,11 @@
 
 import { SearchIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { Button } from "@/components/ui";
-import { cn } from "@/lib/utils";
-import { Crumbs, Empty, inputClass } from "./parts";
-
-/** The Help link's target for each console page: /admin/help#<id>. */
-export const HELP_FOR: Record<string, string> = {
-  "/admin": "dashboard",
-  "/admin/queue": "to-verify",
-  "/admin/reports": "reader-feedback",
-  "/admin/coverage": "coverage",
-  "/admin/record": "record",
-  "/admin/new": "adding",
-  "/admin/people": "people",
-  "/admin/accounts": "accounts",
-};
+import { useEffect, useState } from "react";
+import { Button } from "./Button";
+import { HELP_FOR } from "./helpFor";
+import { PageHeader, SearchBox } from "./kit";
+import { Empty } from "./parts";
 
 /** Pages that open only with a record or kind chosen, so Help cannot lead to them. */
 const NO_LINK = new Set(["/admin/record", "/admin/new"]);
@@ -37,7 +26,7 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     title: "Reader feedback",
     points: [
       "Comments, error reports and rights of reply from the public site. They are private: only staff see them, never the public.",
-      "Use the buttons (New, Checked, Closed) and the type list to narrow the messages, then click one to read it with its replies.",
+      "Use the tabs (New, Checked, Closed) and the type list to narrow the messages, then click one to read it with its replies.",
       "Editors and admins reply by email to the reader's verified address, after a preview. A failed email can be tried again.",
       "Mark a message as checked once you have compared it with the record. Press Close message to end it as answered or rejected (nothing public), or as corrected or explained, which puts your dated note on the record's public page. For corrected, pick the edit that fixed the record. A comment is only answered or rejected.",
     ],
@@ -46,7 +35,7 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     id: "tables",
     title: "A kind's table (from the side menu)",
     points: [
-      "Use the buttons (To verify, Verified, Withdrawn), search, filter, or click a column heading to sort. The address keeps your choices, so you can share or bookmark a filtered table.",
+      "Use the tabs (To verify, Verified, Withdrawn), search, filter, or click a column heading to sort. The address keeps your choices, so you can share or bookmark a filtered table.",
       "Click a row to view the record, or its pencil to open it ready to change.",
       "Export CSV downloads every row that matches the filters. Import CSV checks a file first and saves nothing until you confirm.",
       "Checkers press Verify on a row to see its waiting values beside their source, or tick several rows and verify them together, after a preview.",
@@ -77,7 +66,7 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     id: "to-verify",
     title: "To verify",
     points: [
-      "Each row is a record with values a checker has not yet confirmed. The buttons at the top show how many values wait for each kind; choose one to see only that kind.",
+      "Each row is a record with values a checker has not yet confirmed. The tabs at the top show how many values wait for each kind; choose one to see only that kind.",
       "Press Verify to see a record's waiting values, what each one replaced and its source. Compare them, then confirm; nothing is saved before that.",
       "To verify several records you have already compared, tick them and press Verify selected.",
       "A record changed after you loaded the page is skipped, not verified.",
@@ -89,7 +78,7 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     id: "people",
     title: "People",
     points: [
-      "The buttons at the top list the people who need work, such as those with details missing or without a Malayalam name.",
+      "The tabs at the top list the people who need work, such as those with details missing or without a Malayalam name.",
       "Click a person to see what is missing, which values wait for a checker, and every record linked to them. Edit record opens the form.",
     ],
   },
@@ -133,6 +122,10 @@ const WORDS: [string, string][] = [
 ];
 
 export function ConsoleHelp() {
+  // The Help link of a page names its part; the part is not there yet when the router looks for it.
+  useEffect(() => {
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
   const [typed, setTyped] = useState("");
   const q = typed.trim().toLowerCase();
   const has = (...texts: string[]) => !q || texts.some((t) => t.toLowerCase().includes(q));
@@ -142,19 +135,11 @@ export function ConsoleHelp() {
   });
   const words = WORDS.filter(([w, d]) => has(w, d));
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Crumbs items={[{ label: "Help" }]} />
-          <h1 className="mt-1 text-district-name">Help</h1>
-          <p className="text-note text-muted-foreground">How each page works, and what the words mean.</p>
-        </div>
-        <div className="relative w-full sm:w-80">
-          <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-4 size-4 text-muted-foreground" />
-          <input type="search" aria-label="Search the help" placeholder="Search, such as withdraw" className={cn(inputClass, "rounded-full pl-10 text-note focus-visible:-outline-offset-2")} value={typed} onChange={(e) => setTyped(e.target.value)} />
-        </div>
-      </div>
-      <div className="grid items-start gap-5 desk:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className="flex flex-col gap-4">
+      <PageHeader crumbs={[{ label: "Help" }]} title="Help" description="How each page works, and what the words mean.">
+        <SearchBox label="Search the help" placeholder="Search, such as withdraw" typed={typed} onTyped={setTyped} />
+      </PageHeader>
+      <div className="grid items-start gap-4 desk:grid-cols-[14rem_minmax(0,1fr)]">
         <nav aria-label="On this page" className="hidden text-note desk:sticky desk:top-0 desk:block">
           <ul className="flex flex-col">
             {[...pages, ...(words.length ? [{ id: "words", title: "Words used" }] : [])].map((p) => (
@@ -170,13 +155,13 @@ export function ConsoleHelp() {
           {pages.map((p) => {
             const href = Object.keys(HELP_FOR).find((path) => HELP_FOR[path] === p.id && !NO_LINK.has(path));
             return (
-              <section key={p.id} id={p.id} aria-labelledby={`${p.id}-title`} className="scroll-mt-4 rounded-md border-2 border-border bg-card p-5 target:border-foreground">
+              <section key={p.id} id={p.id} aria-labelledby={`${p.id}-title`} className="scroll-mt-4 rounded-md border border-border bg-card p-4 target:border-foreground">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 id={`${p.id}-title`} className="text-brand">
+                  <h2 id={`${p.id}-title`} className="text-panel-title">
                     {p.title}
                   </h2>
                   {href && (
-                    <Button asChild variant="outline" size="back" className="h-9 px-4">
+                    <Button size="sm" asChild variant="outline">
                       <Link href={href}>Open the page</Link>
                     </Button>
                   )}
@@ -190,11 +175,11 @@ export function ConsoleHelp() {
             );
           })}
           {words.length > 0 && (
-            <section id="words" aria-labelledby="words-title" className="scroll-mt-4 rounded-md border-2 border-border bg-card p-5 target:border-foreground">
-              <h2 id="words-title" className="text-brand">
+            <section id="words" aria-labelledby="words-title" className="scroll-mt-4 rounded-md border border-border bg-card p-4 target:border-foreground">
+              <h2 id="words-title" className="text-panel-title">
                 Words used
               </h2>
-              <dl className="mt-3 divide-y-2 divide-line text-note">
+              <dl className="mt-3 divide-y divide-line text-note">
                 {words.map(([w, d]) => (
                   <div key={w} className="grid gap-x-6 py-2.5 last:pb-0 sm:grid-cols-[12rem_1fr]">
                     <dt className="font-bold">{w}</dt>
@@ -206,7 +191,7 @@ export function ConsoleHelp() {
           )}
           {pages.length === 0 && words.length === 0 && (
             <Empty icon={SearchIcon} title="Nothing in the help matches" hint="Try one word, such as source or preview.">
-              <Button type="button" variant="outline" size="back" className="h-10 px-4" onClick={() => setTyped("")}>
+              <Button type="button" variant="outline" onClick={() => setTyped("")}>
                 Show all
               </Button>
             </Empty>

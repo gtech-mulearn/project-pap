@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
 import { cn } from "@/lib/utils";
 import { recordPath, staff } from "@/lib/staff/client";
 import { ErrorNote, Labelled, Popup, REASON_MAX, actionBarClass, inputClass, useKinds } from "./parts";
@@ -69,7 +69,7 @@ export function BulkAdd({ mode, parent, prefillSource, onDone, onCancel }: { mod
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -101,10 +101,10 @@ export function BulkAdd({ mode, parent, prefillSource, onDone, onCancel }: { mod
       )}
       <ErrorNote error={error} />
       <div className={actionBarClass}>
-        <Button type="submit" size="back" className="h-10 px-5" disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {busy && !preview ? "Checking…" : "Preview"}
         </Button>
-        <Button type="button" variant="outline" size="back" className="h-10 px-4" disabled={busy} onClick={onCancel}>
+        <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
           Cancel
         </Button>
         <span className="text-row-meta text-muted-foreground">Nothing is saved until you confirm the preview.</span>
@@ -143,7 +143,7 @@ export function BulkAdd({ mode, parent, prefillSource, onDone, onCancel }: { mod
 }
 
 const ItemList = ({ items }: { items: Item[] }) => (
-  <ul className="mt-1 max-h-64 list-disc overflow-y-auto rounded-md border-2 border-line py-2 pr-3 pl-8 text-note">
+  <ul className="mt-1 max-h-64 list-disc overflow-y-auto rounded-md border border-line py-2 pr-3 pl-8 text-note">
     {items.map((i) => (
       <li key={itemText(i)}>{itemText(i)}</li>
     ))}

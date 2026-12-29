@@ -6,23 +6,25 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
+import { PageHeader } from "./kit";
 import { formatPaise } from "@/lib/api/format";
 import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { StaffError, canEdit, canVerify, formText, recordPath, staff, type FieldSpec, type RecordDetail } from "@/lib/staff/client";
+import { StaffError, canEdit, canVerify, formText, recordPath, staff, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { ConsoleTabs, type ConsoleTab } from "./ConsoleTabs";
 import { codeLabel, fieldLabels, ownSection, splitLabel } from "./catalogue";
 import { PersonBars } from "./PeopleList";
 import { rememberRecent } from "./RecentRecords";
 import { DataTable, WIDE } from "./DataTable";
-import { Crumbs, ErrorNote, Loading, Popup, ReasonAction, kindCrumbs, recordTitle, shortList, useKinds, withAccepted } from "./parts";
-import { RecordForm } from "./RecordForm";
+import { ErrorNote, Popup, ReasonAction, kindCrumbs, recordTitle, shortList, useKinds, withAccepted } from "./parts";
+import { RecordForm } from "./lazy";
 import { WORKED_OUT, workedText } from "./RecordFinder";
 import { BOUNDARY_KINDS, BoundariesPanel, ObservationDocs, PHOTO_ROLES, PhotosPanel, type ImageRow } from "./RecordFiles";
 import { CitedBy, readable, RecordHistory, SectionPanel, useSections } from "./RecordSections";
 import { FieldValue, SourceLink, VerifyOne } from "./UnverifiedQueue";
+import { DetailSkeleton, TableLoading } from "./Skeleton";
 
 /** The pop-up that is open: a reason-only write, or the values to verify. */
 type Panel = null | "withdraw" | "restore" | "verify" | { clear: string };
@@ -46,7 +48,7 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
   const router = useRouter();
   const queryClient = useQueryClient();
   const kinds = useKinds();
-  const record = useQuery({ queryKey: ["staff", "record", id], queryFn: () => staff<RecordDetail>(recordPath(id)) });
+  const record = useQuery({ queryKey: ["staff", "record", id], queryFn: () => staff<RecordDetail>(recordPath(id)), refetchOnMount: "always" });
   const sections = useSections(id);
   const openedId = record.data?.id;
   const openedLabel = record.data ? recordTitle(record.data) : null;
@@ -97,7 +99,7 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
   };
 
   const self = `/admin/record?id=${encodeURIComponent(id)}`;
-  if (record.isPending || kinds.isPending) return <Loading />;
+  if (record.isPending || kinds.isPending) return <DetailSkeleton />;
   if (record.error || kinds.error) return <ErrorNote error={record.error ?? kinds.error} />;
 
   const r = record.data;
@@ -124,7 +126,7 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
       label: "Details",
       panel:
         editing && kind ? (
-          <div className="rounded-md border-2 border-border bg-card px-4 pt-5 sm:px-6">
+          <div className="rounded-md border border-border bg-card px-4 pt-4 sm:px-5">
           <RecordForm
             // A saved change or a removed value starts the form afresh from the stored values.
             key={r.fields.map((f) => f.shown?.claim_id ?? "").join()}
@@ -179,16 +181,12 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
   ];
 
   return (
-    <article className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <Crumbs items={[...kindCrumbs(kinds.data, r.kind), { label: title }]} />
-          <h1 className="mt-1 text-district-name break-words">{title}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-note">
+    <article className="flex flex-col gap-4">
+      <PageHeader crumbs={[...kindCrumbs(kinds.data, r.kind), { label: title }]} title={title} description={<><div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-note">
             <span className="text-muted-foreground">{kindName}</span>
-            {!r.withdrawn && <span className="rounded-full border-2 border-border bg-badge-done-bg px-2.5 py-0.5 text-row-meta">On the public site</span>}
+            {!r.withdrawn && <span className="rounded-xs bg-badge-done-bg px-1.5 text-row-meta font-bold text-badge-done-fg">On the public site</span>}
             {unverified.length > 0 ? (
-              <span className="rounded-full bg-verify px-2.5 py-0.5 text-row-meta">
+              <span className="rounded-xs bg-verify px-1.5 text-row-meta font-bold text-foreground">
                 {unverified.length} of {r.fields.filter((f) => f.shown).length} values to verify
               </span>
             ) : (
@@ -206,11 +204,9 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
               <CopyIcon aria-hidden className="size-3.5" />
               Copy ID
             </button>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
+          </div></>}>
           {r.id.startsWith(UPLOADED) && (
-            <Button asChild variant="outline" size="back" className="h-10 gap-2 px-4">
+            <Button asChild variant="outline">
               <a href={`/api/staff/documents/${r.id.slice(UPLOADED.length, UPLOADED.length + 12)}/file`} target="_blank" rel="noreferrer">
                 <FileTextIcon aria-hidden className="size-4" />
                 Open file
@@ -218,13 +214,13 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
             </Button>
           )}
           {editing && (
-            <Button type="button" variant="outline" size="back" className="h-10 gap-2 px-4 text-destructive" onClick={() => openPanel("withdraw")}>
+            <Button type="button" variant="danger" onClick={() => openPanel("withdraw")}>
               <EyeOffIcon aria-hidden className="size-4" />
               Withdraw
             </Button>
           )}
           {editor && !r.withdrawn && (
-            <Button asChild variant="outline" size="back" className="h-10 gap-2 px-4">
+            <Button asChild variant="outline">
               <Link href={edit ? self : `${self}&edit=1`} scroll={false}>
                 {edit ? <CheckIcon aria-hidden className="size-4" /> : <PencilIcon aria-hidden className="size-4" />}
                 {edit ? "Done editing" : "Edit"}
@@ -232,34 +228,33 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
             </Button>
           )}
           {checker && !editing && unverified.length > 0 && (
-            <Button type="button" size="back" className="h-10 gap-2 px-4" onClick={() => openPanel("verify")}>
+            <Button type="button" onClick={() => openPanel("verify")}>
               <CheckIcon aria-hidden className="size-4" />
               Verify {unverified.length} {unverified.length === 1 ? "value" : "values"}
             </Button>
           )}
-        </div>
-      </div>
+      </PageHeader>
 
       {r.withdrawn && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border-2 border-destructive bg-card px-5 py-3 text-note">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-l-4 border-destructive bg-card px-4 py-2 text-note">
           <p>
             <strong>Withdrawn: not on the public site.</strong> Nothing was deleted{editor ? "; restore it to show or edit it again." : "."}
           </p>
           {editor && (
-            <Button type="button" size="back" className="h-10 gap-2 px-4" onClick={() => openPanel("restore")}>
+            <Button type="button" onClick={() => openPanel("restore")}>
               <RotateCcwIcon aria-hidden className="size-4" />
               Restore
             </Button>
           )}
         </div>
       )}
-      {r.redirected_from && <p className="rounded-md border-2 border-border bg-card px-5 py-3 text-note">You opened a record that was merged into this one.</p>}
+      {r.redirected_from && <p className="rounded-md border border-border bg-card px-4 py-3 text-note">You opened a record that was merged into this one.</p>}
 
       {!editing && r.kind === "person" && <PersonBars id={r.id} />}
       {!editing && sections.data && <WorkedOut kind={r.kind} row={sections.data.record} />}
 
       <ErrorNote error={sections.error} />
-      {sections.isPending ? <Loading label="Loading the record…" /> : <ConsoleTabs label="Parts of this record" tabs={tabs} value={tab} onChange={setTab} />}
+      {sections.isPending ? <TableLoading label="Loading the record…" rows={5} /> : <ConsoleTabs label="Parts of this record" tabs={tabs} value={tab} onChange={setTab} />}
 
       {panel === "verify" && (
         <VerifyOne item={{ id: r.id, kind: r.kind, label: title, unverified: unverified.length }} kindName={kindName} onRecord onClose={() => setPanel(null)} onVerified={() => setPanel(null)} />
@@ -322,7 +317,7 @@ function Details({ record: r }: { record: RecordDetail }) {
       <DataTable
         footer={
           empty > 0 && (
-            <Button type="button" variant="ghost" size="back" className="-ml-3 self-start" aria-expanded={all} onClick={() => setAll(!all)}>
+            <Button size="sm" type="button" variant="ghost" className="-ml-3 self-start" aria-expanded={all} onClick={() => setAll(!all)}>
               {all ? "Hide empty fields" : `Show ${empty} empty ${empty === 1 ? "field" : "fields"}`}
             </Button>
           )
@@ -354,7 +349,7 @@ function Details({ record: r }: { record: RecordDetail }) {
                 Verified
               </span>
             ) : (
-              <span className="rounded-full bg-verify px-2.5 py-0.5 text-row-meta">To verify</span>
+              <span className="rounded-xs bg-verify px-1.5 text-row-meta font-bold text-foreground">To verify</span>
             );
             // The stored value is the newest entry: history is worth a look only when there was another.
             const earlier = f.history.filter((h) => h.claim_id !== f.shown?.claim_id);
@@ -383,7 +378,7 @@ function Details({ record: r }: { record: RecordDetail }) {
                       <summary className="w-fit cursor-pointer text-muted-foreground underline-offset-4 hover:underline">
                         {earlier.length} earlier {earlier.length === 1 ? "value" : "values"}
                       </summary>
-                      <ol className="mt-1.5 flex flex-col gap-1.5 border-l-2 border-line pl-3">
+                      <ol className="mt-1.5 flex flex-col gap-1.5 border-l border-line pl-3">
                         {earlier.map((h) => (
                           <li key={h.claim_id}>
                             <span className="block">
@@ -412,8 +407,8 @@ function Details({ record: r }: { record: RecordDetail }) {
       </DataTable>
 
       {r.withdrawal_history.length > 0 && (
-        <section className="rounded-md border-2 border-border bg-card p-5 text-note">
-          <h2 className="text-brand">Withdrawn and restored</h2>
+        <section className="rounded-md border border-border bg-card p-4 text-note">
+          <h2 className="text-panel-title">Withdrawn and restored</h2>
           <ul className="mt-2 flex flex-col gap-1.5">
             {r.withdrawal_history.map((h) => (
               <li key={h.claim_id}>
@@ -444,7 +439,7 @@ function WorkedOut({ kind, row }: { kind: string; row: Record<string, unknown> }
     return (
       <section aria-labelledby="worked-out" className="flex flex-col gap-3">
         <div>
-          <h2 id="worked-out" className="text-brand">
+          <h2 id="worked-out" className="text-panel-title">
             Declared totals
           </h2>
           <p className="text-note text-muted-foreground">Added up from the rows below. A pending case is not a conviction.</p>
@@ -479,7 +474,7 @@ function WorkedOut({ kind, row }: { kind: string; row: Record<string, unknown> }
   const columns = (WORKED_OUT[kind] ?? []).filter((c) => row[c.key] !== undefined);
   if (!columns.length) return null;
   return (
-    <dl aria-label="Worked out by PAP from the stored values" title="Worked out by PAP from the stored values; nobody types these" className="flex flex-wrap gap-x-10 gap-y-3 rounded-md border-2 border-border bg-card px-5 py-4 text-note">
+    <dl aria-label="Worked out by PAP from the stored values" title="Worked out by PAP from the stored values; nobody types these" className="flex flex-wrap gap-x-10 gap-y-3 rounded-md border border-border bg-card px-4 py-4 text-note">
       {columns.map((c) => {
         const v = row[c.key];
         return (
@@ -510,17 +505,4 @@ function EffectList({ effects }: { effects: Effect[] }) {
       ))}
     </ul>
   );
-}
-
-/** A stored value as read: codes and yes/no in words, dates in words, amounts to the exact rupee with lakh or crore beside them. */
-export function shownText(field: FieldSpec, value: unknown): string {
-  if (value === null || value === undefined || value === "") return "—";
-  if (field.type === "code" && typeof value === "string") return codeLabel(value);
-  if (field.type === "bool") return value === true || value === "true" ? "Yes" : "No";
-  if (field.type === "date" && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value, "en");
-  if (field.type === "paise" && typeof value === "number") {
-    const exact = `₹${(value / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-    return Math.abs(value) >= 1e7 ? `${exact} (${formatPaise(value, "en").slice(1)})` : exact;
-  }
-  return formText(value) || "—";
 }

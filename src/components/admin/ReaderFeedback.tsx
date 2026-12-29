@@ -1,21 +1,25 @@
 "use client";
 
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArchiveIcon, CheckIcon, InboxIcon, SendIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
+import { PageHeader } from "./kit";
+import { FilterTabs } from "./kit";
 import { cn } from "@/lib/utils";
 import { StaffError, canEdit, recordPath, staff, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { DataTable, WIDE, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
 import { Picker } from "./Picker";
-import { Badge, Crumbs, ErrorNote, Labelled, Loading, Pager, Popup, ReasonAction, inputClass, useRecordTitle } from "./parts";
-import { shownText } from "./RecordView";
+import { Badge, ErrorNote, Labelled, Pager, Popup, ReasonAction, inputClass, useRecordTitle, Empty } from "./parts";
+import { shownText } from "./shownText";
 import { waitedFor } from "./UnverifiedQueue";
+import { useTabCounts } from "./useTabCounts";
+import { DetailSkeleton, LinesSkeleton, TableLoading } from "./Skeleton";
 
 /** One staff reply (§36): saved first, then emailed to the reader's verified address. */
 type Reply = { id: string; text: string; delivery: string; attempts: number; written_at: string; sent_at: string | null; written_by: string };
@@ -86,7 +90,6 @@ const ago = (iso: string) => {
 /** The message text: a text map (`{"en": …}`), plain text for older reports. */
 const text = (d: Report["description"]) => (typeof d === "string" ? d : Object.values(d ?? {}).filter(Boolean).join("\n\n"));
 const stateTone = (s: string) => (s === "received" ? "warn" : s === "checked" ? "ok" : "muted");
-const num = (n: number) => n.toLocaleString("en-IN");
 
 type Filters = { state: string; type: string; offset: number };
 const href = ({ state, type, offset }: Filters, ref?: string) => {
@@ -124,35 +127,11 @@ export function ReaderFeedback({ filters, reference }: { filters: Filters; refer
 }
 
 /** The status buttons, each with its count (an offset past the end answers the total and no messages). */
-function StateTabs({ filters }: { filters: Filters }) {
+function StateTabs({ filters, listed }: { filters: Filters; listed?: number }) {
   const codes = ["", ...Object.keys(STATES)];
-  const counts = useQueries({
-    queries: codes.map((state) => ({
-      queryKey: ["staff", "reports", "count", state, filters.type],
-      queryFn: () => staff<ReportPage>(listPath({ state, type: filters.type, offset: PAST_THE_END })),
-    })),
-  });
+  const counts = useTabCounts(["reports"], codes.map((state) => ({ key: state, path: listPath({ state, type: filters.type, offset: PAST_THE_END }), current: state === filters.state })), listed);
   return (
-    <nav aria-label="Status">
-      <ul className="flex flex-wrap gap-2">
-        {codes.map((code, i) => {
-          const current = code === filters.state;
-          const count = counts[i].data?.total;
-          return (
-            <li key={code}>
-              <Link
-                href={href({ ...filters, state: code, offset: 0 })}
-                aria-current={current ? "page" : undefined}
-                className={cn("inline-flex h-10 items-center gap-2 rounded-full border-2 border-border px-4 text-note font-bold whitespace-nowrap", current ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}
-              >
-                {code ? STATES[code] : "All"}
-                {count !== undefined && <span className={cn("font-normal tabular-nums", !current && "text-muted-foreground")}>{num(count)}</span>}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <FilterTabs label="Status" tabs={codes.map((code, i) => ({ key: code, label: code ? STATES[code] : "All", ...counts[i], current: code === filters.state, href: href({ ...filters, state: code, offset: 0 }) }))} />
   );
 }
 
@@ -176,14 +155,10 @@ function ReportList({ filters }: { filters: Filters }) {
   }, [past, router]);
 
   return (
-    <section className="flex flex-col gap-5">
-      <div>
-        <Crumbs items={[{ label: "Reader feedback" }]} />
-        <h1 className="mt-1 text-district-name">Reader feedback</h1>
-        <p className="text-note text-muted-foreground">Private messages from the public site. Only staff see them, and replies go to the reader by email.</p>
-      </div>
+    <section className="flex flex-col gap-4">
+      <PageHeader crumbs={[{ label: "Reader feedback" }]} title="Reader feedback" description="Private messages from the public site. Only staff see them, and replies go to the reader by email." />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <StateTabs filters={filters} />
+        <StateTabs filters={filters} listed={list.data?.total} />
         <Picker
           label="Type of message"
           pill
@@ -192,19 +167,16 @@ function ReportList({ filters }: { filters: Filters }) {
           options={[{ value: "", label: "Every type" }, ...Object.entries(TYPES).map(([value, name]) => ({ value, label: name }))]}
         />
       </div>
-      {list.isPending && <Loading />}
+      {list.isPending && <TableLoading />}
       <ErrorNote error={list.error} />
       {list.data && total === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-md border-2 border-border bg-card px-5 py-12 text-center">
-          <InboxIcon aria-hidden className="size-8 text-muted-foreground" />
-          <p className="text-brand">{filtered ? "No messages match" : "No messages yet"}</p>
-          <p className="text-note text-muted-foreground">{filtered ? "Try another status or type." : "Messages readers send from the public site appear here."}</p>
+        <Empty icon={InboxIcon} title={filtered ? "No messages match" : "No messages yet"} hint={filtered ? "Try another status or type." : "Messages readers send from the public site appear here."}>
           {filtered && (
-            <Button asChild variant="outline" size="back" className="mt-2 h-10 px-4">
+            <Button asChild variant="outline">
               <Link href="/admin/reports">Show all messages</Link>
             </Button>
           )}
-        </div>
+        </Empty>
       )}
       {shown.length > 0 && (
         <DataTable
@@ -313,31 +285,28 @@ function ReportDetail({ reference, back }: { reference: string; back: string }) 
   const editor = canEdit(me);
 
   return (
-    <section className="flex flex-col gap-5">
-      <div>
-        <Crumbs items={[{ label: "Reader feedback", href: back }, { label: reference }]} />
-        <h1 className="mt-1 flex flex-wrap items-center gap-3 text-district-name">
+    <section className="flex flex-col gap-4">
+      <PageHeader
+        crumbs={[{ label: "Reader feedback", href: back }, { label: reference }]}
+        title={
+          <>
           {r ? label(TYPES, r.type) : reference}
           {r && <Badge tone={stateTone(r.state)}>{label(STATES, r.state)}</Badge>}
-        </h1>
-        {r && (
-          <p className="text-note text-muted-foreground">
-            {reference}
-            {r.issue && ` · ${label(ISSUES, r.issue)}`}
-          </p>
-        )}
-      </div>
-      {report.isPending && <Loading />}
+          </>
+        }
+        description={r && `${reference}${r.issue ? ` · ${label(ISSUES, r.issue)}` : ""}`}
+      />
+      {report.isPending && <DetailSkeleton header={false} />}
       <ErrorNote error={report.error} />
       {r && (
-        <div className="grid items-start gap-5 desk:grid-cols-[minmax(0,1fr)_20rem]">
-          <section aria-label="Conversation" className="flex min-w-0 flex-col gap-4 rounded-md border-2 border-border bg-card p-5">
+        <div className="grid items-start gap-4 desk:grid-cols-[minmax(0,1fr)_20rem]">
+          <section aria-label="Conversation" className="flex min-w-0 flex-col gap-4 rounded-md border border-border bg-card p-4">
             <div className="flex flex-col gap-2 md:mr-10">
               <p className="flex flex-wrap items-center gap-x-2 text-row-meta">
                 <span className="font-bold">{r.sender?.email ?? "Reader"}</span>
                 <span className="text-muted-foreground">{when(r.received_at)}</span>
               </p>
-              <p className="rounded-md border-2 border-border bg-background p-4 text-body break-words whitespace-pre-wrap">{text(r.description) || "No text"}</p>
+              <p className="rounded-md border border-border bg-background p-4 text-body break-words whitespace-pre-wrap">{text(r.description) || "No text"}</p>
             </div>
             {r.replies.map((x) => (
               <ReplyItem key={x.id} reference={r.reference} reply={x} canResend={editor} onDone={refresh} />
@@ -346,10 +315,10 @@ function ReportDetail({ reference, back }: { reference: string; back: string }) 
             {editor && <ReplyForm report={r} onDone={refresh} />}
           </section>
 
-          <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-4">
             <ReportActions report={r} editor={editor} onDone={refresh} />
-            <section aria-labelledby="report-details" className="rounded-md border-2 border-border bg-card p-5">
-              <h2 id="report-details" className="text-brand">
+            <section aria-labelledby="report-details" className="rounded-md border border-border bg-card p-4">
+              <h2 id="report-details" className="text-panel-title">
                 Details
               </h2>
               <dl className="mt-3 flex flex-col gap-3 text-note">
@@ -363,7 +332,7 @@ function ReportDetail({ reference, back }: { reference: string; back: string }) 
                     <>
                       <span className="max-w-full">{r.sender.email ?? "No email address"}</span>
                       {r.sender.says_they_are && (
-                        <span className="w-full rounded-md bg-verify p-3">
+                        <span className="w-full notice-warn p-3">
                           Says they are {label(SENDER_ROLES, r.sender.says_they_are)}. <strong>Nobody has checked this:</strong> confirm who it is before acting.
                         </span>
                       )}
@@ -429,7 +398,7 @@ function ReplyItem({ reference, reply, canResend, onDone }: { reference: string;
     }
   };
   return (
-    <div className="flex flex-col gap-2 rounded-md bg-secondary p-4 text-note md:ml-10">
+    <div className="flex flex-col gap-2 rounded-sm bg-secondary p-4 text-note md:ml-10">
       <p className="flex flex-wrap items-center gap-2 text-row-meta">
         <span className="font-bold">{reply.written_by}</span>
         <span className="text-muted-foreground">{when(reply.written_at)}</span>
@@ -488,7 +457,7 @@ function ReplyForm({ report, onDone }: { report: Report; onDone: () => Promise<v
 
   return (
     <form
-      className="flex flex-col gap-3 border-t-2 border-line pt-4"
+      className="flex flex-col gap-3 border-t border-line pt-4"
       onSubmit={(e) => {
         e.preventDefault();
         void send(!previewed);
@@ -506,17 +475,17 @@ function ReplyForm({ report, onDone }: { report: Report; onDone: () => Promise<v
       {report.sender.blocked && <p className="text-row-meta text-muted-foreground">This reader is blocked; the reply is still emailed.</p>}
       <ErrorNote error={error} />
       {previewed && (
-        <p role="status" className="rounded-md border-2 border-foreground p-3 text-note">
+        <p role="status" className="rounded-sm border border-input bg-background p-3 text-note">
           Ready to send. Read it once more: nothing goes out until you press Send by email.
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="submit" className="h-10 gap-2 px-5 text-note" disabled={busy || !draft.trim()}>
+        <Button type="submit" disabled={busy || !draft.trim()}>
           {previewed && <SendIcon className="size-4" />}
           {busy ? (previewed ? "Sending…" : "Checking…") : previewed ? "Send by email" : "Preview reply"}
         </Button>
         {previewed && (
-          <Button type="button" variant="outline" className="h-10 px-5 text-note" disabled={busy} onClick={() => setPreviewed(false)}>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => setPreviewed(false)}>
             Edit
           </Button>
         )}
@@ -539,11 +508,11 @@ function CorrectingEdit({ report, value, onChange }: { report: Report; value: st
         <input id="close-claim" className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} />
       </Labelled>
     );
-  if (!record.data) return <Loading />;
+  if (!record.data) return <LinesSkeleton lines={2} />;
   const edits = correctingEdits(record.data, report.received_at);
   if (edits.length === 0)
     return (
-      <p className="rounded-md bg-verify p-3 text-note">
+      <p className="notice-warn p-3 text-note">
         The record has not been edited since this message came in.{" "}
         <Link href={`/admin/record?id=${encodeURIComponent(report.record_id)}`} className="font-bold underline underline-offset-4">
           Open the record
@@ -603,8 +572,8 @@ function ReportActions({ report, editor, onDone }: { report: Report; editor: boo
 
   if (report.state === "closed")
     return (
-      <section aria-labelledby="report-next" className="rounded-md border-2 border-border bg-card p-5 text-note">
-        <h2 id="report-next" className="text-brand">
+      <section aria-labelledby="report-next" className="rounded-md border border-border bg-card p-4 text-note">
+        <h2 id="report-next" className="text-panel-title">
           Closed
         </h2>
         <p className="mt-1">
@@ -616,20 +585,20 @@ function ReportActions({ report, editor, onDone }: { report: Report; editor: boo
     );
 
   return (
-    <section aria-labelledby="report-next" className="rounded-md border-2 border-border bg-card p-5">
-      <h2 id="report-next" className="text-brand">
+    <section aria-labelledby="report-next" className="rounded-md border border-border bg-card p-4">
+      <h2 id="report-next" className="text-panel-title">
         Next step
       </h2>
       <p className="mt-1 text-note text-muted-foreground">{editor ? NEXT_STEP[report.state] : "Replying, checking and closing are for editors and admins."}</p>
       {editor && (
         <div className="mt-4 flex flex-col gap-2">
           {report.state === "received" && (
-            <Button type="button" className="h-10 gap-2 px-4 text-note" onClick={() => show("check")}>
+            <Button type="button" onClick={() => show("check")}>
               <CheckIcon className="size-4" />
               Mark as checked
             </Button>
           )}
-          <Button type="button" variant={report.state === "received" ? "outline" : "default"} className="h-10 gap-2 px-4 text-note" onClick={() => show("close")}>
+          <Button type="button" variant={report.state === "received" ? "outline" : "default"} onClick={() => show("close")}>
             <ArchiveIcon className="size-4" />
             Close message
           </Button>
@@ -656,7 +625,7 @@ function ReportActions({ report, editor, onDone }: { report: Report; editor: boo
             {choices.map((k) => {
               const replyFirst = k === "answered" && report.replies.length === 0;
               return (
-                <label key={k} className={cn("flex items-start gap-3 rounded-md border-2 p-3 text-note", replyFirst ? "border-line text-muted-foreground" : "cursor-pointer hover:bg-background", !replyFirst && (resolution === k ? "border-foreground bg-secondary" : "border-border"))}>
+                <label key={k} className={cn("flex items-start gap-3 rounded-md border p-3 text-note", replyFirst ? "border-line text-muted-foreground" : "cursor-pointer hover:bg-accent", !replyFirst && (resolution === k ? "border-foreground bg-secondary" : "border-border"))}>
                   <input type="radio" name="close-resolution" className="mt-0.5 size-4 accent-foreground" checked={resolution === k} disabled={replyFirst} onChange={() => setResolution(k)} />
                   <span>
                     <span className="block font-bold">{RESOLUTIONS[k].name}</span>

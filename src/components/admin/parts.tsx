@@ -1,13 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { XIcon, type LucideIcon } from "lucide-react";
+import { Loader2Icon, XIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { useId, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { StaffError, recordPath, staff, type KindSpec, type RecordDetail } from "@/lib/staff/client";
+import { Button } from "./Button";
 import { categoryOf, kindHref, kindLabel, splitLabel } from "./catalogue";
 import { Picker } from "./Picker";
 import type { Option } from "./SearchSelect";
@@ -15,14 +15,21 @@ import type { Option } from "./SearchSelect";
 /** Small building blocks of the staff console. */
 
 export const inputClass =
-  "h-10 w-full rounded-md border-2 border-input bg-card px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label aria-invalid:border-destructive";
+  "h-control w-full rounded-sm border border-input bg-card px-3 text-body transition-colors placeholder:text-muted-foreground hover:border-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:bg-secondary aria-invalid:border-destructive";
 
 /** The buttons at the end of a long form, kept in sight at the very bottom of the page or pop-up while it scrolls. */
-export const actionBarClass = "sticky -bottom-6 z-10 flex flex-wrap items-center gap-2 border-t-2 border-border bg-card py-3";
+export const actionBarClass = "sticky -bottom-5 z-10 flex flex-wrap items-center gap-2 border-t border-border bg-card py-3";
 
 /** A file box: the browser's own control with the console's button. */
 export const fileClass =
-  "w-full cursor-pointer rounded-md border-2 border-dashed border-input bg-card p-2 text-note file:mr-3 file:h-9 file:cursor-pointer file:rounded-full file:border-2 file:border-solid file:border-border file:bg-secondary file:px-4 file:font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-label";
+  "w-full cursor-pointer rounded-sm border border-dashed border-input bg-card p-1.5 text-note file:mr-3 file:h-control-sm file:cursor-pointer file:rounded-sm file:border file:border-solid file:border-input file:bg-card file:px-3 file:font-bold hover:file:bg-accent";
+
+/** One card of a choice shown in full (a role, a state, a source), with its radio button inside. */
+export const choiceClass = (chosen: boolean) =>
+  cn(
+    "flex cursor-pointer items-start gap-2.5 rounded-sm border p-3 text-note transition-colors focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring",
+    chosen ? "border-foreground bg-secondary" : "border-border hover:border-input hover:bg-accent",
+  );
 
 /** GET /kinds once per tab: the console's form schema. */
 export function useKinds() {
@@ -88,7 +95,7 @@ export function ErrorNote({ error, className, labels }: { error: unknown; classN
   const unaccepted = e?.code === "warnings_not_accepted" ? ((e.details?.warnings ?? []) as SaveWarning[]) : null;
   const other = e?.details && !unaccepted ? Object.entries(e.details).filter(([k]) => k !== "fields") : [];
   return (
-    <div role="alert" className={cn("rounded-md border-2 border-destructive bg-card p-3 text-note", className)}>
+    <div role="alert" className={cn("rounded-sm border border-l-4 border-destructive bg-card p-3 text-note", className)}>
       <p className="font-bold">{unaccepted ? "Nothing was saved: there are warnings to read. Preview again, then accept them." : e ? e.message : "Something went wrong."}</p>
       {unaccepted && <WarningList warnings={unaccepted} className="mt-2" />}
       {e && <p className="text-row-meta text-muted-foreground">Code: {e.code}{e.status ? ` · HTTP ${e.status}` : ""}</p>}
@@ -151,7 +158,7 @@ export const withAccepted = <T extends object>(body: T, codes: string[]) => (cod
 export function WarningList({ warnings, className }: { warnings?: SaveWarning[]; className?: string }) {
   if (!warnings?.length) return null;
   return (
-    <ul role="note" aria-label="Warnings" className={cn("flex flex-col gap-1 rounded-md border-2 border-foreground bg-verify p-3 text-note", className)}>
+    <ul role="note" aria-label="Warnings" className={cn("flex flex-col gap-1 notice-warn p-3 text-note", className)}>
       {warnings.map((w) => (
         <li key={`${w.code}/${w.field ?? ""}`}>
           {w.needs_accepting ? "Warning" : "Note"}: {w.message}
@@ -225,7 +232,7 @@ export function Pager({
   const first = (page - 1) * size + 1;
   const pages = typeof total === "number" ? Math.max(1, Math.ceil(total / size)) : Math.max(1, Math.ceil(parseInt(total.replace(/\D/g, ""), 10) / size));
   return (
-    <nav aria-label={`Pages of ${noun}`} className="flex min-h-10 flex-wrap items-center justify-between gap-3">
+    <nav aria-label={`Pages of ${noun}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <p role="status" className="text-row-meta text-muted-foreground">
         {first.toLocaleString("en-IN")}–{(first + shown - 1).toLocaleString("en-IN")} of {typeof total === "number" ? total.toLocaleString("en-IN") : total} {noun}
       </p>
@@ -247,13 +254,13 @@ export function Pager({
       )}
       {pages > 1 && (
         <div className="flex items-center gap-3">
-          <Button type="button" variant="outline" size="back" className="h-10 px-4" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+          <Button type="button" variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
             Previous
           </Button>
           <span className="text-row-meta text-muted-foreground">
             Page {page} of {pages}
           </span>
-          <Button type="button" variant="outline" size="back" className="h-10 px-4" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+          <Button type="button" variant="outline" disabled={page >= pages} onClick={() => onPage(page + 1)}>
             Next
           </Button>
         </div>
@@ -264,7 +271,8 @@ export function Pager({
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
-    <p role="status" className="text-note text-muted-foreground">
+    <p role="status" className="flex items-center gap-2 text-note text-muted-foreground">
+      <Loader2Icon aria-hidden className="size-4 animate-spin motion-reduce:hidden" />
       {label}
     </p>
   );
@@ -288,14 +296,15 @@ export function Labelled({ id, label, hint, error, children }: { id: string; lab
   );
 }
 
+/** A status in one or two words. Green: done. Yellow: waiting for someone. Grey: nothing to do. Pink outline: taken away or failed. */
 export function Badge({ tone, children }: { tone: "ok" | "warn" | "muted" | "bad"; children: ReactNode }) {
   const tones = {
-    ok: "border-foreground bg-card",
-    warn: "border-foreground bg-verify",
-    muted: "border-border text-muted-foreground",
-    bad: "border-destructive text-destructive",
+    ok: "border-transparent bg-badge-done-bg text-badge-done-fg",
+    warn: "border-transparent bg-verify",
+    muted: "border-transparent bg-secondary text-muted-foreground",
+    bad: "border-destructive bg-card text-destructive",
   };
-  return <span className={cn("inline-flex items-center rounded-full border-2 px-2 py-0.5 text-row-meta font-bold", tones[tone])}>{children}</span>;
+  return <span className={cn("inline-flex items-center gap-1 rounded-xs border px-1.5 text-row-meta font-bold whitespace-nowrap", tones[tone])}>{children}</span>;
 }
 
 export const REASON_MAX = 1000;
@@ -379,7 +388,7 @@ export function ReasonAction({
       </Labelled>
       {cascade && (
         <label className="flex items-start gap-2 text-note">
-          <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={cascade.checked} onChange={(e) => (cascade.onChange(e.target.checked), reset())} />
+          <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={cascade.checked} onChange={(e) => (cascade.onChange(e.target.checked), reset())} />
           <span>
             Also withdraw the records that belong to this one:
             <span className="block text-row-meta text-muted-foreground">{shortList(cascade.children)}</span>
@@ -388,12 +397,12 @@ export function ReasonAction({
       )}
       <ErrorNote error={checkError ?? error} />
       {previewed && (
-        <section aria-label="Preview" className="flex flex-col gap-2 rounded-md border-2 border-foreground p-3 text-note">
+        <section aria-label="Preview" className="flex flex-col gap-2 rounded-sm border border-input bg-background p-3 text-note">
           <p className="font-bold">Preview: nothing is saved yet.</p>
           <div>{effect}</div>
           <WarningList warnings={warnings} />
           <label className="flex items-center gap-2">
-            <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
+            <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
             {codesToAccept(warnings).length ? "I have read the warnings and checked this change." : "I have checked this change."}
           </label>
         </section>
@@ -417,11 +426,11 @@ export function ReasonAction({
 }
 
 /** Nothing to show yet, in words, with an optional way on. */
-export function Empty({ icon: Icon, title, hint, children }: { icon: LucideIcon; title: string; hint?: ReactNode; children?: ReactNode }) {
+export function Empty({ icon: Icon, title, hint, children }: { icon?: LucideIcon; title: string; hint?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-md border-2 border-border bg-card px-5 py-10 text-center">
-      <Icon aria-hidden className="size-8 text-muted-foreground" />
-      <p className="text-brand">{title}</p>
+    <div className="flex flex-col items-center gap-2 rounded-md border border-border bg-card px-4 py-8 text-center">
+      {Icon && <Icon aria-hidden className="size-4 text-muted-foreground" />}
+      <p className="text-row-title">{title}</p>
       {hint && <p className="max-w-lg text-note text-muted-foreground">{hint}</p>}
       {children && <div className="mt-2 flex flex-wrap justify-center gap-2">{children}</div>}
     </div>
@@ -436,43 +445,43 @@ export function Popup({ title, description, busy, form, onClose, children }: { t
   return (
     <Dialog.Root open onOpenChange={(open) => !open && !busy && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/50" />
+        <Dialog.Overlay className="fixed inset-0 z-50 animate-in bg-foreground/40 duration-150 fade-in-0 motion-reduce:animate-none" />
         <Dialog.Content
           className={cn(
-            "fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-md border-2 border-border bg-card p-6",
-            form && "max-h-[92dvh] max-w-4xl max-sm:w-[calc(100%-1rem)] max-sm:p-4",
+            "fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-border bg-card shadow-xl animate-in duration-150 fade-in-0 motion-reduce:animate-none",
+            form && "max-h-[92dvh] max-w-4xl max-sm:w-[calc(100%-1rem)]",
           )}
           onInteractOutside={(e) => form && e.preventDefault()}
           onEscapeKeyDown={(e) => form && (e.target as HTMLElement).closest?.("input, textarea") && e.preventDefault()}
         >
           <Dialog.Close asChild>
-            <Button type="button" variant="ghost" size="back" className="absolute top-4 right-4 size-9 p-0" aria-label="Close" disabled={busy}>
-              <XIcon aria-hidden className="size-5" />
+            <Button size="icon" type="button" variant="ghost" className="absolute top-2.5 right-3" aria-label="Close" disabled={busy}>
+              <XIcon aria-hidden className="size-4" />
             </Button>
           </Dialog.Close>
-          <div className="pr-10">
-            <Dialog.Title className="text-section-title break-words">{title}</Dialog.Title>
-            <Dialog.Description className="mt-1 text-note text-muted-foreground">{description}</Dialog.Description>
+          <div className="border-b border-border py-3 pr-14 pl-5 max-sm:pl-4">
+            <Dialog.Title className="text-panel-title break-words">{title}</Dialog.Title>
+            <Dialog.Description className="text-note text-muted-foreground">{description}</Dialog.Description>
           </div>
-          {children}
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-5 max-sm:px-4">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
   );
 }
 
-/** The small frosted pill that floats over a table while rows are ticked; solid for anyone who asks for less transparency. */
+/** The small bar that floats over a table while rows are ticked. */
 export function SelectionBar({ count, max, busy, onClear, children }: { count: number; max?: number; busy?: boolean; onClear: () => void; children: ReactNode }) {
   return (
     <div
       role="region"
       aria-label="Selected rows"
-      className="sticky bottom-0 z-10 mx-auto flex w-fit max-w-full items-center gap-1 rounded-full border border-foreground/15 bg-card/55 py-1.5 pr-1.5 pl-5 shadow-[0_8px_32px_rgb(27_26_20/0.18),inset_0_1px_0_rgb(255_255_255/0.8)] backdrop-blur-lg backdrop-saturate-150 [@media(prefers-reduced-transparency:reduce)]:bg-card"
+      className="sticky bottom-0 z-10 mx-auto flex w-fit max-w-full items-center gap-1 rounded-md border border-input bg-card py-1.5 pr-1.5 pl-4 shadow-lg"
     >
       <p role="status" className="text-note font-bold whitespace-nowrap">
         {count.toLocaleString("en-IN")} selected{max !== undefined && count > max && ` (at most ${max})`}
       </p>
-      <Button type="button" variant="ghost" size="back" className="h-9 hover:bg-foreground/10" disabled={busy} onClick={onClear}>
+      <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onClear}>
         Clear
       </Button>
       {children}

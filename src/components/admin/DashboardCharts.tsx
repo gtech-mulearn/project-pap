@@ -27,7 +27,7 @@ type Tip = { x: number; y: number; rows: { colour: string; value: string; name: 
 function TipBox({ tip, style }: { tip: Tip; style?: CSSProperties }) {
   if (!tip) return null;
   return (
-    <div role="status" className="pointer-events-none absolute z-20 min-w-40 rounded-md border-2 border-border bg-card p-2 text-row-meta shadow-md" style={style ?? { left: tip.x + 12, top: tip.y + 12 }}>
+    <div role="status" className="pointer-events-none absolute z-20 min-w-40 rounded-md border border-border bg-card p-2 text-row-meta shadow-md" style={style ?? { left: tip.x + 12, top: tip.y + 12 }}>
       <p className="mb-1 text-muted-foreground">{tip.title}</p>
       {tip.rows.map((r) => (
         <p key={r.name} className="flex items-center gap-2">
@@ -226,17 +226,17 @@ export function LineChart({ days, series, title }: { days: string[]; series: Ser
           {ticks.map((t) => (
             <g key={t}>
               <line x1={0} x2={w} y1={h - (h * t) / max} y2={h - (h * t) / max} stroke="#e8dfc4" strokeWidth={1} />
-              <text x={-6} y={h - (h * t) / max} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[11px]">
+              <text x={-6} y={h - (h * t) / max} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-caption">
                 {num(t)}
               </text>
             </g>
           ))}
           {days.length > 0 && (
             <>
-              <text x={0} y={h + 16} className="fill-muted-foreground text-[11px]">
+              <text x={0} y={h + 16} className="fill-muted-foreground text-caption">
                 {dayWords(days[0])}
               </text>
-              <text x={w} y={h + 16} textAnchor="end" className="fill-muted-foreground text-[11px]">
+              <text x={w} y={h + 16} textAnchor="end" className="fill-muted-foreground text-caption">
                 {dayWords(days[days.length - 1])}
               </text>
             </>
@@ -246,7 +246,7 @@ export function LineChart({ days, series, title }: { days: string[]; series: Ser
           ))}
           {/* End labels, kept apart when the lines end close together. */}
           {endLabels(series.map((s) => ({ name: s.name, y: h - (h * (s.values[s.values.length - 1] ?? 0)) / max }))).map((l) => (
-            <text key={l.name} x={w + 8} y={l.y} dy="0.32em" className="fill-foreground text-[11px]">
+            <text key={l.name} x={w + 8} y={l.y} dy="0.32em" className="fill-foreground text-caption">
               {l.name}
             </text>
           ))}

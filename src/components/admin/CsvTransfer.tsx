@@ -4,11 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
 import { cn } from "@/lib/utils";
 import { StaffError, staff } from "@/lib/staff/client";
 import { DataTable } from "./DataTable";
-import { ErrorNote, Labelled, Popup, REASON_MAX, inputClass, useKinds } from "./parts";
+import { ErrorNote, Labelled, Popup, REASON_MAX, inputClass, useKinds, fileClass } from "./parts";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
 
 /** POST /kinds/{kind}/import (§29, A29): what the file adds, changes and leaves, and its problems by row and column. */
@@ -36,7 +36,7 @@ export function CsvTransfer({ kind, filters, canImport }: { kind: string; filter
   const query = filters.toString();
   return (
     <>
-      <Button asChild variant="outline" size="back" className="h-10 gap-2 px-4">
+      <Button asChild variant="outline">
         {/* The staff proxy passes the file straight through, so a plain link downloads it. */}
         <a href={`/api/staff/kinds/${encodeURIComponent(kind)}/export${query ? `?${query}` : ""}`} download title="Download every record that matches the filters">
           <DownloadIcon aria-hidden className="size-4" />
@@ -44,7 +44,7 @@ export function CsvTransfer({ kind, filters, canImport }: { kind: string; filter
         </a>
       </Button>
       {canImport && (
-        <Button type="button" variant="outline" size="back" className="h-10 gap-2 px-4" onClick={() => setOpen(true)}>
+        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
           <UploadIcon aria-hidden className="size-4" />
           Import CSV
         </Button>
@@ -86,7 +86,7 @@ function CsvImport({ kind, onClose }: { kind: string; onClose: () => void }) {
     try {
       const answer = await staff<ImportReport>(`kinds/${encodeURIComponent(kind)}/import`, { method: "POST", body: form, check });
       setReport(answer);
-      if (!check) await queryClient.invalidateQueries({ queryKey: ["staff", "table", kind] });
+      if (!check) await queryClient.invalidateQueries({ queryKey: ["staff"] });
     } catch (e) {
       // A file with problems answers 422 import_problems with the whole report in details: show it as a report.
       if (e instanceof StaffError && e.code === "import_problems" && e.details) setReport({ ...(e.details as ImportReport), check: true });
@@ -123,7 +123,7 @@ function CsvImport({ kind, onClose }: { kind: string; onClose: () => void }) {
             id="csv-file"
             type="file"
             accept=".csv,text/csv"
-            className="text-note file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border-2 file:border-solid file:border-border file:bg-card file:px-4 file:font-bold hover:file:bg-accent"
+            className={fileClass}
             onChange={(e) => (setFile(e.target.files?.[0] ?? null), touch())}
           />
         </Labelled>
@@ -142,16 +142,16 @@ function CsvImport({ kind, onClose }: { kind: string; onClose: () => void }) {
         {report && <ImportResult report={report} />}
 
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="outline" size="back" className="h-10 px-4" onClick={onClose} disabled={busy}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
             {saved ? "Close" : "Cancel"}
           </Button>
           {!saved && (
-            <Button type="submit" size="back" className="h-10 px-4" variant={ready ? "outline" : "default"} disabled={busy}>
+            <Button type="submit" variant={ready ? "outline" : "default"} disabled={busy}>
               {busy && !report ? "Checking…" : report ? "Preview again" : "Preview"}
             </Button>
           )}
           {ready && (
-            <Button type="button" size="back" className="h-10 px-4" disabled={busy} onClick={() => void send(false)}>
+            <Button type="button" disabled={busy} onClick={() => void send(false)}>
               {busy ? "Saving…" : "Import"}
             </Button>
           )}
@@ -171,7 +171,7 @@ function ImportResult({ report }: { report: ImportReport }) {
   const saved = report.saved === true;
   const bad = report.problems.length > 0;
   return (
-    <section aria-label={saved ? "Import result" : "Preview"} role="status" className="flex flex-col gap-2 rounded-md border-2 border-foreground p-3 text-note">
+    <section aria-label={saved ? "Import result" : "Preview"} role="status" className="flex flex-col gap-2 rounded-sm border border-input bg-background p-3 text-note">
       <p className="font-bold">
         {saved ? "Imported." : bad ? `${report.problems.length} problem(s) in the file: nothing can be saved. Fix the file and preview again.` : "Preview: nothing is saved yet."}{" "}
         {report.rows} {report.rows === 1 ? "row" : "rows"} read: {report.added.length} {saved ? "added" : "to add"}, {report.changed.length} {saved ? "changed" : "to change"},{" "}
