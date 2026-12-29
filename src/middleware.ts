@@ -110,8 +110,17 @@ function withLang(request: NextRequest, response: NextResponse, lang: Lang) {
   return response;
 }
 
-/** English is served at the bare path: "/" and "/why" render the /en pages. Malayalam lives under /ml. */
+/** Every page asks search engines not to list it, unless it is served from the real site's address, PAP_SITE_URL (#122). */
 export async function middleware(request: NextRequest) {
+  const response = await route(request);
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host;
+  const site = process.env.PAP_SITE_URL;
+  if (!site || new URL(site).host !== host) response.headers.set("X-Robots-Tag", "noindex");
+  return response;
+}
+
+/** English is served at the bare path: "/" and "/why" render the /en pages. Malayalam lives under /ml. */
+async function route(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // Every place and ward has a v6 page: send the old address there, in the reader's language.
   const moved = v6PlacePath(pathname);
