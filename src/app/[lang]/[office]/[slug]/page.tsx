@@ -1,9 +1,14 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import type { Metadata } from "next";
+import { AsOf } from "@/components/layout";
+import { ReportFooter } from "@/components/reader";
 import { LocalOfficeView, PersonOverviewView, SharedSlugView } from "@/components/sections/people";
+import { pageAlternates } from "@/lib/alternates";
+import { pageAsOf } from "@/lib/api/as-of";
 import { pick } from "@/lib/api/format";
 import { isLang, t } from "@/lib/i18n";
 import { isLocalOffice, isOffice, loadOfficePage, loadSharedSlugPeople, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
+import { routes } from "@/lib/routes";
 
 type Params = Promise<OfficePageParams>;
 
@@ -13,10 +18,10 @@ export const revalidate = 60;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, office, slug } = await params;
   if (!isLang(lang) || !isOffice(office)) return {};
-  if (await loadSharedSlugPeople(slug)) return { title: `${t(lang, "person.shared_slug_title")} · ${t(lang, "site.name")}` };
+  if (await loadSharedSlugPeople(slug)) return { title: `${t(lang, "person.shared_slug_title")} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.office(office, slug)) };
   const { person } = await prefetchPersonOverview(slug);
   if (!person) return {};
-  return { title: `${pick(person.name, lang)} · ${t(lang, "site.name")}` };
+  return { title: `${pick(person.name, lang)} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.office(person.level, person.slug)) };
 }
 
 /**
@@ -32,6 +37,8 @@ export default async function PersonPage({ params }: { params: Params }) {
     return (
       <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
         <SharedSlugView lang={page.lang} people={shared} />
+        <ReportFooter lang={page.lang} />
+        <AsOf lang={page.lang} date={pageAsOf()} />
       </main>
     );
   }
@@ -46,6 +53,7 @@ export default async function PersonPage({ params }: { params: Params }) {
           <PersonOverviewView lang={lang} slug={person.slug} />
         )}
       </HydrationBoundary>
+      <AsOf lang={lang} date={pageAsOf()} />
     </main>
   );
 }

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { AsOf } from "@/components/layout";
 import { CandidateView } from "@/components/sections/people";
 import { PlaceError } from "@/components/sections/places";
 import { ManifestoView } from "@/components/sections/records";
+import { pageAlternates } from "@/lib/alternates";
 import { loadManifesto, type LiveManifesto } from "@/lib/api";
 import { loadPerson, type LivePerson } from "@/lib/api/adapters/person";
+import { pageAsOf } from "@/lib/api/as-of";
 import { isSharedSlug } from "@/lib/api/services";
 import { isApiPersonId } from "@/lib/api/slugs";
 import { isLang, localePath, t } from "@/lib/i18n";
@@ -23,9 +26,11 @@ export const revalidate = 60;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, slug, tab = [] } = await params;
   const id = decodeURIComponent(slug);
-  if (!isLang(lang) || tab.length > 0 || !isApiPersonId(id)) return {};
+  if (!isLang(lang) || !isApiPersonId(id)) return {};
+  if (tab.join() === "manifesto") return { alternates: pageAlternates(lang, routes.manifesto(id)) };
+  if (tab.length > 0) return {};
   const person = await loadPerson(id).catch(() => null);
-  return person ? { title: `${person.name[lang]} · ${t(lang, "site.name")}` } : {};
+  return person ? { title: `${person.name[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.person(id)) } : {};
 }
 
 /**
@@ -66,6 +71,7 @@ export default async function CandidateRedirect({ params, searchParams }: { para
     return (
       <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
         <CandidateView lang={lang} person={person} />
+        <AsOf lang={lang} date={pageAsOf()} />
       </main>
     );
   }
@@ -83,6 +89,7 @@ export default async function CandidateRedirect({ params, searchParams }: { para
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
       <ManifestoView lang={lang} manifesto={manifesto} />
+      <AsOf lang={lang} date={pageAsOf()} />
     </main>
   );
 }

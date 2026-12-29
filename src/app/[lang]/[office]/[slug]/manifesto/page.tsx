@@ -1,9 +1,13 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import type { Metadata } from "next";
+import { AsOf } from "@/components/layout";
 import { PersonManifestoView } from "@/components/sections/people";
+import { pageAlternates } from "@/lib/alternates";
+import { pageAsOf } from "@/lib/api/as-of";
 import { pick } from "@/lib/api/format";
 import { isLang, t } from "@/lib/i18n";
 import { personPromisesQuery, isOffice, loadOfficePage, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
+import { routes } from "@/lib/routes";
 
 type Params = Promise<OfficePageParams>;
 
@@ -15,7 +19,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isLang(lang) || !isOffice(office)) return {};
   const { person } = await prefetchPersonOverview(slug);
   if (!person) return {};
-  return { title: `${t(lang, "person.tab_manifesto")} · ${pick(person.name, lang)} · ${t(lang, "site.name")}` };
+  return { title: `${t(lang, "person.tab_manifesto")} · ${pick(person.name, lang)} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.office(person.level, person.slug, "/manifesto")) };
 }
 
 /** Desktop and Phone · 13b · MLA and 14b · MP · Manifesto and promises (Figma 595:73196, 595:73684; 595:85786, 595:84977), from the live PAP API. */
@@ -30,6 +34,7 @@ export default async function PersonManifestoPage({ params }: { params: Params }
       <HydrationBoundary state={dehydrate(queryClient)}>
         <PersonManifestoView lang={lang} slug={person.slug} />
       </HydrationBoundary>
+      <AsOf lang={lang} date={pageAsOf()} />
     </main>
   );
 }

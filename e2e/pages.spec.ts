@@ -12,6 +12,8 @@ type PageType = {
   source?: "record" | "document";
   /** Serious axe rules the page is known to break (#56). Any other rule fails the test; delete these with the fix. */
   known?: ("aria-prohibited-attr" | "color-contrast")[];
+  /** The page reads nothing from the API, so it has no as-of date. */
+  noData?: true;
 };
 
 const LETTERS = "aria-prohibited-attr"; // the title split into letters
@@ -25,12 +27,12 @@ const MP = { en: "Hibi Eden", ml: "ഹൈബി ഈഡൻ" };
 const DECLARATION = { en: "Full declaration", ml: "പൂർണ്ണ സത്യവാങ്മൂലം" };
 
 const PAGES: PageType[] = [
-  { path: "/about", heading: { en: "About this platform", ml: "ഈ പ്ലാറ്റ്ഫോമിനെക്കുറിച്ച്" }, known: [LETTERS] },
-  { path: "/messages", heading: { en: "My messages", ml: "എന്റെ സന്ദേശങ്ങൾ" }, known: [LETTERS] },
+  { path: "/about", heading: { en: "About this platform", ml: "ഈ പ്ലാറ്റ്ഫോമിനെക്കുറിച്ച്" }, known: [LETTERS], noData: true },
+  { path: "/messages", heading: { en: "My messages", ml: "എന്റെ സന്ദേശങ്ങൾ" }, known: [LETTERS], noData: true },
   { path: "/search?q=seena", heading: { en: "Results for “seena”", ml: "ഫലങ്ങൾ “seena”" } },
   { path: "/browse", heading: { en: "Browse records", ml: "രേഖകൾ കാണുക" }, source: "record" },
   { path: "/district/ernakulam", heading: { en: "Ernakulam", ml: "എറണാകുളം" } },
-  { path: "/district/kollam", heading: { en: "Kollam", ml: "കൊല്ലം" } }, // not live yet
+  { path: "/district/kollam", heading: { en: "Kollam", ml: "കൊല്ലം" }, noData: true }, // not live yet
   { path: "/place/ernakulam-lok-sabha", heading: { en: "Ernakulam Lok Sabha", ml: "എറണാകുളം ലോക്സഭ" }, known: [LETTERS] },
   { path: "/place/paravur", heading: { en: "Paravur", ml: "പറവൂർ" } },
   { path: "/place/alangad", heading: { en: "Alangad Grama Panchayat", ml: "ആലങ്ങാട് ഗ്രാമപഞ്ചായത്ത്" }, known: [LETTERS] },
@@ -66,7 +68,7 @@ const PAGES: PageType[] = [
 test.describe.configure({ mode: "parallel" });
 test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }); // a request made through one would not reach page.route()
 
-for (const { path, heading, source, known = [] } of PAGES) {
+for (const { path, heading, source, known = [], noData } of PAGES) {
   for (const lang of ["en", "ml"] as const) {
     const prefix = lang === "ml" ? "/ml" : "";
 
@@ -78,6 +80,17 @@ for (const { path, heading, source, known = [] } of PAGES) {
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1, name: typeof heading === "string" ? heading : heading[lang] })).toBeVisible();
+
+      // What a search engine reads: canonical and other-language links, in <head> (#50).
+      const html = await (await page.request.get(prefix + path, { headers: { "user-agent": "Googlebot/2.1" } })).text();
+      const head = html.slice(0, html.indexOf("</head>"));
+      const link = (start: string) => head.split(`<link rel="${start}" href="`)[1]?.split('"')[0];
+      const [english, malayalam] = [link('alternate" hrefLang="en'), link('alternate" hrefLang="ml')];
+      expect(english).toMatch(/^https:/);
+      expect(malayalam).toBe(english.replace(/^(https:\/\/[^/]+)/, "$1/ml"));
+      expect(link("canonical")).toBe(lang === "ml" ? malayalam : english);
+      // The date of the records: the mock API's as_of.
+      await expect(page.getByRole("main").getByText(lang === "ml" ? /^28 ഡിസം 2026 വരെയുള്ള രേഖകൾ/ : /^Records as of 28 Dec 2026/)).toHaveCount(noData ? 0 : 1);
 
       if (source) {
         const links = page.getByRole("main").locator(source === "record" ? `a[href^="${prefix}/source/"]` : 'a[href^="https://"]');
