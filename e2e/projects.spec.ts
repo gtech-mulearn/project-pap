@@ -30,12 +30,9 @@ for (const { lang, prefix, year, status, inProgress, carriedOut, apply, count, p
     await expect(page.getByRole("combobox", { name: carriedOut })).toBeVisible();
 
     await page.getByRole("combobox", { name: year }).selectOption("2025");
-    // shortcut: clicked again if nothing happens. The first navigation after a full load can get stuck on any page with
-    // [lang]/loading.tsx; click once when that is fixed.
-    await expect(async () => {
-      await page.getByRole("button", { name: apply }).click();
-      await expect(page).toHaveURL(/year=2025/, { timeout: 2_000 });
-    }).toPass({ timeout: 15_000 });
+    // The first click after a full load: React used to drop it at times (patches/next+15.5.29.patch).
+    await page.getByRole("button", { name: apply }).click();
+    await expect(page).toHaveURL(/year=2025/);
     await expect(main.getByText(`${count}${inYear}`)).toBeVisible();
     await expect(main.locator('a[href*="/projects/"]')).toHaveCount(inYear);
 
