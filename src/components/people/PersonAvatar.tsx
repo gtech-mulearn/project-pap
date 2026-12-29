@@ -5,7 +5,7 @@ import type { PersonAvatarProps } from "./people.types";
 
 /**
  * Figma V6/Avatar: a round photo with initials underneath until it loads (or when there is none).
- * Built on the Radix Avatar primitive that shadcn's Avatar wraps; ui/avatar.tsx is still the v5 copy.
+ * Built on the Radix Avatar primitive that shadcn's Avatar wraps.
  */
 export function PersonAvatar({ fallback, photo, name, size, tone, className }: PersonAvatarProps) {
   return (

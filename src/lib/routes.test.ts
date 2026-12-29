@@ -28,14 +28,11 @@ describe("withQuery", () => {
   });
 });
 
-describe("routes with ?election=", () => {
-  it("browse and place carry the election, nothing for Now", () => {
-    expect(routes.browse()).toBe("/browse");
-    expect(routes.browse({ election: "lok-sabha-2024" })).toBe("/browse?election=lok-sabha-2024");
-    expect(routes.place("ernakulam-lok-sabha")).toBe("/places/ernakulam-lok-sabha");
-    expect(routes.place("ernakulam-lok-sabha", { election: "assembly-2021" })).toBe(
-      "/places/ernakulam-lok-sabha?election=assembly-2021",
-    );
+describe("routes.place and routes.ward", () => {
+  it("link straight to the real pages, not to the old addresses that redirect (#127)", () => {
+    expect(routes.place("kalamassery")).toBe("/place/kalamassery");
+    expect(routes.ward("kalamassery-municipality-ward-12")).toBe("/ward/kalamassery-municipality-ward-12");
+    expect(routes.placeFunds("kochi-corporation")).toBe("/places/kochi-corporation/funds");
   });
 });
 

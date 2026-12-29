@@ -63,14 +63,13 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
   return (
     <RecordShell
       lang={lang}
-      preview={project.preview}
       recordId={project.id}
       trail={[
         { label: t(lang, "district.kerala"), href: localePath(lang, "/") },
         ...(place
           ? [
               { label: place.name[lang], href: v6Href(lang, place.href) },
-              // The place page lists its projects (English /projects?place= redirects there; it has no /ml twin, #65).
+              // The place page lists its projects (the old /projects?place= redirects there).
               { label: t(lang, "records.project.list"), href: v6Href(lang, place.href) },
             ]
           : []),

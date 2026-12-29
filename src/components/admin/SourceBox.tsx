@@ -132,7 +132,7 @@ export async function citeAgain(s: SourceState): Promise<SourceState> {
 }
 
 /** A remembered source in a few words. */
-export const sourceWords = (s: SourceState) => (s.mode === "collector" ? `Collected by ${s.team}` : s.idLabel || s.title || s.url);
+const sourceWords = (s: SourceState) => (s.mode === "collector" ? `Collected by ${s.team}` : s.idLabel || s.title || s.url);
 
 /** POST /documents (§33): at most 10 MB, and these types (the server reads the bytes and has the last word). */
 const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;

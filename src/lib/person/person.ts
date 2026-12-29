@@ -174,7 +174,7 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
   // An MP's own page has no MP above it; an MLA's or head's names the MP of the Lok Sabha seat around them.
   const mp = isMp ? null : (seat?.representatives.find((rep) => rep.level === "mp" && rep.is_current !== false) ?? null);
   const party = factValue(office.party);
-  // The v5 place page serves a Lok Sabha seat at "<slug>-lok-sabha".
+  // The place page serves a Lok Sabha seat at "<slug>-lok-sabha".
   const seatSlug = seat?.slug ? (isMp ? `${seat.slug}${LOK_SABHA_SUFFIX}` : seat.slug) : null;
 
   return {

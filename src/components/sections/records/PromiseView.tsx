@@ -36,7 +36,6 @@ export function PromiseView({ lang, entry }: PromiseViewProps) {
   return (
     <RecordShell
       lang={lang}
-      preview={entry.preview}
       trail={trail}
       chain={person?.chain}
       eyebrow={promise.topic?.[lang] ?? manifesto}

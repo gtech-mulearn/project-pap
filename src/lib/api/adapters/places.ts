@@ -39,9 +39,8 @@ import {
 } from "./common";
 
 /**
- * /places/[slug] and /wards/[slug] from the API. Returns the same view data as the mock places (data/places.ts),
- * so AssemblyConstituencyView, LocalBodyView and WardView render it unchanged. null = no such place (404).
- * Throws ApiError when the API fails; the page shows the error instead of any sample data.
+ * /place/[slug] and /ward/[slug] from the API, as the view data in data/places.ts. null = no such place (404).
+ * Throws ApiError when the API fails; the page shows the error.
  */
 
 const kindOfLocalBody: Record<string, "municipality" | "corporation" | "panchayat"> = {
@@ -57,7 +56,7 @@ const kindOfLocalBody: Record<string, "municipality" | "corporation" | "panchaya
 export async function loadPlace(
   slug: string,
   view: ElectionView = { kind: "now" },
-  /** The term an assembly seat shows (V6 term menu, 05p); v5 seats ignore `?election=`, so it is separate. */
+  /** The term an assembly seat shows (V6 term menu, 05p). */
   seatView: ElectionView = { kind: "now" },
 ): Promise<Place | null> {
   const item = await findPlaceBySlug(slug);

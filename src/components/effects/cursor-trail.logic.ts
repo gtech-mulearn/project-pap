@@ -18,7 +18,7 @@ export function addStar(stars: Star[], star: Star): Star[] {
 }
 
 /** 0 at birth, 1 at death. */
-export function starProgress(star: Star, now: number): number {
+function starProgress(star: Star, now: number): number {
   return Math.min(1, Math.max(0, (now - star.born) / LIFETIME_MS));
 }
 

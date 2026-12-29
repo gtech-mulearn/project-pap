@@ -10,7 +10,7 @@ import type { ExecutiveLevel, Level, Office, SeatOffice } from "../types";
 export const SEAT_LEVELS: readonly Level[] = ["mp", "mla", "local_body_head", "ward_member"];
 
 /** Executive levels, highest first. Listed in the Offices block, never the primary office. */
-export const EXECUTIVE_LEVELS: readonly ExecutiveLevel[] = ["chief_minister", "minister"];
+const EXECUTIVE_LEVELS: readonly ExecutiveLevel[] = ["chief_minister", "minister"];
 
 /** Order in the Offices block (after current before past): Chief Minister, Minister, then the seats. */
 const DISPLAY_ORDER: readonly string[] = [...EXECUTIVE_LEVELS, ...SEAT_LEVELS];

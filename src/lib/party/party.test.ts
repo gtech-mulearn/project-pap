@@ -67,8 +67,8 @@ describe("partyText", () => {
 });
 
 describe("no special case for any party or front", () => {
-  // Not page code: tests, the console's example placeholders, and the Figma sample records.
-  const SKIP = /\.test\.tsx?$|\.fixture\.ts$|^src\/components\/admin\/|^src\/data\/(people|places|search)\.ts$/;
+  // Not page code: tests and the console's example placeholders.
+  const SKIP = /\.test\.tsx?$|\.fixture\.ts$|^src\/components\/admin\//;
   const files = readdirSync("src", { recursive: true, encoding: "utf8" })
     .map((file) => join("src", file).replaceAll("\\", "/"))
     .filter((file) => /\.(tsx?|css|json)$/.test(file) && !SKIP.test(file));

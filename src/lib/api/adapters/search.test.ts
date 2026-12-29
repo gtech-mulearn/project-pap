@@ -44,7 +44,7 @@ describe("loadSearch (#136)", () => {
     const { results, counts } = await loadSearch("water");
     expect(Object.fromEntries(results.map((r) => [r.kind, r.href]))).toEqual({
       person: "/candidate/pap-person:x",
-      place: "/places/thrikkakara",
+      place: "/place/thrikkakara",
       party: "/party/udf",
       promise: `/promise/${encodeURIComponent(PROMISE)}`,
       project: "/projects/pap-work%3Akl%2F1",

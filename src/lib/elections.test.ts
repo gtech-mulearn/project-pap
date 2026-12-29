@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ELECTION_NOW, ELECTIONS, findElection } from "./elections";
+import { ELECTIONS, findElection } from "./elections";
 import { electionKind, electionView, peopleQuery } from "./api/elections";
 
 describe("findElection", () => {
@@ -10,7 +10,7 @@ describe("findElection", () => {
 
   it("returns null (= Now) for no param, 'none' or an unknown key", () => {
     expect(findElection(undefined)).toBeNull();
-    expect(findElection(ELECTION_NOW)).toBeNull();
+    expect(findElection("none")).toBeNull();
     expect(findElection("assembly-1999")).toBeNull();
     expect(findElection("")).toBeNull();
   });

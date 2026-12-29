@@ -6,5 +6,4 @@ export { usePersonPromises } from "./use-person-promises";
 export { useMediaQuery } from "./use-media-query";
 export { useReducedMotion } from "./use-reduced-motion";
 export { useTypingText } from "./use-typing-text";
-export type { SearchSuggestion, SearchSuggestionsState, TypingOptions } from "./hooks.types";
 export { useSearchSuggestions } from "./use-search-suggestions";

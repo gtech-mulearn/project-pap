@@ -63,29 +63,21 @@ describe("placePath", () => {
 });
 
 describe("v6Href", () => {
-  it("maps place and ward links to the v6 pages and keeps the rest", () => {
-    expect(v6Href("en", "/places/kalamassery")).toBe("/place/kalamassery");
-    expect(v6Href("ml", "/wards/eloor-municipality-ward-3")).toBe("/ml/ward/eloor-municipality-ward-3");
+  it("puts every page link in the reader's language and keeps in-page anchors", () => {
+    expect(v6Href("en", "/place/kalamassery")).toBe("/place/kalamassery");
+    expect(v6Href("ml", "/ward/eloor-municipality-ward-3")).toBe("/ml/ward/eloor-municipality-ward-3");
     expect(v6Href("ml", "/candidate/pap-person:01")).toBe("/ml/candidate/pap-person:01");
     expect(v6Href("ml", "/mla/v-e-abdul-gafoor")).toBe("/ml/mla/v-e-abdul-gafoor");
-    expect(v6Href("en", "/mp/hibi-eden")).toBe("/mp/hibi-eden");
-    expect(v6Href("ml", "/chairperson/jamal-manakkadan")).toBe("/ml/chairperson/jamal-manakkadan");
-    expect(v6Href("ml", "/councillor/ansar-thoreth")).toBe("/ml/councillor/ansar-thoreth");
-    expect(v6Href("en", "/places/kochi-corporation/funds")).toBe("/places/kochi-corporation/funds");
-    expect(v6Href("en", "#wards")).toBe("#wards");
+    expect(v6Href("ml", "#wards")).toBe("#wards");
   });
 
-  it("keeps a Malayalam reader in Malayalam on the record pages with a v6 twin (#65)", () => {
+  it("keeps a Malayalam reader in Malayalam on the record pages (#65)", () => {
     expect(v6Href("ml", "/projects/pap-work%3Akl%2Fmplads%2Fws-mp353-2024-2025-145306")).toBe(
       "/ml/projects/pap-work%3Akl%2Fmplads%2Fws-mp353-2024-2025-145306",
     );
     expect(v6Href("ml", "/source/016620ba80ab")).toBe("/ml/source/016620ba80ab");
     expect(v6Href("ml", "/places/kochi-corporation/funds?year=2024-25")).toBe("/ml/places/kochi-corporation/funds?year=2024-25");
-    expect(v6Href("ml", "/party/con-s")).toBe("/ml/party/con-s");
     expect(v6Href("ml", "/browse?category=topics&topic=roads")).toBe("/ml/browse?category=topics&topic=roads");
-    // The Figma sample pages have no /ml twin.
-    expect(v6Href("ml", "/projects/drinking-water-pipeline-phase-1")).toBe("/projects/drinking-water-pipeline-phase-1");
-    expect(v6Href("ml", "/source/kwa-alv-wo-2026-88")).toBe("/source/kwa-alv-wo-2026-88");
   });
 });
 

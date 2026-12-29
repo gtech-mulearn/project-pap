@@ -39,7 +39,7 @@ export async function loadSourceRecord(hash12: string): Promise<LiveSourceRecord
 }
 
 /** A v1.2 source card (§2.2) as the record a card draws, with no extra request. Cards for restricted sources never come. */
-export function sourceFromCard(card: SourceCard): SourceRecord {
+function sourceFromCard(card: SourceCard): SourceRecord {
   return {
     id: card.id,
     kind: typeLabel(card.type),

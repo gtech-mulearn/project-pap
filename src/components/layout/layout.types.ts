@@ -1,6 +1,6 @@
 import type { Lang } from "@/lib/i18n";
 
-export type LangProps = {
+type LangProps = {
   lang: Lang;
 };
 

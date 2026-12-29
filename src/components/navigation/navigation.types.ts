@@ -28,7 +28,7 @@ export type PersonTabsProps = {
   className?: string;
 };
 
-export type CrumbItem = {
+type CrumbItem = {
   label: string;
   /** Left out on the current page (the last crumb). */
   href?: string;

@@ -14,7 +14,7 @@ export type PartyLinkRow = {
   awaiting: boolean;
 };
 
-export type PartyManifestoRow = {
+type PartyManifestoRow = {
   id: string;
   title: LangMap;
   titleAwaiting: boolean;

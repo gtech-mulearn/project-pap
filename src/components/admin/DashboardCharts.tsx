@@ -86,7 +86,7 @@ export function TableView({ head, rows }: { head: string[]; rows: ReactNode[][] 
   );
 }
 
-export type Segment = { name: string; value: number; colour: string; href?: string };
+type Segment = { name: string; value: number; colour: string; href?: string };
 export type BarRow = { key: string; label: string; href?: string; segments: Segment[]; note: string };
 
 /**

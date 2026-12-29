@@ -24,7 +24,7 @@ import { routes } from "@/lib/routes";
 export const CATEGORIES = ["people", "parties", "topics", "departments", "money"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export type FilterName = "place" | "party" | "topic" | "department" | "year";
+type FilterName = "place" | "party" | "topic" | "department" | "year";
 export type FilterOption = { value: string; label: Localized; group?: Localized };
 /** `value` "" = not filtered. */
 export type Filter = { name: FilterName; value: string; options: FilterOption[] };
@@ -45,7 +45,7 @@ export type BrowsePage = {
 };
 
 /** Each person row may need one more API read (a shared slug), and a Worker allows 50 per request. */
-export const PAGE_SIZE = 20;
+const PAGE_SIZE = 20;
 
 export type BrowseQuery = Partial<Record<FilterName | "category" | "page", string | string[]>>;
 

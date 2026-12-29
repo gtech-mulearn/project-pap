@@ -1,6 +1,6 @@
 import { mapLocalized, type Localized } from "@/lib/i18n";
 import { officeDates, officeOf, pastOfficeYears } from "@/lib/person/office";
-import { routes, type ElectionParam } from "@/lib/routes";
+import { routes } from "@/lib/routes";
 import { partyAwaitsCheck, partyFromApi } from "@/data/parties";
 import type { AssemblyConstituency } from "@/data/places";
 import { liveCopy, roleLabel, wardRoleFor } from "@/data/live-copy";
@@ -21,8 +21,8 @@ import type {
 } from "../types";
 
 /**
- * Shared mapping from API records to the view data the place and person screens already take
- * (types from data/places.ts), so the views render API data without changes.
+ * Shared mapping from API records to the view data the place and person screens take
+ * (types from data/places.ts).
  */
 
 export type ChainEntry = AssemblyConstituency["chain"][number];
@@ -191,12 +191,7 @@ export function joinParts(parts: Localized[], separator = " · "): Localized {
   return mapLocalized((lang) => parts.map((p) => p[lang]).join(separator));
 }
 
-// ---- Election filter (03): links and assembly rows shared by /browse and the Lok Sabha page
-
-/** `?election=` to pass on in links: the chosen election's key, nothing for "Now". */
-export function electionParam(view: ElectionView): ElectionParam {
-  return { election: view.kind === "now" ? undefined : view.key };
-}
+// ---- Assembly rows of the Lok Sabha page
 
 /**
  * MLA names per assembly seat ID, from one /people request for all seats: the current MLAs, or with an Assembly

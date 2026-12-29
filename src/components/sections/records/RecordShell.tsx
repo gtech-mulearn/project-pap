@@ -4,21 +4,15 @@ import { InCharge } from "@/components/sections/places/InCharge";
 import { PlaceCrumbs } from "@/components/sections/places/PlaceCrumbs";
 import { PlaceFootnote } from "@/components/sections/places/PlaceFootnote";
 import { VerifyMark } from "@/components/ui/VerifyMark";
-import { t } from "@/lib/i18n";
 import type { RecordShellProps } from "./records.types";
 
 /**
  * The frame of every V6 record page (Figma 16-21): back and breadcrumb, "In charge here", the gold eyebrow, the
  * giant title (letters hop under the cursor), the line under it, the page's content and the footnote.
  */
-export function RecordShell({ lang, trail, chain, eyebrow, title, titleAwaiting, glyph, summary, preview, recordId, children }: RecordShellProps) {
+export function RecordShell({ lang, trail, chain, eyebrow, title, titleAwaiting, glyph, summary, recordId, children }: RecordShellProps) {
   return (
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-12">
-      {preview && (
-        <p role="note" className="mb-4 w-fit rounded-md border-2 border-dashed border-border bg-secondary px-3 py-1.5 text-chip">
-          {t(lang, "records.preview")}
-        </p>
-      )}
       <PlaceCrumbs lang={lang} trail={trail} />
       {chain && <InCharge lang={lang} rungs={chain} className="mt-4" />}
       <div className="mt-6 desk:mt-8">

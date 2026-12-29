@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AssemblyPage, earlierTerm, LocalBodyPage, LokSabhaPage, PlaceError } from "@/components/sections/places";
 import type { Place } from "@/data/places";
-import { electionView, findElection } from "@/features/elections";
-import { findPlaceBySlug, getPlace, loadPlace, localizeFact } from "@/lib/api";
+import { electionView, findPlaceBySlug, getPlace, loadPlace, localizeFact } from "@/lib/api";
+import { findElection } from "@/lib/elections";
 import { isLang, localePath, t } from "@/lib/i18n";
 
 type Params = Promise<{ lang: string; slug: string }>;
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * Places, route /place/[slug] (API slugs; Lok Sabha seats end in "-lok-sabha"), from the PAP API:
  * assembly seat → 05 (or 11 while its local bodies are not loaded), Lok Sabha → 06,
  * municipality → 07, corporation → 08, grama panchayat → 09 (12 for missing sections).
- * Unknown slug → 404; the API failing → ApiErrorState, never sample data.
+ * Unknown slug → 404; the API failing → PlaceError, never sample data.
  * `?election=` is the term chosen in the page's term menu (States 05t → 05p, 06t); terms the menu does not offer are
  * ignored.
  */

@@ -26,11 +26,9 @@ function ResultRow({ lang, row, query }: { lang: Lang; row: SearchRecord; query:
     const { href, initials, photo, party, label, title, caption } = row;
     return <PersonRow lang={lang} person={{ href, initials, photo, party, label, name: title, role: caption }} className="h-full" />;
   }
-  // Figma 03 gives every place the pin and a project the building. The other kinds' pages are V6 pages under
-  // [lang], so they get the reader's language here (v6Href only localizes place, ward, MLA and MP links).
+  // Figma 03 gives every place the pin and a project the building.
   const icon = row.kind === "place" ? "pin" : row.kind === "project" ? "building" : row.icon;
-  const href = row.kind === "place" ? row.href : localePath(lang, row.href);
-  return <LinkRow lang={lang} row={{ ...row, icon, href }} mark={query} className="h-full" />;
+  return <LinkRow lang={lang} row={{ ...row, icon }} mark={query} className="h-full" />;
 }
 
 /**

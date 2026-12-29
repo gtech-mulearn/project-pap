@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * 21 Source record, route /source/[12-character hash], from GET /records/{hash12}; "Used on" counts the records
- * that cite it. The Figma sample records (readable IDs) stay on their v5 page.
+ * that cite it.
  */
 export default async function SourcePage({ params }: { params: Params }) {
   const { lang, id } = await params;

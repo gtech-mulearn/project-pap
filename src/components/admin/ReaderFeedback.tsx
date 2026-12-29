@@ -26,7 +26,7 @@ import { DetailSkeleton, LinesSkeleton, TableLoading } from "./Skeleton";
 type Reply = { id: string; text: string; delivery: string; attempts: number; written_at: string; sent_at: string | null; written_by: string };
 
 /** A reader's message as GET /staff/v1/reports answers it (§36). The sender's email is masked; the phone never shows. */
-export type Report = {
+type Report = {
   reference: string;
   type: string;
   issue: string | null;
@@ -49,7 +49,7 @@ const BLOCK = 200;
 /** An offset no list reaches: the API then answers only the total. */
 const PAST_THE_END = 9_999_999;
 type ReportPage = { reports: Report[]; total: number };
-export const TYPES: Record<string, string> = {
+const TYPES: Record<string, string> = {
   comment: "Comment on a work",
   correction: "Error report",
   missing_source: "Error report: record missing",

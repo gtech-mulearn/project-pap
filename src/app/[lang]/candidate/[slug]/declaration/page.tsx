@@ -18,8 +18,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * 16 Full declaration, route /candidate/[pap-person:…]/declaration: the person (GET /people/{id}) and their latest
- * affidavit (v1.2 GET /affidavits). The middleware sends the
- * Figma sample people (/candidate/mla/declaration) to their v5 page; any other ID here is a 404.
+ * affidavit (v1.2 GET /affidavits). Any other ID is a 404.
  */
 export default async function DeclarationPage({ params }: { params: Params }) {
   const { lang, slug } = await params;

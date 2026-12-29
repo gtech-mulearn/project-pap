@@ -4,7 +4,7 @@ import { findOffice, sourceIds } from "./person";
 import type { PersonSource } from "./person.types";
 
 /** An API source record in the shape the Sources tab draws. */
-export function toPersonSource(record: SourceRecordApi): PersonSource {
+function toPersonSource(record: SourceRecordApi): PersonSource {
   return {
     id: record.hash12,
     type: record.type,

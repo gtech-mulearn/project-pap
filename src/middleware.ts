@@ -5,14 +5,14 @@ import { DISTRICTS } from "@/data/districts";
 import { LANG_COOKIE, LANG_HEADER, type Lang } from "@/lib/i18n";
 
 // v6 serves /mla/[slug] and /mp/[slug] with their tabs. The old /candidate/[slug] address and its v6 tabs still reach
-// v6, which redirects them there, and so does /candidate/[API id] (CandidateView for anyone with no office page);
-// a person's other /candidate/ sub-pages are still v5.
+// v6, which redirects them there, and so does /candidate/[API id] (CandidateView for anyone with no office page).
+// Every other address below is an old (v5) page, deleted in #127: it only redirects.
 const V5_ROUTES_ALL = /^\/(places|projects|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
 
 /**
  * V6 Records pages (src/app/[lang]) under the old URLs, for API records: an API ID has a colon (pap-person:…), a
  * source a 12-character hash, and every local body's funds page is read from the API. The Figma sample records
- * (/candidate/mla/declaration, /projects/drinking-water-pipeline-phase-1, /source/kwa-alv-wo-2026-88) stay on v5.
+ * (/candidate/mla/declaration, /projects/drinking-water-pipeline-phase-1, /source/kwa-alv-wo-2026-88) are gone.
  */
 const API_ID = String.raw`[^/]*(?::|%3A)[^/]*`;
 const V6_RECORDS = new RegExp(
@@ -20,16 +20,9 @@ const V6_RECORDS = new RegExp(
   "i",
 );
 
-/** `npm run dev` only: the Figma sample promises and projects that preview the V6 pages (data/records-preview.ts). */
-const DEV_PREVIEWS =
-  process.env.NODE_ENV === "development"
-    ? /^\/(candidate\/mla\/manifesto(\/(piped-drinking-water|clean-up-periyar-at-eloor))?|projects\/(drinking-water-pipeline-phase-1|four-lane-hmt-edappally-road))\/?$/
-    : null;
-
-/** An old (v5) page: the v5 sections, less the V6 record pages. */
+/** An old (v5) address: the v5 sections, less the V6 record pages. */
 export const V5_ROUTES = {
-  test: (pathname: string) =>
-    V5_ROUTES_ALL.test(pathname) && !V6_RECORDS.test(pathname) && !DEV_PREVIEWS?.test(pathname),
+  test: (pathname: string) => V5_ROUTES_ALL.test(pathname) && !V6_RECORDS.test(pathname),
 };
 
 /** A v5 place or ward page's v6 address (/places/x → /place/x, /wards/x → /ward/x), or null. */
@@ -40,7 +33,7 @@ export function v6PlacePath(pathname: string): string | null {
 }
 
 /**
- * Where an old (v5) page now lives on v6: a place's projects list on its holder's Projects tab (via the place page),
+ * Where an old (v5) address now leads: a place's projects list on its holder's Projects tab (via the place page),
  * the projects list on the pilot district, and the Figma sample pages (no v6 twin) on Home.
  */
 export function v6Replacement(pathname: string, search: URLSearchParams): string {
@@ -106,7 +99,7 @@ function langHeaders(request: NextRequest) {
 }
 
 /**
- * The old (v5) pages read the language from the cookie, so every v6 page writes the language it shows. Only when it
+ * The old addresses redirect to the language in the cookie, so every page writes the language it shows. Only when it
  * changes: a cookie written on a Server Action's answer makes Next re-render the page, which reset the Manifesto
  * tab's "Show more" list to its first page.
  * Prefetches run this too: a prefetched link to the other language flips the cookie, so such links need prefetch={false} (#55).
@@ -128,7 +121,7 @@ export async function middleware(request: NextRequest) {
     url.pathname = request.cookies.get(LANG_COOKIE)?.value === "ml" ? `/ml${moved}` : moved;
     return NextResponse.redirect(url);
   }
-  // Every page is on v6 now: send what is left of v5 to its v6 replacement.
+  // Send every other old address to its replacement.
   if (V5_ROUTES.test(pathname)) {
     const url = request.nextUrl.clone();
     const to = v6Replacement(pathname, url.searchParams);
@@ -142,16 +135,6 @@ export async function middleware(request: NextRequest) {
   if (page && (await isKnown[page.kind](page.key)) === false) return notFoundPage(request);
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
   if (prefix) return withLang(request, NextResponse.next({ request: { headers: langHeaders(request) } }), prefix);
-
-  // Old pages link "Home" to "/": keep a Malayalam reader in Malayalam.
-  // shortcut: relies on the Referer header; a browser that strips it lands on English.
-  const from = request.headers.get("referer");
-  const fromV5 = from !== null && URL.canParse(from) && V5_ROUTES.test(new URL(from).pathname);
-  if (fromV5 && request.cookies.get(LANG_COOKIE)?.value === "ml") {
-    const url = request.nextUrl.clone();
-    url.pathname = pathname === "/" ? "/ml" : `/ml${pathname}`;
-    return NextResponse.redirect(url);
-  }
 
   const url = request.nextUrl.clone();
   url.pathname = pathname === "/" ? "/en" : `/en${pathname}`;

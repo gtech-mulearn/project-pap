@@ -65,7 +65,7 @@ export type ArtText = {
 };
 
 /** One run of the scene, in Figma drawing order. Named parts move on their own; "front" and "back" belong to one card face. */
-export type ArtPart = {
+type ArtPart = {
   name?: string;
   face?: ArtFace;
   /** Pivot the part turns around (a shoulder, a sheet's centre), in scene units. */
@@ -76,7 +76,7 @@ export type ArtPart = {
   texts?: readonly ArtText[];
 };
 
-export type ArtGroup = {
+type ArtGroup = {
   name?: string;
   motion?: ArtMotion;
   /** Pivot the group turns, bobs or scales around, in scene units. */

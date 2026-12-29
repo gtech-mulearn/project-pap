@@ -50,7 +50,7 @@ export type KindSpec = {
   sections?: { kind: string; label: string; via: string }[];
 };
 
-export type Shown = {
+type Shown = {
   value: unknown;
   claim_id: string;
   valid_from: string;
@@ -59,7 +59,7 @@ export type Shown = {
   verified: boolean;
 };
 
-export type HistoryEntry = {
+type HistoryEntry = {
   chain_seq: number;
   claim_id: string;
   /** Plain text, or `{en}` for reasons the server writes itself ("A newer source record gives a new value."). */

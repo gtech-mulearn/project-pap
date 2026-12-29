@@ -35,7 +35,7 @@ export function coinOpacity(coin: Coin): number {
   return Math.max(0, 1 - coin.age / COIN_LIFETIME_MS);
 }
 
-export const isAlive = (coin: Coin) => coin.age < COIN_LIFETIME_MS;
+const isAlive = (coin: Coin) => coin.age < COIN_LIFETIME_MS;
 
 /** Runs one spill until every coin has faded. Returns stop(), which cancels the frame and removes every coin. */
 export function startCoinBurst(host: CoinBurstHost, count = COIN_COUNT): () => void {

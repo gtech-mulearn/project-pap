@@ -1,2 +1,2 @@
 export { DISTRICTS, isLiveDistrict } from "./districts";
-export type { District, DistrictSlug } from "./districts.types";
+export type { DistrictSlug } from "./districts.types";

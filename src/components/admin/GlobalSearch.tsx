@@ -33,7 +33,7 @@ const PAGES: { href: string; label: string; may?: (me: Me) => boolean }[] = [
 const PAGES_SHOWN = 3;
 
 /** Pages and kinds with a word that starts like the search: "wor" → Works. */
-export function pagesFor(q: string, me: Me, kinds: KindSpec[]): { href: string; label: string }[] {
+function pagesFor(q: string, me: Me, kinds: KindSpec[]): { href: string; label: string }[] {
   const words = q.toLowerCase();
   return [...PAGES.filter((p) => !p.may || p.may(me)), ...kinds.filter((k) => inMenu(k.kind)).map((k) => ({ href: kindHref(k.kind), label: splitLabel(k.label).name }))]
     .filter((p) => ` ${p.label.toLowerCase()}`.includes(` ${words}`))
