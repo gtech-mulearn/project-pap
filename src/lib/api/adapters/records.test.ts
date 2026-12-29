@@ -5,6 +5,7 @@ const api = vi.hoisted(() => ({
   listManifestos: vi.fn(),
   listPromises: vi.fn(),
   getPromise: vi.fn(),
+  listParties: vi.fn(),
   getWork: vi.fn(),
   getWorkRating: vi.fn(),
   placeIndex: vi.fn(),
@@ -17,7 +18,7 @@ vi.mock("./person", () => ({ loadPerson: async (id: string) => ({ id, slug: "hib
 vi.mock("./places", () => ({ loadPlace: async () => ({ kind: "corporation", place: {} }) }));
 vi.mock("./source", async (original) => ({ ...(await original<object>()), loadSourceRecord: async (hash: string) => ({ hash }) }));
 
-const { amountSource, loadFunds, loadManifesto, loadProject, loadPromise } = await import("./records");
+const { amountSource, loadFunds, loadManifesto, loadProject, loadPromise, loadPromiseById } = await import("./records");
 
 const manifesto = (id: string, via: "own" | "party" | "front", year: number) => ({
   id,
@@ -53,6 +54,26 @@ describe("whose manifesto a record page shows (#38)", () => {
     expect((await loadPromise("x", "p-udf"))?.front?.en).toBe("UDF");
     expect((await loadPromise("x", "p-own"))?.front).toBeUndefined();
     expect(await loadPromise("x", "p-other")).toBeNull();
+  });
+});
+
+describe("a promise at its own address (#136)", () => {
+  const issuedBy = (id: string, en: string) => api.getPromise.mockResolvedValue({ ...promise("m"), issuer: { id, name: { en } } });
+
+  it("needs no person: a front's or party's promise links to its page, a person's to theirs", async () => {
+    api.listParties.mockResolvedValue([{ id: "pap-front:in/udf", slug: "udf" }]);
+    issuedBy("pap-front:in/udf", "UDF");
+    expect(await loadPromiseById("p-m")).toMatchObject({ promise: { id: "p-m" }, issuer: { name: { en: "UDF" }, href: "/party/udf" } });
+    issuedBy("pap-person:x", "Hibi Eden");
+    expect((await loadPromiseById("p-m"))?.issuer?.href).toBe("/candidate/pap-person:x");
+  });
+
+  it("still opens when the party list cannot be read, and is null for an unknown promise", async () => {
+    api.listParties.mockRejectedValue(new Error("down"));
+    issuedBy("pap-party:in/inc", "INC");
+    expect((await loadPromiseById("p-m"))?.issuer).toEqual({ name: { en: "INC", ml: "INC" }, href: undefined });
+    api.getPromise.mockResolvedValue(null);
+    expect(await loadPromiseById("p-m")).toBeNull();
   });
 });
 

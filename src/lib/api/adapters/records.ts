@@ -3,6 +3,7 @@ import { routes } from "@/lib/routes";
 import type { LocalBodyPlace } from "@/data/places";
 import type { SourceRecord } from "@/data/records";
 import type { WorkRating } from "@/lib/reader";
+import { partySlugs } from "@/lib/party/page";
 import { frontOf } from "@/lib/person/promises";
 import { MP_FUND } from "@/lib/person/fund-summary";
 import { liveCopy } from "@/data/live-copy";
@@ -22,8 +23,8 @@ import {
   listPromises,
   placeIndex,
 } from "../services";
-import { placeSlug } from "../slugs";
-import type { Fact, LangMap, ManifestoApi, Observation, PromiseApi, WorkDetail } from "../types";
+import { isApiPersonId, placeSlug } from "../slugs";
+import type { Fact, LangMap, ManifestoApi, Observation, PromiseApi, PromiseRecordApi, WorkDetail } from "../types";
 import { localBodyIdOf, theirManifestos, type ChainEntry } from "./common";
 import { loadPerson, type LivePerson } from "./person";
 import { loadPlace } from "./places";
@@ -181,7 +182,10 @@ export async function loadManifesto(personId: string, year?: string): Promise<Li
 // ---- 18 Promise
 
 export type LivePromise = {
-  person: RecordPerson;
+  /** Whose page it is on; absent at the promise's own address (/promise/[id]). */
+  person?: RecordPerson;
+  /** Who made it (a party, a front or a person), at the promise's own address. */
+  issuer?: { name: Localized; href?: string };
   promise: ManifestoRow;
   /** The party or front whose manifesto it is from ("INC"); absent when it is the person's own. */
   front?: Localized;
@@ -204,7 +208,29 @@ export async function loadPromise(personId: string, promiseId: string): Promise<
   if (!person || !promise) return null;
   const manifesto = (await personManifestos(person)).find((m) => m.id === promise.manifesto_id);
   if (!manifesto) return null;
+  return { ...(await promiseEntry(promise)), person, front: manifesto.front ? localize(manifesto.front) : undefined };
+}
 
+/** 18 Promise at its own address, whoever made it: a party's or front's promise belongs to no one person (#136). */
+export async function loadPromiseById(promiseId: string): Promise<LivePromise | null> {
+  const promise = await getPromise(promiseId);
+  if (!promise) return null;
+  const [entry, issuer] = await Promise.all([promiseEntry(promise), promiseIssuer(promise.issuer)]);
+  return { ...entry, issuer };
+}
+
+/** The issuer's name, linked to their page when it can be found. */
+async function promiseIssuer(issuer: PromiseApi["issuer"]): Promise<LivePromise["issuer"]> {
+  if (!issuer?.name) return undefined;
+  const name = localize(issuer.name);
+  if (!issuer.id) return { name };
+  if (isApiPersonId(issuer.id)) return { name, href: routes.person(issuer.id) };
+  const slug = (await partySlugs()).get(issuer.id);
+  return { name, href: slug ? routes.party(slug) : undefined };
+}
+
+/** What a promise's page shows wherever it is opened. */
+async function promiseEntry(promise: PromiseRecordApi): Promise<LivePromise> {
   const timeline = promise.timeline ?? [];
   const work = timeline.find((e) => e.work)?.work ?? (promise.evidence[0] && { id: promise.evidence[0].work_id, title: promise.evidence[0].title, status_code: promise.evidence[0].status_code });
   const progress = promise.progress;
@@ -213,9 +239,7 @@ export async function loadPromise(personId: string, promiseId: string): Promise<
   const sources = sourcesFromCards(timeline.map((e) => e.source));
 
   return {
-    person,
     promise: manifestoRow(promise),
-    front: manifesto.front ? localize(manifesto.front) : undefined,
     sources: sources.length > 0 ? sources : await sourcesOf([promise.text]),
     source: manifestoTitle && promise.manifesto_page ? liveCopy.records.manifestoPage(manifestoTitle, promise.manifesto_page) : (manifestoTitle ?? undefined),
     project: work

@@ -42,7 +42,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   if (!query) redirect(routes.home);
   let results: SearchRecord[];
   try {
-    results = await loadSearch(query);
+    ({ results } = await loadSearch(query));
   } catch (error) {
     return <ApiErrorState lang={lang} error={error} retryHref={searchHref(query)} />;
   }

@@ -19,6 +19,7 @@ const PAGES = [
   "/ml/place/alangad",
   "/ml/ward/alangad-ward-1",
   "/ml/party/inc",
+  "/ml/promise/pap-promise%3Asynthetic-1",
   "/ml/mla/v-d-satheesan",
   "/ml/mla/v-d-satheesan/projects",
   "/ml/mla/v-d-satheesan/sources",

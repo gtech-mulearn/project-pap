@@ -323,6 +323,9 @@ export const liveCopy = {
     tooShort: { en: "Type at least 2 characters to search.", ml: "തിരയാൻ കുറഞ്ഞത് 2 അക്ഷരങ്ങൾ ടൈപ്പ് ചെയ്യുക." },
     sourceLabel: { en: "Source record", ml: "ഉറവിട രേഖ" },
     projectLabel: { en: "Project", ml: "പദ്ധതി" },
+    partyLabel: { en: "Political party", ml: "രാഷ്ട്രീയ പാർട്ടി" },
+    frontLabel: { en: "Front (alliance)", ml: "മുന്നണി" },
+    promiseLabel: { en: "Promise", ml: "വാഗ്ദാനം" },
   },
   error: {
     eyebrow: { en: "Data service", ml: "ഡാറ്റാ സേവനം" },

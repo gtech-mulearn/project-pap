@@ -21,17 +21,24 @@ import { personTrail } from "./trail";
  * only when the API gives them; statements sit apart from the status, labelled as the government's (§2.5).
  */
 export function PromiseView({ lang, entry }: PromiseViewProps) {
-  const { person, promise, sources, project, statements } = entry;
+  const { person, issuer, promise, sources, project, statements } = entry;
   const title = promise.title[lang];
   const manifesto = t(lang, "records.manifesto.title");
+  const trail = person
+    ? personTrail(lang, person, [{ label: manifesto, href: localePath(lang, routes.manifesto(person.id)) }, { label: title }])
+    : [
+        { label: t(lang, "records.home"), href: localePath(lang, "/") },
+        ...(issuer ? [{ label: issuer.name[lang], href: issuer.href && localePath(lang, issuer.href) }] : []),
+        { label: title },
+      ];
   const note = promise.status === "idle" ? null : (`records.promise.note.${promise.status}` as MessageKey);
 
   return (
     <RecordShell
       lang={lang}
       preview={entry.preview}
-      trail={personTrail(lang, person, [{ label: manifesto, href: localePath(lang, routes.manifesto(person.id)) }, { label: title }])}
-      chain={person.chain}
+      trail={trail}
+      chain={person?.chain}
       eyebrow={promise.topic?.[lang] ?? manifesto}
       title={title}
       titleAwaiting={promise.titleAwaiting}
