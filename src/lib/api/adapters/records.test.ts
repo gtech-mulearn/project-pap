@@ -116,7 +116,7 @@ describe("who approved a work (#95)", () => {
       status: "completed",
       sanctioned_paise: 87317900,
       proposed_by: null,
-      carried_out_by: { en: "ERNAKULAM(DISTRICT COLLECTOR ERNAKULAM_IDA)" },
+      carried_out_by: { en: "District Collector, Ernakulam", ml: "ജില്ലാ കളക്ടർ, എറണാകുളം" },
       places: [],
       site_checks: [],
       sources: [],
@@ -128,7 +128,21 @@ describe("who approved a work (#95)", () => {
     api.placeIndex.mockResolvedValue({ byId: new Map() });
     const project = await loadProject("pap-work:kl/mplads/ws-mp352-2025-2026-163423");
     expect(project?.steps?.approved).toBeNull();
-    expect(project?.steps?.carried?.en).toBe("ERNAKULAM(DISTRICT COLLECTOR ERNAKULAM_IDA)");
+    expect(project?.steps?.carried).toEqual({ en: "District Collector, Ernakulam", ml: "ജില്ലാ കളക്ടർ, എറണാകുളം" });
+  });
+});
+
+describe("who recommended a work (#116)", () => {
+  const loadProposedBy = async (proposed_by: object | null) => {
+    api.getWork.mockResolvedValue({ id: "w", title: null, status: "no_record", proposed_by, places: [], site_checks: [], sources: [], paper_trail: [] });
+    api.getWorkRating.mockResolvedValue(null);
+    return (await loadProject("w"))?.steps?.recommended;
+  };
+
+  it("is the person the API names, and nobody (never a guess) when it names none", async () => {
+    const name = { en: "Hibi Eden", ml: "ഹൈബി ഈഡൻ" };
+    expect(await loadProposedBy({ id: "pap-person:x", name })).toEqual(name);
+    expect(await loadProposedBy(null)).toBeNull();
   });
 });
 
