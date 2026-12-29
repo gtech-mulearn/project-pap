@@ -172,7 +172,7 @@ function worksCaption(detail: PlaceDetail): Localized {
  * work is the MP's.
  */
 function seatWorks(detail: PlaceDetail, slug: string, name: Localized, works: Work[], mp: Representative | undefined): AssemblyConstituency["projects"] {
-  const href = routes.browse({ category: "money", place: slug });
+  const href = routes.projects({ place: slug });
   if (mp && works.length > 0 && ownWorks(works, "mp", mp.person.id).length === works.length) {
     const count = countText(liveCopy.counts.works, works.length);
     return { icon: "rupee", title: liveCopy.projects.mpFundIn(name), caption: liveCopy.projects.byMp(count, localize(mp.person.name)), href };

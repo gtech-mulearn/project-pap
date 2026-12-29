@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { addressLang, isUnknownDistrict, middleware, recordPageKey, V5_ROUTES, v6PlacePath, v6Replacement } from "./middleware";
+import { addressLang, isUnknownDistrict, middleware, recordPageKey, V5_ROUTES, v6PlacePath } from "./middleware";
 
 describe("V5_ROUTES", () => {
   it("leaves the MLA and MP pages to v6", () => {
@@ -41,13 +41,6 @@ describe("V5_ROUTES", () => {
 
   it("serves Browse on v6 (#137)", () => {
     expect(V5_ROUTES.test("/browse")).toBe(false);
-  });
-
-  it("sends what is left of v5 to its v6 replacement", () => {
-    const none = new URLSearchParams();
-    expect(v6Replacement("/projects", new URLSearchParams("place=kalamassery"))).toBe("/place/kalamassery");
-    expect(v6Replacement("/projects", none)).toBe("/district/ernakulam");
-    expect(v6Replacement("/candidate/mla/manifesto/piped-drinking-water", none)).toBe("/");
   });
 
   it("sends only a district that does not exist to the 404", () => {
@@ -122,10 +115,32 @@ describe("old addresses (#127)", () => {
   it("still redirect now that their pages are deleted", async () => {
     expect(await target("/places/kalamassery")).toBe("/place/kalamassery");
     expect(await target("/wards/kunnukara-ward-12", "lang=ml")).toBe("/ml/ward/kunnukara-ward-12");
-    expect(await target("/projects?place=kalamassery")).toBe("/place/kalamassery");
-    expect(await target("/projects", "lang=ml")).toBe("/ml/district/ernakulam");
+    expect(await target("/candidate/mla/manifesto/piped-drinking-water")).toBe("/");
     expect(await target("/projects/drinking-water-pipeline-phase-1")).toBe("/");
     expect(await target("/source/kwa-alv-wo-2026-88", "lang=ml")).toBe("/ml");
+  });
+});
+
+describe("/projects opens the list of works (#123)", () => {
+  it.each([
+    ["/projects", undefined, "/browse?category=money"],
+    ["/projects/", undefined, "/browse?category=money"],
+    ["/projects", "lang=ml", "/ml/browse?category=money"],
+    ["/ml/projects", undefined, "/ml/browse?category=money"],
+    ["/en/projects", "lang=ml", "/browse?category=money"],
+    ["/projects?place=kalamassery", undefined, "/browse?place=kalamassery&category=money"],
+    ["/ml/projects?year=2025&category=people", undefined, "/ml/browse?year=2025&category=money"],
+  ])("%s (%s) → %s", async (path, cookie, to) => {
+    const response = await middleware(new NextRequest(`http://localhost${path}`, cookie ? { headers: { cookie } } : undefined));
+    const url = new URL(response.headers.get("location")!);
+    const wanted = new URL(to, "http://localhost");
+    expect(url.pathname).toBe(wanted.pathname);
+    expect(Object.fromEntries(url.searchParams)).toEqual(Object.fromEntries(wanted.searchParams));
+  });
+
+  it("leaves a project's own page and a person's Projects tab alone", async () => {
+    const response = await middleware(new NextRequest("http://localhost/ml/projects/pap-work%3Akl%2Fmplads%2F1"));
+    expect(response.headers.get("location")).toBeNull();
   });
 });
 

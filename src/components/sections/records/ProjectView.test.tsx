@@ -44,6 +44,22 @@ const sourceHrefs = () =>
     .map((a) => a.getAttribute("href"))
     .filter((href) => href?.includes("/source/"));
 
+describe("ProjectView's Projects link (#123)", () => {
+  const place = { name: { en: "Paravur", ml: "പറവൂർ" }, href: "/place/paravur", worksHref: "/browse?category=money&place=paravur", chain: [] };
+
+  it("opens the works of its place, in the reader's language", () => {
+    const { rerender } = render(<ProjectView lang="en" project={{ ...project, place }} />);
+    expect(screen.getByRole("link", { name: "Projects" }).getAttribute("href")).toBe("/browse?category=money&place=paravur");
+    rerender(<ProjectView lang="ml" project={{ ...project, place }} />);
+    expect(screen.getByRole("link", { name: "പദ്ധതികൾ" }).getAttribute("href")).toBe("/ml/browse?category=money&place=paravur");
+  });
+
+  it("opens every work when it names no place", () => {
+    render(<ProjectView lang="en" project={project} />);
+    expect(screen.getByRole("link", { name: "Projects" }).getAttribute("href")).toBe("/browse?category=money");
+  });
+});
+
 describe("ProjectView sources (#63)", () => {
   it("links every document the work cites, not only the first", () => {
     render(<ProjectView lang="en" project={project} />);

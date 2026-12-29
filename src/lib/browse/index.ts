@@ -24,7 +24,7 @@ import { routes } from "@/lib/routes";
 export const CATEGORIES = ["people", "parties", "topics", "departments", "money"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-type FilterName = "place" | "party" | "topic" | "department" | "year";
+type FilterName = "place" | "party" | "topic" | "department" | "year" | "status";
 export type FilterOption = { value: string; label: Localized; group?: Localized };
 /** `value` "" = not filtered. */
 export type Filter = { name: FilterName; value: string; options: FilterOption[] };
@@ -216,7 +216,7 @@ async function departments() {
       icon: "building",
       title: localize(d.name),
       caption: msg("browse.count_money", { count: formatCount(d.works) }),
-      href: routes.browse({ category: "money", department: d.id }),
+      href: routes.projects({ department: d.id }),
     },
   }));
   return { filters: [], ...onePage(rows), totalKey: "browse.count_departments" as const };
@@ -248,11 +248,12 @@ async function money(query: BrowseQuery) {
   const [{ place, placeId }, offices, yearOptions] = await Promise.all([placeFilter(query), listDepartments(), years(financialYear)]);
   const department = filter("department", query, offices.map((d) => ({ value: d.id, label: localize(d.name) })));
   const year = filter("year", query, yearOptions);
+  const status = filter("status", query, Object.entries(liveCopy.projects.status).map(([value, label]) => ({ value, label })));
   const page = readPage(query);
-  const { data, meta } = await getWorksPage(placeId, department.value, year.value, PAGE_SIZE, (page - 1) * PAGE_SIZE);
+  const { data, meta } = await getWorksPage(placeId, department.value, year.value, status.value, PAGE_SIZE, (page - 1) * PAGE_SIZE);
   const totals = meta.totals as { sanctioned_paise?: number | null } | undefined;
   return {
-    filters: [place, department, year],
+    filters: [place, department, year, status],
     rows: data.map(workItem),
     ...paged(meta.total ?? data.length, page),
     totalKey: "browse.count_money" as const,
