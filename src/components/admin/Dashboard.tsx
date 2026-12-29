@@ -270,9 +270,9 @@ function Attention({ o }: { o: Overview }) {
           { label: "Readers' reports open", count: o.queues.reports_open, href: "/admin/reports" },
           { label: "RTI requests open", count: o.queues.rti_requests_open, href: "/admin/coverage" },
           { label: "Possible duplicate people", count: o.queues.merge_cases_open },
-          ...(incomplete.data === undefined ? [] : [{ label: "People with missing details (all states)", count: incomplete.data, href: "/admin/people" }]),
-          { label: "People without a Malayalam name", count: o.people.malayalam_name_missing, href: "/admin/people" },
-          { label: "People not on the public site", count: o.people.not_published, href: "/admin/people" },
+          ...(incomplete.data === undefined ? [] : [{ label: "People with missing details (all states)", count: incomplete.data, href: "/admin/people?view=incomplete" }]),
+          { label: "People without a Malayalam name", count: o.people.malayalam_name_missing, href: "/admin/people?view=noml" },
+          { label: "People not on the public site", count: o.people.not_published, href: "/admin/people?view=unpublished" },
         ]}
       />
       <ErrorNote error={incomplete.error} />

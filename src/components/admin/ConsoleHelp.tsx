@@ -76,7 +76,10 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
   {
     id: "people",
     title: "People",
-    points: ["Shows how complete each person's record is, and how much of it is verified. Open a person to see what is missing."],
+    points: [
+      "The buttons at the top list the people who need work, such as those with details missing or without a Malayalam name.",
+      "Click a person to see what is missing, which values wait for a checker, and every record linked to them. Edit record opens the form.",
+    ],
   },
   {
     id: "coverage",

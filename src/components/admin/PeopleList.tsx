@@ -1,16 +1,20 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { CheckIcon, CircleCheckIcon, PencilIcon, PlusIcon, SearchIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Button, buttonVariants } from "@/components/ui";
+import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { canEdit, canVerify, formText, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { DataTable, rowClick } from "./DataTable";
+import { splitLabel } from "./catalogue";
+import { initials } from "./ConsoleTopBar";
+import { DataTable, WIDE, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
 import { Picker } from "./Picker";
-import { Badge, Crumbs, ErrorNote, Labelled, Loading, Pager, inputClass, kindCrumbs } from "./parts";
+import { Badge, Crumbs, ErrorNote, Loading, Pager, inputClass, kindCrumbs } from "./parts";
 
 type Ref = { id: string; label: string | null };
 type Counts = { verified: number; not_verified: number };
@@ -23,9 +27,12 @@ type Person = Ref & {
   completeness: Completeness;
   family_verification: Counts;
   counts?: { profile_links: number; office_terms: number; candidacies: number };
+  values?: Values;
 };
+type Values = Record<string, { value: unknown; label?: string | null }>;
 type Table = { rows: Person[]; total: number; page: number; pages: number };
-type Row = Ref & { withdrawn?: boolean; verification?: Counts };
+type Row = Ref & { withdrawn?: boolean; verification?: Counts; values?: Values };
+type Waiting = { claim_id: string; record: string; record_label: string | null; kind: string; field_label: string; value: unknown; value_label: string | null };
 type Detail = {
   published: boolean;
   redirected_from?: string;
@@ -35,15 +42,13 @@ type Detail = {
   affidavits: Row[];
   external_ids: { id: string; system_label: string; scope: string | null; key: string; retired: boolean }[];
   merges: { merged_into: Ref | null; merged_from: Ref[] };
-  verification: Counts & {
-    waiting: { claim_id: string; record: string; record_label: string | null; kind: string; field_label: string; value: unknown; value_label: string | null }[];
-  };
+  verification: Counts & { waiting: Waiting[] };
 };
 
 export type PeopleFilters = { q: string; page: number; sort: string; published: "" | "true" | "false"; complete: "" | "true" | "false"; missingMl: boolean; needsChecking: boolean };
 
 const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
-const personHref = (id: string) => `/admin/people?id=${encodeURIComponent(id)}`;
+const num = (n: number) => n.toLocaleString("en-IN");
 
 /** The query of GET /staff/v1/people: only the filters that are set. */
 export function peopleParams(f: PeopleFilters, size: number): URLSearchParams {
@@ -57,11 +62,71 @@ export function peopleParams(f: PeopleFilters, size: number): URLSearchParams {
   return p;
 }
 
+/** The buttons above the table, each with the filters it stands for. */
+const VIEWS: Record<string, { label: string; filters?: Partial<PeopleFilters> }> = {
+  "": { label: "All" },
+  incomplete: { label: "Details missing", filters: { complete: "false" } },
+  unverified: { label: "To verify", filters: { needsChecking: true } },
+  noml: { label: "No Malayalam name", filters: { missingMl: true } },
+  published: { label: "On the public site", filters: { published: "true" } },
+  unpublished: { label: "Not on the public site", filters: { published: "false" } },
+};
+const SORTS = [
+  { value: "", label: "Default order" },
+  { value: "label", label: "Name A–Z" },
+  { value: "completeness", label: "Least complete first" },
+  { value: "-completeness", label: "Most complete first" },
+  { value: "-family_verification", label: "Most to verify first" },
+  { value: "family_verification", label: "Least to verify first" },
+];
+
+/** What the address holds. */
+export type PeopleSearch = { q: string; view: string; sort: string; page: number };
+const href = ({ q, view, sort, page }: PeopleSearch, id?: string) => {
+  const p = new URLSearchParams({ ...(q && { q }), ...(view && { view }), ...(sort && { sort }), ...(page > 1 && { page: String(page) }), ...(id && { id }) });
+  return `/admin/people${p.size ? `?${p}` : ""}`;
+};
+const personHref = (id: string) => `/admin/people?id=${encodeURIComponent(id)}`;
+export const viewFilters = ({ q, view, sort, page }: PeopleSearch): PeopleFilters => ({
+  q,
+  page,
+  sort,
+  published: "",
+  complete: "",
+  missingMl: false,
+  needsChecking: false,
+  ...VIEWS[view]?.filters,
+});
+
+/** A record's name; one without a name of its own takes that of the first record it points at, such as an office term's post (never the person themselves). */
+export function rowName(r: Row): string {
+  const others = Object.entries(r.values ?? {}).filter(([field, v]) => field !== "person_id" && v.label);
+  return r.label || r.values?.post_id?.label || others[0]?.[1].label || r.id;
+}
+
+/** The values still showing ?, one group for each record, in the order the API sends them. */
+export function waitingByRecord(waiting: Waiting[]): { record: string; kind: string; label: string | null; values: Waiting[] }[] {
+  const groups = new Map<string, { record: string; kind: string; label: string | null; values: Waiting[] }>();
+  for (const w of waiting) {
+    const group = groups.get(w.record) ?? { record: w.record, kind: w.kind, label: w.record_label, values: [] };
+    group.values.push(w);
+    groups.set(w.record, group);
+  }
+  return [...groups.values()];
+}
+
+/** "A portrait photo" → "portrait photo", "At least one profile link" → "profile link", "Title" → "title". */
+const missingName = (s: string) => {
+  const bare = s.replace(/^(an?|at least one) /i, "").replace(/^Name \((English|Malayalam)\)$/, "$1 name");
+  if (/^(English|Malayalam)/.test(bare)) return bare;
+  return bare.charAt(0).toLowerCase() + bare.slice(1);
+};
+
 /** A bar with its numbers in words, e.g. "5 of 7". */
-function Meter({ label, value, max, text }: { label: string; value: number; max: number; text: string }) {
+function Meter({ label, value, max, text }: { label: string; value: number; max: number; text: ReactNode }) {
   return (
-    <div className="flex min-w-28 flex-col gap-0.5">
-      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={text} className="h-2 w-full overflow-hidden rounded-full border border-border bg-background">
+    <div className="flex min-w-28 flex-col gap-1">
+      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={`${value} of ${max}`} className="h-2.5 w-full overflow-hidden rounded-full border border-border bg-background">
         <div className="h-full bg-foreground" style={{ width: `${max ? (100 * value) / max : 0}%` }} />
       </div>
       <span className="text-row-meta text-muted-foreground">{text}</span>
@@ -69,179 +134,215 @@ function Meter({ label, value, max, text }: { label: string; value: number; max:
   );
 }
 
-const verifiedMeter = (c: Counts, label: string) => {
-  const all = c.verified + c.not_verified;
-  return <Meter label={label} value={c.verified} max={all} text={all ? `${c.verified} of ${all} verified` : "No values"} />;
-};
-
-/** The People page (A1, A4, A7–A9): every person, published or not, or one person when `id` is given. */
-export function PeopleList({ id }: { id?: string }) {
-  return id ? <PersonDetail id={id} /> : <PeopleTable />;
+function Done({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <CheckIcon aria-hidden className="size-4" />
+      {children}
+    </span>
+  );
 }
 
-function PeopleTable() {
-  const me = useMe();
-  const [text, setText] = useState("");
-  const [f, setF] = useState<PeopleFilters>({ q: "", page: 1, sort: "", published: "", complete: "", missingMl: false, needsChecking: false });
-  const set = (patch: Partial<PeopleFilters>) => setF({ ...f, page: 1, ...patch });
-  const router = useRouter();
-  const { rows: size } = useMenuState();
-  const params = peopleParams(f, size);
-  const table = useQuery({
-    queryKey: ["staff", "people", params.toString()],
-    placeholderData: keepPreviousData,
-    queryFn: () => staff<Table>(`people?${params}`),
+/** How much of a person is verified, in the table: a tick when nothing is left. */
+function VerifiedCell({ c }: { c: Counts }) {
+  const all = c.verified + c.not_verified;
+  if (!all) return <span className="text-muted-foreground">No values</span>;
+  if (!c.not_verified) return <Done>All verified</Done>;
+  return <Meter label="Verified values" value={c.verified} max={all} text={`${num(c.not_verified)} left of ${num(all)}`} />;
+}
+
+/** The People page (A1, A4, A7–A9): every person, published or not, or one person when `id` is given. */
+export function PeopleList({ search, id }: { search: PeopleSearch; id?: string }) {
+  return id ? <PersonDetail id={id} back={href(search)} /> : <PeopleTable search={search} />;
+}
+
+function ViewTabs({ search }: { search: PeopleSearch }) {
+  const codes = Object.keys(VIEWS);
+  const counts = useQueries({
+    queries: codes.map((view) => {
+      const params = peopleParams(viewFilters({ q: search.q, view, sort: "", page: 1 }), 1).toString();
+      return { queryKey: ["staff", "people", "count", params], staleTime: 60_000, queryFn: () => staff<Table>(`people?${params}`) };
+    }),
   });
+  return (
+    <nav aria-label="Which people">
+      <ul className="flex flex-wrap gap-2">
+        {codes.map((code, i) => {
+          const current = code === search.view;
+          const count = counts[i].data?.total;
+          return (
+            <li key={code}>
+              <Link
+                href={href({ ...search, view: code, page: 1 })}
+                aria-current={current ? "page" : undefined}
+                className={cn("inline-flex h-10 items-center gap-2 rounded-full border-2 border-border px-4 text-note font-bold whitespace-nowrap", current ? "bg-primary text-primary-foreground" : "bg-card hover:bg-accent")}
+              >
+                {VIEWS[code].label}
+                {count !== undefined && <span className={cn("font-normal tabular-nums", !current && "text-muted-foreground")}>{num(count)}</span>}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+function PeopleTable({ search }: { search: PeopleSearch }) {
+  const me = useMe();
+  const router = useRouter();
+  const [typed, setTyped] = useState(search.q);
+  const { rows: size } = useMenuState();
+  const go = (next: Partial<PeopleSearch>) => router.push(href({ ...search, page: 1, ...next }));
+  const params = peopleParams(viewFilters(search), size).toString();
+  const table = useQuery({ queryKey: ["staff", "people", "list", params], placeholderData: keepPreviousData, queryFn: () => staff<Table>(`people?${params}`) });
+  const rows = table.data?.rows ?? [];
+  const total = table.data?.total ?? 0;
+  // An old link, or bigger pages: go to the last page there is.
+  const last = Math.max(1, Math.ceil(total / size));
+  const past = table.data && !table.isPlaceholderData && search.page > last ? href({ ...search, page: last }) : null;
+  useEffect(() => {
+    if (past) router.replace(past);
+  }, [past, router]);
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <section className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Crumbs items={kindCrumbs(undefined, "person")} />
-          <h1 className="text-section-title font-bold">People</h1>
-          <p className="text-note text-muted-foreground">Every person, published or not, with how complete their record is and how much is verified.</p>
+          <h1 className="mt-1 text-district-name">People</h1>
+          <p className="text-note text-muted-foreground">Everyone on record, with what is missing and what still needs a checker.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canVerify(me) && (
-            <Link href="/admin/queue?kind=person" className={buttonVariants({ variant: "outline" })}>
-              To verify
-            </Link>
+            <Button asChild variant="outline" size="back" className="h-10 gap-2 px-4">
+              <Link href="/admin/queue?kind=person">
+                <CircleCheckIcon aria-hidden className="size-4" />
+                Verify people
+              </Link>
+            </Button>
           )}
           {canEdit(me) && (
-            <Link href="/admin/new?kind=person" className={buttonVariants()}>
-              + Add person
-            </Link>
+            <Button asChild size="back" className="h-10 gap-2 px-4">
+              <Link href="/admin/new?kind=person">
+                <PlusIcon aria-hidden className="size-4" />
+                Add person
+              </Link>
+            </Button>
           )}
         </div>
       </div>
-
-      <form
-        className="flex flex-col gap-3 rounded-md border-2 border-border bg-card p-4"
-        noValidate
-        onSubmit={(e) => (e.preventDefault(), set({ q: text }))}
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <Labelled id="people-q" label="Search people" hint="Any words of the name, in English or Malayalam. Leave it empty to list everyone.">
-              <input id="people-q" type="search" className={inputClass} value={text} onChange={(e) => setText(e.target.value)} />
-            </Labelled>
-          </div>
-          <Button type="submit" className="sm:mb-7">
-            Search
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="w-48">
-            <Labelled id="people-published" label="Public page">
-              <Picker
-                id="people-published"
-                value={f.published}
-                onChange={(published: PeopleFilters["published"]) => set({ published })}
-                options={[
-                  { value: "", label: "Any" },
-                  { value: "true", label: "Published" },
-                  { value: "false", label: "Not published" },
-                ]}
-              />
-            </Labelled>
-          </div>
-          <div className="w-48">
-            <Labelled id="people-complete" label="Completeness">
-              <Picker
-                id="people-complete"
-                value={f.complete}
-                onChange={(complete: PeopleFilters["complete"]) => set({ complete })}
-                options={[
-                  { value: "", label: "Any" },
-                  { value: "true", label: "All 7 filled" },
-                  { value: "false", label: "Something missing" },
-                ]}
-              />
-            </Labelled>
-          </div>
-          <div className="w-56">
-            <Labelled id="people-sort" label="Order">
-              <Picker
-                id="people-sort"
-                value={f.sort}
-                onChange={(sort) => set({ sort })}
-                options={[
-                  { value: "", label: "Default" },
-                  { value: "label", label: "Name A–Z" },
-                  { value: "completeness", label: "Least complete first" },
-                  { value: "-completeness", label: "Most complete first" },
-                  { value: "family_verification", label: "Fewest values showing ? first" },
-                  { value: "-family_verification", label: "Most values showing ? first" },
-                ]}
-              />
-            </Labelled>
-          </div>
-          <label className="flex items-center gap-2 pb-2 text-note">
-            <input type="checkbox" checked={f.missingMl} onChange={(e) => set({ missingMl: e.target.checked })} />
-            No Malayalam name
-          </label>
-          <label className="flex items-center gap-2 pb-2 text-note">
-            <input type="checkbox" checked={f.needsChecking} onChange={(e) => set({ needsChecking: e.target.checked })} />
-            Values waiting for a checker
-          </label>
-        </div>
-      </form>
-
-      <ErrorNote error={table.error} />
+      <ViewTabs search={search} />
+      <div className="flex flex-wrap items-center gap-2">
+        <form role="search" className="relative w-full sm:w-80" onSubmit={(e) => (e.preventDefault(), go({ q: typed.trim() }))}>
+          <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-4 size-4 text-muted-foreground" />
+          <input
+            type="search"
+            aria-label="Search people by name, in English or Malayalam"
+            placeholder="Search a name, then Enter"
+            className={cn(inputClass, "rounded-full pl-10 text-note focus-visible:-outline-offset-2")}
+            value={typed}
+            onChange={(e) => {
+              setTyped(e.target.value);
+              if (!e.target.value && search.q) go({ q: "" }); // the box's own clear button
+            }}
+          />
+        </form>
+        <Picker label="Order" pill value={search.sort} onChange={(sort) => go({ sort })} options={SORTS} />
+      </div>
       {table.isPending && <Loading />}
-      {table.data && table.data.rows.length === 0 && <p className="text-note">No people to show.</p>}
-      {table.data && table.data.rows.length > 0 && (
+      <ErrorNote error={table.error} />
+      {table.data && total === 0 && (
+        <div className="flex flex-col items-center gap-2 rounded-md border-2 border-border bg-card px-5 py-12 text-center">
+          <UsersIcon aria-hidden className="size-8 text-muted-foreground" />
+          <p className="text-brand">No people match</p>
+          <p className="text-note text-muted-foreground">Try another name, or another button above.</p>
+          {(search.q || search.view) && (
+            <Button variant="outline" size="back" className="mt-2 h-10 px-4" onClick={() => (setTyped(""), router.push("/admin/people"))}>
+              Show everyone
+            </Button>
+          )}
+        </div>
+      )}
+      {rows.length > 0 && (
         <DataTable
           busy={table.isPlaceholderData}
-          footer={<Pager page={table.data.page} size={size} shown={table.data.rows.length} total={table.data.total} noun={table.data.total === 1 ? "person" : "people"} onPage={(page) => setF({ ...f, page })} sizes={ROW_CHOICES} onSize={setRows} />}
+          footer={<Pager page={search.page} size={size} shown={rows.length} total={total} noun={total === 1 ? "person" : "people"} onPage={(page) => router.push(href({ ...search, page }))} sizes={ROW_CHOICES} onSize={setRows} />}
         >
           <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Complete</th>
-                  <th scope="col">Verified</th>
-                  <th scope="col">Links · terms · candidacies</th>
-                </tr>
-              </thead>
-              <tbody>
-                {table.data.rows.map((p) => (
-                  <tr key={p.id} className="cursor-pointer" onClick={rowClick(() => router.push(personHref(p.id)))}>
-                    <th scope="row">
-                      <Link href={personHref(p.id)} className="font-bold underline-offset-4 hover:underline">
-                        {p.label || p.id}
-                      </Link>
-                      <span className="mt-1 flex flex-wrap gap-1">
-                        {!p.published && <Badge tone="muted">Not published</Badge>}
-                        {p.withdrawn && <Badge tone="bad">Withdrawn</Badge>}
-                        {p.merged_into && <Badge tone="muted">Merged</Badge>}
-                        {p.malayalam_name_missing && <Badge tone="warn">No Malayalam name</Badge>}
+            <tr>
+              <th scope="col">Person</th>
+              <th scope="col" className={WIDE}>
+                Details
+              </th>
+              <th scope="col">Verified</th>
+              <th scope="col" className={cn(WIDE, "text-right")}>
+                Office terms
+              </th>
+              <th scope="col" className={cn(WIDE, "text-right")}>
+                Elections
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((p) => {
+              const link = href(search, p.id);
+              const ml = formText(p.values?.["name.ml"]?.value);
+              const missing = p.completeness.missing.map((m) => missingName(m.label)).join(", ");
+              return (
+                <tr key={p.id} className="cursor-pointer" onClick={rowClick(() => router.push(link))}>
+                  <th scope="row">
+                    <span className="flex items-center gap-3">
+                      <Avatar name={p.label ?? ""} muted={!p.published} />
+                      <span className="min-w-0">
+                        <Link href={link} className="font-bold break-words underline-offset-4 hover:underline">
+                          {p.label || p.id}
+                        </Link>
+                        {ml && (
+                          <span lang="ml" className="block text-row-meta break-words text-muted-foreground">
+                            {ml}
+                          </span>
+                        )}
+                        <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
+                          {p.withdrawn ? <Badge tone="bad">Withdrawn</Badge> : p.merged_into ? <Badge tone="muted">Merged</Badge> : !p.published && <Badge tone="muted">Not public</Badge>}
+                        </span>
+                        {missing && <span className="mt-1 block text-row-meta text-muted-foreground md:hidden">Missing: {missing}</span>}
                       </span>
-                    </th>
-                    <td>
-                      <Meter label="Completeness" value={p.completeness.filled} max={p.completeness.counted} text={`${p.completeness.filled} of ${p.completeness.counted}`} />
-                      {p.completeness.missing.length > 0 && (
-                        <span className="block text-row-meta text-muted-foreground">Missing: {p.completeness.missing.map((m) => m.label).join(", ")}</span>
-                      )}
-                    </td>
-                    <td>{verifiedMeter(p.family_verification, "Verified values")}</td>
-                    <td className="whitespace-nowrap">{p.counts ? `${p.counts.profile_links} · ${p.counts.office_terms} · ${p.counts.candidacies}` : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
+                    </span>
+                  </th>
+                  <td className={cn(WIDE, "max-w-64")}>
+                    {missing ? (
+                      <Meter label="Details filled in" value={p.completeness.filled} max={p.completeness.counted} text={`Missing: ${missing}`} />
+                    ) : (
+                      <Done>Complete</Done>
+                    )}
+                  </td>
+                  <td>
+                    <VerifiedCell c={p.family_verification} />
+                  </td>
+                  <Count n={p.counts?.office_terms} />
+                  <Count n={p.counts?.candidacies} />
+                </tr>
+              );
+            })}
+          </tbody>
         </DataTable>
       )}
     </section>
   );
 }
 
-function RecordLink({ r }: { r: Row }) {
+function Count({ n }: { n: number | undefined }) {
+  return <td className={cn(WIDE, "text-right tabular-nums", !n && "text-muted-foreground")}>{n ?? "–"}</td>;
+}
+
+function Avatar({ name, muted, large }: { name: string; muted?: boolean; large?: boolean }) {
   return (
-    <span className="flex flex-wrap items-center gap-2">
-      <Link className="underline" href={recordHref(r.id)}>
-        {r.label || r.id}
-      </Link>
-      {r.withdrawn && <Badge tone="bad">Withdrawn</Badge>}
-      {!!r.verification?.not_verified && <Badge tone="warn">? {r.verification.not_verified} to check</Badge>}
+    <span
+      aria-hidden
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full border-2 border-border font-bold", large ? "size-14 text-brand" : "size-9 text-row-meta", muted ? "bg-background text-muted-foreground" : "bg-secondary")}
+    >
+      {initials(name)}
     </span>
   );
 }
@@ -253,161 +354,217 @@ const usePerson = (id: string) =>
     queryFn: () => staff<Detail>(`people/${encodeURIComponent(id)}`),
   });
 
-/** A person's completeness and verified bars (N10). */
-function Bars({ d }: { d: Detail }) {
+function Card({ title, count, children, className }: { title: string; count?: number; children: ReactNode; className?: string }) {
   return (
-    <div className="flex flex-wrap gap-8 rounded-md border-2 border-border bg-card p-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-row-title font-bold">Completeness</h2>
-        <Meter label="Completeness" value={d.completeness.filled} max={d.completeness.counted} text={`${d.completeness.filled} of ${d.completeness.counted}`} />
-        {d.completeness.missing.length > 0 && <p className="text-row-meta">Missing: {d.completeness.missing.map((m) => m.label).join(", ")}</p>}
-      </div>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-row-title font-bold">Verified</h2>
-        {verifiedMeter(d.verification, "Verified values")}
-      </div>
+    <section className={cn("rounded-md border-2 border-border bg-card p-5 text-note", className)}>
+      <h2 className="flex items-center gap-2 text-brand">
+        {title}
+        {count !== undefined && <span className="text-note font-normal text-muted-foreground tabular-nums">{num(count)}</span>}
+      </h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+function DetailsMeter({ c }: { c: Completeness }) {
+  return (
+    <>
+      <Meter label="Details filled in" value={c.filled} max={c.counted} text={`${c.filled} of ${c.counted} filled in`} />
+      {c.missing.length > 0 && (
+        <ul aria-label="Missing" className="mt-3 flex flex-wrap gap-1.5">
+          {c.missing.map((m) => (
+            <li key={m.item} className="rounded-full bg-verify px-2.5 py-0.5 text-row-meta">
+              No {missingName(m.label)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+const VerifiedMeter = ({ c }: { c: Counts }) => {
+  const all = c.verified + c.not_verified;
+  return all ? <Meter label="Verified values" value={c.verified} max={all} text={`${num(c.verified)} of ${num(all)} values verified`} /> : <p className="text-muted-foreground">No values yet.</p>;
+};
+
+/** The two bars at the top of a person's record page (N10); nothing while loading or if it fails. */
+export function PersonBars({ id }: { id: string }) {
+  const q = usePerson(id);
+  if (!q.data) return null;
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      <Card title="Details">
+        <DetailsMeter c={q.data.completeness} />
+      </Card>
+      <Card title="Verified">
+        <VerifiedMeter c={q.data.verification} />
+      </Card>
     </div>
   );
 }
 
-/** The two bars at the top of a person's record page (GET /people/{id}); nothing while loading or if it fails. */
-export function PersonBars({ id }: { id: string }) {
-  const q = usePerson(id);
-  return q.data ? <Bars d={q.data} /> : null;
+function RecordRows({ rows }: { rows: Row[] }) {
+  return (
+    <ul className="divide-y-2 divide-line">
+      {rows.map((r) => (
+        <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0">
+          <Link href={recordHref(r.id)} className="min-w-0 break-words underline-offset-4 hover:underline">
+            {rowName(r)}
+          </Link>
+          {r.withdrawn ? <Badge tone="bad">Withdrawn</Badge> : !!r.verification?.not_verified && <span className="rounded-full bg-verify px-2.5 py-0.5 text-row-meta whitespace-nowrap">{r.verification.not_verified} to verify</span>}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
-function PersonDetail({ id }: { id: string }) {
+const GROUPS_SHOWN = 4;
+function WaitingCard({ d }: { d: Detail }) {
+  const [all, setAll] = useState(false);
+  const groups = waitingByRecord(d.verification.waiting);
+  const names = new Map(d.sections.flatMap((s) => s.rows.map((r) => [r.id, rowName(r)] as const)));
+  const kinds = new Map(d.sections.map((s) => [s.kind, splitLabel(s.label).name]));
+  if (groups.length === 0) return null;
+  return (
+    <Card title="Waiting for a checker" count={d.verification.waiting.length}>
+      <ul className="divide-y-2 divide-line">
+        {(all ? groups : groups.slice(0, GROUPS_SHOWN)).map((g) => (
+          <li key={g.record} className="py-3 first:pt-0 last:pb-0">
+            <Link href={recordHref(g.record)} className="font-bold break-words underline-offset-4 hover:underline">
+              {g.record === d.record.id ? "Personal details" : (names.get(g.record) ?? g.label ?? g.record)}
+            </Link>
+            {kinds.has(g.kind) && <span className="text-muted-foreground"> · {kinds.get(g.kind)}</span>}
+            <dl className="mt-1.5 grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-1">
+              {g.values.map((w) => (
+                <div key={w.claim_id} className="contents">
+                  <dt className="text-muted-foreground">{w.field_label}</dt>
+                  <dd className="min-w-0 break-words">{w.value_label ?? (formText(w.value) || "–")}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      {groups.length > GROUPS_SHOWN && (
+        <Button variant="outline" size="back" className="mt-4 h-9 px-4" onClick={() => setAll(!all)}>
+          {all ? "Show less" : `Show ${groups.length - GROUPS_SHOWN} more`}
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+function PersonDetail({ id, back }: { id: string; back: string }) {
+  const me = useMe();
   const q = usePerson(id);
-  if (q.isPending) return <Loading />;
-  if (q.error)
+  const crumbs = kindCrumbs(undefined, "person").map((c) => (c.href ? { ...c, href: back } : c));
+  if (!q.data)
     return (
-      <div className="flex flex-col gap-3">
+      <section className="flex flex-col gap-5">
+        <Crumbs items={[...crumbs, { label: "Person" }]} />
+        {q.isPending && <Loading />}
         <ErrorNote error={q.error} />
-        <Link href="/admin/people" className="underline">
-          Back to people
-        </Link>
-      </div>
+      </section>
     );
   const d = q.data;
   const p = d.record;
+  const name = p.label || p.id;
+  const ml = formText(p.values?.["name.ml"]?.value);
+  const filled = d.sections.filter((s) => s.rows.length > 0);
+  const none = [...d.sections.filter((s) => s.rows.length === 0).map((s) => splitLabel(s.label).name), ...(d.affidavits.length ? [] : ["Affidavit"])];
+  const { merged_into: into, merged_from: from } = d.merges;
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Crumbs items={[...kindCrumbs(undefined, "person"), { label: p.label || p.id }]} />
-        <h1 className="text-section-title font-bold">{p.label || p.id}</h1>
-        {d.redirected_from && <p className="text-note">This person was merged: you are seeing the person they were merged into.</p>}
-        <span className="flex flex-wrap gap-1">
-          <Badge tone={d.published ? "ok" : "muted"}>{d.published ? "Published" : "Not published"}</Badge>
-          {p.withdrawn && <Badge tone="bad">Withdrawn</Badge>}
-        </span>
-        <Link href={recordHref(p.id)} className="self-start underline">
-          Open the person&apos;s record page to edit or verify
-        </Link>
+    <section className="flex flex-col gap-5">
+      <div>
+        <Crumbs items={[...crumbs, { label: name }]} />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <Avatar name={p.label ?? ""} large muted={!d.published} />
+            <div className="min-w-0">
+              <h1 className="text-district-name break-words">{name}</h1>
+              <p className="flex flex-wrap items-center gap-2 text-note text-muted-foreground">
+                {ml && <span lang="ml">{ml}</span>}
+                <Badge tone={d.published ? "ok" : "muted"}>{d.published ? "On the public site" : "Not on the public site"}</Badge>
+                {p.withdrawn && <Badge tone="bad">Withdrawn</Badge>}
+              </p>
+            </div>
+          </div>
+          <Button asChild size="back" className="h-10 gap-2 px-4">
+            <Link href={recordHref(p.id)}>
+              <PencilIcon aria-hidden className="size-4" />
+              {canEdit(me) ? "Edit record" : "Open record"}
+            </Link>
+          </Button>
+        </div>
       </div>
-
-      <Bars d={d} />
-
-      <section aria-labelledby="waiting" className="flex flex-col gap-2">
-        <h2 id="waiting" className="text-row-title font-bold">
-          Values still showing ? ({d.verification.waiting.length})
-        </h2>
-        {d.verification.waiting.length === 0 ? (
-          <p className="text-note text-muted-foreground">Every value is verified.</p>
-        ) : (
-          <ul className="flex flex-col gap-1 text-note">
-            {d.verification.waiting.map((w) => (
-              <li key={w.claim_id}>
-                <Link className="underline" href={recordHref(w.record)}>
-                  {w.record_label || w.record}
-                </Link>
-                {` · ${w.field_label}: ${w.value_label ?? (formText(w.value) || "—")}`}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {d.sections.map((s) => (
-        <section key={`${s.kind}/${s.via}`} className="flex flex-col gap-1">
-          <h2 className="text-row-title font-bold">
-            {s.label} ({s.count} live)
-          </h2>
-          {s.rows.length === 0 ? (
-            <p className="text-row-meta text-muted-foreground">None yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-1 text-note">
-              {s.rows.map((r) => (
-                <li key={r.id}>
-                  <RecordLink r={r} />
-                </li>
-              ))}
-            </ul>
+      {d.redirected_from && <p className="rounded-md bg-verify p-3 text-note">The person you opened was merged into this one.</p>}
+      <div className="grid items-start gap-5 desk:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <WaitingCard d={d} />
+          {filled.map((s) => (
+            <Card key={`${s.kind}/${s.via}`} title={splitLabel(s.label).name} count={s.count}>
+              <RecordRows rows={s.rows} />
+            </Card>
+          ))}
+          {d.affidavits.length > 0 && (
+            <Card title="Affidavit" count={d.affidavits.length}>
+              <RecordRows rows={d.affidavits} />
+            </Card>
           )}
-        </section>
-      ))}
-
-      <section className="flex flex-col gap-1">
-        <h2 className="text-row-title font-bold">Affidavits ({d.affidavits.length})</h2>
-        {d.affidavits.length === 0 ? (
-          <p className="text-row-meta text-muted-foreground">None.</p>
-        ) : (
-          <ul className="flex flex-col gap-1 text-note">
-            {d.affidavits.map((r) => (
-              <li key={r.id}>
-                <RecordLink r={r} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-1">
-        <h2 className="text-row-title font-bold">Official IDs ({d.external_ids.length})</h2>
-        {d.external_ids.length === 0 ? (
-          <p className="text-row-meta text-muted-foreground">None.</p>
-        ) : (
-          <ul className="flex flex-col gap-1 text-note">
-            {d.external_ids.map((x) => (
-              <li key={x.id} className="break-all">
-                <strong>{x.system_label}</strong>: {x.key}
-                {x.scope && <span className="text-muted-foreground"> · in {x.scope}</span>}
-                {x.retired && (
-                  <span className="ml-2">
-                    <Badge tone="muted">Retired</Badge>
-                  </span>
+          {none.length > 0 && (
+            <p className="text-note text-muted-foreground">
+              <strong>Nothing recorded yet:</strong> {none.join(", ")}.
+            </p>
+          )}
+        </div>
+        <div className="order-first flex min-w-0 flex-col gap-5 desk:order-none">
+          <Card title="Details">
+            <DetailsMeter c={d.completeness} />
+          </Card>
+          <Card title="Verified">
+            <VerifiedMeter c={d.verification} />
+          </Card>
+          {d.external_ids.length > 0 && (
+            <Card title="Official IDs">
+              <dl className="flex flex-col gap-3">
+                {d.external_ids.map((x) => (
+                  <div key={x.id}>
+                    <dt className="text-row-meta text-muted-foreground">
+                      {x.system_label}
+                      {x.retired && " (retired)"}
+                    </dt>
+                    <dd className="break-all" title={x.scope ?? undefined}>
+                      {x.key}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          )}
+          {(into || from.length > 0) && (
+            <Card title="Merges">
+              <ul className="flex flex-col gap-2">
+                {into && (
+                  <li>
+                    Merged into{" "}
+                    <Link className="font-bold underline underline-offset-4" href={personHref(into.id)}>
+                      {into.label || into.id}
+                    </Link>
+                  </li>
                 )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {(d.merges.merged_into || d.merges.merged_from.length > 0) && (
-        <section className="flex flex-col gap-1 text-note">
-          <h2 className="text-row-title font-bold">Merges</h2>
-          {d.merges.merged_into && (
-            <p>
-              Merged into{" "}
-              <Link className="underline" href={personHref(d.merges.merged_into.id)}>
-                {d.merges.merged_into.label || d.merges.merged_into.id}
-              </Link>
-            </p>
+                {from.map((m) => (
+                  <li key={m.id}>
+                    <Link className="font-bold underline underline-offset-4" href={recordHref(m.id)}>
+                      {m.label || m.id}
+                    </Link>{" "}
+                    was merged into this person
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
-          {d.merges.merged_from.length > 0 && (
-            <p>
-              Merged into this person:{" "}
-              {d.merges.merged_from.map((m, i) => (
-                <span key={m.id}>
-                  {i > 0 && ", "}
-                  <Link className="underline" href={recordHref(m.id)}>
-                    {m.label || m.id}
-                  </Link>
-                </span>
-              ))}
-            </p>
-          )}
-        </section>
-      )}
+        </div>
+      </div>
     </section>
   );
 }
