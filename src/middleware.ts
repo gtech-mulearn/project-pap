@@ -7,7 +7,7 @@ import { LANG_COOKIE, LANG_HEADER, type Lang } from "@/lib/i18n";
 // v6 serves /mla/[slug] and /mp/[slug] with their tabs. The old /candidate/[slug] address and its v6 tabs still reach
 // v6, which redirects them there, and so does /candidate/[API id] (CandidateView for anyone with no office page);
 // a person's other /candidate/ sub-pages are still v5.
-const V5_ROUTES_ALL = /^\/(browse|places|projects|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
+const V5_ROUTES_ALL = /^\/(places|projects|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
 
 /**
  * V6 Records pages (src/app/[lang]) under the old URLs, for API records: an API ID has a colon (pap-person:…), a
@@ -41,12 +41,12 @@ export function v6PlacePath(pathname: string): string | null {
 
 /**
  * Where an old (v5) page now lives on v6: a place's projects list on its holder's Projects tab (via the place page),
- * Browse and the projects list on the pilot district, and the Figma sample pages (no v6 twin) on Home.
+ * the projects list on the pilot district, and the Figma sample pages (no v6 twin) on Home.
  */
 export function v6Replacement(pathname: string, search: URLSearchParams): string {
   const place = search.get("place");
   if (/^\/projects\/?$/.test(pathname) && place) return `/place/${encodeURIComponent(place)}`;
-  if (/^\/(browse|projects)\/?$/.test(pathname)) return `/district/${PILOT_DISTRICT}`;
+  if (/^\/projects\/?$/.test(pathname)) return `/district/${PILOT_DISTRICT}`;
   return "/";
 }
 

@@ -32,7 +32,7 @@ Playwright never uses a real backend, on pull requests or before a release. `pla
 - the app asks for something `e2e/mock-api/fixtures.json` does not have (the error lists each request to add);
 - the app server tries to reach any other machine (`e2e/mock-api/block-network.mjs`).
 
-Of the 71 fixtures, 39 are dev API answers saved in December 2026, without portraits; one of those, the ward member list, is cut to 39 of 787 rows. Three only point to another fixture (`same_as`). The other 29 are synthetic: written or put together for UI testing only. **They are not real-world records**, whatever names, sources or `verified` values they hold. Each has `"synthetic": true` beside its `data` in `fixtures.json`; the mock API does not send that marker, so answers keep the real API's shape. Mark any new made-up fixture the same way and add it here.
+Of the 82 fixtures, 49 are dev API answers saved in December 2026, without portraits; some are cut: the ward member list to 39 of 787 rows, the people directory (`/people`) to 5, and three source records to 2 of the records that cite them. Four only point to another fixture (`same_as`). The other 29 are synthetic: written or put together for UI testing only. **They are not real-world records**, whatever names, sources or `verified` values they hold. Each has `"synthetic": true` beside its `data` in `fixtures.json`; the mock API does not send that marker, so answers keep the real API's shape. Mark any new made-up fixture the same way and add it here.
 
 | Synthetic fixture | What it stands for |
 |---|---|

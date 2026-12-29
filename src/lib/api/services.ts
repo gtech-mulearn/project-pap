@@ -8,6 +8,7 @@ import type {
   DeclarationSummary,
   Funds,
   ManifestoApi,
+  ManifestoDetailApi,
   PartyDetail,
   PartyListItem,
   Observation,
@@ -27,6 +28,7 @@ import type {
   SourceRecordApi,
   WardRow,
   Work,
+  WorkDepartment,
   WorkDetail,
 } from "./types";
 
@@ -72,6 +74,11 @@ export const getComposition = cache((localBodyId: string) => apiGetOrNull<Compos
  */
 export const listPeople = cache((level: Level, electionType?: PeopleElectionFilter, tenure?: string, place?: string) =>
   apiGetAll<PersonListItem>("/people", { level, election_type: electionType, tenure, place }),
+);
+
+/** One page of the directory: `place` and `party` are API IDs; `year` also lists past holders. */
+export const getPeoplePage = cache((place: string | undefined, party: string | undefined, year: string | undefined, limit: number, offset: number) =>
+  apiGetEnvelope<PersonListItem[]>("/people", { place, party, year, limit, offset }),
 );
 
 /**
@@ -134,6 +141,13 @@ export const listWorks = cache(async (placeId: string) => {
   return { works, total: first.meta.total ?? works.length, sanctionedPaise: totals?.sanctioned_paise ?? null };
 });
 
+/** One page of works; `fy` is the first year of the financial year. `meta.totals` counts every matching work. */
+export const getWorksPage = cache((place: string | undefined, department: string | undefined, fy: string | undefined, limit: number, offset: number) =>
+  apiGetEnvelope<Work[]>("/works", { place, department, fy, limit, offset }),
+);
+
+export const listDepartments = cache(() => apiGet<WorkDepartment[]>("/works/departments"));
+
 /**
  * GET /promises: a seat's promises (`place`: those applying to it or a place inside it) and/or one manifesto's
  * (`manifesto`), all terms. v1.2 rows name their manifesto and issuer, not a person.
@@ -141,6 +155,9 @@ export const listWorks = cache(async (placeId: string) => {
 export const listPromises = cache((place: string | undefined, manifesto?: string) =>
   apiGetAll<PromiseApi>("/promises", { place, manifesto }),
 );
+
+/** Every promise of one manifesto on one topic. */
+export const listTopicPromises = cache((manifesto: string, topic: string) => apiGetAll<PromiseApi>("/promises", { manifesto, topic }));
 
 /** One page of a manifesto's promises; `meta.status_counts` counts every status before the `status` filter. */
 export const getPromisePage = cache((manifesto: string, status: string | undefined, limit: number, offset: number) =>
@@ -172,6 +189,9 @@ export const listManifestos = cache((issuer: string | undefined, place?: string)
   apiGetAll<ManifestoApi>("/manifestos", { issuer, place }),
 );
 
+/** One manifesto with its topic counts. null = 404. */
+export const getManifesto = cache((manifestoId: string) => apiGetOrNull<ManifestoDetailApi>(`/manifestos/${id(manifestoId)}`));
+
 /**
  * GET /observations: site checks of one work (`work`), or site checks and ward sabha visits in a place (`place`).
  * Shown beside the official record, never instead of it.
@@ -182,7 +202,8 @@ export const listObservations = cache((by: "work" | "place", targetId: string, k
 
 // ---- Parties and fronts (docs §14): alphabetical, never ranked
 
-export const listParties = cache(() => apiGet<PartyListItem[]>("/parties"));
+/** `place`: seats are counted inside that place only (every party is still listed). */
+export const listParties = cache((place?: string) => apiGet<PartyListItem[]>("/parties", { place }));
 export const getParty = cache((partyId: string) => apiGetOrNull<PartyDetail>(`/parties/${id(partyId)}`));
 
 export const getFunds = cache((placeId: string) => apiGet<Funds>("/funds", { place: placeId }));
@@ -190,6 +211,9 @@ export const getFunds = cache((placeId: string) => apiGet<Funds>("/funds", { pla
 export const getLoans = cache((placeId: string) => apiGet<Loans>("/loans", { place: placeId }));
 
 export const getOverview = cache((placeId: string) => apiGet<Overview>("/overview", { place: placeId }));
+
+/** The election years on record, for the year filters. */
+export const listElections = cache(() => apiGet<{ id: string; year: number }[]>("/elections"));
 
 // ---- Search and source records (docs §13, §14)
 

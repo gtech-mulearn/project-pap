@@ -81,6 +81,8 @@ describe("v6Href", () => {
     );
     expect(v6Href("ml", "/source/016620ba80ab")).toBe("/ml/source/016620ba80ab");
     expect(v6Href("ml", "/places/kochi-corporation/funds?year=2024-25")).toBe("/ml/places/kochi-corporation/funds?year=2024-25");
+    expect(v6Href("ml", "/party/con-s")).toBe("/ml/party/con-s");
+    expect(v6Href("ml", "/browse?category=topics&topic=roads")).toBe("/ml/browse?category=topics&topic=roads");
     // The Figma sample pages have no /ml twin.
     expect(v6Href("ml", "/projects/drinking-water-pipeline-phase-1")).toBe("/projects/drinking-water-pipeline-phase-1");
     expect(v6Href("ml", "/source/kwa-alv-wo-2026-88")).toBe("/source/kwa-alv-wo-2026-88");
