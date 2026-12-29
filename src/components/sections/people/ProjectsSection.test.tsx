@@ -26,7 +26,9 @@ const projects = [
 describe("ProjectsSection", () => {
   it("says the works are not added while the API has none", () => {
     render(<ProjectsSection lang="en" person={personFixture} projects={[]} />);
-    expect(screen.getByText("The projects for Kalamassery have not been added yet.")).toBeTruthy();
+    expect(screen.getByText(/^No projects proposed by the MLA or paid from the MLA fund have been added for Kalamassery yet\./)).toBeTruthy();
+    // The MP's works in the seat are on the seat's page (#47).
+    expect(screen.getByRole("link", { name: "Works from other funds are on the seat's page." }).getAttribute("href")).toBe("/place/kalamassery");
   });
 
   it("lists every work with its fund, sanctioned money, status and project page", () => {

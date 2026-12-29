@@ -33,7 +33,7 @@ export function personPromisesQuery(slug: string, year: number | null = null, st
   });
 }
 
-/** The works in a person's seat (Projects tab), shared by the server prefetch and the client hook. */
+/** A person's own works (Projects tab), shared by the server prefetch and the client hook. */
 export function personProjectsQuery(slug: string) {
   return queryOptions({
     queryKey: ["person", slug, "projects"],

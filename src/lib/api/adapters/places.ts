@@ -4,6 +4,7 @@ import { partyFromApi, partyText } from "@/data/parties";
 import type { AssemblyConstituency, LocalBodyPlace, LokSabhaPlace, Place, Ward } from "@/data/places";
 import { placeCopy } from "@/data/places";
 import { liveCopy, wardRoleFor } from "@/data/live-copy";
+import { ownWorks } from "@/lib/person/project-summary";
 import { awaitsCheck, factValue, formatPaise, localize, localizeFact, officeTermRange } from "../format";
 import { placeSlug, wardSlug } from "../slugs";
 import {
@@ -16,10 +17,11 @@ import {
   getRepresentatives,
   getWards,
   listChildPlaces,
+  listWorks,
   placeIndex,
   sharedPersonSlugs,
 } from "../services";
-import type { CoverageEntry, ElectionView, Funds, Loans, PlaceDetail, Representative } from "../types";
+import type { CoverageEntry, ElectionView, Funds, Loans, PlaceDetail, Representative, Work } from "../types";
 import {
   assemblyRow,
   byLevel,
@@ -166,17 +168,32 @@ function worksCaption(detail: PlaceDetail): Localized {
 }
 
 /**
+ * An assembly seat's works, whoever's they are (#47): opens the list of the seat's works. Names the MP only when every
+ * work is the MP's.
+ */
+function seatWorks(detail: PlaceDetail, slug: string, name: Localized, works: Work[], mp: Representative | undefined): AssemblyConstituency["projects"] {
+  const href = routes.browse({ category: "money", place: slug });
+  if (mp && works.length > 0 && ownWorks(works, "mp", mp.person.id).length === works.length) {
+    const count = countText(liveCopy.counts.works, works.length);
+    return { icon: "rupee", title: liveCopy.projects.mpFundIn(name), caption: liveCopy.projects.byMp(count, localize(mp.person.name)), href };
+  }
+  return { icon: "building", title: liveCopy.projects.title(name), caption: worksCaption(detail), href };
+}
+
+/**
  * `view` (the seat's term menu, 05p): an Assembly election shows that term's MLA(s) in "Who represents"; the chain
  * stays on the people in office now. Other views show the seat as now.
  */
 async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionView): Promise<AssemblyConstituency> {
   const pc = detail.lok_sabha_seat;
-  const [children, pcSeats, termReps] = await Promise.all([
+  const [children, pcSeats, termReps, works] = await Promise.all([
     listChildPlaces(detail.id),
     pc ? listChildPlaces(pc.id) : Promise.resolve([]),
     view.kind === "assembly"
       ? getRepresentatives(detail.id, "mla", view.query.electionType, view.query.tenure)
       : Promise.resolve<Representative[]>([]),
+    // Without the works the card still counts them, and names nobody.
+    listWorks(detail.id).then((all) => all.works, () => []),
   ]);
   const name = localizeFact(detail.name);
   const reps = detail.representatives;
@@ -230,9 +247,7 @@ async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionVie
       caption: liveCopy.localBodyTypes[lb.local_body_type ?? ""] ?? liveCopy.localBody,
       href: routes.place(placeSlug(lb)),
     })),
-    projects: mla
-      ? { icon: "building", title: liveCopy.projects.title(name), caption: worksCaption(detail), href: `${personHref(mla.person, mla)}/projects` }
-      : undefined,
+    projects: seatWorks(detail, slug, name, works, mp),
   };
 }
 

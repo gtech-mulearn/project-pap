@@ -285,6 +285,8 @@ export type Work = {
   /** First year of the financial year of sanction (2024 = 2024-25), or null. */
   financial_year_start?: number | null;
   is_multi_seat: boolean;
+  /** Who proposed it (a person), or null. */
+  proposed_by?: { id: string; name: LangMap } | null;
 };
 
 /** GET /works/departments item: an office that carries out works, and how many. */
@@ -298,8 +300,6 @@ export type WorkDetail = Work & {
   sources?: SourceCard[];
   /** API reference §18: the places the work is in (a seat, local body or ward). */
   places?: { id: string; name: LangMap | null; type: string }[];
-  /** Who proposed it (a person), or null. */
-  proposed_by?: { id: string; name: LangMap } | null;
   /** The implementing office, as written. */
   carried_out_by?: LangMap | null;
   /** Every money event (sanction, release, spend, completion), oldest first. */
