@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { Component, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { personFixture } from "@/lib/person/person.fixture";
@@ -65,6 +65,16 @@ describe("a tab whose data fails to load says so, never 'not added yet' (#103)",
     renderTab(View);
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(NOT_ADDED);
+  });
+
+  it("Funds: failed works hide the projects row, not the funds", async () => {
+    const fund = { id: "adf-26", year: 2026, fund: { id: "adf-26", group: "mla", name: { en: "Asset development fund" } } };
+    actions.fetchPersonFunds.mockResolvedValue([{ ...fund, allocatedPaise: 5_00_00_000_00, sanctionedPaise: null, releasedPaise: null }]);
+    renderTab(PersonFundsView);
+    expect(await screen.findByText("Asset development fund")).toBeTruthy();
+    await waitFor(() => expect(actions.fetchPersonProjects).toHaveBeenCalled());
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("link", { name: /projects from these funds/ })).toBeNull();
   });
 
   it("still says 'not added yet' when the API answers that funds are not added", async () => {

@@ -22,10 +22,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function PersonFundsPage({ params }: { params: Params }) {
   const { lang, queryClient, person } = await loadOfficePage(await params, "/funds");
   // Funds answer null while not added; works (for the projects row) only once the API has added them.
-  // A failed load throws to the error page instead of showing "not added" (#103).
+  // A failed funds load throws to the error page instead of showing "not added" (#103). Works only feed the "See the
+  // N projects" row: their failure hides that row, not the page.
   await Promise.all([
     queryClient.fetchQuery(personFundsQuery(person.slug)),
-    person.projectCount !== null && queryClient.fetchQuery(personProjectsQuery(person.slug)),
+    person.projectCount !== null && queryClient.fetchQuery(personProjectsQuery(person.slug)).catch(() => undefined),
   ]);
 
   return (
