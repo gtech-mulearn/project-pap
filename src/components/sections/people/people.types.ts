@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { PersonTabId } from "@/components/navigation";
-import type { Lang } from "@/lib/i18n";
+import type { Lang, Localized } from "@/lib/i18n";
 import type { GlyphName } from "@/components/art";
 import type { PromiseStatus } from "@/lib/api/types";
 import type { CurrentOffice, PersonFund, PersonOverview, PersonProject, PersonPromisePage, PersonSource, PromiseFilters } from "@/lib/person";
@@ -62,6 +62,8 @@ export type FundsSectionProps = {
   person: PersonOverview;
   /** null while the API says funds are not added yet. */
   funds: PersonFund[] | null;
+  /** Why an amount is missing (coverage register); none: "Not added yet". */
+  missing?: Localized | null;
   /** The seat's works, to count the ones paid from these funds. */
   projects: PersonProject[];
 };
@@ -69,6 +71,7 @@ export type FundsSectionProps = {
 export type FundMeterProps = {
   lang: Lang;
   fund: PersonFund;
+  missing: Localized | null;
   /** Puts the jackfruit on the end of the fill (Figma: one per page, on the first filled meter). */
   glyph?: boolean;
 };

@@ -69,16 +69,19 @@ describe("a tab whose data fails to load says so, never 'not added yet' (#103)",
 
   it("Funds: failed works hide the projects row, not the funds", async () => {
     const fund = { id: "adf-26", year: 2026, fund: { id: "adf-26", group: "mla", name: { en: "Asset development fund" } } };
-    actions.fetchPersonFunds.mockResolvedValue([{ ...fund, allocatedPaise: 5_00_00_000_00, sanctionedPaise: null, releasedPaise: null }]);
+    actions.fetchPersonFunds.mockResolvedValue({
+      funds: [{ ...fund, allocatedPaise: 5_00_00_000_00, sanctionedPaise: null, releasedPaise: null, amounts: [] }],
+      missing: null,
+    });
     renderTab(PersonFundsView);
-    expect(await screen.findByText("Asset development fund")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Asset development fund" })).toBeTruthy();
     await waitFor(() => expect(actions.fetchPersonProjects).toHaveBeenCalled());
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("link", { name: /projects from these funds/ })).toBeNull();
   });
 
   it("still says 'not added yet' when the API answers that funds are not added", async () => {
-    actions.fetchPersonFunds.mockResolvedValue(null);
+    actions.fetchPersonFunds.mockResolvedValue({ funds: null, missing: null });
     actions.fetchPersonProjects.mockResolvedValue([]);
     renderTab(PersonFundsView);
     expect(await screen.findByText(NOT_ADDED)).toBeTruthy();

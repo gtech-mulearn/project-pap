@@ -8,11 +8,13 @@ import { frontOf } from "@/lib/person/promises";
 import { MP_FUND } from "@/lib/person/fund-summary";
 import { liveCopy } from "@/data/live-copy";
 import { awaitsCheck, factValue, localize, localizeFact } from "../format";
+import { fundAmounts, type FundAmount } from "../fund-amounts";
 import {
   findPlaceBySlug,
   getAffidavit,
   getFunds,
   getPerson,
+  getPlace,
   getLoans,
   getPromise,
   getWork,
@@ -25,7 +27,7 @@ import {
 } from "../services";
 import { isApiPersonId, placeSlug } from "../slugs";
 import type { Fact, LangMap, ManifestoApi, Observation, PromiseApi, PromiseRecordApi, WorkDetail } from "../types";
-import { localBodyIdOf, theirManifestos, topicLabel, type ChainEntry } from "./common";
+import { coverageReason, FUND_DATASETS, localBodyIdOf, theirManifestos, topicLabel, type ChainEntry } from "./common";
 import { loadPerson, type LivePerson } from "./person";
 import { loadPlace } from "./places";
 import { loadSourceRecord, sourcesFromCards, type LiveSourceRecord } from "./source";
@@ -486,11 +488,17 @@ export async function loadDeclaration(personId: string): Promise<{ person: LiveP
 
 export type FundBar = {
   id: string;
+  /** The fund scheme, for the scheme chips (?scheme=). */
+  schemeId: string;
   fund: Localized;
+  /** What the bar draws. */
   paise: number;
-  /** received / sanctioned / allocated: the most advanced figure published. */
+  /** received / sanctioned / allocated: the first published of BAR_AMOUNTS. */
   verb: Localized;
   awaitingVerification: boolean;
+  asOf: string | null;
+  /** All four amounts, for the table under the bars (#135). */
+  amounts: FundAmount[];
 };
 
 export type LiveFunds = {
@@ -499,6 +507,8 @@ export type LiveFunds = {
   /** Financial years with figures, oldest first ("2024-25"), each with its bars. */
   years: { key: string; bars: FundBar[] }[];
   debt: { paise: number; awaitingVerification: boolean } | null;
+  /** Why fund amounts or loans are missing (coverage register); null: "Not added yet". */
+  missing: { funds: Localized | null; loans: Localized | null };
   sources: LiveSourceRecord[];
 };
 
@@ -507,25 +517,31 @@ function financialYear(start: number): string {
   return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
 
+/** The amount a bar draws: the money received, else sanctioned, else allocated; spent only when nothing else is known. */
+const BAR_AMOUNTS = [
+  ["released", liveCopy.records.received],
+  ["sanctioned", liveCopy.funds.sanctioned],
+  ["allocated", liveCopy.funds.allocated],
+  ["spent", liveCopy.funds.spent],
+] as const;
+
 export async function loadFunds(slug: string): Promise<LiveFunds | null> {
   const [entry, item] = await Promise.all([loadPlace(slug), findPlaceBySlug(slug)]);
   if (!entry || !item || (entry.kind !== "municipality" && entry.kind !== "corporation" && entry.kind !== "panchayat")) return null;
-  const [funds, loans] = await Promise.all([getFunds(item.id), getLoans(item.id)]);
+  const [funds, loans, detail] = await Promise.all([getFunds(item.id), getLoans(item.id), getPlace(item.id)]);
 
   const byYear = new Map<number, FundBar[]>();
   const facts: (Fact<unknown> | null)[] = [];
   // One bar per fund and year: a statement a newer one replaced is history, not another amount.
   for (const p of funds.positions.filter((x) => x.is_latest)) {
-    const [fact, verb] = p.released_paise
-      ? [p.released_paise, liveCopy.records.received]
-      : p.sanctioned_paise
-        ? [p.sanctioned_paise, liveCopy.funds.sanctioned]
-        : [p.allocated_paise, liveCopy.funds.allocated];
-    const paise = factValue(fact);
-    if (paise === null) continue;
-    facts.push(fact);
+    const amounts = fundAmounts(p);
+    const [drawn] = BAR_AMOUNTS.flatMap(([kind, verb]) =>
+      amounts.flatMap((a) => (a.kind === kind && a.paise !== null ? [{ paise: a.paise, verb, awaitingVerification: a.awaiting }] : [])),
+    );
+    if (!drawn) continue;
+    facts.push(p.allocated_paise, p.sanctioned_paise, p.released_paise, p.spent_paise);
     const bars = byYear.get(p.financial_year_start) ?? [];
-    bars.push({ id: p.id, fund: localize(p.fund.name), paise, verb, awaitingVerification: awaitsCheck(fact) });
+    bars.push({ id: p.id, schemeId: p.fund.id, fund: localize(p.fund.name), ...drawn, asOf: p.as_of, amounts });
     byYear.set(p.financial_year_start, bars);
   }
   const debtFacts = loans.loans.map((l) => l.outstanding_paise);
@@ -537,6 +553,7 @@ export async function loadFunds(slug: string): Promise<LiveFunds | null> {
     debt: loans.debt?.outstanding_paise != null
       ? { paise: loans.debt.outstanding_paise, awaitingVerification: debtFacts.some((f) => awaitsCheck(f)) }
       : null,
+    missing: { funds: coverageReason(detail?.coverage, FUND_DATASETS), loans: coverageReason(detail?.coverage, ["local_body_loans"]) },
     sources: await sourcesOf([...facts, ...debtFacts]),
   };
 }

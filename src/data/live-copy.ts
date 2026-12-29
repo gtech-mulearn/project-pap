@@ -144,6 +144,8 @@ export const liveCopy = {
     released: { en: "released", ml: "വിട്ടുനൽകി" },
     sanctioned: { en: "sanctioned", ml: "അനുവദിച്ചു" },
     allocated: { en: "allocated", ml: "വകയിരുത്തി" },
+    /** ML: needs a native check. */
+    spent: { en: "spent", ml: "ചെലവായി" },
   },
   /** Malayalam names of the API's topic codes, which it sends without labels. */
   topics: {

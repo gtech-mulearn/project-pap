@@ -1,10 +1,12 @@
-import { awaitsCheck, factValue } from "@/lib/api/format";
-import { getFunds } from "@/lib/api/services";
+import { coverageReason, FUND_DATASETS } from "@/lib/api/adapters/common";
+import { factValue } from "@/lib/api/format";
+import { fundAmounts } from "@/lib/api/fund-amounts";
+import { getFunds, getPlace } from "@/lib/api/services";
 import type { Funds } from "@/lib/api/types";
 import { findOffice } from "./person";
-import type { PersonFund } from "./person.types";
+import type { PersonFund, PersonFunds } from "./person.types";
 
-/** An API fund position in the shape the Funds tab draws. Spent money is left out on purpose (never "spent"). */
+/** An API fund position in the shape the Funds tab draws. */
 export function toPersonFund(position: Funds["positions"][number]): PersonFund {
   return {
     id: position.id,
@@ -15,15 +17,17 @@ export function toPersonFund(position: Funds["positions"][number]): PersonFund {
     releasedPaise: factValue(position.released_paise),
     asOf: position.as_of,
     isLatest: position.is_latest,
-    awaiting: [position.allocated_paise, position.sanctioned_paise, position.released_paise].some((f) => awaitsCheck(f)),
+    amounts: fundAmounts(position),
   };
 }
 
-/** The fund positions of a sitting MLA's or MP's seat, or null while the API says funds are not added yet. */
-export async function loadPersonFunds(slug: string): Promise<PersonFund[] | null> {
+/** The fund positions of a sitting MLA's or MP's seat, and why an amount is missing; null for anyone else. */
+export async function loadPersonFunds(slug: string): Promise<PersonFunds | null> {
   const office = await findOffice(slug);
   if (!office) return null;
-  const funds = await getFunds(office.place.id);
-  if (funds.coverage.funds !== "available") return null;
-  return funds.positions.map(toPersonFund);
+  const [funds, seat] = await Promise.all([getFunds(office.place.id), getPlace(office.place.id)]);
+  return {
+    funds: funds.coverage.funds === "available" ? funds.positions.map(toPersonFund) : null,
+    missing: coverageReason(seat?.coverage, FUND_DATASETS),
+  };
 }

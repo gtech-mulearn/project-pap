@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   getWorkRating: vi.fn(),
   placeIndex: vi.fn(),
   findPlaceBySlug: vi.fn(),
+  getPlace: vi.fn(),
   getFunds: vi.fn(),
   getLoans: vi.fn(),
 }));
@@ -228,5 +229,67 @@ describe("the funds chart when a fund has several statements (#88)", () => {
       ["2026-27", [200]],
     ]);
     expect(funds?.sources).toEqual([{ hash: "aaaaaaaaaaaa" }, { hash: "cccccccccccc" }]);
+  });
+});
+
+describe("a local body's four fund amounts (#135)", () => {
+  const amount = (value: number, source: string, verified = true) => ({ value, source, source_url: null, claim_id: "c", verified });
+  const position = (id: string, amounts: object) => ({
+    id,
+    financial_year_start: 2026,
+    as_of: "2026-12-12",
+    is_latest: true,
+    fund: { id, group: null, name: { en: id } },
+    allocated_paise: null,
+    sanctioned_paise: null,
+    released_paise: null,
+    spent_paise: null,
+    ...amounts,
+  });
+  beforeEach(() => {
+    api.findPlaceBySlug.mockResolvedValue({ id: "mcorp:252220" });
+    api.getLoans.mockResolvedValue({ loans: [], debt: null });
+    api.getPlace.mockResolvedValue({ coverage: [] });
+  });
+
+  it("keeps every amount with its source, and cites them all", async () => {
+    api.getFunds.mockResolvedValue({
+      positions: [
+        position("plan", {
+          allocated_paise: amount(400, "a"),
+          sanctioned_paise: amount(300, "b"),
+          released_paise: amount(200, "c"),
+          spent_paise: amount(100, "d", false),
+        }),
+      ],
+    });
+    const funds = await loadFunds("kochi-corporation");
+    const [bar] = funds!.years[0].bars;
+    expect(bar.amounts).toEqual([
+      { kind: "allocated", paise: 400, awaiting: false, source: "a" },
+      { kind: "sanctioned", paise: 300, awaiting: false, source: "b" },
+      { kind: "released", paise: 200, awaiting: false, source: "c" },
+      { kind: "spent", paise: 100, awaiting: true, source: "d" },
+    ]);
+    // The bar still draws the money received.
+    expect([bar.paise, bar.verb.en, bar.asOf]).toEqual([200, "received", "2026-12-12"]);
+    expect(funds?.sources).toEqual([{ hash: "a" }, { hash: "b" }, { hash: "c" }, { hash: "d" }]);
+  });
+
+  it("keeps a fund whose only amount is the spent one", async () => {
+    api.getFunds.mockResolvedValue({ positions: [position("plan", { spent_paise: amount(100, "d") })] });
+    const funds = await loadFunds("kochi-corporation");
+    expect(funds?.years[0].bars.map((b) => [b.paise, b.verb.en])).toEqual([[100, "spent"]]);
+  });
+
+  it("gives the reason from the coverage register for missing funds and loans", async () => {
+    api.getFunds.mockResolvedValue({ positions: [] });
+    const entry = (dataset: string, state: string) => ({ dataset, state, last_checked_at: null, recorded_for: null });
+    api.getPlace.mockResolvedValue({ coverage: [entry("fund_totals", "requested"), entry("local_body_loans", "missing")] });
+    const { missing } = (await loadFunds("kochi-corporation"))!;
+    expect([missing.funds?.en, missing.loans?.en]).toEqual(["Requested by RTI", "No official record found"]);
+
+    api.getPlace.mockResolvedValue({ coverage: [entry("fund_totals", "available")] });
+    expect((await loadFunds("kochi-corporation"))?.missing).toEqual({ funds: null, loans: null });
   });
 });

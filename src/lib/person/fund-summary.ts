@@ -1,3 +1,5 @@
+import { pick } from "@/lib/api/format";
+import { t, type Lang } from "@/lib/i18n";
 import type { PersonFund } from "./person.types";
 
 /** The financial years present, oldest first (the year chips). */
@@ -12,6 +14,11 @@ export function fundYearLabel(year: number): string {
 
 /** The API's fund group of the MP Local Area Development Scheme. */
 export const MP_FUND = "mp_fund";
+
+/** The fund's name as the Funds tab shows it: the MP fund by its short name. */
+export function fundName({ fund }: PersonFund, lang: Lang): string {
+  return fund.group === MP_FUND ? t(lang, "person.mplads") : (pick(fund.name, lang) ?? "");
+}
 
 /** Newest statement first: by financial year, then by `asOf` (a missing date sorts last within a year). */
 const newestFirst = (a: PersonFund, b: PersonFund) =>

@@ -218,3 +218,22 @@ describe("/candidate/[slug]/declaration (#61)", () => {
     expect(api).not.toHaveBeenCalled();
   });
 });
+
+describe("X-Robots-Tag (#122)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const robots = async (url: string) => (await middleware(new NextRequest(url))).headers.get("X-Robots-Tag");
+  // A rewritten page, a Malayalam page, a redirect and a 404.
+  const paths = ["/", "/ml/about", "/places/kalamassery", "/district/nowhere"];
+
+  it.each(paths)("keeps %s of a site with no PAP_SITE_URL, or another address, out of search engines", async (path) => {
+    vi.stubEnv("PAP_SITE_URL", "");
+    expect(await robots(`https://test.example${path}`)).toBe("noindex");
+    vi.stubEnv("PAP_SITE_URL", "https://pap.example");
+    expect(await robots(`https://test.example${path}`)).toBe("noindex");
+  });
+
+  it.each(paths)("lets the real site's %s be listed", async (path) => {
+    vi.stubEnv("PAP_SITE_URL", "https://pap.example/");
+    expect(await robots(`https://pap.example${path}`)).toBeNull();
+  });
+});
