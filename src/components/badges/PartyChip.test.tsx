@@ -60,6 +60,16 @@ describe.each(DRAWN)("a party in the %s", (_, draw) => {
   });
 });
 
+describe.each(DRAWN.filter(([name]) => name.endsWith("chip")))("a long text in the %s", (_, draw) => {
+  it("wraps inside a width limit instead of running past the column", () => {
+    const { container } = render(draw(partyFromApi({ id: "pap-party:in/a" }), "ml"));
+    const chip = container.firstElementChild!;
+    expect(chip.className).toMatch(/\bmax-w-\d/);
+    // Nothing in the chip may hold the text on one line or the box at one line's height.
+    for (const element of [chip, ...chip.querySelectorAll("*")]) expect(element.className).not.toMatch(/whitespace-nowrap|(^| )h-\d/);
+  });
+});
+
 describe("the chain's portrait ring", () => {
   it("is the same for every party", () => {
     const chain = (short: string) =>

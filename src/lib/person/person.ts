@@ -5,7 +5,7 @@ import type { LangMap, Level, ManifestoApi, Office, PersonDetail, PersonListItem
 import { localBodyIdOf, localBodyTypeOf, officeRole, placeName, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
 import { isExecutiveLevel, isSeatOffice, officesInOrder } from "@/lib/api/adapters/offices";
 import { committeeLabel, roleLabel } from "@/data/live-copy";
-import { partyFromApi } from "@/data/parties";
+import { partyAwaitsCheck, partyFromApi } from "@/data/parties";
 import { partySlugs } from "@/lib/party/page";
 import { isLocalHead, isWardOffice, officeOf } from "./office";
 
@@ -116,7 +116,7 @@ function personLink(rep: Representative): PersonLink {
     slug: rep.person.slug ?? null,
     photo: rep.person.photo ?? null,
     party: party ? partyFromApi(party) : null,
-    partyAwaiting: awaitsCheck(rep.party),
+    partyAwaiting: partyAwaitsCheck(rep.party),
   };
 }
 
@@ -207,7 +207,7 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     projectCount: seat?.summary.work_count || null,
     awaiting: {
       name: Object.values(person.name).some((fact) => awaitsCheck(fact)),
-      party: awaitsCheck(office.party),
+      party: partyAwaitsCheck(office.party),
       // The term is worked out from the office's start date (the only fact behind it).
       term: awaitsCheck(office.start_on),
     },

@@ -1,6 +1,6 @@
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import { partyFromApi, partyText, type PartyRef } from "@/data/parties";
+import { partyAwaitsCheck, partyFromApi, partyText, type PartyRef } from "@/data/parties";
 import { committeeLabel, liveCopy, roleLabel } from "@/data/live-copy";
 import type { TileIconName } from "@/components/ui/TileIcon";
 import { awaitsCheck, factValue, formatCount, localize, officeTermRange } from "../format";
@@ -77,7 +77,7 @@ function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeI
     caption: { en: caption.map((c) => c.en).join(" · "), ml: caption.map((c) => c.ml).join(" · ") },
     // The state has no place page: its office opens Home (the Kerala map), as the "Kerala" crumb does.
     href: seat ? placeHref(o.place.id, o.place.type, index.byId) : routes.home,
-    awaiting: [o.party, showPortfolio ? o.portfolio : null, range ? o.start_on : null].some((f) => awaitsCheck(f)),
+    awaiting: partyAwaitsCheck(o.party) || [showPortfolio ? o.portfolio : null, range ? o.start_on : null].some((f) => awaitsCheck(f)),
   };
 }
 
@@ -166,7 +166,7 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
           caption: { en: parts.map((p) => p.en).join(" · "), ml: parts.map((p) => p.ml).join(" · ") },
           // The vote count's source record (Form 20 / ECI report); else the seat's page.
           href: e.votes ? routes.record(e.votes.source) : placeHref(e.seat.id, seatType, index.byId),
-          awaiting: awaitsCheck(e.votes) || awaitsCheck(e.party),
+          awaiting: awaitsCheck(e.votes) || partyAwaitsCheck(e.party),
         };
       }),
     declaration:
