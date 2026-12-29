@@ -1,5 +1,6 @@
 import { fillPlaceNamesMl } from "./place-names";
 import type { Envelope } from "./types";
+import { noteAsOf } from "./as-of";
 
 /**
  * Server-side client for the PAP public API v1 (docs: pap-v1.md).
@@ -29,7 +30,9 @@ const lastGood = new Map<string, { body: Envelope<unknown>; at: number }>();
 /** The URL's last good answer, if it is younger than LAST_GOOD_MAX_AGE_MS. */
 function savedAnswer<T>(url: string) {
   const saved = lastGood.get(url);
-  return saved && Date.now() - saved.at < LAST_GOOD_MAX_AGE_MS ? (saved.body as Envelope<T> & { data: T }) : undefined;
+  if (!saved || Date.now() - saved.at >= LAST_GOOD_MAX_AGE_MS) return undefined;
+  noteAsOf(saved.body.as_of);
+  return saved.body as Envelope<T> & { data: T };
 }
 
 export function apiBaseUrl(): string {
@@ -136,6 +139,7 @@ export async function apiGetEnvelope<T>(
   lastGood.delete(url); // re-insert at the end: the Map's order is the eviction order
   lastGood.set(url, { body, at: Date.now() });
   if (lastGood.size > LAST_GOOD_MAX) lastGood.delete(lastGood.keys().next().value as string);
+  noteAsOf(body.as_of);
   return body as Envelope<T> & { data: T };
 }
 

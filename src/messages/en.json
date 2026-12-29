@@ -149,6 +149,7 @@
   "footer.note": "Official public records only. A {mark} marks a figure awaiting independent verification.",
   "footer.browse": "Browse records",
   "footer.about": "About",
+  "footer.asOf": "Records as of {date}.",
   "footer.poweredBy": "Powered by",
   "common.in_charge_here": "In charge here",
   "seat.local_bodies_2": "Local bodies",

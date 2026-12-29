@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
   // Emit a self-contained server in .next/standalone (only the node_modules
   // actually used), so the Docker runtime image stays small.
   output: "standalone",
+  // Crawlers get canonical and hreflang links in <head> (#50): Next streams metadata into <body>, where search engines
+  // ignore them. Visitors keep streaming, so the loading screen is not held back. This is Next's own list plus Googlebot.
+  htmlLimitedBots:
+    /Googlebot|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i,
   experimental: {
     // shadcn/ui imports from the "radix-ui" umbrella package; without this, every page that renders one primitive
     // (e.g. Button's Slot in the header pill) ships the whole Radix library to the browser (+80 kB).
