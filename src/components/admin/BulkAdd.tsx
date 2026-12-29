@@ -6,6 +6,7 @@ import { Button } from "./Button";
 import { cn } from "@/lib/utils";
 import { recordPath, staff } from "@/lib/staff/client";
 import { ErrorNote, Labelled, Popup, REASON_MAX, actionBarClass, inputClass, useKinds } from "./parts";
+import { EARLIER_SOURCE } from "./remember";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
 
 type Item = { id: string; label?: string } | string;
@@ -25,7 +26,7 @@ export function BulkAdd({ mode, parent, prefillSource, onDone, onCancel }: { mod
   const [reason, setReason] = useState("");
   // A `next` offer's body carries the source the parent cites (as RecordForm's prefillSource).
   const [source, setSource] = useState(() =>
-    prefillSource ? { ...emptySource("existing"), id: prefillSource, idLabel: "The source the earlier record cites" } : emptySource("link"),
+    prefillSource ? { ...emptySource("existing"), id: prefillSource, idLabel: EARLIER_SOURCE } : emptySource("link"),
   );
   const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);

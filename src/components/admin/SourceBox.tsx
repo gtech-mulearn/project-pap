@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { formText, isoToDmy, parseValue, staff, type FieldSpec, type KindSpec, type SourceInput } from "@/lib/staff/client";
 import { optionLabel } from "./FieldInput";
 import { Picker } from "./Picker";
-import { ErrorNote, Labelled, fileClass, inputClass, searchRecords, useKinds, choiceClass } from "./parts";
+import { ErrorNote, Labelled, fileClass, inputClass, searchRecords, useKinds, useRecordTitle, choiceClass } from "./parts";
 import { lastSource } from "./remember";
 import { SearchSelect, type Option } from "./SearchSelect";
 
@@ -216,6 +216,9 @@ export function SourceBox({
   const [last] = useState(lastSource);
   const [finding, setFinding] = useState(false);
   const offered = last && (last.mode !== "collector" || collectorAllowed(kind)) && !value.id && !value.url && !value.title && !value.team ? last : null;
+  // Remembered without a title (it came from another record): say which document it is.
+  const untitled = offered?.mode === "existing" && !offered.idLabel;
+  const readTitle = useRecordTitle(untitled ? offered.id : undefined);
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-4">
@@ -245,12 +248,12 @@ export function SourceBox({
           disabled={finding}
           onClick={async () => {
             setFinding(true);
-            onChange(await citeAgain(offered));
+            onChange(untitled ? { ...offered, idLabel: readTitle ?? "" } : await citeAgain(offered));
             setFinding(false);
           }}
         >
           <HistoryIcon aria-hidden className="size-4 shrink-0" />
-          <span className="min-w-0 break-words">Use the last source again: {sourceWords(offered)}</span>
+          <span className="min-w-0 break-words">Use the last source again: {untitled ? (readTitle ?? "reading its title…") : sourceWords(offered)}</span>
         </Button>
       )}
 

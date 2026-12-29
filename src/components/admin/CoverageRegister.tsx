@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { CircleHelpIcon, DownloadIcon, MapPinIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
 import { DateInput } from "./DateInput";
@@ -273,6 +273,16 @@ function PlaceList() {
     next.set("place", id);
     return `/admin/coverage?${next}`;
   };
+  // An old link, or bigger pages: go to the last page there is.
+  let past: string | null = null;
+  if (data && !grid.isPlaceholderData && page > data.pages) {
+    const next = new URLSearchParams(address);
+    next.set("page", String(data.pages));
+    past = `/admin/coverage?${next}`;
+  }
+  useEffect(() => {
+    if (past) router.replace(past, { scroll: false });
+  }, [past, router]);
   const tick = (list: Grid["places"], on: boolean) => {
     const next = new Map(ticked);
     for (const p of list) {
@@ -384,7 +394,7 @@ function PlaceList() {
       <ErrorNote error={exportError} />
       <ErrorNote error={grid.error} onRetry={grid.refetch} />
       {grid.isPending && <TableLoading label="Loading the places…" />}
-      {data && places.length === 0 && <Empty title={filtered ? "No place matches these filters." : "No places yet."} />}
+      {data && places.length === 0 && !past && <Empty title={filtered ? "No place matches these filters." : "No places yet."} />}
       {places.length > 0 && data && (
         <>
           {canEdit(me) && !dataset && <p className="text-note text-muted-foreground">Open a place to update it. To update many places at once, choose a dataset first.</p>}

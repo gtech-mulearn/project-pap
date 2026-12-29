@@ -25,9 +25,17 @@ export function lastList(list: string): string {
   return typeof address === "string" && (address === list || address.startsWith(`${list}${list.includes("?") ? "&" : "?"}`)) ? address : list;
 }
 
-/** The source of the last saved form, offered on the next one. Its page is left out: that is each value's own. */
+/** What a form calls a source it took from another record. True on that form only, so it is never remembered as a title. */
+export const PARENT_SOURCE = "The source the parent record cites";
+export const EARLIER_SOURCE = "The source the earlier record cites";
+
+/**
+ * The source of the last saved form, offered on the next one. Its page is left out: that is each value's own. One without
+ * a title of its own is kept with an empty `idLabel`, and SourceBox reads its title.
+ */
 export function rememberSource(source: SourceState) {
-  if (source.mode !== "keep") sessionStorage.setItem(SOURCE, JSON.stringify({ ...source, page: "" }));
+  const idLabel = [PARENT_SOURCE, EARLIER_SOURCE].includes(source.idLabel) ? "" : source.idLabel;
+  if (source.mode !== "keep") sessionStorage.setItem(SOURCE, JSON.stringify({ ...source, idLabel, page: "" }));
 }
 
 export function lastSource(): SourceState | null {

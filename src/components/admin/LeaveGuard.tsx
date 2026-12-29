@@ -5,11 +5,15 @@ import { useEffect, useState } from "react";
 import { Button } from "./Button";
 import { Popup } from "./parts";
 
-/** The form with unsaved changes on this page, if any: it is asked before the page is left. */
-let asks: ((go: () => void) => void) | null = null;
+type Ask = (go: () => void) => void;
+/** The forms with unsaved changes on this page, the newest last (a pop-up's form over the page's own): the newest asks before the page is left. */
+const asking: Ask[] = [];
 
 /** Leave the page by a button or a search result: at once, or after the question when a form has unsaved changes. */
-export const leaving = (go: () => void) => (asks ? asks(go) : go());
+export const leaving = (go: () => void) => {
+  const ask = asking.at(-1);
+  return ask ? ask(go) : go();
+};
 
 /** The console address a click would open in this tab; null for a new tab, a download, another site or a jump on this page. */
 export function leavesTo(e: Pick<MouseEvent, "target" | "button" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">, here: Location): string | null {
@@ -27,21 +31,21 @@ export function LeaveGuard({ dirty }: { dirty: boolean }) {
   const [go, setGo] = useState<(() => void) | null>(null);
   useEffect(() => {
     if (!dirty) return;
-    const ask = (next: () => void) => setGo(() => next);
+    const ask: Ask = (next) => setGo(() => next);
     const unload = (e: BeforeUnloadEvent) => e.preventDefault();
     // Before the link's own handler, which would already open the page.
     const click = (e: MouseEvent) => {
       const to = leavesTo(e, window.location);
-      if (!to) return;
+      if (!to || asking.at(-1) !== ask) return; // one question, however many forms are unsaved
       e.preventDefault();
       e.stopPropagation();
       ask(() => router.push(to));
     };
-    asks = ask;
+    asking.push(ask);
     window.addEventListener("beforeunload", unload);
     document.addEventListener("click", click, true);
     return () => {
-      if (asks === ask) asks = null;
+      asking.splice(asking.indexOf(ask), 1);
       window.removeEventListener("beforeunload", unload);
       document.removeEventListener("click", click, true);
     };

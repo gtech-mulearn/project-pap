@@ -27,7 +27,7 @@ import { FieldInput, groupRupees, optionLabel } from "./FieldInput";
 import { fieldApplies } from "./hints";
 import { ErrorNote, Labelled, Popup, REASON_MAX, actionBarClass, WarningList, codesToAccept, inputClass, useRecordTitle, withAccepted, type SaveWarning } from "./parts";
 import { LeaveGuard } from "./LeaveGuard";
-import { rememberSource } from "./remember";
+import { EARLIER_SOURCE, PARENT_SOURCE, rememberSource } from "./remember";
 import { SourceBox, citeAgain, emptySource, readSource, type SourceState } from "./SourceBox";
 
 type Change = { field: string; before: { value: unknown } | null; after: { value: unknown } | null };
@@ -126,7 +126,7 @@ export function RecordForm({
   const [reason, setReason] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const [source, setSource] = useState(() =>
-    prefillSource ? { ...emptySource("existing"), id: prefillSource, idLabel: "The source the earlier record cites" } : emptySource(editing ? "keep" : "link"),
+    prefillSource ? { ...emptySource("existing"), id: prefillSource, idLabel: EARLIER_SOURCE } : emptySource(editing ? "keep" : "link"),
   );
   // Added under a parent, the Source box starts with the source the parent cites (N22), until staff change it.
   const parentRecord = useQuery({
@@ -140,7 +140,7 @@ export function RecordForm({
   const [sourceTouched, setSourceTouched] = useState(false);
   /** What "Save and add another" carried over: not a change of this form. */
   const [carried, setCarried] = useState<{ reason: string; source: SourceState } | null>(null);
-  const activeSource = !sourceTouched && parentSource && !prefillSource ? { ...emptySource("existing"), id: parentSource, idLabel: "The source the parent record cites" } : source;
+  const activeSource = !sourceTouched && parentSource && !prefillSource ? { ...emptySource("existing"), id: parentSource, idLabel: PARENT_SOURCE } : source;
   const [forceNew, setForceNew] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
@@ -206,8 +206,12 @@ export function RecordForm({
   const [allFields, setAllFields] = useState(false);
   const visible = fields.filter((f) => fieldApplies(kind.kind, f.key, values));
   const optional = visible.filter((f) => !f.required);
-  // A new record asks for what it needs first: a long list of optional fields starts folded, but never one that is filled in.
-  const folded = editing || allFields || optional.length <= OPTIONAL_SHOWN + 1 ? [] : optional.slice(OPTIONAL_SHOWN).filter((f) => !(values[f.key] ?? "") && !problems[f.key]);
+  /** Optional fields that were filled in or refused at some point: they stay on screen, also while they are emptied to be typed again. */
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const opening = optional.filter((f) => !opened.has(f.key) && ((values[f.key] ?? "") || problems[f.key]));
+  if (opening.length) setOpened(new Set([...opened, ...opening.map((f) => f.key)]));
+  // A new record asks for what it needs first: a long list of optional fields starts folded, but never one that is or was filled in.
+  const folded = editing || allFields || optional.length <= OPTIONAL_SHOWN + 1 ? [] : optional.slice(OPTIONAL_SHOWN).filter((f) => !opened.has(f.key));
   const applies = (f: FieldSpec) => fieldApplies(kind.kind, f.key, values);
 
   /** The request body, or the problems found before sending. */
@@ -283,9 +287,10 @@ export function RecordForm({
       else {
         localStorage.removeItem(draftKey);
         if (!citesItself) rememberSource(activeSource);
-        setValues(initial);
         if (another && onAnother) {
+          // Looked up before anything is reset: a half-reset form counts as changed and would be kept as a draft.
           const kept = citesItself ? activeSource : { ...(await citeAgain(activeSource)), page: "" };
+          setValues(initial);
           setCarried({ reason: reason.trim(), source: kept });
           setSource(kept);
           setSourceTouched(true);
@@ -295,6 +300,7 @@ export function RecordForm({
           requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("fieldset input, fieldset textarea")?.focus());
           return;
         }
+        setValues(initial);
         setReason("");
         setSourceTouched(false);
         onSaved(answer.id, answer);

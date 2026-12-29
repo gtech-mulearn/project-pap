@@ -4,7 +4,7 @@ import { keepPreviousData, queryOptions, useMutation, useQueries, useQuery, useQ
 import { ChevronDownIcon, ExternalLinkIcon, FilterIcon, LayoutGridIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
 import { FilterTabs, PageHeader, SearchBox } from "./kit";
@@ -190,11 +190,13 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
     setTicked(new Map());
     (q ? router.replace : router.push)(hrefOf({ ...links, q: words }), { scroll: false });
   };
-  const setPage = (to: number) => router.push(hrefOf({ ...links, q }, to), { scroll: false });
+  const [moving, startMove] = useTransition();
+  const setPage = (to: number) => startMove(() => router.push(hrefOf({ ...links, q }, to), { scroll: false }));
 
-  // The last page empties as its records are verified: go to the last page there is.
+  // The last page empties as its records are verified: go to the last page there is. Not while a page is opening: "Rows
+  // per page" changes the size at once and the page just after, so the old page can be past the end for a moment.
   const last = Math.max(1, Math.ceil(total / size));
-  const past = source.data && !source.isPlaceholderData && page > last ? hrefOf({ ...links, q }, last) : null;
+  const past = !moving && source.data && !source.isPlaceholderData && page > last ? hrefOf({ ...links, q }, last) : null;
   useEffect(() => {
     if (past) router.replace(past, { scroll: false });
   }, [past, router]);

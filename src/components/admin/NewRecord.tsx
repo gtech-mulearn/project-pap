@@ -51,6 +51,8 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
   }, [values]);
   const [bulk, setBulk] = useState(!!bulkFirst);
   const [saved, setSaved] = useState<{ id: string; next: NextOffer[] } | null>(null);
+  /** After any save: every answer is old, so the page opened next reads its lists and counts again. */
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["staff"] });
 
   if (kinds.isPending) return <PageSkeleton />;
   if (kinds.error) return <ErrorNote error={kinds.error} onRetry={kinds.refetch} />;
@@ -119,7 +121,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
           )}
           <div className="rounded-md border border-border bg-card px-4 pt-4 sm:px-5">
             {bulkMode && parent && bulk ? (
-              <BulkAdd mode={bulkMode} parent={parent} prefillSource={source} onDone={() => router.push(recordHref(parent))} onCancel={() => router.push(recordHref(parent))} />
+              <BulkAdd mode={bulkMode} parent={parent} prefillSource={source} onDone={() => (refresh(), router.push(recordHref(parent)))} onCancel={() => router.push(recordHref(parent))} />
             ) : (
               <RecordForm
                 kind={spec}
@@ -129,10 +131,11 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
                 onCancel={() => router.push(field && parent ? recordHref(parent) : lastList(kindHref(kind)))}
                 onAnother={(id) => {
                   toast.success(`${name} added. Its source and reason are kept for the next one.`, { action: { label: "Open it", onClick: () => leaving(() => router.push(recordHref(id))) } });
-                  void queryClient.invalidateQueries({ queryKey: ["staff"] });
+                  refresh();
                 }}
                 onSaved={(id, answer) => {
                   toast.success(`${name} added. Its values show a ? until a checker verifies them.`);
+                  refresh();
                   if (answer.next?.length) setSaved({ id, next: answer.next });
                   else router.push(recordHref(id));
                 }}
