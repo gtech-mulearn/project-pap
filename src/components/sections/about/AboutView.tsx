@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { OlaBoard } from "@/components/cards";
 import { Glyph } from "@/components/sections/places/Glyph";
 import type { GlyphName } from "@/components/sections/places/places.types";
 import { RecordShell } from "@/components/sections/records/RecordShell";
 import { localePath, t, type Lang, type MessageKey } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 /** "What it shows": each card's glyph perches on its top edge (placement spec: t-76 for kathakali, t-48 for the rest). */
@@ -64,6 +66,9 @@ export function AboutView({ lang }: { lang: Lang }) {
             <span aria-hidden="true" className="absolute top-0 bottom-0 left-5.5 border-l-2 border-dashed border-ola-cord" />
             <h3 className="text-lead font-bold">{t(lang, "about.where_the_data_comes_from")}</h3>
             <p className="mt-2 text-body leading-relaxed">{t(lang, "about.only_official_public_records_election_affidavits")}</p>
+            <Link href={localePath(lang, routes.data)} className="mt-3 block w-fit text-button underline underline-offset-4">
+              {t(lang, "data.title")} <span aria-hidden="true">›</span>
+            </Link>
           </div>
           <OlaBoard />
         </section>

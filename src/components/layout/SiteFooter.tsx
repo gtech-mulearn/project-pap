@@ -20,8 +20,9 @@ export function SiteFooter({ lang }: SiteFooterProps) {
         </p>
         <div className="flex flex-wrap items-center gap-4.5">
           {/* Why this exists (02) and the Design system link (23) come back when those V6 pages are built. */}
-          <nav className="flex items-center gap-4.5 font-bold">
+          <nav className="flex flex-wrap items-center gap-x-4.5 gap-y-2 font-bold">
             <Link href={localePath(lang, routes.browse())}>{t(lang, "footer.browse")}</Link>
+            <Link href={localePath(lang, routes.data)}>{t(lang, "data.title")}</Link>
             <Link href={localePath(lang, "/about")}>{t(lang, "footer.about")}</Link>
           </nav>
           <MuLearnBadge lang={lang} />

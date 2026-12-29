@@ -5,6 +5,7 @@ import { test } from "./hydrated-test";
 const PAGES = [
   "/ml",
   "/ml/about",
+  "/ml/data",
   "/ml/messages",
   "/ml/search?q=seena",
   "/ml/browse",
