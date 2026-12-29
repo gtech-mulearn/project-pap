@@ -153,7 +153,7 @@ export const liveCopy = {
     sanctioned: { en: "sanctioned", ml: "അനുവദിച്ചു" },
     allocated: { en: "allocated", ml: "വകയിരുത്തി" },
   },
-  /** Malayalam names of the API's topic codes, which it sends without labels. ML drafts: need a native check. */
+  /** Malayalam names of the API's topic codes, which it sends without labels. */
   topics: {
     agriculture: "കൃഷി",
     drinking_water: "കുടിവെള്ളം",

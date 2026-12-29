@@ -46,8 +46,8 @@ export function BrowseView({ lang, browse }: { lang: Lang; browse: BrowsePage })
       <p className="mt-1 text-body text-muted-foreground">{t(lang, "browse.lead")}</p>
 
       <nav aria-label={t(lang, "browse.categories")} className="mt-5">
-        {/* Equal widths: three to a row on a phone, one row from 560px. */}
-        <ul className="grid grid-cols-3 gap-2 min-[560px]:w-fit min-[560px]:grid-cols-5">
+        {/* Equal widths, wide enough for the longest Malayalam name (ജനപ്രതിനിധികൾ). */}
+        <ul className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3 min-[768px]:w-fit min-[768px]:grid-cols-5">
           {CATEGORIES.map((c) => (
             <li key={c}>
               <Button asChild variant={c === category ? "default" : "outline"} className="w-full px-1 text-chip desk:px-5">
