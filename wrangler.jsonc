@@ -1,7 +1,9 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	// Must match the Worker name used in the Cloudflare dashboard.
-	"name": "political-accountability",
+	"name": "project-pap",
+	// Keep variables set in the dashboard; a deploy deletes them otherwise.
+	"keep_vars": true,
 	"main": ".open-next/worker.js",
 	"compatibility_date": "2026-11-20",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],

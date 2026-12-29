@@ -30,8 +30,28 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deploy and roll back
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The live site is the Cloudflare Worker `project-pap`: https://project-pap.pap-demo.workers.dev. The `name` in `wrangler.jsonc` must stay the same as the Worker's name in the Cloudflare dashboard. With another name, a command-line deploy creates a second site and leaves the live one unchanged.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Deploy
+
+**Normal way:** merge a pull request into `dev`. Cloudflare then builds and deploys the live site. The result is the `Workers Builds: project-pap` check on the merge commit.
+
+**From the command line** (needs access to the Cloudflare account):
+
+1. Switch to an up-to-date `dev` with no local changes, and run `npm ci`.
+2. Check that `PAP_API_BASE_URL` in `.env` is the API the live site should use. The build reads it.
+3. Sign in: `npx wrangler login`.
+4. Deploy: `npm run cf:deploy`. It runs all the checks first and stops if one fails. See [Before a production release](docs/GIT_WORKFLOW.md#before-a-production-release).
+
+**After every deploy**, open the home page and [`/api/health`](https://project-pap.pap-demo.workers.dev/api/health), which should show `{"status":"ok"}`.
+
+### Roll back
+
+1. Find the last good version: `npx wrangler deployments list`.
+2. Put it back: `npx wrangler rollback <version-id>`.
+3. Check the site as after a deploy.
+4. Revert the bad pull request on `dev`. Otherwise the next merge deploys the fault again.
+
+A rollback changes only the website, not the API or its data.
