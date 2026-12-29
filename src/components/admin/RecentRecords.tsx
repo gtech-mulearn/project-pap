@@ -1,7 +1,10 @@
 "use client";
 
+import { HistoryIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
+import { Button } from "./Button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 /** The last records opened in this browser (admin notes, guideline 2). Cleared on sign-out (AdminShell). */
 const KEY = "pap-console-recent";
@@ -46,21 +49,23 @@ export function RecentRecords() {
   const list = useMemo(() => readRecent(raw), [raw]);
   if (!list.length) return null;
   return (
-    <details className="relative text-note">
-      <summary className="cursor-pointer rounded-md border-2 border-border px-3 py-1.5">Recently opened</summary>
-      <ul className="absolute right-0 z-20 mt-1 flex w-72 flex-col rounded-md border-2 border-border bg-card p-1 shadow-md">
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" aria-label="Recently opened">
+          <HistoryIcon className="size-4" />
+          <span className="hidden desk:inline">Recent</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={8} className="w-72 rounded-md shadow-lg">
+        <DropdownMenuLabel>Recently opened</DropdownMenuLabel>
         {list.map((r) => (
-          <li key={r.id}>
-            <Link
-              href={`/admin/record?id=${encodeURIComponent(r.id)}`}
-              className="block truncate rounded px-2 py-1.5 hover:bg-accent"
-              onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")}
-            >
-              {r.label}
+          <DropdownMenuItem key={r.id} asChild className="min-h-8 cursor-pointer">
+            <Link href={`/admin/record?id=${encodeURIComponent(r.id)}`}>
+              <span className="truncate">{r.label}</span>
             </Link>
-          </li>
+          </DropdownMenuItem>
         ))}
-      </ul>
-    </details>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

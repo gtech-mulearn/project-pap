@@ -1,16 +1,28 @@
 "use client";
 
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type RefObject } from "react";
-import { Button } from "@/components/ui";
+import { CircleHelpIcon, DownloadIcon, MapPinIcon } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "./Button";
+import { DateInput } from "./DateInput";
+import { FilterTabs, PageHeader, SearchBox } from "./kit";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { canEdit, isoToDmy, parseValue, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { codeLabel, kindLabel } from "./catalogue";
+import { codeLabel, kindLabel, splitLabel } from "./catalogue";
+import { Legend, coverageColour } from "./DashboardCharts";
+import { DataTable, WIDE, rowClick } from "./DataTable";
+import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
+import { Badge, ErrorNote, Labelled, Pager, Popup, ReasonAction, SelectionBar, inputClass, searchRecords, useKinds, useRecordTitle, withAccepted, type SaveWarning, Empty, choiceClass } from "./parts";
+import { Picker } from "./Picker";
 import { WORKED_OUT, workedText } from "./RecordFinder";
 import { useSections } from "./RecordSections";
-import { Badge, Crumbs, ErrorNote, Labelled, Loading, ReasonAction, inputClass, searchRecords, useKinds, useRecordTitle, withAccepted } from "./parts";
 import { SearchSelect } from "./SearchSelect";
+import { TableLoading } from "./Skeleton";
 
 /** A code with its words (a state's `code` is null for "Not recorded"). */
 type Coded = { code: string | null; label: string; meaning?: string };
@@ -34,14 +46,13 @@ type Entry = {
   source: { id: string; label: string; link: string | null } | null;
   rti_request: { id: string; label: string; reference: string | null; closed: boolean } | null;
 };
-/** shortcut: `inherited` has no documented example and the dev register had no rows on 21-12-2026; read like a grid cell (`state`, `inherited_from`), check once a row is saved. */
 type Inherited = { state?: Coded; inherited_from?: Ref | null; last_checked_on?: string | null } | null;
 type Register = { place: Ref; period: Coded; datasets: { dataset: Coded; entries: Entry[]; inherited: Inherited }[] };
 type Change = { place: string; label: string; before: Coded; after: Coded };
 type Rti = { id: string; request_reference: string | null; office: unknown; filed_on: string | null; due_on: string | null; state: string; closed_at: string | null };
 
-/** The kinds a coverage entry can be about. */
-const PLACE_KINDS = ["constituency", "district", "local_body", "ward"];
+/** The kinds of place that hold other places. */
+const CONTAINERS = ["district", "constituency", "local_body"];
 const LEVELS = [
   ["lok_sabha", "Lok Sabha seats"],
   ["assembly", "Assembly seats"],
@@ -54,8 +65,8 @@ const LEVELS = [
 function rtiLabel(r: Rti): string {
   const office = typeof r.office === "object" && r.office ? ((r.office as Record<string, string>).en ?? "") : String(r.office ?? "");
   const parts = [`RTI${r.request_reference ? ` ${r.request_reference}` : ""}${office ? ` to ${office}` : ""}`];
-  if (r.filed_on) parts.push(`filed ${r.filed_on}`);
-  if (r.due_on) parts.push(`reply due ${r.due_on}`);
+  if (r.filed_on) parts.push(`filed ${isoToDmy(r.filed_on)}`);
+  if (r.due_on) parts.push(`reply due ${isoToDmy(r.due_on)}`);
   return `${parts.join(", ")} · ${r.closed_at ? "closed" : codeLabel(r.state)}`;
 }
 
@@ -120,130 +131,184 @@ function StateBadge({ state, inherited = false }: { state: Coded | null | undefi
   return (
     <span className={cn("inline-flex", inherited && "opacity-60")}>
       <Badge tone={TONE[state?.code ?? ""] ?? "muted"}>
-        <span aria-hidden="true">{iconOf(state?.code)} </span>
+        <span aria-hidden="true" className="mr-1">{iconOf(state?.code)}</span>
         {state?.label ?? "Not recorded"}
       </Badge>
     </span>
   );
 }
 
-/** What each state means, above the grid (N49). */
-function StateLegend() {
-  return (
-    <details className="text-note" open>
-      <summary className="cursor-pointer font-bold">What the states mean</summary>
-      <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-        {[...STATES, NOT_RECORDED].map(([code, label, meaning]) => (
-          <li key={label} className="flex flex-wrap items-center gap-2">
-            <StateBadge state={code ? { code, label } : null} />
-            <span className="text-row-meta text-muted-foreground">{meaning}</span>
-          </li>
-        ))}
-        <li className="flex flex-wrap items-center gap-2">
-          <StateBadge state={{ code: "available", label: "Available" }} inherited />
-          <span className="text-row-meta text-muted-foreground">Lighter: taken from a place around it, as it has no entry of its own.</span>
-        </li>
-      </ul>
-    </details>
-  );
-}
-
 /** What PAP holds, where the API counts it (a local body's wards, a district's local bodies). */
 function holdsText(holds: unknown): string | null {
   if (typeof holds === "number" || typeof holds === "string") return String(holds);
-  if (holds && typeof holds === "object" && "label" in holds) return String((holds as { label: unknown }).label);
+  if (holds && typeof holds === "object" && "count" in holds) {
+    const { count, what } = holds as { count: number; what?: string };
+    return `${count.toLocaleString("en-IN")} ${what ?? "records"}`;
+  }
   return null;
+}
+
+/** The filters that live in the address, so Back returns to the same list. */
+const FILTERS = ["level", "within", "q", "dataset", "coverage_state", "period"] as const;
+const num = (n: number) => n.toLocaleString("en-IN");
+const isWard = (id: string) => id.includes("/ward:");
+
+/** How many of a place's datasets are in each state ("" is not recorded). */
+export function stateCounts(cells: Record<string, Cell>): { code: string; label: string; count: number }[] {
+  const all = Object.values(cells);
+  return [...STATES, NOT_RECORDED].flatMap(([code, label]) => {
+    const count = all.filter((c) => (c.state?.code ?? "") === code).length;
+    return count ? [{ code, label, count }] : [];
+  });
+}
+
+export type PlaceRow = { code: string; label: string; state: Coded | null; from: string | null; entry: Entry | null; others: Entry[] };
+/** One row per dataset of a place: its entry for the chosen period, else the state it takes from a place around it. */
+export function placeRows(register: Register): PlaceRow[] {
+  return register.datasets.map(({ dataset, entries, inherited }) => {
+    const entry = entries.find((e) => e.period.code === register.period.code) ?? null;
+    return {
+      code: dataset.code ?? "",
+      label: dataset.label,
+      state: entry?.state ?? inherited?.state ?? null,
+      from: !entry && inherited?.state?.code ? (inherited.inherited_from?.label ?? "a place around it") : null,
+      entry,
+      others: entries.filter((e) => e !== entry),
+    };
+  });
 }
 
 /**
  * The coverage register (§35): what PAP holds for each dataset at each place, which drives the public "Not added yet"
- * and "Requested by RTI" states. The grid shows every place (GET /coverage/grid); picking a place opens its own view
- * (GET /coverage?place=). An editor sets a state at one or many places with PUT /staff/v1/coverage.
+ * and "Requested by RTI" states. The list shows every place (GET /coverage/grid): how far along it is or, with a dataset
+ * chosen, that dataset's state. A place opens on its own (GET /coverage?place=). An editor sets one dataset at many
+ * places, or many datasets at one place, with PUT /staff/v1/coverage.
  */
-export function CoverageRegister({ initialPlace = "" }: { initialPlace?: string }) {
-  const [period, setPeriod] = useState("current");
-  const [place, setPlace] = useState(initialPlace);
-  /** The dataset of the cell clicked, picked in the one-place view. */
-  const [focus, setFocus] = useState("");
-  const placeHeading = useRef<HTMLHeadingElement>(null);
+export function CoverageRegister({ place }: { place?: string }) {
+  const address = useSearchParams();
+  if (!place) return <PlaceList />;
+  const back = new URLSearchParams(address);
+  back.delete("place");
+  return <PlaceView key={place} place={place} startPeriod={address.get("period") || "current"} back={`/admin/coverage${back.size ? `?${back}` : ""}`} />;
+}
 
+/** What each state means, behind a button (N49). */
+function StateGuide() {
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <Crumbs items={[{ label: "Coverage register" }]} />
-        <h1 className="text-panel-title font-bold">Coverage register</h1>
-        <p className="mt-1 text-note text-muted-foreground">
-          What PAP holds for each dataset at a place. Public pages read it to say &ldquo;Not added yet&rdquo; or
-          &ldquo;Requested by RTI&rdquo;. A place with no entry of its own takes the entry of a place around it.
-        </p>
-      </div>
-      <CoverageGrid
-        period={period}
-        setPeriod={setPeriod}
-        onOpen={(id, dataset = "") => {
-          setPlace(id);
-          setFocus(dataset);
-          placeHeading.current?.focus();
-          placeHeading.current?.scrollIntoView({ block: "start" });
-        }}
-      />
-      <PlaceView place={place} setPlace={(id) => (setPlace(id), setFocus(""))} focus={focus} period={period} headingRef={placeHeading} />
-    </div>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="outline">
+          <CircleHelpIcon className="size-4" />
+          What the states mean
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" collisionPadding={16} className="w-96 max-w-[calc(100vw-2rem)] rounded-md border border-border bg-card p-4">
+        <ul className="flex flex-col gap-3 text-note">
+          {[...STATES, NOT_RECORDED].map(([code, label, meaning]) => (
+            <li key={label}>
+              <StateBadge state={code ? { code, label } : null} />
+              <span className="mt-0.5 block text-row-meta text-muted-foreground">{meaning}</span>
+            </li>
+          ))}
+          <li className="border-t border-line pt-3 text-row-meta text-muted-foreground">A lighter state comes from a bigger place around it, because the place has none of its own.</li>
+        </ul>
+      </PopoverContent>
+    </Popover>
   );
 }
 
-type Pick = { place: string; label: string; dataset: string };
-const cellKey = (place: string, dataset: string) => `${place}\u0000${dataset}`;
+/** A place's datasets as one bar, a segment per state; the words beside it carry the number that matters. */
+function StateBar({ counts }: { counts: ReturnType<typeof stateCounts> }) {
+  const words = counts.map((c) => `${c.label}: ${c.count}`).join(", ");
+  return (
+    <span role="img" aria-label={words} title={words} className="flex h-1.5 w-full min-w-24 gap-px overflow-hidden rounded-xs">
+      {counts.map((c) => (
+        <span key={c.code} style={{ flexGrow: c.count, background: coverageColour(c.code) }} />
+      ))}
+    </span>
+  );
+}
 
-function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod: (p: string) => void; onOpen: (id: string, dataset?: string) => void }) {
+function PlaceList() {
   const me = useMe();
   const kinds = useKinds();
-  const [level, setLevel] = useState("");
-  const [within, setWithin] = useState("");
-  const [withinLabel, setWithinLabel] = useState("");
-  const [q, setQ] = useState("");
-  const [typed, setTyped] = useState("");
-  const [dataset, setDataset] = useState("");
-  const [cellState, setCellState] = useState("");
-  const [page, setPage] = useState(1);
-  /** Picked cells (place and dataset), kept across pages and filters. */
-  const [picked, setPicked] = useState<Map<string, Pick>>(new Map());
+  const router = useRouter();
+  const address = useSearchParams();
+  const get = (key: string) => address.get(key) ?? "";
+  const { rows: size } = useMenuState();
+  const [more, setMore] = useState(!!get("within"));
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<unknown>(null);
+  const [setting, setSetting] = useState<Picked[] | null>(null);
+  const dataset = get("dataset");
+  const period = get("period") || "current";
+  const within = get("within");
+  const withinTitle = useRecordTitle(within || undefined);
+  /** Ticked places, for the dataset and period they were ticked under. */
+  const scope = `${dataset}|${period}`;
+  const [ticks, setTicks] = useState<{ scope: string; places: Map<string, string> }>({ scope, places: new Map() });
+  const ticked = ticks.scope === scope ? ticks.places : new Map<string, string>();
 
-  const params = new URLSearchParams(
-    Object.entries({ level, within, q, dataset, coverage_state: cellState, period, page: String(page) }).filter(([, v]) => v),
-  ).toString();
+  const filters = Object.fromEntries(FILTERS.map((k) => [k, get(k)] as const).filter(([, v]) => v));
+  const page = Math.max(1, Number(get("page")) || 1);
+  const params = new URLSearchParams({ ...filters, page: String(page), page_size: String(size) }).toString();
   const grid = useQuery({
     queryKey: ["staff", "coverage", "grid", params],
     queryFn: () => staff<Grid>(`coverage/grid?${params}`),
     placeholderData: keepPreviousData,
   });
   const data = grid.data;
-  const filter = (set: (v: string) => void) => (v: string) => (set(v), setPage(1));
-  const stateWords = (code: string) => data?.states.find((s) => s.code === code)?.label ?? codeLabel(code);
-  const cellsOf = (places: Grid["places"], datasets: Coded[]): Pick[] => places.flatMap((p) => datasets.map((d) => ({ place: p.id, label: p.label, dataset: d.code ?? "" })));
-  const allPicked = (list: Pick[]) => list.length > 0 && list.every((c) => picked.has(cellKey(c.place, c.dataset)));
-  const pick = (list: Pick[], on: boolean) =>
-    setPicked((was) => {
-      const next = new Map(was);
-      for (const c of list) {
-        if (on) next.set(cellKey(c.place, c.dataset), c);
-        else next.delete(cellKey(c.place, c.dataset));
-      }
-      return next;
-    });
-  // The picked cells by dataset: one save per dataset, each for its places.
-  const groups = [...picked.values()].reduce<{ dataset: string; places: string[] }[]>((out, c) => {
-    const g = out.find((x) => x.dataset === c.dataset);
-    if (g) g.places.push(c.place);
-    else out.push({ dataset: c.dataset, places: [c.place] });
-    return out;
-  }, []);
-  const pickedPlaces = new Set([...picked.values()].map((c) => c.place));
-  const tooMany = groups.some((g) => g.places.length > 500);
+  /** `replace`: typing on in the search box is not a new step for Back. */
+  const go = (changes: Record<string, string>, replace = false) => {
+    const next = new URLSearchParams(address);
+    if (!("page" in changes)) next.delete("page");
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
+    (replace ? router.replace : router.push)(`/admin/coverage${next.size ? `?${next}` : ""}`, { scroll: false });
+  };
+  const open = (id: string) => {
+    const next = new URLSearchParams(address);
+    next.set("place", id);
+    return `/admin/coverage?${next}`;
+  };
+  // An old link, or bigger pages: go to the last page there is.
+  let past: string | null = null;
+  if (data && !grid.isPlaceholderData && page > data.pages) {
+    const next = new URLSearchParams(address);
+    next.set("page", String(data.pages));
+    past = `/admin/coverage?${next}`;
+  }
+  useEffect(() => {
+    if (past) router.replace(past, { scroll: false });
+  }, [past, router]);
+  const tick = (list: Grid["places"], on: boolean) => {
+    const next = new Map(ticked);
+    for (const p of list) {
+      if (on) next.set(p.id, p.label);
+      else next.delete(p.id);
+    }
+    setTicks({ scope, places: next });
+  };
 
-  /** Every page of the grid with these filters, as a CSV file made here (the API has no coverage export). */
+  // The last dataset list seen: with one chosen, the answer names only that one.
+  const every = useQuery({
+    queryKey: ["staff", "coverage", "datasets"],
+    staleTime: Infinity,
+    queryFn: () => staff<Grid>("coverage/grid?level=district&page_size=1").then((g) => g.datasets),
+  });
+  const datasets = datasetList(every.data);
+  const datasetName = datasets.find((d) => d.code === dataset)?.label ?? codeLabel(dataset);
+  // What the answer on screen shows: while the next one loads, the old rows keep their own columns.
+  const single = data?.datasets.length === 1 ? (data.datasets[0].code ?? "") : "";
+  const editing = canEdit(me) && !!dataset && single === dataset;
+  const counts = dataset && single === dataset ? data?.summary[0]?.counts : undefined;
+  const filtered = Object.keys(filters).some((k) => k !== "period");
+  const places = data?.places ?? [];
+  const tickedHere = places.filter((p) => ticked.has(p.id)).length;
+
+  /** Every page of the list with these filters, as a CSV file made here (the API has no coverage export). */
   const exportCsv = async () => {
     setExporting(true);
     setExportError(null);
@@ -251,8 +316,7 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
       const all: Grid["places"] = [];
       let first: Grid | null = null;
       for (let n = 1; n <= (first?.pages ?? 1) && n <= 100; n++) {
-        const pageQuery = new URLSearchParams(Object.entries({ level, within, q, dataset, coverage_state: cellState, period, page: String(n), page_size: "200" }).filter(([, v]) => v));
-        const g = await staff<Grid>(`coverage/grid?${pageQuery}`);
+        const g = await staff<Grid>(`coverage/grid?${new URLSearchParams({ ...filters, page: String(n), page_size: "200" })}`);
         first ??= g;
         all.push(...g.places);
       }
@@ -268,304 +332,372 @@ function CoverageGrid({ period, setPeriod, onOpen }: { period: string; setPeriod
   };
 
   return (
-    <section aria-labelledby="coverage-grid" className="flex flex-col gap-3">
-      <h2 id="coverage-grid" className="font-bold">
-        Every place
-      </h2>
-      <form
-        className="grid gap-3 sm:grid-cols-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          filter(setQ)(typed.trim());
-        }}
-      >
-        <Labelled id="grid-q" label="Place name or ID">
-          <div className="flex gap-2">
-            <input id="grid-q" className={inputClass} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Kochi" />
-            <Button type="submit" variant="outline">
-              Search
-            </Button>
-          </div>
-        </Labelled>
-        <Labelled id="grid-level" label="Kind of place">
-          <select id="grid-level" className={inputClass} value={level} onChange={(e) => filter(setLevel)(e.target.value)}>
-            <option value="">Every kind</option>
-            {LEVELS.map(([code, label]) => (
-              <option key={code} value={code}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </Labelled>
-        <Labelled id="grid-within" label="Inside a place" hint="For example a local body, to see its wards.">
-          <SearchSelect
-            id="grid-within"
-            value={within}
-            selectedLabel={withinLabel}
-            searchKey={PLACE_KINDS}
-            search={(text) => searchRecords(PLACE_KINDS, text, (c) => kindLabel(kinds.data, c))}
-            onChange={(id, o) => {
-              filter(setWithin)(id);
-              setWithinLabel(o?.label ?? "");
-            }}
+    <section className="flex flex-col gap-4">
+      <PageHeader crumbs={[{ label: "Coverage register" }]} title="Coverage register" description={<>What we hold for each place, and what is still missing. Public pages use it to say &ldquo;Not added yet&rdquo;.</>}>
+        <StateGuide />
+          <Button type="button" variant="outline" disabled={exporting || !data?.total} onClick={() => void exportCsv()}>
+            <DownloadIcon className="size-4" />
+            {exporting ? "Making the CSV…" : "Export CSV"}
+          </Button>
+      </PageHeader>
+
+      <FilterTabs label="Kind of place" tabs={[["", "All places"] as const, ...LEVELS].map(([code, label]) => ({ key: code, label, current: code === get("level"), onSelect: () => go({ level: code }) }))} />
+
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchBox label="Search places by name" placeholder="Search a place" value={get("q")} onSearch={(q) => go({ q }, !!get("q"))} />
+          <Picker
+            label="Dataset"
+            pill
+            className="max-w-72"
+            value={dataset}
+            onChange={(v) => go({ dataset: v })}
+            options={[{ value: "", label: "Every dataset" }, ...datasets.map((d) => ({ value: d.code ?? "", label: d.label }))]}
           />
-        </Labelled>
-        <Labelled id="grid-dataset" label="Dataset">
-          <select id="grid-dataset" className={inputClass} value={dataset} onChange={(e) => filter(setDataset)(e.target.value)}>
-            <option value="">Every dataset</option>
-            {datasetList(dataset ? undefined : data?.datasets).map((d) => (
-              <option key={d.code} value={d.code ?? ""}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-        </Labelled>
-        <Labelled id="grid-state" label="Has a dataset that is">
-          <select id="grid-state" className={inputClass} value={cellState} onChange={(e) => filter(setCellState)(e.target.value)}>
-            <option value="">Any state</option>
-            {STATES.map(([code, label]) => (
-              <option key={code} value={code}>
-                {label}
-              </option>
-            ))}
-            <option value="not_recorded">Not recorded</option>
-          </select>
-        </Labelled>
-        <Labelled id="grid-period" label="Period">
-          <select id="grid-period" className={inputClass} value={period} onChange={(e) => (setPeriod(e.target.value), setPage(1))}>
-            {(data?.periods.length ? data.periods : [{ code: "current", label: "Current" }]).map((p) => (
-              <option key={p.code} value={p.code ?? ""}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </Labelled>
-      </form>
-      <StateLegend />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" disabled={exporting || !data?.total} onClick={() => void exportCsv()}>
-          {exporting ? "Making the CSV…" : "Export CSV"}
-        </Button>
-        <span className="text-row-meta text-muted-foreground">Every place that matches these filters, one column per dataset.</span>
-      </div>
-      <ErrorNote error={exportError} />
-      {grid.isPending && <Loading label="Loading the places…" />}
-      <ErrorNote error={grid.error} />
-      {data && data.places.length === 0 && <p className="text-note">No place matches these filters.</p>}
-      {data && data.places.length > 0 && (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-left text-note">
-            <caption className="sr-only">
-              Coverage of each place for the period {data.period.label}. Places down the side, datasets across the top.
-            </caption>
-            <thead className="text-row-meta text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1 pr-2">
-                  <input
-                    type="checkbox"
-                    aria-label="Pick every cell on this page"
-                    checked={allPicked(cellsOf(data.places, data.datasets))}
-                    onChange={(e) => pick(cellsOf(data.places, data.datasets), e.target.checked)}
-                  />
-                </th>
-                <th scope="col" className="py-1 pr-4">
-                  Place
-                </th>
-                {data.datasets.map((d) => (
-                  <th key={d.code} scope="col" className="min-w-36 py-1 pr-4">
-                    <label className="flex items-start gap-1.5">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5"
-                        aria-label={`Pick ${d.label} at every place on this page`}
-                        checked={allPicked(cellsOf(data.places, [d]))}
-                        onChange={(e) => pick(cellsOf(data.places, [d]), e.target.checked)}
-                      />
-                      {d.label}
-                    </label>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {data.places.map((p) => (
-                <tr key={p.id} className="border-t border-border align-top">
-                  <td className="py-1.5 pr-2">
-                    <input
-                      type="checkbox"
-                      aria-label={`Pick every dataset at ${p.label}`}
-                      checked={allPicked(cellsOf([p], data.datasets))}
-                      onChange={(e) => pick(cellsOf([p], data.datasets), e.target.checked)}
-                    />
-                  </td>
-                  <th scope="row" className="py-1.5 pr-4 font-normal">
-                    <button type="button" className="text-left underline" onClick={() => onOpen(p.id)}>
-                      {p.label}
-                    </button>
-                    <span className="block text-row-meta text-muted-foreground">{p.level.label}</span>
-                  </th>
-                  {data.datasets.map((d) => {
-                    const cell = p.cells[d.code ?? ""];
-                    const holds = holdsText(cell?.holds);
-                    return (
-                      <td key={d.code} className={cn("py-1.5 pr-4", picked.has(cellKey(p.id, d.code ?? "")) && "bg-accent")}>
-                        <span className="flex items-center gap-1.5">
-                          <input
-                            type="checkbox"
-                            aria-label={`Pick ${d.label} at ${p.label}`}
-                            checked={picked.has(cellKey(p.id, d.code ?? ""))}
-                            onChange={(e) => pick([{ place: p.id, label: p.label, dataset: d.code ?? "" }], e.target.checked)}
-                          />
-                          <button type="button" className="text-left" aria-label={`Open ${p.label}, ${d.label}: ${cell?.state?.label ?? "Not recorded"}`} onClick={() => onOpen(p.id, d.code ?? "")}>
-                            <StateBadge state={cell?.state} inherited={cell?.inherited} />
-                          </button>
-                        </span>
-                        <span className="block text-row-meta text-muted-foreground">
-                          {cell?.inherited && <span className="block">From {cell.inherited_from?.label ?? "a place around it"}</span>}
-                          {cell?.last_checked_on && <span className="block">Checked {cell.last_checked_on}</span>}
-                          {holds && <span className="block">Holds {holds}</span>}
-                        </span>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-            {data.summary.length > 0 && (
-              <tfoot className="text-row-meta">
-                <tr className="border-t-2 border-border align-top">
-                  <th scope="row" colSpan={2} className="py-1.5 pr-4">
-                    Every place that matches, by state
-                  </th>
-                  {data.datasets.map((d) => {
-                    const counts = Object.entries(data.summary.find((s) => s.dataset.code === d.code)?.counts ?? {});
-                    return (
-                      <td key={d.code} className="py-1.5 pr-4">
-                        {counts.length ? counts.map(([code, n]) => <span key={code} className="block">{`${stateWords(code)}: ${n}`}</span>) : "—"}
-                      </td>
-                    );
-                  })}
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
-      )}
-      {data && data.pages > 1 && (
-        <div className="flex items-center gap-3 text-note">
-          <Button type="button" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            Previous
+          <Picker
+            label="State"
+            pill
+            value={get("coverage_state")}
+            onChange={(v) => go({ coverage_state: v })}
+            options={[
+              { value: "", label: "Any state" },
+              ...[...STATES.map(([value, label]) => ({ value: value as string, label: label as string })), { value: "not_recorded", label: "Not recorded" }].map((o) => ({ ...o, label: counts ? `${o.label} (${num(counts[o.value] ?? 0)})` : o.label })),
+            ]}
+          />
+          {(data?.periods.length ?? 0) > 1 && (
+            <Picker label="Period" pill value={period} onChange={(v) => go({ period: v === "current" ? "" : v })} options={data!.periods.map((p) => ({ value: p.code ?? "", label: p.label }))} />
+          )}
+          <Button type="button" variant="outline" aria-expanded={more} aria-controls="coverage-more" onClick={() => setMore(!more)}>
+            <MapPinIcon className="size-4" />
+            Inside a place
           </Button>
-          <span>
-            Page {data.page} of {data.pages} · {data.total} places
-          </span>
-          <Button type="button" variant="outline" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>
-            Next
-          </Button>
-        </div>
-      )}
-      {picked.size > 0 && (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-note" role="status">
-            <span>
-              {picked.size} {picked.size === 1 ? "cell" : "cells"} picked: {groups.length} {groups.length === 1 ? "dataset" : "datasets"} at {pickedPlaces.size}{" "}
-              {pickedPlaces.size === 1 ? "place" : "places"}
-              {tooMany ? ". At most 500 places can be set for one dataset at once." : "."}
-            </span>
-            <Button type="button" variant="outline" onClick={() => setPicked(new Map())}>
-              Clear the picks
+          {filtered && (
+            <Button type="button" variant="ghost" onClick={() => (setMore(false), router.push("/admin/coverage"))}>
+              Clear filters
             </Button>
-          </div>
-          {canEdit(me) ? (
-            !tooMany && (
-              <SetCoverage
-                key={[...picked.keys()].join("|")}
-                title="Set coverage for the picked cells"
-                places={[...pickedPlaces]}
-                groups={groups}
-                placeName={pickedPlaces.size === 1 ? [...picked.values()][0].label : `${pickedPlaces.size} places`}
-                datasets={datasetList(data?.datasets)}
-                periods={data?.periods ?? []}
-                period={period}
-              />
-            )
-          ) : (
-            <p className="text-note">Changing the register needs the editor role.</p>
           )}
         </div>
+        <div id="coverage-more" hidden={!more} className="max-w-xl rounded-md border border-border bg-card p-4">
+          <Labelled id="coverage-within" label="Only places inside" hint="A district, seat or local body. For example a panchayat, to see its wards.">
+            <SearchSelect
+              id="coverage-within"
+              value={within}
+              selectedLabel={withinTitle}
+              searchKey={CONTAINERS}
+              search={(text) => searchRecords(CONTAINERS, text, (c) => kindLabel(kinds.data, c))}
+              onChange={(id) => go({ within: id })}
+            />
+          </Labelled>
+        </div>
+      </div>
+
+      <ErrorNote error={exportError} />
+      <ErrorNote error={grid.error} onRetry={grid.refetch} />
+      {grid.isPending && <TableLoading label="Loading the places…" />}
+      {data && places.length === 0 && !past && <Empty title={filtered ? "No place matches these filters." : "No places yet."} />}
+      {places.length > 0 && data && (
+        <>
+          {canEdit(me) && !dataset && <p className="text-note text-muted-foreground">Open a place to update it. To update many places at once, choose a dataset first.</p>}
+          <DataTable
+            busy={grid.isPlaceholderData}
+            footer={<Pager page={data.page} size={size} shown={places.length} total={data.total} noun={data.total === 1 ? "place" : "places"} onPage={(n) => go({ page: n > 1 ? String(n) : "" })} sizes={ROW_CHOICES} onSize={setRows} />}
+          >
+            {single ? (
+              <>
+                <thead>
+                  <tr>
+                    {editing && (
+                      <th scope="col">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select all ${places.length} on this page`}
+                          checked={tickedHere === places.length}
+                          ref={(box) => {
+                            if (box) box.indeterminate = tickedHere > 0 && tickedHere < places.length;
+                          }}
+                          onChange={(e) => tick(places, e.target.checked)}
+                        />
+                      </th>
+                    )}
+                    <th scope="col">Place</th>
+                    <th scope="col">{data.datasets[0].label}</th>
+                    <th scope="col" className={WIDE}>
+                      Last checked
+                    </th>
+                    {editing && (
+                      <th scope="col" className={WIDE}>
+                        <span className="sr-only">Update</span>
+                      </th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {places.map((p) => {
+                    const cell = p.cells[single];
+                    const holds = holdsText(cell?.holds);
+                    return (
+                      <tr key={p.id} data-selected={ticked.has(p.id)} className="cursor-pointer" onClick={rowClick(() => router.push(open(p.id)))}>
+                        {editing && (
+                          <td>
+                            <input type="checkbox" aria-label={`Select ${p.label}`} checked={ticked.has(p.id)} onChange={(e) => tick([p], e.target.checked)} />
+                          </td>
+                        )}
+                        <PlaceName place={p} href={open(p.id)} />
+                        <td>
+                          <StateBadge state={cell?.state} inherited={cell?.inherited} />
+                          <span className="block text-row-meta text-muted-foreground">
+                            {cell?.inherited && <span className="block">From {cell.inherited_from?.label ?? "a place around it"}</span>}
+                            {holds && <span className="block">We hold {holds}</span>}
+                          </span>
+                        </td>
+                        <td className={cn(WIDE, "whitespace-nowrap text-muted-foreground")}>{cell?.last_checked_on ? isoToDmy(cell.last_checked_on) : "–"}</td>
+                        {editing && (
+                          <td className={cn(WIDE, "text-right")}>
+                            <Button size="sm" variant="outline" type="button" aria-label={`Update ${p.label}`} onClick={() => setSetting([{ dataset, places: [p.id], label: p.label }])}>
+                              Update
+                            </Button>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </>
+            ) : (
+              <>
+                <thead>
+                  <tr>
+                    <th scope="col">Place</th>
+                    <th scope="col" className="w-2/5">
+                      Datasets available
+                    </th>
+                    <th scope="col" className={cn(WIDE, "text-right")}>
+                      Asked by RTI
+                    </th>
+                    <th scope="col" className="text-right">
+                      Still to add
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {places.map((p) => {
+                    const states = stateCounts(p.cells);
+                    const of = (...codes: string[]) => states.filter((s) => codes.includes(s.code)).reduce((n, s) => n + s.count, 0);
+                    const toAdd = of("not_added_yet", "");
+                    return (
+                      <tr key={p.id} className="cursor-pointer" onClick={rowClick(() => router.push(open(p.id)))}>
+                        <PlaceName place={p} href={open(p.id)} />
+                        <td>
+                          <StateBar counts={states} />
+                          <span className="mt-1 block text-row-meta text-muted-foreground">
+                            {num(of("available"))} of {num(data.datasets.length)}
+                            {of("partial") > 0 && `, ${num(of("partial"))} in part`}
+                          </span>
+                        </td>
+                        <td className={cn(WIDE, "text-right tabular-nums", !of("requested") && "text-muted-foreground")}>{num(of("requested"))}</td>
+                        <td className="text-right">
+                          {toAdd ? <span className="inline-flex min-w-7 justify-center rounded-xs bg-verify px-1.5 font-bold tabular-nums">{num(toAdd)}</span> : <span className="text-muted-foreground">0</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </>
+            )}
+          </DataTable>
+          {!single && <Legend items={[...STATES, NOT_RECORDED].map(([code, name]) => ({ name, colour: coverageColour(code) }))} />}
+        </>
+      )}
+
+      {editing && ticked.size > 0 && (
+        <SelectionBar count={ticked.size} max={PLACES_MAX} onClear={() => tick([...ticked.keys()].map((id) => ({ id }) as Grid["places"][number]), false)}>
+          <Button size="sm"
+            type="button"
+            disabled={ticked.size > PLACES_MAX}
+            onClick={() => setSetting([{ dataset, places: [...ticked.keys()], label: ticked.size === 1 ? [...ticked.values()][0] : `${num(ticked.size)} places` }])}
+          >
+            Update selected
+          </Button>
+        </SelectionBar>
+      )}
+      {setting && (
+        <SetCoverage runs={setting} title={`Update ${datasetName}`} placeName={setting[0].label} nameOf={() => datasetName} period={period} onClose={() => setSetting(null)} onSaved={() => (setSetting(null), setTicks({ scope, places: new Map() }))} />
       )}
     </section>
   );
 }
 
-function PlaceView({
-  place,
-  setPlace,
-  focus,
-  period,
-  headingRef,
-}: {
-  place: string;
-  setPlace: (id: string) => void;
-  focus: string;
-  period: string;
-  headingRef: RefObject<HTMLHeadingElement | null>;
-}) {
+function PlaceName({ place, href }: { place: Grid["places"][number]; href: string }) {
+  return (
+    <th scope="row">
+      <Link href={href} className="font-bold break-words underline-offset-4 hover:underline">
+        {place.label}
+      </Link>
+      <span className="block text-row-meta text-muted-foreground">{place.level.label}</span>
+    </th>
+  );
+}
+
+function PlaceView({ place, startPeriod, back }: { place: string; startPeriod: string; back: string }) {
   const me = useMe();
-  const kinds = useKinds();
-  const placeTitle = useRecordTitle(place || undefined);
+  const placeTitle = useRecordTitle(place);
+  const { rows: size } = useMenuState();
+  const [period, setPeriod] = useState(startPeriod);
+  const [state, setState] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [setting, setSetting] = useState<string[] | null>(null);
   const register = useQuery({
     queryKey: ["staff", "coverage", "place", place, period],
-    enabled: !!place,
     queryFn: () => staff<Register>(`coverage?place=${encodeURIComponent(place)}&period=${encodeURIComponent(period)}`),
+    placeholderData: keepPreviousData,
   });
-  const name = register.data?.place?.label ?? placeTitle ?? "this place";
+  const name = register.data?.place?.label ?? placeTitle ?? "This place";
+  const rows = register.data ? placeRows(register.data) : [];
+  const codeOf = (r: PlaceRow) => r.state?.code ?? "";
+  const tabs = [...STATES, NOT_RECORDED].map(([code, label]) => ({ code: code as string, label: label as string, count: rows.filter((r) => codeOf(r) === code).length })).filter((t) => t.count || t.code === state);
+  const matching = state === null ? rows : rows.filter((r) => codeOf(r) === state);
+  const pages = Math.max(1, Math.ceil(matching.length / size));
+  const at = Math.min(page, pages);
+  const shown = matching.slice((at - 1) * size, at * size);
+  const editor = canEdit(me);
+  const tickedHere = shown.filter((r) => ticked.has(r.code)).length;
+  const tick = (codes: string[], on: boolean) => {
+    const next = new Set(ticked);
+    for (const c of codes) {
+      if (on) next.add(c);
+      else next.delete(c);
+    }
+    setTicked(next);
+  };
+  const nameOf = (code: string) => rows.find((r) => r.code === code)?.label ?? codeLabel(code);
+  const periods = new Map([["current", "Current"], [period, register.data?.period.code === period ? register.data.period.label : period], ...rows.flatMap((r) => [...(r.entry ? [r.entry] : []), ...r.others].map((e) => [e.period.code ?? "current", e.period.label] as [string, string]))] as [string, string][]);
 
   return (
-    <section aria-labelledby="coverage-place-view" className="flex flex-col gap-3">
-      <h2 id="coverage-place-view" ref={headingRef} tabIndex={-1} className="font-bold outline-none">
-        One place
-      </h2>
-      <div className="max-w-xl">
-        <Labelled id="coverage-place" label="Place" hint="Pick a place in the grid, or type 2 or more letters of its name here.">
-          <SearchSelect
-            id="coverage-place"
-            value={place}
-            selectedLabel={register.data?.place?.label ?? placeTitle}
-            searchKey={PLACE_KINDS}
-            placeholder="Kochi Corporation"
-            search={(q) => searchRecords(PLACE_KINDS, q, (c) => kindLabel(kinds.data, c))}
-            onChange={(id) => setPlace(id)}
-          />
-        </Labelled>
-      </div>
-      {place && <PlaceHeader place={place} />}
-      {register.isFetching && !register.data && <Loading label="Loading the register…" />}
-      <ErrorNote error={register.error} />
-      {register.data && <RegisterTable register={register.data} placeName={name} focus={focus} />}
-      {register.data &&
-        (canEdit(me) ? (
-          <SetCoverage
-            key={`${place}/${focus}`}
-            places={[place]}
-            placeName={name}
-            datasets={datasetList(register.data.datasets.map((d) => d.dataset))}
-            startDataset={focus}
-            periods={[]}
-            period={period}
-          />
-        ) : (
-          <p className="text-note">Changing the register needs the editor role.</p>
-        ))}
+    <section className="flex flex-col gap-4">
+      <PageHeader crumbs={[{ label: "Coverage register", href: back }, { label: name }]} title={name} description={<PlaceFacts place={place} />}>
+          {periods.size > 1 && <Picker label="Period" pill value={period} onChange={(v) => (setPeriod(v), setTicked(new Set()), setPage(1))} options={[...periods].map(([value, label]) => ({ value, label }))} />}
+          <StateGuide />
+          <Button asChild variant="outline">
+            <Link href={`/admin/record?id=${encodeURIComponent(place)}`}>Open its record</Link>
+          </Button>
+      </PageHeader>
+      <ErrorNote error={register.error} onRetry={register.refetch} />
+      {register.isPending && <TableLoading label="Loading the register…" />}
+      {register.data && rows.length === 0 && <Empty title="The register has no datasets yet." />}
+      {rows.length > 0 && (
+        <>
+          <FilterTabs label="State" tabs={[{ code: null, label: "All", count: rows.length }, ...tabs].map((t) => ({ key: t.code ?? "all", label: t.label, count: t.count, current: t.code === state, onSelect: () => (setState(t.code), setPage(1)) }))} />
+          {shown.length === 0 && <Empty title="No dataset is in this state now." />}
+          {shown.length > 0 && (
+            <DataTable
+              busy={register.isPlaceholderData}
+              footer={<Pager page={at} size={size} shown={shown.length} total={matching.length} noun={matching.length === 1 ? "dataset" : "datasets"} onPage={setPage} sizes={ROW_CHOICES} onSize={setRows} />}
+            >
+              <thead>
+                <tr>
+                  {editor && (
+                    <th scope="col">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select all ${shown.length} on this page`}
+                        checked={tickedHere === shown.length}
+                        ref={(box) => {
+                          if (box) box.indeterminate = tickedHere > 0 && tickedHere < shown.length;
+                        }}
+                        onChange={(e) => tick(shown.map((r) => r.code), e.target.checked)}
+                      />
+                    </th>
+                  )}
+                  <th scope="col">Dataset</th>
+                  <th scope="col">State</th>
+                  <th scope="col" className={WIDE}>
+                    Based on
+                  </th>
+                  <th scope="col" className={WIDE}>
+                    Last checked
+                  </th>
+                  {editor && (
+                    <th scope="col">
+                      <span className="sr-only">Update</span>
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.code} data-selected={ticked.has(r.code)}>
+                    {editor && (
+                      <td>
+                        <input type="checkbox" aria-label={`Select ${r.label}`} checked={ticked.has(r.code)} onChange={(e) => tick([r.code], e.target.checked)} />
+                      </td>
+                    )}
+                    <th scope="row">
+                      <span className="font-bold">{r.label}</span>
+                      {r.others.length > 0 && <span className="block text-row-meta text-muted-foreground">Also {r.others.map((e) => `${e.period.label}: ${e.state.label}`).join(", ")}</span>}
+                    </th>
+                    <td>
+                      <StateBadge state={r.state} inherited={!!r.from} />
+                      {r.from && <span className="block text-row-meta text-muted-foreground">From {r.from}</span>}
+                    </td>
+                    <td className={WIDE}>
+                      <span className="flex flex-col items-start gap-1">
+                        {r.entry?.source && (
+                          <Link className="break-words underline underline-offset-4" href={`/admin/record?id=${encodeURIComponent(r.entry.source.id)}`}>
+                            {r.entry.source.label}
+                          </Link>
+                        )}
+                        {r.entry?.rti_request && (
+                          <Link className="break-words underline underline-offset-4" href={`/admin/record?id=${encodeURIComponent(r.entry.rti_request.id)}`}>
+                            RTI: {r.entry.rti_request.label}
+                            {r.entry.rti_request.closed && " (closed)"}
+                          </Link>
+                        )}
+                        {!r.entry?.source && !r.entry?.rti_request && <span className="text-muted-foreground">–</span>}
+                      </span>
+                    </td>
+                    <td className={cn(WIDE, "whitespace-nowrap text-muted-foreground")}>{r.entry?.last_checked_on ? isoToDmy(r.entry.last_checked_on) : "–"}</td>
+                    {editor && (
+                      <td className="text-right">
+                        <Button size="sm" variant="outline" type="button" aria-label={`Update ${r.label}`} onClick={() => setSetting([r.code])}>
+                          Update
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          )}
+          {!editor && <p className="text-row-meta text-muted-foreground">Changing the register is for editors and admins.</p>}
+        </>
+      )}
+      {editor && ticked.size > 0 && (
+        <SelectionBar count={ticked.size} onClear={() => setTicked(new Set())}>
+          <Button size="sm" type="button" onClick={() => setSetting([...ticked])}>
+            Update selected
+          </Button>
+        </SelectionBar>
+      )}
+      {setting && (
+        <SetCoverage
+          runs={setting.map((code) => ({ dataset: code, places: [place], label: name }))}
+          title={setting.length === 1 ? `Update ${nameOf(setting[0])}` : `Update ${setting.length} datasets`}
+          placeName={name}
+          nameOf={nameOf}
+          period={period}
+          onClose={() => setSetting(null)}
+          onSaved={() => (setSetting(null), setTicked(new Set()))}
+        />
+      )}
     </section>
   );
 }
 
 /** The place's kind and what the server works out for it: its district, wards, seats (N49). */
-function PlaceHeader({ place }: { place: string }) {
+function PlaceFacts({ place }: { place: string }) {
   const kinds = useKinds();
-  const sections = useSections(place);
-  const row = sections.data?.record;
+  const row = useSections(place).data?.record;
   if (!row) return null;
   const kind = String(row.kind ?? "");
   const facts = (WORKED_OUT[kind] ?? []).flatMap((c) => {
@@ -573,116 +705,24 @@ function PlaceHeader({ place }: { place: string }) {
     if (v === undefined || v === null) return [];
     return [`${c.title}: ${c.text && typeof v === "object" ? c.text(v as Record<string, unknown>) : workedText(v)}`];
   });
-  return (
-    <p className="text-note">
-      <strong>{kindLabel(kinds.data, kind)}</strong>
-      {facts.length > 0 && <span className="text-muted-foreground"> · {facts.join(" · ")}</span>}{" "}
-      <a className="underline" href={`/admin/record?id=${encodeURIComponent(place)}`}>
-        Open its record
-      </a>
-    </p>
-  );
+  return <p className="text-note text-muted-foreground">{[splitLabel(kindLabel(kinds.data, kind)).name, ...facts].join(" · ")}</p>;
 }
 
-function RegisterTable({ register, placeName, focus }: { register: Register; placeName: string; focus: string }) {
-  if (register.datasets.length === 0) {
-    return <p className="text-note">No entry for {placeName} yet, and none from a place around it.</p>;
-  }
-  return (
-    <div className="relative overflow-x-auto">
-      <table className="w-full text-left text-note">
-        <caption className="sr-only">Coverage of {placeName}, each dataset and period.</caption>
-        <thead className="text-row-meta text-muted-foreground">
-          <tr>
-            <th scope="col" className="py-1 pr-4">Dataset</th>
-            <th scope="col" className="py-1 pr-4">Period</th>
-            <th scope="col" className="py-1 pr-4">State</th>
-            <th scope="col" className="py-1 pr-4">Last checked</th>
-            <th scope="col" className="py-1 pr-4">Source</th>
-            <th scope="col" className="py-1 pr-4">RTI request</th>
-          </tr>
-        </thead>
-        <tbody>
-          {register.datasets.map(({ dataset, entries, inherited }) =>
-            entries.length === 0 ? (
-              <tr key={dataset.code} className={cn("border-t border-border", dataset.code === focus && "bg-accent")}>
-                <th scope="row" className="py-1.5 pr-4 font-normal">{dataset.label}</th>
-                <td className="py-1.5 pr-4">{register.period.label}</td>
-                <td className="py-1.5 pr-4" colSpan={4}>
-                  <StateBadge state={inherited?.state} inherited={!!inherited} />
-                  {inherited && <span className="ml-2 text-row-meta text-muted-foreground">From {inherited.inherited_from?.label ?? "a place around it"}</span>}
-                </td>
-              </tr>
-            ) : (
-              entries.map((e, i) => (
-                <tr key={`${dataset.code}/${e.period.code}`} className={cn("border-t border-border", dataset.code === focus && "bg-accent")}>
-                  <th scope="row" className="py-1.5 pr-4 font-normal">{i === 0 ? dataset.label : <span className="sr-only">{dataset.label}</span>}</th>
-                  <td className="py-1.5 pr-4">{e.period.label}</td>
-                  <td className="py-1.5 pr-4">
-                    <StateBadge state={e.state} />
-                  </td>
-                  <td className="py-1.5 pr-4">{e.last_checked_on ?? "—"}</td>
-                  <td className="py-1.5 pr-4 break-all">
-                    {e.source ? (
-                      <a className="underline" href={`/admin/record?id=${encodeURIComponent(e.source.id)}`}>
-                        {e.source.label}
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="py-1.5 pr-4">
-                    {e.rti_request ? (
-                      <a className="underline" href={`/admin/record?id=${encodeURIComponent(e.rti_request.id)}`}>
-                        {e.rti_request.label}
-                        {e.rti_request.closed && " (closed)"}
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                </tr>
-              ))
-            ),
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+/** One PUT: a dataset at its places. */
+type Picked = { dataset: string; places: string[]; label: string };
+/** The most places one PUT takes. */
+const PLACES_MAX = 500;
 
 /**
- * Sets one dataset's state for one period at one or many places (PUT /staff/v1/coverage, `places` up to 500).
+ * Sets one state for one period, in a pop-up: one dataset at many places, or many datasets at one place (a PUT each).
  * "Requested by RTI" names the RTI request; a check date never moves back.
  */
-function SetCoverage({
-  title,
-  places,
-  groups,
-  placeName,
-  datasets,
-  startDataset,
-  periods,
-  period: startPeriod,
-}: {
-  title?: string;
-  places: string[];
-  /** Picked grid cells by dataset: each dataset is set at its own places (one PUT each). */
-  groups?: { dataset: string; places: string[] }[];
-  placeName: string;
-  datasets: Coded[];
-  startDataset?: string;
-  periods: Coded[];
-  period: string;
-}) {
+function SetCoverage({ runs, title, placeName, nameOf, period: startPeriod, onClose, onSaved }: { runs: Picked[]; title: string; placeName: string; nameOf: (code: string) => string; period: string; onClose: () => void; onSaved: () => void }) {
   const client = useQueryClient();
-  const [picked, setDataset] = useState(startDataset || datasets[0]?.code || "");
-  const dataset = datasets.some((d) => d.code === picked) ? picked : (datasets[0]?.code ?? "");
-  const runs = groups ?? [{ dataset, places }];
-  const nameOf = (code: string) => datasets.find((d) => d.code === code)?.label ?? codeLabel(code);
-  const datasetName = runs.map((r) => nameOf(r.dataset)).join(", ");
-  const [state, setState] = useState<string>("available");
-  const stateName = STATES.find(([code]) => code === state)?.[1] ?? codeLabel(state);
+  const places = [...new Set(runs.flatMap((r) => r.places))];
+  const one = places.length === 1;
+  const [state, setState] = useState("");
+  const stateName = STATES.find(([code]) => code === state)?.[1] ?? "";
   const [filing, setFiling] = useState(false);
   const [period, setPeriod] = useState(startPeriod);
   const [inside, setInside] = useState(false);
@@ -690,22 +730,19 @@ function SetCoverage({
   const [rti, setRti] = useState("");
   const [source, setSource] = useState("");
   const [sourceLabel, setSourceLabel] = useState("");
-  const one = places.length === 1;
   const rtis = useQuery({
     queryKey: ["staff", "rti-requests", one ? places[0] : ""],
     enabled: state === "requested",
     // Many places: the whole RTI register, as a request may cover a place around them.
     queryFn: async () => (await staff<{ requests: Rti[] }>(one ? `rti-requests?place=${encodeURIComponent(places[0])}` : "rti-requests")).requests,
   });
-  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [saved, setSaved] = useState<string | null>(null);
   const [changes, setChanges] = useState<Change[]>([]);
 
-  const needsRti = state === "requested" && !rti;
   const checked = isoDate(checkedOn);
-  const body = (reason: string, run: { dataset: string; places: string[] }) => ({
+  const waitingFor = !state ? "Choose a state to go on." : state === "requested" && !rti ? "Pick the RTI request to go on." : checked === null ? "Correct the date to go on." : filing ? "File the RTI request, or cancel it, to go on." : null;
+  const body = (reason: string, run: Picked) => ({
     ...(run.places.length === 1 ? { place_id: run.places[0] } : { places: run.places }),
     dataset_code: run.dataset,
     state,
@@ -717,147 +754,141 @@ function SetCoverage({
     ...(source && { source_id: source }),
   });
 
-  /** Each dataset's PUT in turn; the answers' changes together. */
+  /** Each dataset's PUT in turn; the answers' changes and warnings together. */
   const put = async (reason: string, check: boolean, accept: string[] = []) => {
     const all: Change[] = [];
+    const warnings = new Map<string, SaveWarning>();
     for (const run of runs) {
-      const answer = await staff<{ changes?: Change[] }>("coverage", { method: "PUT", body: check ? body(reason, run) : withAccepted(body(reason, run), accept), check });
-      all.push(...(answer.changes ?? []).map((c) => (runs.length > 1 ? { ...c, label: `${c.label} · ${nameOf(run.dataset)}` } : c)));
+      const answer = await staff<{ changes?: Change[]; warnings?: SaveWarning[] }>("coverage", { method: "PUT", body: check ? body(reason, run) : withAccepted(body(reason, run), accept), check });
+      all.push(...(answer.changes ?? []).map((c) => (runs.length > 1 ? { ...c, label: `${nameOf(run.dataset)}, ${c.label}` } : c)));
+      for (const w of answer.warnings ?? []) {
+        const message = runs.length > 1 ? `${nameOf(run.dataset)}: ${w.message}` : w.message;
+        warnings.set(message, { ...w, message });
+      }
     }
-    return all;
+    return { changes: all, warnings: [...warnings.values()] };
   };
 
   const save = async (reason: string, accept: string[]) => {
     setBusy(true);
     setError(null);
     try {
-      const done = await put(reason, false, accept);
-      const n = done.length || runs.reduce((k, r) => k + r.places.length, 0);
-      setSaved(`${datasetName}: ${stateName} at ${n} ${n === 1 ? "place" : "places"}`);
-      setAsking(false);
-      await client.invalidateQueries({ queryKey: ["staff", "coverage"] });
+      const n = (await put(reason, false, accept)).changes.length;
+      toast.success(`Saved: ${stateName}${n > 1 ? `, ${num(n)} entries` : ""}. Public pages show it within about 7 minutes.`);
+      onSaved();
     } catch (e) {
       setError(e);
     } finally {
       setBusy(false);
+      // Also after a refusal: with many datasets, the ones before it are saved.
+      await client.invalidateQueries({ queryKey: ["staff"] });
     }
   };
 
-  const id = (name: string) => `coverage-${one ? "one" : "many"}-${name}`;
   return (
-    <section aria-labelledby={id("title")} className="flex flex-col gap-3 rounded-md border-2 border-border bg-card p-4">
-      <h3 id={id("title")} className="font-bold">
-        {title ?? <>Set a dataset&rsquo;s state at {placeName}</>}
-      </h3>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {groups ? (
-          <p className="text-note sm:col-span-2">
-            {groups.map((g) => `${nameOf(g.dataset)} at ${g.places.length} ${g.places.length === 1 ? "place" : "places"}`).join("; ")}.
-          </p>
-        ) : (
-          <Labelled id={id("dataset")} label="Dataset (required)">
-            <select id={id("dataset")} className={inputClass} value={dataset} onChange={(e) => setDataset(e.target.value)}>
-              {datasets.map((d) => (
-                <option key={d.code} value={d.code ?? ""}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-          </Labelled>
-        )}
-        <fieldset className="flex flex-col gap-1.5 sm:col-span-2">
-          <legend className="mb-1 text-note font-bold">State (required)</legend>
+    <Popup title={title} description={runs.length > 1 ? `${placeName}: ${runs.map((r) => nameOf(r.dataset)).join(", ")}` : placeName} busy={busy} onClose={onClose}>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-row-title font-bold">What is its state?</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
           {STATES.map(([code, label, meaning]) => (
-            <label key={code} className="flex items-start gap-2 text-note">
-              <input type="radio" className="mt-1" name={id("state")} checked={state === code} onChange={() => setState(code)} />
+            <label key={code} className={choiceClass(state === code)}>
+              <input type="radio" name="coverage-state" className="mt-0.5 size-4 shrink-0 accent-foreground" checked={state === code} onChange={() => (setState(code), setFiling(false))} />
               <span>
-                <StateBadge state={{ code, label }} /> <span className="text-row-meta text-muted-foreground">{meaning}</span>
+                <span className="block font-bold">{label}</span>
+                <span className="text-row-meta text-muted-foreground">{meaning}</span>
               </span>
             </label>
           ))}
-        </fieldset>
-        <Labelled id={id("period")} label="Period" hint="current, a year such as 2026, or a term such as 2025-30.">
-          <input id={id("period")} className={inputClass} value={period} list={id("periods")} onChange={(e) => setPeriod(e.target.value)} />
-          <datalist id={id("periods")}>
-            {periods.map((p) => (
-              <option key={p.code} value={p.code ?? ""}>
-                {p.label}
-              </option>
-            ))}
-          </datalist>
-        </Labelled>
-        <Labelled id={id("checked")} label="Checked on" hint="Today when left empty; never in the future: 31-03-2026." error={checked === null ? "Use a real date as DD-MM-YYYY." : undefined}>
-          <input id={id("checked")} inputMode="numeric" className={inputClass} placeholder="31-03-2026" value={checkedOn} onChange={(e) => setCheckedOn(e.target.value)} />
-        </Labelled>
-        <Labelled id={id("source")} label="Where it comes from" hint="Optional: the source that shows what is held. Type part of its title or link.">
-          <SearchSelect
-            id={id("source")}
-            value={source}
-            selectedLabel={sourceLabel}
-            searchKey="source_record"
-            search={(q) => searchRecords(["source_record"], q, () => "Source")}
-            onChange={(v, o) => {
-              setSource(v);
-              setSourceLabel(o?.label ?? "");
-            }}
-          />
-        </Labelled>
-        {state === "requested" && (
-          <div className="flex flex-col gap-2 sm:col-span-2">
-            <Labelled id={id("rti")} label="RTI request (required for Requested by RTI)" hint={rtis.data?.length === 0 ? "No RTI request is on record." : undefined}>
-              <SearchSelect id={id("rti")} value={rti} onChange={setRti} options={(rtis.data ?? []).map((r) => ({ value: r.id, label: rtiLabel(r) }))} />
-            </Labelled>
-            {one && !filing && (
-              <Button type="button" variant="outline" className="self-start" onClick={() => setFiling(true)}>
-                + File a new RTI request
-              </Button>
-            )}
-            {!one && <p className="text-row-meta text-muted-foreground">To file a new RTI request, open one place: a request names one place.</p>}
-            {one && filing && (
-              <RtiForm
-                place={places[0]}
-                placeName={placeName}
-                onCancel={() => setFiling(false)}
-                onFiled={async (newId) => {
-                  setFiling(false);
-                  await client.invalidateQueries({ queryKey: ["staff", "rti-requests"] });
-                  setRti(newId);
-                }}
-              />
-            )}
-          </div>
-        )}
-        <label className="flex items-start gap-2 text-note sm:col-span-2">
-          <input type="checkbox" checked={inside} onChange={(e) => setInside(e.target.checked)} />
+        </div>
+      </fieldset>
+      {state === "requested" && (
+        <div className="flex flex-col gap-3">
+          <Labelled id="coverage-rti" label="RTI request (required)" hint={rtis.data?.length === 0 ? "No RTI request is on record." : undefined}>
+            <SearchSelect id="coverage-rti" value={rti} onChange={setRti} options={(rtis.data ?? []).map((r) => ({ value: r.id, label: rtiLabel(r) }))} />
+          </Labelled>
+          <ErrorNote error={rtis.error} onRetry={rtis.refetch} />
+          {one && !filing && (
+            <Button type="button" variant="outline" className="self-start" onClick={() => setFiling(true)}>
+              + File a new RTI request
+            </Button>
+          )}
+          {!one && <p className="text-row-meta text-muted-foreground">To file a new RTI request, open one place: a request names one place.</p>}
+          {one && filing && (
+            <RtiForm
+              place={places[0]}
+              placeName={placeName}
+              onCancel={() => setFiling(false)}
+              onFiled={async (newId) => {
+                setFiling(false);
+                await client.invalidateQueries({ queryKey: ["staff"] });
+                setRti(newId);
+              }}
+            />
+          )}
+        </div>
+      )}
+      {!places.every(isWard) && (
+        <label className="flex items-start gap-3 text-note">
+          <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-foreground" checked={inside} onChange={(e) => setInside(e.target.checked)} />
           <span>Also set the places inside {one ? "it" : "them"}, such as a local body&rsquo;s wards.</span>
         </label>
-      </div>
-      {saved && (
-        <p className="text-note" role="status">
-          Saved {saved}. Public pages show it within about 7 minutes.
-        </p>
       )}
-      {asking ? (
+      <details className="text-note">
+        <summary className="cursor-pointer font-bold">More: source, date checked, period</summary>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Labelled id="coverage-source" label="Source" hint="Optional: what shows it. Type part of its title or link.">
+              <SearchSelect
+                id="coverage-source"
+                value={source}
+                selectedLabel={sourceLabel}
+                searchKey="source_record"
+                search={(q) => searchRecords(["source_record"], q, () => "Source")}
+                onChange={(v, o) => {
+                  setSource(v);
+                  setSourceLabel(o?.label ?? "");
+                }}
+              />
+            </Labelled>
+          </div>
+          <Labelled id="coverage-checked" label="Checked on" hint="Today when left empty. For example 31-03-2026." error={checked === null ? "Use a real date as DD-MM-YYYY." : undefined}>
+            <DateInput id="coverage-checked" value={checkedOn} onChange={(typed) => setCheckedOn(typed)} />
+          </Labelled>
+          <Labelled id="coverage-period" label="Period" hint="current, a year such as 2026, or a term such as 2025-30.">
+            <input id="coverage-period" className={inputClass} value={period} onChange={(e) => setPeriod(e.target.value)} />
+          </Labelled>
+        </div>
+      </details>
+      {waitingFor ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <span className="text-row-meta text-muted-foreground">{waitingFor}</span>
+        </div>
+      ) : (
         <ReasonAction
+          // A changed choice starts the preview again.
+          key={JSON.stringify(body("", runs[0]))}
           label="Save to the register"
           busyLabel="Saving…"
-          onSubmit={save}
+          onSubmit={(reason, accept) => void save(reason, accept)}
           onPreview={async (reason) => {
-            const all = await put(reason, true);
-            setChanges(all);
-            return { changes: all };
+            const answer = await put(reason, true);
+            setChanges(answer.changes);
+            return answer;
           }}
           effect={
             <>
               <p>
-                {placeName}: <strong>{datasetName}</strong> for the period <strong>{period.trim() || "current"}</strong> will be set to <strong>{stateName}</strong>.
-                {!inside && " Places inside with no entry of their own take this state too."} Public pages show it within about 7 minutes.
+                The state becomes <strong>{stateName}</strong>
+                {(period.trim() || "current") !== "current" && ` for ${period.trim()}`}.{!inside && !places.every(isWard) && " Places inside with no state of their own take it too."}
               </p>
               {changes.length > 0 && (
-                <ul aria-label="Changes" className="mt-2 max-h-60 overflow-y-auto">
-                  {changes.map((c) => (
-                    <li key={c.place}>
-                      {c.label}: {c.before.label} → {c.after.label}
+                <ul aria-label="Changes" className="mt-2 max-h-48 overflow-y-auto">
+                  {changes.map((c, i) => (
+                    <li key={i}>
+                      {c.label}: <del className="text-muted-foreground">{c.before.label}</del> → <strong>{c.after.label}</strong>
                     </li>
                   ))}
                 </ul>
@@ -866,17 +897,10 @@ function SetCoverage({
           }
           error={error}
           busy={busy}
-          onCancel={() => setAsking(false)}
+          onCancel={onClose}
         />
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" disabled={needsRti || !runs.every((r) => r.dataset) || checked === null} onClick={() => setAsking(true)}>
-            Save to the register
-          </Button>
-          {needsRti && <span className="text-row-meta text-muted-foreground">Pick the RTI request first: Requested by RTI must name it.</span>}
-        </div>
       )}
-    </section>
+    </Popup>
   );
 }
 
@@ -921,18 +945,11 @@ function RtiForm({ place, placeName, onCancel, onFiled }: { place: string; place
   };
 
   return (
-    <section aria-label="File a new RTI request" className="flex flex-col gap-3 rounded-md border-2 border-foreground p-3">
+    <section aria-label="File a new RTI request" className="flex flex-col gap-3 rounded-sm border border-input bg-background p-3">
       <p className="font-bold">New RTI request for {placeName}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Labelled id="rti-topic" label="Topic (required)">
-          <select id="rti-topic" className={inputClass} value={topic} onChange={(e) => change(() => setTopic(e.target.value))}>
-            <option value="">Choose…</option>
-            {topics.map((t) => (
-              <option key={t.code} value={t.code}>
-                {t.label}
-              </option>
-            ))}
-          </select>
+          <Picker id="rti-topic" value={topic} onChange={(v) => change(() => setTopic(v))} options={topics.map((t) => ({ value: t.code, label: t.label }))} />
         </Labelled>
         <Labelled id="rti-office" label="Sent to (required)" hint="The office, not a person's name.">
           <input id="rti-office" className={inputClass} placeholder="Secretary, Kochi Corporation" value={office} onChange={(e) => change(() => setOffice(e.target.value))} />
@@ -941,7 +958,7 @@ function RtiForm({ place, placeName, onCancel, onFiled }: { place: string; place
           <input id="rti-text" className={inputClass} placeholder="The 2025 ward map" value={text} onChange={(e) => change(() => setText(e.target.value))} />
         </Labelled>
         <Labelled id="rti-filed" label="Filed on" hint="Optional: 31-03-2026.">
-          <input id="rti-filed" inputMode="numeric" className={inputClass} placeholder={isoToDmy(new Date().toISOString().slice(0, 10))} value={filedOn} onChange={(e) => change(() => setFiledOn(e.target.value))} />
+          <DateInput id="rti-filed" value={filedOn} onChange={(typed) => change(() => setFiledOn(typed))} />
         </Labelled>
         <Labelled id="rti-reason" label="Reason (required)">
           <input id="rti-reason" className={inputClass} placeholder="Ward maps are not published online" value={reason} onChange={(e) => change(() => setReason(e.target.value))} />

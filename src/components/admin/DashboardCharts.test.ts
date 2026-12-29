@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stateChoices, verificationRow } from "./Dashboard";
+import { groupProgress, shareText, stateChoices } from "./Dashboard";
 import { endLabels, linePath, niceMax } from "./DashboardCharts";
 
 describe("dashboard charts", () => {
@@ -23,12 +23,24 @@ describe("dashboard charts", () => {
     ]);
   });
 
-  it("links a kind's bar to its table, the ? part filtered to waiting (a real overview row)", () => {
-    const row = verificationRow({ kind: "person", label: "Person", records: 1035, withdrawn: 0, verified_values: 0, unverified_values: 2347 }, "kl");
-    expect(row.note).toBe("0 of 2,347 verified");
-    expect(row.href).toBe("/admin?kind=person&state=kl");
-    expect(row.segments[1]).toMatchObject({ value: 2347, href: "/admin?kind=person&state=kl&unverified=true" });
-    expect(verificationRow({ kind: "x", label: "X", records: 0, withdrawn: 0, verified_values: 0, unverified_values: 0 }, "").note).toBe("No values yet");
+  it("adds a group's kinds together and puts the most work first, empty groups last", () => {
+    const kind = (verified_values: number, unverified_values: number) => ({ kind: "x", label: "X", records: 1, withdrawn: 0, verified_values, unverified_values });
+    const groups = groupProgress([
+      { group: "Councils", kinds: [kind(0, 0)] },
+      { group: "Funds", kinds: [kind(20, 0)] },
+      { group: "Places", kinds: [kind(973, 141)] },
+      { group: "People and offices", kinds: [kind(2000, 5496), kind(292, 0)] },
+    ]);
+    expect(groups.map((g) => g.name)).toEqual(["People and offices", "Places", "Funds", "Councils"]);
+    expect(groups[0]).toMatchObject({ verified: 2292, waiting: 5496 });
+    expect(groups.map((g) => shareText(g.share))).toEqual(["29.4%", "87.3%", "100%", "–"]);
+  });
+
+  it("never rounds the verified share up to 100% while a value waits", () => {
+    expect(shareText(99.98)).toBe("99.9%");
+    expect(shareText(100)).toBe("100%");
+    expect(shareText(41.26)).toBe("41.3%");
+    expect(shareText(null)).toBe("–");
   });
 
   it("offers the person's own states and Kerala", () => {
