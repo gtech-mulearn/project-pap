@@ -142,8 +142,9 @@ export const listWorks = cache(async (placeId: string) => {
 });
 
 /** One page of works; `fy` is the first year of the financial year. `meta.totals` counts every matching work. */
-export const getWorksPage = cache((place: string | undefined, department: string | undefined, fy: string | undefined, limit: number, offset: number) =>
-  apiGetEnvelope<Work[]>("/works", { place, department, fy, limit, offset }),
+export const getWorksPage = cache(
+  (place: string | undefined, department: string | undefined, fy: string | undefined, status: string | undefined, limit: number, offset: number) =>
+    apiGetEnvelope<Work[]>("/works", { place, department, fy, status, limit, offset }),
 );
 
 export const listDepartments = cache(() => apiGet<WorkDepartment[]>("/works/departments"));
