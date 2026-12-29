@@ -51,7 +51,7 @@ const PAGES: PageType[] = [
   { path: "/mp/hibi-eden", heading: MP },
   { path: "/mp/hibi-eden/manifesto", heading: MP },
   { path: "/mp/hibi-eden/projects", heading: MP },
-  { path: "/mp/hibi-eden/funds", heading: MP },
+  { path: "/mp/hibi-eden/funds", heading: MP, source: "record" },
   { path: "/mayor/minimol-v-k", heading: { en: "Test Mayor (synthetic)", ml: "പരീക്ഷണ മേയർ (സാങ്കൽപ്പികം)" }, known: [CONTRAST] },
   { path: "/member/pap-person:synthetic-seena", heading: { en: "Seena (synthetic)", ml: "സീന (സാങ്കൽപ്പികം)" }, known: [CONTRAST] },
   { path: "/member/seena", heading: { en: "Which person?", ml: "ഏത് വ്യക്തി?" } }, // a name two people share

@@ -254,6 +254,15 @@ export function coverageText(coverage: CoverageEntry[] | undefined, datasets: st
   return (entry && liveCopy.coverage[entry.state]) || fallback;
 }
 
+/** The coverage register's datasets about a place's fund amounts. */
+export const FUND_DATASETS = ["fund_totals", "fund_schemes"];
+
+/** The register's reason for a gap ("Requested by RTI"), or null when it gives none beyond "Not added yet". */
+export function coverageReason(coverage: CoverageEntry[] | undefined, datasets: string[]): Localized | null {
+  const entry = coverage?.find((c) => datasets.includes(c.dataset) && !["available", "not_added_yet"].includes(c.state));
+  return (entry && liveCopy.coverage[entry.state]) ?? null;
+}
+
 /**
  * The published manifestos a person stood on: GET /people/{id} `manifestos`, which names their own, their party's and
  * their front's (`via`; a front's is matched only there, as front membership is not public). An older answer without

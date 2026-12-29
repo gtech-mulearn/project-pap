@@ -67,5 +67,5 @@ export type DeclarationViewProps = { lang: Lang; person: LivePerson; declaration
 export type ManifestoViewProps = { lang: Lang; manifesto: LiveManifesto };
 export type PromiseViewProps = { lang: Lang; entry: LivePromise };
 export type ProjectViewProps = { lang: Lang; project: LiveProject };
-export type FundsViewProps = { lang: Lang; funds: LiveFunds; year: string | undefined };
+export type FundsViewProps = { lang: Lang; funds: LiveFunds; year: string | undefined; scheme: string | undefined };
 export type SourceViewProps = { lang: Lang; record: LiveSourceRecord; usedOn: string | null };

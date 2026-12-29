@@ -9,6 +9,7 @@ const fund = (year: number, allocatedPaise: number | null, sanctionedPaise: numb
   allocatedPaise,
   sanctionedPaise,
   releasedPaise: null,
+  amounts: [],
 });
 
 describe("fund summary", () => {
@@ -49,6 +50,7 @@ const mplads = (id: string, year: number, asOf: string, allocatedPaise: number, 
   allocatedPaise,
   sanctionedPaise: null,
   releasedPaise: null,
+  amounts: [],
   asOf,
   isLatest,
 });
