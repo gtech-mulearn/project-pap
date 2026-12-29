@@ -6,7 +6,7 @@ PAP is an open, neutral record of who represents every place in India, what they
 
 | | |
 |---|---|
-| **Dev server** | `https://pap-api.devwithpranav.in` (shared test data; not the final site) |
+| **Dev server** | `https://api.example.org` (shared test data; not the final site) |
 | **Public API** | `/api/v1/` (read-only, no key, JSON) |
 | **Staff API** | `/staff/v1/` (sign-in required) |
 | **Health checks** | `/health/`, `/health/ready/` |
@@ -126,17 +126,17 @@ Every change to this API, newest first. **Breaking** marks a change that can bre
 
 ```bash
 # Who represents the Kalamassery Assembly seat?
-curl "https://pap-api.devwithpranav.in/api/v1/places/ocd-division/country:in/state:kl/delimitation:2008/ac:77/representatives"
+curl "https://api.example.org/api/v1/places/ocd-division/country:in/state:kl/delimitation:2008/ac:77/representatives"
 
 # Search by name
-curl "https://pap-api.devwithpranav.in/api/v1/search?q=kalam"
+curl "https://api.example.org/api/v1/search?q=kalam"
 
 # Every ward of Kalamassery Municipality, with its member
-curl "https://pap-api.devwithpranav.in/api/v1/places/ocd-division/country:in/state:kl/mty:252224/wards"
+curl "https://api.example.org/api/v1/places/ocd-division/country:in/state:kl/mty:252224/wards"
 ```
 
 ```js
-const res = await fetch("https://pap-api.devwithpranav.in/api/v1/search?q=kalam");
+const res = await fetch("https://api.example.org/api/v1/search?q=kalam");
 const body = await res.json();
 if (body.has_error) {
   console.error(body.error.code, body.error.message);
@@ -149,16 +149,16 @@ if (body.has_error) {
 
 ```bash
 # 1. Sign in (the answer sets the refresh cookie and returns an access token)
-curl -c cookies.txt -X POST "https://pap-api.devwithpranav.in/staff/v1/auth/login" \
+curl -c cookies.txt -X POST "https://api.example.org/staff/v1/auth/login" \
   -H "Content-Type: application/json" \
   -d '{"login": "your.name", "password": "your password"}'
 
 # 2. Call the staff API with the access token
-curl "https://pap-api.devwithpranav.in/staff/v1/kinds" \
+curl "https://api.example.org/staff/v1/kinds" \
   -H "Authorization: Bearer <access token>"
 
 # 3. Get a new access token when it expires (every 10 minutes)
-curl -b cookies.txt -c cookies.txt -X POST "https://pap-api.devwithpranav.in/staff/v1/auth/refresh"
+curl -b cookies.txt -c cookies.txt -X POST "https://api.example.org/staff/v1/auth/refresh"
 ```
 
 A new account must change its password, and admins and editors must also set up two-step sign-in (2FA), before anything else works. [Section 26](#26-signing-in) walks through every step.
@@ -167,12 +167,12 @@ A new account must change its password, and admins and editors must also set up 
 
 | Environment | Base URL | Notes |
 |---|---|---|
-| Dev | `https://pap-api.devwithpranav.in` | Shared test data. Staff sign-in, edits and uploads are on. |
+| Dev | `https://api.example.org` | Shared test data. Staff sign-in, edits and uploads are on. |
 | Dev media (portraits) | `https://pap-media.devwithpranav.in` | Image links in `photo` fields point here. |
 | Local | `http://localhost:8000` | `docker compose up`; see the README. |
 | Production | not live yet | Go-live is planned for 10 January 2027. |
 
-All paths in this document are relative to the base URL. For example, `GET /api/v1/places` on dev is `https://pap-api.devwithpranav.in/api/v1/places`.
+All paths in this document are relative to the base URL. For example, `GET /api/v1/places` on dev is `https://api.example.org/api/v1/places`.
 
 ## 3. The answer envelope
 
@@ -789,7 +789,7 @@ Two probes for load balancers and uptime monitors. They are never cached.
 Liveness: the API process answers. It does not touch the database, so a database outage does not restart healthy containers.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/health/"
+curl "https://api.example.org/health/"
 ```
 
 Response `200`:
@@ -822,7 +822,7 @@ Cache-Control: no-store
 Readiness: the API's database answers. When it does not, the answer is `503 unavailable` with `details.checks` showing which part failed.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/health/ready/"
+curl "https://api.example.org/health/ready/"
 ```
 
 Response `200`:
@@ -874,7 +874,7 @@ Lists places. **Paged.**
 Order: place type, then seat or ward number, then English name. Each item is a card: `head` is the current head (MP, MLA, president, mayor or ward member) for list cards, and `local_body_count` and `ward_count` are counts for seats.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/places?limit=3"
+curl "https://api.example.org/api/v1/places?limit=3"
 ```
 
 Response `200`:
@@ -960,9 +960,9 @@ etag: "363a34a61fc24200db10a01f83d74291"
 Filter examples:
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/places?type=assembly_constituency&limit=2"
-curl "https://pap-api.devwithpranav.in/api/v1/places?parent=ocd-division%2Fcountry%3Ain%2Fstate%3Akl%2Fdelimitation%3A2008%2Fpc%3A12&limit=3"
-curl "https://pap-api.devwithpranav.in/api/v1/places?q=kalam&limit=3"
+curl "https://api.example.org/api/v1/places?type=assembly_constituency&limit=2"
+curl "https://api.example.org/api/v1/places?parent=ocd-division%2Fcountry%3Ain%2Fstate%3Akl%2Fdelimitation%3A2008%2Fpc%3A12&limit=3"
+curl "https://api.example.org/api/v1/places?q=kalam&limit=3"
 ```
 
 ### `GET /api/v1/places/{id}`
@@ -984,7 +984,7 @@ The page of one place. `{id}` is the place ID as it is, with its slashes.
 An Assembly seat:
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/places/ocd-division/country:in/state:kl/delimitation:2008/ac:77"
+curl "https://api.example.org/api/v1/places/ocd-division/country:in/state:kl/delimitation:2008/ac:77"
 ```
 
 Response `200`:
@@ -1199,7 +1199,7 @@ Who represents a place: the "who represents you" strip. **Not paged.**
 For a ward, the strip includes the ward member, the local body's head, the MLA and the MP whose seats overlap it.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/places/ocd-division/country:in/state:kl/delimitation:2008/ac:77/representatives"
+curl "https://api.example.org/api/v1/places/ocd-division/country:in/state:kl/delimitation:2008/ac:77/representatives"
 ```
 
 Response `200`:
@@ -1345,7 +1345,7 @@ etag: "647c075e7c6f0955c764631224fee4a9"
 A local body's ward grid: every ward with its current member and party. **Not paged.** Any place other than a local body answers `400`.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/places/ocd-division/country:in/state:kl/mty:252224/wards"
+curl "https://api.example.org/api/v1/places/ocd-division/country:in/state:kl/mty:252224/wards"
 ```
 
 Response `200`:
@@ -1413,7 +1413,7 @@ etag: "dc84c8a142c02de8b6f52d0e60a978ab"
 Seats per party in a local body's current council, counted from its ward members. `party.id` is `null` with `independent: true` for independents. `majority_needed` is half the seats plus one. Before any council is loaded, every key is `null` and `parties` is empty.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/places/ocd-division/country:in/state:kl/mty:252224/composition"
+curl "https://api.example.org/api/v1/places/ocd-division/country:in/state:kl/mty:252224/composition"
 ```
 
 Response `200`:
@@ -1469,7 +1469,7 @@ etag: "87e83c1d51fe7cd66925b24e9a4de2c6"
 A seat's past and present members, newest term first. For a local body, the council terms that are loaded (term keys only). **Not paged.**
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/places/ocd-division/country:in/state:kl/delimitation:2008/ac:77/terms"
+curl "https://api.example.org/api/v1/places/ocd-division/country:in/state:kl/delimitation:2008/ac:77/terms"
 ```
 
 Response `200`:
@@ -1571,7 +1571,7 @@ etag: "af982984600831b0a53ad91016037c44"
 Every contest held for this seat, newest first, with full results. Same items as [`GET /api/v1/contests`](#get-apiv1contests). **Not paged.**
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/places/ocd-division/country:in/state:kl/delimitation:2008/ac:77/elections"
+curl "https://api.example.org/api/v1/places/ocd-division/country:in/state:kl/delimitation:2008/ac:77/elections"
 ```
 
 Response `200`:
@@ -2082,7 +2082,7 @@ The directory of people in office: one row per **holding** (a person in one offi
 Order: level (MP, MLA, head, ward member), then local body or place name, ward number, person name. Without `year` or `tenure`, only current holders are listed.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/people?limit=2"
+curl "https://api.example.org/api/v1/people?limit=2"
 ```
 
 Response `200`:
@@ -2234,9 +2234,9 @@ etag: "056658227fbacd0df2c6bc78e0d3b242"
 Examples:
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/people?level=mla&limit=2"
-curl "https://pap-api.devwithpranav.in/api/v1/people?level=mla&tenure=2016-2021&limit=2"
-curl "https://pap-api.devwithpranav.in/api/v1/people?party=independent"
+curl "https://api.example.org/api/v1/people?level=mla&limit=2"
+curl "https://api.example.org/api/v1/people?level=mla&tenure=2016-2021&limit=2"
+curl "https://api.example.org/api/v1/people?party=independent"
 ```
 
 ### `GET /api/v1/people/{id}`
@@ -2257,7 +2257,7 @@ One person's page.
 > **Note on merged people:** if `{id}` was merged into another person, the answer is the kept person, and their `id` differs from the one you asked for. Redirect the page to the new `id`.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/people/pap-person:01a241c1-c8d6-7176-994d-312a76fc8a08"
+curl "https://api.example.org/api/v1/people/pap-person:01a241c1-c8d6-7176-994d-312a76fc8a08"
 ```
 
 Response `200`:
@@ -2693,7 +2693,7 @@ An affidavit is the declaration a candidate files with the Election Commission (
 A person's affidavits, newest first, as summaries. `person` is required (`400` without it). **Not paged.**
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/affidavits?person=pap-person%3A01a241c1-c8d6-7176-994d-312a76fc8a08"
+curl "https://api.example.org/api/v1/affidavits?person=pap-person%3A01a241c1-c8d6-7176-994d-312a76fc8a08"
 ```
 
 Response `200`:
@@ -2805,7 +2805,7 @@ The full declaration: personal details, education, occupation, assets, liabiliti
 | `person`, `party`, `seat`, `election`, `source` | What it belongs to and the document it comes from. |
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/affidavits/pap-affidavit:eci/in/2024-04/pc-general%23ocd-division/country:in/state:kl/delimitation:2008/pc:12%23pap-person:01a241c1-c8d6-7176-994d-312a76fc8a08%40undated"
+curl "https://api.example.org/api/v1/affidavits/pap-affidavit:eci/in/2024-04/pc-general%23ocd-division/country:in/state:kl/delimitation:2008/pc:12%23pap-person:01a241c1-c8d6-7176-994d-312a76fc8a08%40undated"
 ```
 
 Response `200`:
@@ -3111,7 +3111,7 @@ Every party with its seat counts. An extra row with `id: null` counts independen
 | `place` | Count seats only inside this place. |
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/parties"
+curl "https://api.example.org/api/v1/parties"
 ```
 
 Response `200`:
@@ -3171,7 +3171,7 @@ One party: its seats, and its current MPs, MLAs and local body heads in `represe
 | `place`, `year`, `tenure`, `election_type` | Narrow the `representatives`. |
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/parties/pap-party:in/aaap"
+curl "https://api.example.org/api/v1/parties/pap-party:in/aaap"
 ```
 
 Response `200`:
@@ -3237,7 +3237,7 @@ Every election we hold results for, newest first. **Not paged.**
 | `election_type` | `assembly`, `lok_sabha` or `local_body`. |
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/elections"
+curl "https://api.example.org/api/v1/elections"
 ```
 
 Response `200`:
@@ -3291,7 +3291,7 @@ etag: "4038943e70c841001aba6c5398a239fa"
 One election with all its contests.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/elections/pap-election:eci/kl/2026-04/ac-general"
+curl "https://api.example.org/api/v1/elections/pap-election:eci/kl/2026-04/ac-general"
 ```
 
 Response `200`:
@@ -3470,7 +3470,7 @@ Contests with their totals. **Not paged.**
 | `year`, `tenure`, `election_type` | As for elections. |
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/contests?place=ocd-division%2Fcountry%3Ain%2Fstate%3Akl%2Fdelimitation%3A2008%2Fac%3A77"
+curl "https://api.example.org/api/v1/contests?place=ocd-division%2Fcountry%3Ain%2Fstate%3Akl%2Fdelimitation%3A2008%2Fac%3A77"
 ```
 
 Response `200`:
@@ -3977,7 +3977,7 @@ One contest with every candidate.
 | `candidates` | Every candidate, in result order, with person, party, votes, vote share and whether they won. |
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/contests/pap-contest:eci/kl/2026-04/ac-general%23ocd-division/country:in/state:kl/delimitation:2008/ac:77"
+curl "https://api.example.org/api/v1/contests/pap-contest:eci/kl/2026-04/ac-general%23ocd-division/country:in/state:kl/delimitation:2008/ac:77"
 ```
 
 Response `200`:
@@ -4250,7 +4250,7 @@ Manifestos, with each one's promise count and counts per computed status. Issuer
 | `limit`, `offset` | Paging. |
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/manifestos"
+curl "https://api.example.org/api/v1/manifestos"
 ```
 
 Response `200`:
@@ -4355,7 +4355,7 @@ etag: "4b7f06a5992343c2b7d5ed2c90a193ca"
 One manifesto: details, source, and its promises counted per topic. List its promises with `GET /api/v1/promises?manifesto={id}`. Manifesto IDs contain `#`; encode the whole ID.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/manifestos/pap-manifesto:eci/in/2019-04/pc-general%23pap-party:in/inc%40en"
+curl "https://api.example.org/api/v1/manifestos/pap-manifesto:eci/in/2019-04/pc-general%23pap-party:in/inc%40en"
 ```
 
 Response `200`:
@@ -4517,7 +4517,7 @@ Promises with their computed status. **Paged.**
 `meta.status_counts` counts every status **before** the `status` filter, so status tabs can show their numbers.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/promises?limit=2"
+curl "https://api.example.org/api/v1/promises?limit=2"
 ```
 
 Response `200`:
@@ -4628,7 +4628,7 @@ One promise with its evidence, linked works, timeline, places and the government
 A real promise from the dev server (its evidence is not loaded yet):
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/promises/pap-promise:eci/in/2019-04/pc-general%23pap-party:in/inc%40en%231"
+curl "https://api.example.org/api/v1/promises/pap-promise:eci/in/2019-04/pc-general%23pap-party:in/inc%40en%231"
 ```
 
 Response `200`:
@@ -4817,7 +4817,7 @@ Works with their money and computed status. **Paged.**
 `meta.totals.sanctioned_paise` is the sum of sanctioned amounts of every matching work (not just this page). It is `null` when any amount is unknown.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/works?limit=2"
+curl "https://api.example.org/api/v1/works?limit=2"
 ```
 
 Response `200`:
@@ -4936,7 +4936,7 @@ One work: money, status, places, fund, the paper trail of money events, linked p
 A real work from the dev server:
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/works/pap-work:kl/mplads/ws-mp353-2024-2025-145306"
+curl "https://api.example.org/api/v1/works/pap-work:kl/mplads/ws-mp353-2024-2025-145306"
 ```
 
 Response `200`:
@@ -5227,7 +5227,7 @@ A seat's or local body's **fund positions** (allocated, sanctioned, released and
 | `fy` | Only one financial year: `2025` or `2025-26`. |
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/funds?place=ocd-division%2Fcountry%3Ain%2Fstate%3Akl%2Fdelimitation%3A2008%2Fpc%3A12"
+curl "https://api.example.org/api/v1/funds?place=ocd-division%2Fcountry%3Ain%2Fstate%3Akl%2Fdelimitation%3A2008%2Fpc%3A12"
 ```
 
 Response `200`:
@@ -5296,7 +5296,7 @@ etag: "c415553ea6647f1c5054d96fe4ec0216"
 A local body's loans and its outstanding debt. `place` is required.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/loans?place=ocd-division%2Fcountry%3Ain%2Fstate%3Akl%2Fmty%3A252224"
+curl "https://api.example.org/api/v1/loans?place=ocd-division%2Fcountry%3Ain%2Fstate%3Akl%2Fmty%3A252224"
 ```
 
 Response `200`:
@@ -5477,7 +5477,7 @@ Each result has `type`, `subtype` (for example the place type), `id`, `name`, `s
 > **Note:** search result pages must not be indexed by search engines (`noindex`).
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/search?q=kalam&limit=5"
+curl "https://api.example.org/api/v1/search?q=kalam&limit=5"
 ```
 
 Response `200`:
@@ -5549,7 +5549,7 @@ Every published value recorded on or after a date, **oldest first**. Use it to b
 Each item: the record `id` and `type`, the `field`, `old_value` and `new_value`, the `claim_id`, the correction `reason` (or `null`), `valid_from`, `changed_at`, and the `source`. A corrected value shows its old value only if the old value was public too.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/changes?since=2026-12-01&limit=2"
+curl "https://api.example.org/api/v1/changes?since=2026-12-01&limit=2"
 ```
 
 Response `200`:
@@ -5612,7 +5612,7 @@ etag: "dcdc05f9956dca4535b798218502dedd"
 A one-call summary of a place: who represents it by party and level (`representation`), people in office, works by status, promises by topic, and coverage. `place` is required.
 
 ```bash
-curl "https://pap-api.devwithpranav.in/api/v1/overview?place=ocd-division%2Fcountry%3Ain%2Fstate%3Akl%2Fdelimitation%3A2008%2Fpc%3A12"
+curl "https://api.example.org/api/v1/overview?place=ocd-division%2Fcountry%3Ain%2Fstate%3Akl%2Fdelimitation%3A2008%2Fpc%3A12"
 ```
 
 Response `200`:
@@ -11917,7 +11917,7 @@ Can be added here: yes.
 A small wrapper that keeps the access token in memory, refreshes it once on `401`, shares one refresh between parallel calls, and sends people to the right screen.
 
 ```ts
-const BASE = "https://pap-api.devwithpranav.in";
+const BASE = "https://api.example.org";
 
 let access: string | null = null;              // in memory only
 let refreshing: Promise<boolean> | null = null;  // one refresh at a time
