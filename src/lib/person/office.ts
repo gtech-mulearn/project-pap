@@ -44,8 +44,21 @@ export function localBodyCaption(lang: Lang, level: LocalHead, body: string) {
   return t(lang, "person.local_body_rung", { kind, place: body.slice(0, -kind.length - 1) });
 }
 
-/** One office's own dates: "Since 18 May 2026", or its term when the day it started is not known. */
-export function officeDates(lang: Lang, { start, term }: CurrentOffice): string | null {
-  if (start) return t(lang, "person.since", { from: formatDate(start, lang) });
-  return term && t(lang, "person.term", term);
+/** A full, real ISO date ("2024-06-04"): a year alone, text that is no date, or 31 February has no day to show. */
+const isFullDate = (date: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().startsWith(date);
+
+/**
+ * The dates of an office held now: "Term 2025 to 2030" when the API sends the end year (councils), else "Since 18 May
+ * 2026", or "From 2026" when the day it started is not known. An end year is never worked out.
+ */
+export function officeDates(lang: Lang, { start, term }: Pick<CurrentOffice, "start" | "term">): string | null {
+  if (term?.end) return t(lang, "person.term", { start: term.start, end: term.end });
+  if (start && isFullDate(start)) return t(lang, "person.since", { from: formatDate(start, lang) });
+  return term && t(lang, "person.from_year", { start: term.start });
+}
+
+/** The years of a past office: "2019 to 2024", or one year when it ended in the same year or the API sends no end. */
+export function pastOfficeYears(lang: Lang, term: CurrentOffice["term"]): string | null {
+  return term && (term.end ? t(lang, "person.years", { start: term.start, end: term.end }) : term.start);
 }

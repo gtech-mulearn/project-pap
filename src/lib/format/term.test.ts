@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { termRange, TERM_LENGTH_YEARS } from "./term";
 
 describe("termRange", () => {
-  it("is a five-year term by default", () => {
+  it("keeps the five-year length for the API's people filter only", () => {
     expect(TERM_LENGTH_YEARS).toBe(5);
-    expect(termRange(2021)).toBe("2021–2026");
-    expect(termRange(2026)).toBe("2026–2031");
+  });
+
+  it("is one year when it began and ended in it", () => {
+    expect(termRange(2021, 2021)).toBe("2021");
   });
 
   it("uses the real end year when given", () => {
@@ -14,7 +16,7 @@ describe("termRange", () => {
   });
 
   it("joins the years with an en dash", () => {
-    expect(termRange(2019)).toContain("–");
-    expect(termRange(2019)).not.toContain("-");
+    expect(termRange(2019, 2024)).toContain("–");
+    expect(termRange(2019, 2024)).not.toContain("-");
   });
 });

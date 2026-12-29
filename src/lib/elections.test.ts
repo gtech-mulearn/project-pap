@@ -26,11 +26,16 @@ describe("peopleQuery / electionView", () => {
     expect(peopleQuery(findElection("assembly-2021")!)).toEqual({ electionType: "assembly", tenure: "2021-2026", term: "2021" });
   });
 
-  it("is 'now' without an election, else the election's kind with its term range", () => {
+  it("is 'now' without an election, else the election's kind and year, with no worked-out end year to show", () => {
     expect(electionView(null)).toEqual({ kind: "now" });
     const view = electionView(findElection("assembly-2026"));
     expect(view.kind).toBe("assembly");
-    if (view.kind !== "now") expect(view.range).toBe("2026–2031");
+    expect(view).toEqual({
+      kind: "assembly",
+      key: "assembly-2026",
+      year: 2026,
+      query: { electionType: "assembly", tenure: "2026-2031", term: "2026" },
+    });
   });
 });
 

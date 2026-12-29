@@ -17,7 +17,8 @@ describe("PositionSection", () => {
     render(<PositionSection lang="en" person={{ ...ministerFixture, mp: null, localBodyCount: null }} />);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["MLA, Kalamassery", "Minister, Keralam"]);
     const mla = within(screen.getByRole("region", { name: "MLA, Kalamassery" }));
-    expect(mla.getByText("Since 5 May 2026")).toBeTruthy();
+    // The page header shows this office's date, so its card does not repeat it.
+    expect(mla.queryByText(/Since/)).toBeNull();
     expect(mla.queryByText(/Fisheries/)).toBeNull();
     const minister = within(screen.getByRole("region", { name: "Minister, Keralam" }));
     expect(minister.getByText("Minister for Fisheries, Harbour Engineering and Social Justice")).toBeTruthy();

@@ -54,9 +54,32 @@ describe("loadBrowsePage", () => {
     expect(browse.rows[0]).toMatchObject({
       former: true,
       source: "7b3f1e43a0d7",
-      person: { href: "/candidate/pap-person:1", role: { en: "MP, Ernakulam · Term 2019–2024" } },
+      person: { href: "/candidate/pap-person:1", role: { en: "MP, Ernakulam · 2019" } },
     });
     expect(browseHref(browse, 2)).toBe("/browse?category=people&place=ernakulam-lok-sabha&party=inc&year=2019&page=2");
+  });
+
+  // Dates as GET /people sends them: an end year is shown only when the API sends one (#59).
+  it.each([
+    ["held now", { term: "2024", start: "2024-06-04", now: true }, "Since 4 Jun 2024", "4 ജൂൺ 2024 മുതൽ"],
+    ["held now, start date missing", { term: "2024", now: true }, "From 2024", "2024 മുതൽ"],
+    ["past", { term: "2019", start: "2019-05-25", end: "2024-06-05" }, "2019 to 2024", "2019 മുതൽ 2024 വരെ"],
+    ["past, ended in the year it began", { term: "2021", start: "2021-05-03", end: "2021-12-22" }, "2021", "2021"],
+    ["a council's term, from the API", { term: "2025-2030", start: "2025-12-21", now: true }, "Term 2025 to 2030", "കാലാവധി 2025 മുതൽ 2030 വരെ"],
+  ])("shows the term of an office %s", async (_, row: { term: string; start?: string; end?: string; now?: boolean }, en, ml) => {
+    const start_on = row.start ? { value: row.start, source: "abc123def456", verified: true } : null;
+    const person = { ...holder, term: row.term, start_on, end_on: row.end ?? null, is_current: row.now ?? false };
+    vi.mocked(services.getPeoplePage).mockResolvedValue({ data: [person], meta: { lang: "en", total: 1 } } as never);
+    const [first] = (await loadBrowsePage({})).rows;
+    if (!("person" in first)) throw new Error("not a person row");
+    expect(first.person.role.en.split(" · ").slice(1)).toEqual([en]);
+    expect(first.person.role.ml.split(" · ").slice(1)).toEqual([ml]);
+    expect(first.former).toBe(!row.now);
+  });
+
+  it("shows no term when the API sends none", async () => {
+    vi.mocked(services.getPeoplePage).mockResolvedValue({ data: [{ ...holder, term: null }], meta: { lang: "en", total: 1 } } as never);
+    expect((await loadBrowsePage({})).rows[0]).toMatchObject({ person: { role: { en: "MP, Ernakulam" } } });
   });
 
   it("drops a filter value that is not an option, and a page that is not a number", async () => {

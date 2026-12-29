@@ -11,8 +11,8 @@ import type { OfficeCardProps } from "./people.types";
  * Figma div.office.pop (13a, 14a, 15, 15a, 15c): the office's title, how it is filled, and what it does. The thullal
  * dancer stands on its top edge. Duties come from the catalog: they are the same for every holder of the office.
  */
-export function OfficeCard({ lang, id, title, body, duties = [], office, glyph, className }: OfficeCardProps) {
-  const dates = office && officeDates(lang, office);
+export function OfficeCard({ lang, id, title, body, duties = [], office, showDates = true, glyph, className }: OfficeCardProps) {
+  const dates = office && showDates && officeDates(lang, office);
   return (
     <Card asChild className={cn("relative bg-glance p-5.5", className)}>
       <section aria-labelledby={id}>

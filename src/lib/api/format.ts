@@ -1,5 +1,5 @@
 import type { Lang, Localized } from "@/lib/i18n";
-import { termRange, TERM_LENGTH_YEARS } from "@/lib/format/term";
+import { termRange } from "@/lib/format/term";
 import type { Fact, LangMap } from "./types";
 
 /**
@@ -14,11 +14,11 @@ function yearOf(date: string | null | undefined): number | null {
 }
 
 /**
- * A term as a range ("2024–2029"), from the API's `term`: "2024" (Assembly / Lok Sabha: the election year, plus
- * TERM_LENGTH_YEARS) or "2025-2030" / "2025–2030" (councils). `startOn` / `endOn` (ISO dates, already read from their
- * facts by the adapter), when given, set the first / last year instead: a by-election winner stored as term "2021"
- * from 2022-06-03 → "2022–2026"; a term ended early → its real end year. null when there is no term.
- * No date is guessed beyond the term-length rule.
+ * A term's years, from the API's `term`: "2024" (Assembly / Lok Sabha: the election year) or "2025-2030" /
+ * "2025–2030" (councils). `startOn` / `endOn` (ISO dates, already read from their facts by the adapter), when given,
+ * set the first / last year instead: a by-election winner stored as term "2021", 2022-06-03 to 2026-05-06 →
+ * "2022–2026". Without an end year from the API, the first year only ("2024"): an end is never worked out.
+ * null when there is no term.
  */
 export function officeTermRange(
   term: string | null | undefined,
@@ -28,8 +28,9 @@ export function officeTermRange(
   const m = term?.trim().match(/^(\d{4})(?:\s*[-–]\s*(\d{4}))?$/);
   if (!m) return null;
   const termStart = Number(m[1]);
-  const termEnd = m[2] ? Number(m[2]) : termStart + TERM_LENGTH_YEARS;
-  return termRange(yearOf(startOn) ?? termStart, yearOf(endOn) ?? termEnd);
+  const start = yearOf(startOn) ?? termStart;
+  const end = yearOf(endOn) ?? (m[2] ? Number(m[2]) : null);
+  return end === null ? String(start) : termRange(start, end);
 }
 
 /** The value of a fact, or null when the fact is missing. */

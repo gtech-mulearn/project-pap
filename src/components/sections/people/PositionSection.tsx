@@ -15,7 +15,8 @@ const STATE_DUTIES = { chief_minister: "person.duty_chief_minister", minister: "
 
 /**
  * Figma 13a (MLA) and 14a (MP) div#tabp: what the office does, then the other offices for the same area.
- * A person with several current offices gets one card for each, the page's own first, with its dates and records.
+ * A person with several current offices gets one card for each, the page's own first, with its records
+ * and dates (the page's own dates are in the header).
  * The duties are the same for every MLA and every MP, so they come from the catalog, not the API.
  * On an MP's page Figma also shows one MLA of the seat; it is left out, as nothing says which of the MLAs to show.
  */
@@ -56,6 +57,7 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
         body={office.body || null}
         duties={office.duties}
         office={otherOffices.length > 0 ? main : undefined}
+        showDates={false}
         glyph="thullal1"
       />
       {otherOffices.map((other, i) => {

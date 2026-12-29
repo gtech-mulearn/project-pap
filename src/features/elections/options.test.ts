@@ -14,16 +14,21 @@ describe("electionFilterOptions", () => {
     });
   }
 
-  it("labels each election with its kind, year and term range", () => {
+  it("labels each election with its kind and year only, in both languages", () => {
     const en = electionFilterOptions("en");
     expect(en.map((o) => o.label)).toEqual([
       "Now (current representatives)",
-      "Assembly election 2026 · 2026–2031",
-      "Assembly election 2021 · 2021–2026",
-      "Lok Sabha election 2024 · 2024–2029",
-      "Lok Sabha election 2019 · 2019–2024",
+      "Assembly election 2026",
+      "Assembly election 2021",
+      "Lok Sabha election 2024",
+      "Lok Sabha election 2019",
     ]);
-    expect(electionFilterOptions("ml")[3].label).toBe("ലോക്സഭാ തിരഞ്ഞെടുപ്പ് 2024 · 2024–2029");
+    expect(electionFilterOptions("ml").slice(1).map((o) => o.label)).toEqual([
+      "നിയമസഭാ തിരഞ്ഞെടുപ്പ് 2026",
+      "നിയമസഭാ തിരഞ്ഞെടുപ്പ് 2021",
+      "ലോക്സഭാ തിരഞ്ഞെടുപ്പ് 2024",
+      "ലോക്സഭാ തിരഞ്ഞെടുപ്പ് 2019",
+    ]);
   });
 
   it("links through routes.browse: Now to /browse, an election to ?election=<key>", () => {
