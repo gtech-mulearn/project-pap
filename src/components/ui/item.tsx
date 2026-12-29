@@ -80,7 +80,7 @@ function ItemContent({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="item-title" className={cn("text-row-title", className)} {...props} />
+  return <div data-slot="item-title" className={cn("text-row-title wrap-anywhere", className)} {...props} />
 }
 
 function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
