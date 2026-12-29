@@ -92,7 +92,11 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
   {
     id: "accounts",
     title: "Staff accounts (admins)",
-    points: ["Add accounts, grant or take back roles, and see each account's history. Every change is previewed first; the last admin cannot be removed."],
+    points: [
+      "Click an account to see its roles, sign-in details and history, and to change them.",
+      "Add account gives you a temporary password, shown once. Hand it over privately; the person chooses their own at the first sign-in.",
+      "Every change is previewed first. You cannot deactivate your own account or remove your own admin role, and the last admin cannot be removed.",
+    ],
   },
 ];
 
