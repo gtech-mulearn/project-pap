@@ -8,11 +8,16 @@ const api = vi.hoisted(() => ({
   getWork: vi.fn(),
   getWorkRating: vi.fn(),
   placeIndex: vi.fn(),
+  findPlaceBySlug: vi.fn(),
+  getFunds: vi.fn(),
+  getLoans: vi.fn(),
 }));
 vi.mock("../services", async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock("./person", () => ({ loadPerson: async (id: string) => ({ id, slug: "hibi-eden", name: { en: "Hibi Eden", ml: "" }, parents: [], chain: [] }) }));
+vi.mock("./places", () => ({ loadPlace: async () => ({ kind: "corporation", place: {} }) }));
+vi.mock("./source", async (original) => ({ ...(await original<object>()), loadSourceRecord: async (hash: string) => ({ hash }) }));
 
-const { amountSource, loadManifesto, loadProject, loadPromise } = await import("./records");
+const { amountSource, loadFunds, loadManifesto, loadProject, loadPromise } = await import("./records");
 
 const manifesto = (id: string, via: "own" | "party" | "front", year: number) => ({
   id,
@@ -156,5 +161,37 @@ describe("a work's spent amount and steps (#101)", () => {
       ["Payment", "2026-03-11", 16595900, "63de0221cd6e", true],
       ["Completion reported", "2026-09-16", null, "efd6aaaf43ba", false],
     ]);
+  });
+});
+
+describe("the funds chart when a fund has several statements (#88)", () => {
+  const position = (year: number, asOf: string, paise: number, isLatest: boolean, source: string) => ({
+    id: `plan@${year}/${asOf}`,
+    financial_year_start: year,
+    as_of: asOf,
+    is_latest: isLatest,
+    fund: { id: "plan", group: null, name: { en: "Plan fund" } },
+    allocated_paise: { value: paise, source, source_url: null, claim_id: "c", verified: true },
+    sanctioned_paise: null,
+    released_paise: null,
+    spent_paise: null,
+  });
+
+  it("draws one bar per fund and year, and cites only the statements it draws", async () => {
+    api.findPlaceBySlug.mockResolvedValue({ id: "mcorp:252220" });
+    api.getLoans.mockResolvedValue({ loans: [], debt: null });
+    api.getFunds.mockResolvedValue({
+      positions: [
+        position(2026, "2026-12-12", 200, true, "aaaaaaaaaaaa"),
+        position(2026, "2026-12-04", 100, false, "bbbbbbbbbbbb"),
+        position(2025, "2025-12-04", 400, true, "cccccccccccc"),
+      ],
+    });
+    const funds = await loadFunds("kochi-corporation");
+    expect(funds?.years.map((y) => [y.key, y.bars.map((b) => b.paise)])).toEqual([
+      ["2025-26", [400]],
+      ["2026-27", [200]],
+    ]);
+    expect(funds?.sources).toEqual([{ hash: "aaaaaaaaaaaa" }, { hash: "cccccccccccc" }]);
   });
 });

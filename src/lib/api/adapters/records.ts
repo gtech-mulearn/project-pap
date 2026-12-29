@@ -512,7 +512,8 @@ export async function loadFunds(slug: string): Promise<LiveFunds | null> {
 
   const byYear = new Map<number, FundBar[]>();
   const facts: (Fact<unknown> | null)[] = [];
-  for (const p of funds.positions) {
+  // One bar per fund and year: a statement a newer one replaced is history, not another amount.
+  for (const p of funds.positions.filter((x) => x.is_latest)) {
     const [fact, verb] = p.released_paise
       ? [p.released_paise, liveCopy.records.received]
       : p.sanctioned_paise
