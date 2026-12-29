@@ -187,7 +187,7 @@ Desktop 1440 · Places frames after 04 Ernakulam, from the PAP API (`loadPlace`,
 
 ## PAP API integration (4 Dec 2026) — 🟡 built, awaiting review
 
-Pages read the PAP public API v1 (`https://pap-api.devwithpranav.in/api/v1`, override with `PAP_API_BASE_URL`). **Server-side only:** the API sends no CORS headers, so browser requests would be blocked.
+Pages read the PAP public API v1 (its URL is set in `PAP_API_BASE_URL`, required; see `.env.example`). **Server-side only:** the API sends no CORS headers, so browser requests would be blocked.
 
 | Layer | File |
 |---|---|
