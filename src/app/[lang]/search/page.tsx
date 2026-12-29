@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PlaceError } from "@/components/sections/places";
 import { SearchResultsView } from "@/components/sections/search";
-import type { SearchRecord } from "@/data/search";
 import { loadSearch, MIN_QUERY_LENGTH } from "@/lib/api/adapters/search";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { searchHref } from "@/lib/routes";
@@ -37,9 +36,9 @@ export default async function SearchPage({ params, searchParams }: { params: Par
   if (!query) redirect(localePath(lang, "/"));
 
   const tooShort = query.length < MIN_QUERY_LENGTH;
-  let results: SearchRecord[];
+  let found: Awaited<ReturnType<typeof loadSearch>>;
   try {
-    results = await loadSearch(query);
+    found = await loadSearch(query);
   } catch (error) {
     return <PlaceError lang={lang} error={error} retryHref={localePath(lang, searchHref(query))} />;
   }
@@ -47,7 +46,7 @@ export default async function SearchPage({ params, searchParams }: { params: Par
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
       {/* key: a new search starts over (the box holds the new query, the "All" chip is selected). */}
-      <SearchResultsView key={query} lang={lang} query={query} results={results} tooShort={tooShort} />
+      <SearchResultsView key={query} lang={lang} query={query} results={found.results} counts={found.counts} tooShort={tooShort} />
     </main>
   );
 }

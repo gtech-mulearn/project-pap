@@ -217,8 +217,11 @@ export const listElections = cache(() => apiGet<{ id: string; year: number }[]>(
 
 // ---- Search and source records (docs §13, §14)
 
-/** Search needs at least 2 characters (the API answers 400 otherwise). Limit 1–100. */
-export const search = cache((q: string, limit = 50) => apiGet<SearchHit[]>("/search", { q, limit }));
+/**
+ * Search needs at least 2 characters (the API answers 400 otherwise). Limit 1–100, shared between the kinds;
+ * `meta.counts` has every match of each kind.
+ */
+export const search = cache((q: string, limit = 50) => apiGetEnvelope<SearchHit[]>("/search", { q, limit }));
 
 /** A source record and how many records cite it (`used_by` is paged; `citedBy` is its meta.total). null = 404. */
 export const getSourceRecord = cache(async (hash12: string) => {

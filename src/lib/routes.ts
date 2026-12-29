@@ -63,6 +63,7 @@ export const routes = {
   manifesto: (person: string) => `/candidate/${person}/manifesto`, // 14 Manifesto
   // API IDs hold "/" and "#" (pap-promise:eci/…#…@en#1, pap-work:kl/mplads/…): encoded, or the path breaks at them.
   promise: (person: string, slug: string) => `/candidate/${person}/manifesto/${encodeURIComponent(slug)}`, // 15 Promise
+  promiseById: (id: string) => `/promise/${encodeURIComponent(id)}`, // The same page without a person: a party's or front's promise (#136)
   personFunds: (slug: string, year?: FundYear) =>
     year ? `/candidate/${slug}/funds?year=${year}` : `/candidate/${slug}/funds`, // 18 MLA funds, 24 MP fund (?year= picks the tab)
   party: (slug: string) => `/party/${slug}`, // Party or front page (same template for every party, rule 9)

@@ -64,6 +64,7 @@ describe("recordPageKey", () => {
     expect(recordPageKey("/mla/v-e-abdul-gafoor")).toEqual({ kind: "person", key: "v-e-abdul-gafoor" });
     expect(recordPageKey("/party/inc")).toEqual({ kind: "party", key: "inc" });
     expect(recordPageKey("/ml/party/con-s")).toEqual({ kind: "party", key: "con-s" });
+    expect(recordPageKey("/ml/promise/pap-promise%3Aeci%2Fkl%23pap-front%3Ain%2Fudf%40ml%23873")).toEqual({ kind: "promise", key: "pap-promise:eci/kl#pap-front:in/udf@ml#873" });
     expect(recordPageKey("/ml/mp/hibi-eden/projects")).toEqual({ kind: "person", key: "hibi-eden" });
     expect(recordPageKey("/en/councillor/siji-gireesh/")).toEqual({ kind: "person", key: "siji-gireesh" });
     expect(recordPageKey("/member/pap-person%3A01a241c1")).toEqual({ kind: "person", key: "pap-person:01a241c1" });

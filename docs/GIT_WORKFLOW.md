@@ -43,6 +43,7 @@ Of the 82 fixtures, 49 are dev API answers saved in December 2026, without portr
 | `/people/seena-teacher` | A made-up councillor whose slug nobody shares |
 | `/people/test-councillor-synthetic` | A made-up councillor for Kalamassery municipality ward 1 |
 | `/people/not-a-person`, `/people/pap-person%3Asynthetic-seena` | "Not found" answers |
+| `/promises/pap-promise:synthetic-1` | A placeholder party promise at its own address |
 | `/promises?manifesto=pap-manifesto:eci/in/2024-04/pc-general#pap-party:in/inc@en` | 120 placeholder promises, half with no record, for paging and the status filter |
 | `/places/ocd-division/country:in/state:kl/delimitation:2008/ac:76` | Aluva constituency, with one of those made-up people as its MP |
 | `/places/ocd-division/country:in/state:kl/mty:252224/wards`, `/places/ocd-division/country:in/state:kl/mty:252224/delimitation:2025/{ward:1,ward:2}` | Kalamassery municipality: its ward list (wards 1 and 2 only) and those wards; ward 2 has the same two made-up people |

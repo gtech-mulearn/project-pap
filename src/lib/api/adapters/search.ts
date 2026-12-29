@@ -1,22 +1,25 @@
-import { routes } from "@/lib/routes";
+  import { routes } from "@/lib/routes";
 import { partyFromApi } from "@/data/parties";
 import { liveCopy } from "@/data/live-copy";
-import type { PersonRecord, PlaceRecord, ProjectRecord, SearchRecord, SourceSearchRecord } from "@/data/search";
-import type { Localized } from "@/lib/i18n";
-import { factValue, localize, localizeFact } from "../format";
+import type { PersonRecord, PlaceRecord, SearchCounts, SearchRecord } from "@/data/search";
+import type { Lang, Localized } from "@/lib/i18n";
+import { both, factValue, localize, localizeFact } from "../format";
 import { placeSlug } from "../slugs";
-import { listPeople, placeIndex, search, sharedPersonSlugs } from "../services";
-import type { LangMap, Level, SearchHit, SearchRole } from "../types";
+import { listParties, listPeople, placeIndex, search, sharedPersonSlugs } from "../services";
+import type { LangMap, Level, PartyListItem, SearchHit, SearchRole } from "../types";
 import { levelLabel, officeAvatar, personHref, officeRole, placeHref, placeName, localBodyIdOf } from "./common";
 import { isSeatLevel, SEAT_LEVELS } from "./offices";
+import { topicLabel } from "./records";
 
 /**
- * 02 Search results from GET /search. People, places, works (the project page) and source records are shown;
- * promises, parties, fronts and elections have no page on the site yet, so they are left out of the list.
+ * 02 Search results from GET /search: every kind with a page is shown (people, places, parties and fronts, promises,
+ * works as projects, source records). Elections have no page yet, so they are left out (#115).
  * A person hit carries their current offices (`roles`), party and portrait, so no person detail is read: one failed
  * GET /people/{id} can never empty the list, and a role is never guessed. No current office → "Not in office now".
  */
 export const MIN_QUERY_LENGTH = 2;
+/** The most hits GET /search gives at once; it shares them between the kinds. */
+const RESULTS_LIMIT = 100;
 
 /** The search's text for a seat office: "Councillor, Ward 40, Thrikkakara Municipality". */
 function roleCaption(role: SearchRole, index: Awaited<ReturnType<typeof placeIndex>>): Localized {
@@ -78,38 +81,97 @@ function placeRecord(h: SearchHit, index: Awaited<ReturnType<typeof placeIndex>>
   };
 }
 
-/** Results in the API's order of relevance (people, places, then source records, as the results page groups them). */
-export async function loadSearch(query: string): Promise<SearchRecord[]> {
-  if (query.trim().length < MIN_QUERY_LENGTH) return [];
-  const [hits, index] = await Promise.all([search(query.trim()), placeIndex()]);
-  const shared = await sharedPersonSlugs(hits.map((h) => (h.type === "person" ? h.slug : null)));
-  const people = hits.filter((h) => h.type === "person").map((h) => personRecord(h, h.roles ?? [], index, shared));
-  const places = hits.filter((h) => h.type === "place").flatMap((h) => placeRecord(h, index) ?? []);
-  const sources: SourceSearchRecord[] = hits
-    .filter((h) => h.type === "source" && h.slug)
-    .map((h) => ({
-      kind: "source",
-      id: h.id,
-      href: routes.record(h.slug!),
-      icon: "doc",
-      label: liveCopy.search.sourceLabel,
-      title: localize(h.name),
-      caption: liveCopy.source.types[h.subtype ?? ""] ?? { en: h.subtype ?? "", ml: h.subtype ?? "" },
-      keywords: [],
-    }));
-  const projects: ProjectRecord[] = hits
-    .filter((h) => h.type === "work")
-    .map((h) => ({
-      kind: "project",
-      id: h.id,
-      href: routes.project(h.id),
-      icon: "building",
-      label: liveCopy.search.projectLabel,
-      title: localize(h.name),
-      caption: liveCopy.search.projectLabel,
-      keywords: [],
-    }));
-  return [...people, ...places, ...projects, ...sources];
+/** The kind each API type is shown as; null = no page to open yet. */
+const KIND_OF: Record<SearchHit["type"], SearchRecord["kind"] | null> = {
+  person: "person",
+  place: "place",
+  party: "party",
+  promise: "promise",
+  work: "project",
+  source: "source",
+  election: null, // the results page is #115
+};
+
+/** A party's or front's row. The search has only its short name; the full one, in both languages, is in GET /parties. */
+function partyRecord(h: SearchHit, parties: PartyListItem[]): SearchRecord | null {
+  if (!h.slug) return null;
+  const label = h.id.startsWith("pap-front:") ? liveCopy.search.frontLabel : liveCopy.search.partyLabel;
+  const short = localize(h.name);
+  const title = localize(parties.find((p) => p.id === h.id)?.name, short);
+  const caption = (lang: Lang) => (title[lang] === short[lang] ? label[lang] : `${short[lang]} · ${label[lang]}`);
+  return { kind: "party", id: h.id, href: routes.party(h.slug), icon: "ballot", label, title, caption: both(caption), keywords: [] };
+}
+
+/**
+ * A promise's row: its text (in its manifesto's language), whose it is and its topic.
+ * shortcut: the search does not name the issuer, so it is read from the ID ("…#pap-party:in/inc@en#194"); a person's
+ * promise has no name here. Use the hit's own issuer when the API sends one.
+ */
+function promiseRecord(h: SearchHit, parties: PartyListItem[]): SearchRecord {
+  const label = liveCopy.search.promiseLabel;
+  const issuer = parties.find((p) => h.id.includes(`#${p.id}@`));
+  const about = [label, issuer && localize(issuer.short_name), topicLabel({ code: h.subtype, label: null })];
+  return {
+    kind: "promise",
+    id: h.id,
+    href: routes.promiseById(h.id),
+    icon: "ballot",
+    label,
+    title: localize(h.name),
+    caption: both((lang) => about.flatMap((part) => part?.[lang] || []).join(" · ")),
+    keywords: [],
+  };
+}
+
+function projectRecord(h: SearchHit): SearchRecord {
+  const label = liveCopy.search.projectLabel;
+  return { kind: "project", id: h.id, href: routes.project(h.id), icon: "building", label, title: localize(h.name), caption: label, keywords: [] };
+}
+
+function sourceRecord(h: SearchHit): SearchRecord | null {
+  if (!h.slug) return null;
+  return {
+    kind: "source",
+    id: h.id,
+    href: routes.record(h.slug),
+    icon: "doc",
+    label: liveCopy.search.sourceLabel,
+    title: localize(h.name),
+    caption: liveCopy.source.types[h.subtype ?? ""] ?? { en: h.subtype ?? "", ml: h.subtype ?? "" },
+    keywords: [],
+  };
+}
+
+/** The rows in the API's order of relevance (the page groups them by kind), and how many records of each kind match. */
+export async function loadSearch(query: string): Promise<{ results: SearchRecord[]; counts: SearchCounts }> {
+  const counts: SearchCounts = { person: 0, place: 0, party: 0, promise: 0, project: 0, source: 0 };
+  if (query.trim().length < MIN_QUERY_LENGTH) return { results: [], counts };
+  const [{ data: hits, meta }, index] = await Promise.all([search(query.trim(), RESULTS_LIMIT), placeIndex()]);
+  const [shared, parties] = await Promise.all([
+    sharedPersonSlugs(hits.map((h) => (h.type === "person" ? h.slug : null))),
+    // Only names: without them a party keeps its short one and a promise shows no issuer.
+    hits.some((h) => h.type === "party" || h.type === "promise") ? listParties().catch(() => []) : [],
+  ]);
+  const toRecord: Record<SearchRecord["kind"], (h: SearchHit) => SearchRecord | null> = {
+    person: (h) => personRecord(h, h.roles ?? [], index, shared),
+    place: (h) => placeRecord(h, index),
+    party: (h) => partyRecord(h, parties),
+    promise: (h) => promiseRecord(h, parties),
+    project: projectRecord,
+    source: sourceRecord,
+  };
+
+  const matches = meta.counts as Partial<Record<SearchHit["type"], number>> | undefined;
+  const results: SearchRecord[] = [];
+  for (const [type, kind] of Object.entries(KIND_OF) as [SearchHit["type"], SearchRecord["kind"] | null][]) {
+    if (!kind) continue;
+    const found = hits.filter((h) => h.type === type);
+    const rows = found.flatMap((h) => toRecord[kind](h) ?? []);
+    results.push(...rows);
+    // A hit the site cannot open (the state, say) is not listed, so it is not counted either.
+    counts[kind] = Math.max(matches?.[type] ?? 0, found.length) - (found.length - rows.length);
+  }
+  return { results, counts };
 }
 
 /** Suggestions in the API's own order of relevance (places and people mixed), for the Home search box. */
@@ -118,7 +180,7 @@ export async function loadSuggestions(query: string): Promise<SearchRecord[]> {
   if (q.length === 0) return [];
   const index = await placeIndex();
   if (q.length < MIN_QUERY_LENGTH) return loadByInitial(q, index);
-  const hits = await search(q);
+  const { data: hits } = await search(q);
   const shared = await sharedPersonSlugs(hits.map((h) => (h.type === "person" ? h.slug : null)));
   return hits.flatMap<SearchRecord>((h) =>
     h.type === "person" ? personRecord(h, h.roles ?? [], index, shared) : h.type === "place" ? (placeRecord(h, index) ?? []) : [],

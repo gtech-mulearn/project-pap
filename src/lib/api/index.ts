@@ -20,6 +20,7 @@ export {
   loadManifesto,
   loadProject,
   loadPromise,
+  loadPromiseById,
   type FundBar,
   type LiveDeclaration,
   type LiveFunds,
