@@ -71,6 +71,12 @@ describe("whose works a Projects tab lists and counts (#47)", () => {
     expect(await tab()).toEqual({ ids: ["mp-named", "mp-unnamed"], count: 2 });
   });
 
+  it("an MP's: not a work they proposed from another fund, as the tab lists MP fund works only", async () => {
+    fake.office = sitting("mp", MP);
+    fake.works = [work("mp-named", "mp_fund", MP), work("mp-other-fund", "state_budget", MP)];
+    expect(await tab()).toEqual({ ids: ["mp-named"], count: 1 });
+  });
+
   it("is empty, with no number, when every work in the seat is the MP's", async () => {
     fake.office = sitting("mla", MLA);
     fake.works = [work("mp-named", "mp_fund", MP)];

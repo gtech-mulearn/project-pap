@@ -109,6 +109,8 @@ describe("loadPlace: the works in an assembly seat (#47)", () => {
     const neutral = { title: { en: "Projects in Aluva" }, caption: { en: "2 works" }, href };
     listWorks.mockResolvedValueOnce({ works: [work("mp_fund", "Benny Behanan"), work("mla_fund", null)] });
     expect(await card()).toMatchObject(neutral);
+    listWorks.mockResolvedValueOnce({ works: [work("mp_fund", "Benny Behanan"), work("state_budget", "Benny Behanan")] });
+    expect(await card()).toMatchObject(neutral);
     listWorks.mockRejectedValueOnce(new Error("The data service could not be reached."));
     expect(await card()).toMatchObject(neutral);
   });
