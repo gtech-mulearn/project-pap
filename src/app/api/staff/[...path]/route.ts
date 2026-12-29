@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { clientHeaders } from "@/lib/client-address";
 import { sameOrigin } from "@/lib/same-origin";
 import {
   ACCESS_COOKIE,
@@ -19,6 +20,7 @@ import {
  * - auth/login and auth/login/mfa: the tokens go into cookies and the access token is removed from the answer;
  * - an expired access token is refreshed here once (shared between parallel requests) and the call retried;
  * - auth/logout closes the API session and clears the cookies, whatever the API answers.
+ * Every call carries the visitor's address, so the API limits sign-in tries per person, not for all staff at once (#108).
  * Writes must come from this site (Origin check) on top of SameSite=Strict cookies.
  */
 
@@ -55,6 +57,7 @@ async function handle(request: Request, { params }: Params) {
   // The body is read once and resent on the retry (JSON, or a file upload as it came).
   const body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
   const contentType = request.headers.get("content-type");
+  const visitor = clientHeaders(request);
 
   const call = (token: string | null, extra: Record<string, string> = {}) =>
     fetch(url, {
@@ -65,6 +68,7 @@ async function handle(request: Request, { params }: Params) {
       signal: AbortSignal.timeout(60_000),
       headers: {
         Accept: "application/json",
+        ...visitor,
         ...(contentType ? { "Content-Type": contentType } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...extra,
@@ -88,14 +92,14 @@ async function handle(request: Request, { params }: Params) {
     // No access token left (it expired) but a session: refresh before the call.
     let renewed: Tokens | null = null;
     if (!access && refresh) {
-      renewed = await refreshTokens(refresh);
+      renewed = await refreshTokens(refresh, visitor);
       access = renewed?.access ?? null;
     }
     let res = await call(access);
     if (res.status === 401 && refresh && !renewed) {
       const code = ((await res.clone().json().catch(() => null)) as { error?: { code?: string } } | null)?.error?.code;
       if (code === "token_invalid") {
-        renewed = await refreshTokens(refresh);
+        renewed = await refreshTokens(refresh, visitor);
         if (renewed) res = await call(renewed.access);
       }
     }

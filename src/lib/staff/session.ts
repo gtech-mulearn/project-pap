@@ -70,13 +70,14 @@ export function clearedCookies(): string[] {
 const refreshes = new Map<string, Promise<Tokens | null>>();
 const KEEP_MS = 30_000;
 
-export function refreshTokens(refresh: string): Promise<Tokens | null> {
+/** `visitor`: the headers of lib/client-address, for the API's limit on refreshes. */
+export function refreshTokens(refresh: string, visitor: Record<string, string>): Promise<Tokens | null> {
   let pending = refreshes.get(refresh);
   if (!pending) {
     pending = (async () => {
       const res = await fetch(`${staffBaseUrl()}/auth/refresh`, {
         method: "POST",
-        headers: { Accept: "application/json", Cookie: apiRefreshCookie(refresh) },
+        headers: { Accept: "application/json", Cookie: apiRefreshCookie(refresh), ...visitor },
         cache: "no-store",
       });
       const body = (await res.json().catch(() => null)) as { data: SignInData | null } | null;
