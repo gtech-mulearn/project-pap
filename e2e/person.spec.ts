@@ -1,4 +1,5 @@
 import { expect as baseExpect, type Page } from "@playwright/test";
+import { MOCK_API_ORIGIN } from "../playwright.config";
 import { test } from "./hydrated-test";
 
 // Local mock API data (e2e/mock-api, never a real backend): person pages look one person up, and the Manifesto tab
@@ -44,6 +45,58 @@ test.describe("person pages (#46)", () => {
     await page.getByRole("button", { name: `All ${total} ›` }).click();
     await expect(page.getByRole("radio", { name: /^No official record yet/ })).toHaveAttribute("aria-checked", "false");
     await expect(promiseRows(page)).toHaveCount(25);
+  });
+
+  test("a topic shows as many promises as the API counts, and stays in the address (#133)", async ({ page }) => {
+    const manifesto = encodeURIComponent("pap-manifesto:eci/in/2024-04/pc-general#pap-party:in/inc@en");
+    const answer = await (await fetch(`${MOCK_API_ORIGIN}/api/v1/promises?manifesto=${manifesto}&topic=health&limit=1`)).json();
+    const count: number = answer.meta.total;
+    expect(count).toBeGreaterThan(25);
+
+    await page.goto(MANIFESTO);
+    const all = await termTotal(page);
+    expect(count).toBeLessThan(all);
+    const topic = page.getByRole("combobox", { name: "Topic" });
+    await topic.selectOption("health");
+    const narrowed = page.getByRole("heading", { level: 2, name: `${count} promises for Ernakulam`, exact: true });
+    await expect(narrowed).toBeVisible();
+    await expect(page).toHaveURL(/\/manifesto\?topic=health$/);
+    await showMore(page).click();
+    await expect(promiseRows(page)).toHaveCount(count);
+    await expect(promiseRows(page).getByText("Health", { exact: true })).toHaveCount(count);
+
+    // A refresh, a status, the other language and Back all keep it.
+    await page.reload();
+    await expect(narrowed).toBeVisible();
+    await expect(topic).toHaveValue("health");
+    await page.getByRole("radio", { name: /^In progress/ }).click();
+    await expect(page).toHaveURL(/\?topic=health&status=in_progress$/);
+    await expect(promiseRows(page)).toHaveCount(answer.meta.status_counts.in_progress);
+    await page.getByRole("link", { name: "മലയാളം" }).first().click();
+    await expect(page).toHaveURL(/\/ml\/mp\/hibi-eden\/manifesto\?topic=health&status=in_progress$/);
+    await expect(page.getByRole("combobox", { name: "വിഷയം" })).toHaveValue("health");
+    await expect(promiseRows(page)).toHaveCount(answer.meta.status_counts.in_progress);
+    await page.goBack();
+    await expect(page).toHaveURL(/hibi-eden\/manifesto\?topic=health&status=in_progress$/);
+    await page.goBack();
+    await expect(narrowed).toBeVisible();
+  });
+
+  test("the seat filters promises that name it, in both languages (#133)", async ({ page }) => {
+    for (const [path, label] of [[MANIFESTO, "Place"], [`/ml${MANIFESTO}`, "സ്ഥലം"]] as const) {
+      await page.goto(path);
+      await page.getByRole("combobox", { name: label }).selectOption("pc-12");
+      await expect(promiseRows(page)).toHaveCount(12);
+      await expect(page).toHaveURL(/\?place=pc-12$/);
+    }
+  });
+
+  test("a topic without promises says so, and Clear filters goes back (#133)", async ({ page }) => {
+    await page.goto(`${MANIFESTO}?topic=roads`);
+    await expect(page.getByText("No records match these filters.", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(promiseRows(page)).toHaveCount(25);
+    await expect(page).toHaveURL(/\/manifesto$/);
   });
 
   test("renders the Manifesto tab in Malayalam", async ({ page }) => {

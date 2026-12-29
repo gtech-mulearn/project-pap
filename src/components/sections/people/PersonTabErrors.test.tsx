@@ -14,7 +14,7 @@ const actions = vi.hoisted(() => ({
   fetchPersonSources: vi.fn(),
 }));
 vi.mock("@/lib/person/actions", () => actions);
-vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: () => {}, back: () => {} }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: () => {}, back: () => {} }) }));
 vi.mock("@/components/reader", () => ({ FeedbackLink: () => null, ReaderLinks: () => null }));
 
 const { PersonManifestoView, PersonProjectsView, PersonFundsView, PersonSourcesView } = await import(".");

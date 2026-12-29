@@ -23,6 +23,27 @@ const manifesto: LiveManifesto = {
 const entry: LivePromise = { person, promise, sources: [] };
 const inc = { en: "INC", ml: "INC" };
 
+describe("a government statement on the promise page (#133)", () => {
+  const statement = { id: "g1", text: { en: "97% of promises are done", ml: "97% വാഗ്ദാനങ്ങളും പൂർത്തിയായി" }, by: { en: "Government of Kerala", ml: "കേരള സർക്കാർ" }, on: "2026-05-20", source: null };
+
+  it.each([
+    ["en", "What the government says", "Government of Kerala · 2026-05-20"],
+    ["ml", "സർക്കാർ പറയുന്നത്", "കേരള സർക്കാർ · 2026-05-20"],
+  ] as const)("shows it in its own box and leaves the status alone (%s)", (lang, heading, by) => {
+    render(<PromiseView lang={lang} entry={{ ...entry, promise: { ...promise, statusLabel: { en: "No official record yet", ml: "ഔദ്യോഗിക രേഖയില്ല" } }, statements: [statement] }} />);
+    const box = screen.getByText(statement.text[lang]).closest("li")!;
+    expect(box.textContent).toContain(by);
+    expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
+    const status = screen.getAllByText(lang === "en" ? "No official record yet" : "ഔദ്യോഗിക രേഖയില്ല");
+    expect(status.every((el) => !box.contains(el))).toBe(true);
+  });
+
+  it("has no box without one", () => {
+    render(<PromiseView lang="en" entry={{ ...entry, statements: [] }} />);
+    expect(screen.queryByRole("heading", { name: "What the government says" })).toBeNull();
+  });
+});
+
 describe("whose manifesto the record pages show (#38)", () => {
   it("says so above the count on the manifesto page, and nothing for the person's own", () => {
     const { rerender } = render(<ManifestoView lang="en" manifesto={{ ...manifesto, front: inc }} />);

@@ -1,5 +1,5 @@
 import { QueryClient, infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import type { PromiseStatus } from "@/lib/api/types";
+import { NO_FILTERS, type PromiseFilters } from "./promise-filters";
 import type { PersonPromisePage } from "./promises";
 import { fetchPersonFunds, fetchPersonOverview, fetchPersonProjects, fetchPersonPromisePage, fetchPersonSources } from "./actions";
 
@@ -19,12 +19,12 @@ export function personOverviewQuery(slug: string) {
   });
 }
 
-/** A person's manifesto promises in one term and status (Manifesto tab), a page at a time; shared by the server
- * prefetch and the client hook. `year` null = the newest term. */
-export function personPromisesQuery(slug: string, year: number | null = null, status: PromiseStatus | null = null) {
+/** A person's manifesto promises in one term, topic, place and status (Manifesto tab), a page at a time; shared by the
+ * server prefetch and the client hook. */
+export function personPromisesQuery(slug: string, filters: PromiseFilters = NO_FILTERS) {
   return infiniteQueryOptions({
-    queryKey: ["person", slug, "promises", year, status],
-    queryFn: ({ pageParam }) => fetchPersonPromisePage(slug, year, status, pageParam.offset, pageParam.term),
+    queryKey: ["person", slug, "promises", filters],
+    queryFn: ({ pageParam }) => fetchPersonPromisePage(slug, filters, pageParam.offset, pageParam.term),
     initialPageParam: { offset: 0, term: undefined as PersonPromisePage["term"] | undefined },
     // "Show more" sends the term back, so the next page is one API call.
     getNextPageParam: (last) => (last.nextOffset === null ? null : { offset: last.nextOffset, term: last.term }),

@@ -1,7 +1,7 @@
 import type { LinkRowData, PersonData } from "@/components/sections/places/places.types";
 import { liveCopy } from "@/data/live-copy";
-import { joinParts, officeTerm, personRow } from "@/lib/api/adapters/common";
-import { statusLabel, topicLabel } from "@/lib/api/adapters/records";
+import { joinParts, officeTerm, personRow, topicCounts } from "@/lib/api/adapters/common";
+import { statusLabel } from "@/lib/api/adapters/records";
 import { awaitsCheck, formatCount, formatPaise, localize, localizeFact, same } from "@/lib/api/format";
 import {
   getManifesto,
@@ -151,16 +151,6 @@ async function parties(query: BrowseQuery) {
 }
 
 // ---- Topics and their promises
-
-/** Topic codes with their promises over these manifestos, by name. */
-export function topicCounts(manifestos: Pick<ManifestoDetailApi, "topics">[]) {
-  const topics = new Map<string, { code: string; label: Localized; count: number }>();
-  for (const { code, label, count } of manifestos.flatMap((m) => m.topics)) {
-    const seen = topics.get(code);
-    topics.set(code, { code, label: seen?.label ?? topicLabel({ code, label }) ?? same(code), count: (seen?.count ?? 0) + count });
-  }
-  return [...topics.values()].sort((a, b) => a.label.en.localeCompare(b.label.en, "en"));
-}
 
 /** A promise has no page of its own outside a person's, so its row opens the source record it is quoted from. */
 function promiseItem(promise: PromiseApi, manifesto: ManifestoDetailApi): BrowseRow {
