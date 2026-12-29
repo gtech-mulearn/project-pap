@@ -1,18 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isKnownParty, isKnownPerson, isKnownPlace, isKnownPromise, isKnownSource, isKnownWard } from "@/lib/known-pages";
+import { declarationAddress, isKnownParty, isKnownPerson, isKnownPlace, isKnownPromise, isKnownSource, isKnownWard } from "@/lib/known-pages";
 import { PILOT_DISTRICT } from "@/components/sections/places/trail";
 import { DISTRICTS } from "@/data/districts";
-import { LANG_COOKIE, LANG_HEADER, type Lang } from "@/lib/i18n";
+import { LANG_COOKIE, LANG_HEADER, localePath, type Lang } from "@/lib/i18n";
 
 // v6 serves /mla/[slug] and /mp/[slug] with their tabs. The old /candidate/[slug] address and its v6 tabs still reach
 // v6, which redirects them there, and so does /candidate/[API id] (CandidateView for anyone with no office page);
 // a person's other /candidate/ sub-pages are still v5.
-const V5_ROUTES_ALL = /^\/(places|projects|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions)\/?$)./;
+const V5_ROUTES_ALL = /^\/(places|projects|source|wards)(\/|$)|^\/candidate\/[^/]+\/(?!(position|manifesto|projects|funds|sources|questions|declaration)\/?$)./;
 
 /**
  * V6 Records pages (src/app/[lang]) under the old URLs, for API records: an API ID has a colon (pap-person:…), a
  * source a 12-character hash, and every local body's funds page is read from the API. The Figma sample records
- * (/candidate/mla/declaration, /projects/drinking-water-pipeline-phase-1, /source/kwa-alv-wo-2026-88) stay on v5.
+ * (/candidate/mla/manifesto/piped-drinking-water, /projects/drinking-water-pipeline-phase-1, /source/kwa-alv-wo-2026-88) stay on v5.
  */
 const API_ID = String.raw`[^/]*(?::|%3A)[^/]*`;
 const V6_RECORDS = new RegExp(
@@ -71,14 +71,21 @@ export function recordPageKey(pathname: string): { kind: "person" | "place" | "w
   const m = pathname.match(PAGE_KEY);
   if (!m) return null;
   if (m[5]) return { kind: "source", key: m[6].toLowerCase() };
-  const raw = m[2] ?? m[4];
-  let key = raw;
+  return { kind: m[1] ? "person" : (m[3] as "place" | "ward" | "party" | "promise"), key: decoded(m[2] ?? m[4]) };
+}
+
+function decoded(raw: string): string {
   try {
-    key = decodeURIComponent(raw);
+    return decodeURIComponent(raw);
   } catch {
-    // a stray "%": keep the slug as written; it will not match a record
+    return raw; // a stray "%": keep the slug as written; it will not match a record
   }
-  return { kind: m[1] ? "person" : (m[3] as "place" | "ward" | "party" | "promise"), key };
+}
+
+/** The slug of /candidate/[slug]/declaration, in either language; null for an API ID (it has a colon), the page's own address. */
+function declarationSlug(pathname: string): string | null {
+  const slug = decoded(pathname.match(/^(?:\/(?:en|ml))?\/candidate\/([^/]+)\/declaration\/?$/)?.[1] ?? "");
+  return slug && !slug.includes(":") ? slug : null;
 }
 
 const isKnown = { person: isKnownPerson, place: isKnownPlace, ward: isKnownWard, party: isKnownParty, promise: isKnownPromise, source: isKnownSource };
@@ -127,6 +134,17 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = request.cookies.get(LANG_COOKIE)?.value === "ml" ? `/ml${moved}` : moved;
     return NextResponse.redirect(url);
+  }
+  // A declaration by slug: to the person's ID address, or 404. The API not answering (null): the page tries, and says so.
+  const slug = declarationSlug(pathname);
+  if (slug) {
+    const address = await declarationAddress(slug);
+    if (address === false) return notFoundPage(request);
+    if (address) {
+      const url = new URL(localePath(addressLang(pathname), address), request.url);
+      url.search ||= request.nextUrl.search;
+      return NextResponse.redirect(url);
+    }
   }
   // Every page is on v6 now: send what is left of v5 to its v6 replacement.
   if (V5_ROUTES.test(pathname)) {

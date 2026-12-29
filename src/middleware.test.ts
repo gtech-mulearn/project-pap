@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { addressLang, isUnknownDistrict, middleware, recordPageKey, V5_ROUTES, v6PlacePath, v6Replacement } from "./middleware";
 
@@ -17,10 +17,10 @@ describe("V5_ROUTES", () => {
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/funds")).toBe(false);
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/sources")).toBe(false);
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/questions")).toBe(false);
+    expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/declaration")).toBe(false);
   });
 
   it("keeps the person's other tabs on the v5 pages", () => {
-    expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/declaration")).toBe(true);
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/manifesto/water")).toBe(true);
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/positions")).toBe(true);
     expect(V5_ROUTES.test("/projects")).toBe(true);
@@ -47,7 +47,7 @@ describe("V5_ROUTES", () => {
     const none = new URLSearchParams();
     expect(v6Replacement("/projects", new URLSearchParams("place=kalamassery"))).toBe("/place/kalamassery");
     expect(v6Replacement("/projects", none)).toBe("/district/ernakulam");
-    expect(v6Replacement("/candidate/mla/declaration", none)).toBe("/");
+    expect(v6Replacement("/candidate/mla/manifesto/piped-drinking-water", none)).toBe("/");
   });
 
   it("sends only a district that does not exist to the 404", () => {
@@ -110,5 +110,80 @@ describe("language cookie", () => {
     expect((await visit("/about", "lang=ml")).cookies.get("lang")?.value).toBe("en");
     // A cookie on a Server Action's answer re-renders the page (it reset the Manifesto tab's "Show more").
     expect((await visit("/about", "lang=en")).headers.get("set-cookie")).toBeNull();
+  });
+});
+
+describe("/candidate/[slug]/declaration (#61)", () => {
+  const person = (id: string, is_current: boolean) => ({ data: { id: `pap-person:${id}`, offices: [{ level: "mp", is_current }] } });
+  const shared = (...ids: string[]) => ({
+    status: 409,
+    error: { code: "shared_slug", details: { people: ids.map((id) => ({ id: `pap-person:${id}` })) } },
+  });
+  const PEOPLE: Record<string, { status?: number; data?: unknown; error?: unknown }> = {
+    "one-match": { data: { id: "pap-person:1", offices: [] } }, // a candidate who never held office
+    "one-in-office": shared("past", "now"),
+    "one-removed": shared("removed", "now"), // a record deleted since
+    "none-in-office": shared("past", "past2"),
+    "two-in-office": shared("now", "now2"),
+    "too-many-requests": { status: 429, error: { code: "rate_limited" } },
+    "half-read": shared("now", "broken"),
+    "pap-person:past": person("past", false),
+    "pap-person:past2": person("past2", false),
+    "pap-person:now": person("now", true),
+    "pap-person:now2": person("now2", true),
+    "pap-person:broken": { status: 500, error: { code: "server_error" } },
+  };
+  const api = vi.fn(async (url: string | URL | Request) => {
+    const key = decodeURIComponent(String(url).split("/people/")[1]);
+    if (key === "api-down") throw new TypeError("fetch failed");
+    const { status = 200, ...body } = PEOPLE[key] ?? { status: 404, error: { code: "not_found" } };
+    return Response.json({ data: null, ...body }, { status });
+  });
+  /** Status and address of the redirect, or what the middleware renders instead. */
+  const visit = async (path: string, cookie = "lang=en") => {
+    vi.stubGlobal("fetch", api);
+    const res = await middleware(new NextRequest(`http://localhost${path}`, { headers: { cookie } }));
+    const to = res.headers.get("location");
+    return to ? [res.status, to.replace("http://localhost", "")] : (res.headers.get("x-middleware-rewrite") ?? "next").replace("http://localhost", "");
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["one match", "one-match", "/candidate/pap-person:1/declaration"],
+    ["shared, one in office", "one-in-office", "/candidate/pap-person:now/declaration"],
+    ["shared, one record gone", "one-removed", "/candidate/pap-person:now/declaration"],
+    ["shared, several in office: Which person?", "two-in-office", "/member/two-in-office"],
+    ["shared, none in office: search", "none-in-office", "/search?q=none+in+office"],
+  ])("sends a slug on, in the address's language: %s", async (_, slug, to) => {
+    expect(await visit(`/candidate/${slug}/declaration`)).toEqual([307, to]);
+    expect(await visit(`/ml/candidate/${slug}/declaration/`)).toEqual([307, `/ml${to}`]);
+    // The address decides the language, not the cookie.
+    expect(await visit(`/candidate/${slug}/declaration`, "lang=ml")).toEqual([307, to]);
+  });
+
+  it("keeps the query string", async () => {
+    expect(await visit("/ml/candidate/one-match/declaration?a=1&b=x%20y")).toEqual([307, "/ml/candidate/pap-person:1/declaration?a=1&b=x%20y"]);
+  });
+
+  it("answers the 404 page for a slug nobody has, sample people included", async () => {
+    for (const slug of ["nobody", "mla"]) {
+      expect(await visit(`/candidate/${slug}/declaration`)).toBe("/en/page-not-found");
+      expect(await visit(`/ml/candidate/${slug}/declaration`)).toBe("/en/page-not-found");
+    }
+  });
+
+  it("lets the page decide, never 404 or Home, when the API cannot be read", async () => {
+    for (const slug of ["api-down", "too-many-requests", "half-read"]) {
+      expect(await visit(`/candidate/${slug}/declaration`)).toBe(`/en/candidate/${slug}/declaration`);
+      expect(await visit(`/ml/candidate/${slug}/declaration`)).toBe("next");
+    }
+  });
+
+  it("leaves an ID address alone, without asking the API", async () => {
+    api.mockClear();
+    expect(await visit("/candidate/pap-person:now/declaration")).toBe("/en/candidate/pap-person:now/declaration");
+    expect(await visit("/candidate/pap-person%3Anow/declaration")).toBe("/en/candidate/pap-person%3Anow/declaration");
+    expect(await visit("/ml/candidate/pap-person:now/declaration")).toBe("next");
+    expect(api).not.toHaveBeenCalled();
   });
 });
