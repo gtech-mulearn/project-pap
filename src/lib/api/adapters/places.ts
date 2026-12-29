@@ -238,13 +238,15 @@ async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionVie
 }
 
 /**
- * Funds and debt rows: the latest year's fund positions and the loans as published, or "Not added yet" (an empty
- * answer means not loaded, not "no money"). The "?" mark shows on figures not yet checked by a second person.
+ * Funds and debt rows: the latest year's fund positions (each fund's newest statement, `is_latest`) and the loans as
+ * published, or "Not added yet" (an empty answer means not loaded, not "no money"). The "?" mark shows on figures not
+ * yet checked by a second person.
  */
 function moneyRows(funds: Funds, loans: Loans, coverage: CoverageEntry[] | undefined): LocalBodyPlace["funds"]["rows"] {
   const rows: LocalBodyPlace["funds"]["rows"] = [];
-  const latestYear = Math.max(...funds.positions.map((p) => p.financial_year_start));
-  for (const p of funds.positions.filter((x) => x.financial_year_start === latestYear)) {
+  const latest = funds.positions.filter((p) => p.is_latest);
+  const latestYear = Math.max(...latest.map((p) => p.financial_year_start));
+  for (const p of latest.filter((x) => x.financial_year_start === latestYear)) {
     // The most advanced published figure: released, else sanctioned, else allocated (MLA funds publish no release).
     const [fact, verb] = p.released_paise
       ? [p.released_paise, liveCopy.funds.released]
