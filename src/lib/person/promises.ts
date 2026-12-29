@@ -56,7 +56,7 @@ export type PersonPromisePage = {
   year: number | null;
   /** The topics of that term's manifestos, by name (the topic filter). */
   topics: { code: string; label: LangMap }[];
-  /** The seat, when promises of that term name it (the place filter); null while none do. */
+  /** The seat, when promises of that term name it or the reader chose it (the place filter); else null. */
   place: { code: string; name: LangMap } | null;
   /** Every status in that term on the topic and place chosen, before the status filter (the status bar). */
   counts: Partial<Record<PromiseStatus, number>>;
@@ -122,7 +122,8 @@ export async function loadPersonPromisePage(
 
   const [details, inSeat, heads] = await Promise.all([
     Promise.all(inTerm.map((m) => getManifesto(m.id))),
-    Promise.all(inTerm.map((m) => getPromisePage(m.id, undefined, 1, 0, undefined, office.place.id))),
+    // Only decides whether to offer the place filter: when it fails, the promises still show, without that filter.
+    Promise.all(inTerm.map((m) => getPromisePage(m.id, undefined, 1, 0, undefined, office.place.id).catch(() => null))),
     // One row per manifesto, for its counts.
     Promise.all(inTerm.map((m) => getPromisePage(m.id, undefined, 1, 0, topic, place))),
   ]);
@@ -142,7 +143,7 @@ export async function loadPersonPromisePage(
     years,
     year: shown,
     topics: topicCounts(details.filter((m) => m !== null)).map(({ code, label }) => ({ code, label })),
-    place: inSeat.some((page) => page.data.length > 0) ? seat : null,
+    place: place || inSeat.some((page) => page !== null && page.data.length > 0) ? seat : null,
     counts,
     term,
     ...(await loadPromiseSlice(term, filters.status, offset)),

@@ -115,6 +115,7 @@ describe("ManifestoSection", () => {
     expect(screen.queryByText(/not been added yet/)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(props.onFilters).toHaveBeenCalledWith({ topic: null, place: null, status: null });
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Topic" }));
   });
 
   it("names the seat in an MP's summary and perches the appam on the bar (14b)", () => {

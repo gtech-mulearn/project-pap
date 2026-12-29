@@ -80,7 +80,13 @@ export function ManifestoSection({ lang, person, promises, filters, onFilters, o
   const noMatch = (
     <div role="status" className="mt-6 flex flex-col items-start gap-3">
       <p className="text-note text-muted-foreground">{t(lang, "browse.none")}</p>
-      <Button variant="outline" onClick={() => onFilters({ topic: null, place: null, status: null })}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          onFilters({ topic: null, place: null, status: null });
+          document.getElementById("promises-topic")?.focus(); // this button goes away
+        }}
+      >
         {t(lang, "browse.clear")}
       </Button>
     </div>

@@ -19,7 +19,7 @@ const manifestos = [
   { id: "pap-manifesto:C", election: { year: 2021 } },
 ];
 
-const calls = vi.hoisted(() => ({ pages: 0, people: 0 }));
+const calls = vi.hoisted(() => ({ pages: 0, people: 0, seatCheckFails: false }));
 vi.mock("@/lib/api/services", async (original) => ({
   ...(await original<typeof import("@/lib/api/services")>()),
   officeHoldersByKey: async () => (calls.people++, [{ level: "mla", is_current: true, person: { id: "pap-person:1" }, place: { id: "ocd-division/country:in/state:kl/delimitation:2008/ac:78", name: { en: "Paravur" } } }]),
@@ -30,6 +30,7 @@ vi.mock("@/lib/api/services", async (original) => ({
   }),
   getPromisePage: async (manifesto: string, status: string | undefined, limit: number, offset: number, topic?: string, place?: string) => {
     calls.pages++;
+    if (calls.seatCheckFails && place && limit === 1 && !topic) throw new Error("Too many requests");
     const all = store[manifesto].filter((row) => (!topic || (topic === "health" && onHealth(row.id))) && (!place || inSeat(row.id)));
     const status_counts: Record<string, number> = {};
     for (const row of all) status_counts[row.status] = (status_counts[row.status] ?? 0) + 1;
@@ -116,7 +117,7 @@ describe("loadPersonPromisePage", () => {
     const next = await fetchPersonPromisePage("x", { ...NO_FILTERS, year: 2026 }, 25, first.term);
     expect(next.items.map((p) => p.id)).toEqual(store["pap-manifesto:B"].slice(10).map((r) => r.id));
     expect(next.nextOffset).toBeNull();
-    expect(calls).toEqual({ pages: 1, people: 0 });
+    expect(calls).toMatchObject({ pages: 1, people: 0 });
   });
 
   it("ignores a term that is not a few manifesto IDs with counts, and reads the person instead", async () => {
@@ -196,6 +197,21 @@ describe("loadPersonPromisePage", () => {
     expect((await loadPersonPromisePage("x", { ...NO_FILTERS, year: 2021 })).place).toBeNull();
     const seat = await loadPersonPromisePage("x", { ...NO_FILTERS, place: "ac-78" });
     expect(seat.items.map((p) => p.id)).toEqual(["pap-manifesto:B#0", "pap-manifesto:B#1"]);
+  });
+
+  it("still shows the promises, without the place filter, when only the seat check fails (#133)", async () => {
+    calls.seatCheckFails = true;
+    try {
+      const page = await loadPersonPromisePage("x");
+      expect(page.items).toHaveLength(25);
+      expect(page.place).toBeNull();
+      // A seat already chosen stays on offer, so the reader sees what narrows the list and can undo it.
+      const chosen = await loadPersonPromisePage("x", { ...NO_FILTERS, topic: "health", place: "ac-78" });
+      expect(chosen.place?.code).toBe("ac-78");
+      expect(chosen.items.map((p) => p.id)).toEqual(["pap-manifesto:B#0"]);
+    } finally {
+      calls.seatCheckFails = false;
+    }
   });
 
   it("shows the newest term for a year with no manifesto (#133)", async () => {

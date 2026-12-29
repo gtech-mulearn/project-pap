@@ -94,7 +94,8 @@ test.describe("person pages (#46)", () => {
   test("a topic without promises says so, and Clear filters goes back (#133)", async ({ page }) => {
     await page.goto(`${MANIFESTO}?topic=roads`);
     await expect(page.getByText("No records match these filters.", { exact: false })).toBeVisible();
-    await page.getByRole("button", { name: "Clear filters" }).click();
+    await page.getByRole("button", { name: "Clear filters" }).press("Enter");
+    await expect(page.getByRole("combobox", { name: "Topic" })).toBeFocused();
     await expect(promiseRows(page)).toHaveCount(25);
     await expect(page).toHaveURL(/\/manifesto$/);
   });
