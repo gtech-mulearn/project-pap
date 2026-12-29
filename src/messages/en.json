@@ -227,6 +227,8 @@
   "person.amount_sanctioned": "{amount} sanctioned",
   "person.project_untitled": "Title not added yet",
   "person.projects_not_added": "The projects for {seat} have not been added yet.",
+  "person.projects_not_added_mla": "No projects proposed by the MLA or paid from the MLA fund have been added for {seat} yet.",
+  "person.projects_on_seat_page": "Works from other funds are on the seat's page.",
   "person.project_fund_label": "Show projects by fund",
   "mla.funds_note": "The asset development fund and the special development fund are Kerala state funds (Finance Department). Works are approved by the Finance Department and carried out by government departments.",
   "person.funds_heading": "MLA funds, {year}",

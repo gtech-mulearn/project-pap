@@ -171,6 +171,8 @@ export const liveCopy = {
   projects: {
     title: (name: Localized): Localized => ({ en: `Projects in ${name.en}`, ml: `${name.ml}-ലെ പദ്ധതികൾ` }),
     mpFund: { en: "MP fund (MPLADS) and its projects", ml: "എം.പി ഫണ്ട് (എം.പി.ലാഡ്സ്), പദ്ധതികൾ" },
+    mpFundIn: (name: Localized): Localized => ({ en: `MP fund works in ${name.en}`, ml: `${name.ml}-ലെ എം.പി ഫണ്ട് പ്രവൃത്തികൾ` }),
+    byMp: (works: Localized, mp: Localized): Localized => ({ en: `${works.en} · MP: ${mp.en}`, ml: `${works.ml} · എം.പി: ${mp.ml}` }),
     notAdded: { en: "Works not added yet", ml: "പ്രവൃത്തികൾ ഇതുവരെ ചേർത്തിട്ടില്ല" },
     status: {
       completed: { en: "Completed", ml: "പൂർത്തിയായി" },

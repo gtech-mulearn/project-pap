@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Glyph } from "@/components/art";
 import { RecordStatusBadge } from "@/components/badges";
@@ -17,7 +18,8 @@ import type { ProjectsSectionProps } from "./people.types";
 const ALL = "all";
 
 /**
- * Figma 13c div#tabp: the works in the seat, by fund. A chip shows one fund's works; "All" shows every work.
+ * Figma 13c div#tabp: the MLA's own works, by fund (the seat's other works are on its page, #47). A chip shows one
+ * fund's works; "All" shows every work.
  * Figma 14c (an MP): only the MP fund (MPLADS) works, under one heading, with no chips.
  * Money is what was sanctioned (never "spent"). A row opens the project page (17), which lists the work's sources:
  * the title's own source may be link-only, and its source page is then a 404.
@@ -27,12 +29,20 @@ export function ProjectsSection({ lang, person, projects }: ProjectsSectionProps
 
   // An MP's tab lists only the MP fund's works, so a seat with none of them is "not added yet" too.
   const shown = person.level === "mp" ? projects.filter(isMpFund) : projects;
-  if (person.projectCount === null || shown.length === 0) {
+  if (shown.length === 0) {
     return (
       <Card tone="line" className="relative mt-15 px-4 py-3.5">
         <Glyph name="chenda" size={44} className="absolute -top-10 right-4" />
         <p className="text-note text-muted-foreground">
-          {t(lang, "person.projects_not_added", { seat: pick(person.seat.name, lang) ?? "" })}
+          {t(lang, person.level === "mp" ? "person.projects_not_added" : "person.projects_not_added_mla", { seat: pick(person.seat.name, lang) ?? "" })}
+          {person.level === "mla" && person.seat.slug && (
+            <>
+              {" "}
+              <Link href={localePath(lang, routes.place(person.seat.slug))} className="underline underline-offset-4">
+                {t(lang, "person.projects_on_seat_page")}
+              </Link>
+            </>
+          )}
         </p>
       </Card>
     );

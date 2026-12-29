@@ -19,10 +19,28 @@ const detail = {
   ],
 } as unknown as PlaceDetail;
 
+const ALUVA = "ocd-division/country:in/state:kl/delimitation:2008/ac:76";
+const aluva = {
+  id: ALUVA,
+  number: 76,
+  name: { value: { en: "Aluva", ml: "ആലുവ" } },
+  lok_sabha_seat: null,
+  assembly_seats: [],
+  coverage: [],
+  summary: { work_count: 2, ward_count: 0, local_body_count: 0, local_body_counts: {} },
+  representatives: [
+    rep("mp", "Benny Behanan", { id: "ocd-division/country:in/state:kl/delimitation:2008/pc:11", name: { en: "Chalakudy" }, type: "lok_sabha_constituency" }),
+    rep("mla", "Anwar Sadath", { ...seat(76, "Aluva"), id: ALUVA }),
+  ],
+} as unknown as PlaceDetail;
+
+const listWorks = vi.hoisted(() => vi.fn());
 const getFunds = vi.hoisted(() => vi.fn(async (): Promise<unknown> => ({ positions: [] })));
 vi.mock("../services", () => ({
-  findPlaceBySlug: async () => ({ id: KOCHI, type: "local_body" }),
-  getPlace: async () => detail,
+  findPlaceBySlug: async (slug: string) => (slug === "aluva" ? { id: ALUVA, type: "assembly_constituency" } : { id: KOCHI, type: "local_body" }),
+  getPlace: async (id: string) => (id === ALUVA ? aluva : detail),
+  listChildPlaces: async () => [],
+  listWorks,
   getWards: async () => [],
   getComposition: async () => null,
   getFunds,
@@ -70,5 +88,30 @@ describe("loadPlace: fund rows when a fund has several statements (#88)", () => 
     const entry = await loadPlace("kochi-corporation");
     if (entry?.kind !== "corporation") throw new Error(`expected a corporation, got ${entry?.kind}`);
     expect(entry.place.funds.rows.map((r) => r.id)).toEqual(["Plan fund@2026/2026-12-12", "Finance Commission@2026/2026-12-04", "loans"]);
+  });
+});
+
+describe("loadPlace: the works in an assembly seat (#47)", () => {
+  const work = (group: string, proposer: string | null) => ({ fund: { id: group, group, name: {} }, proposed_by: proposer && { id: `pap-person:${proposer}`, name: {} } });
+  const card = async () => {
+    const entry = await loadPlace("aluva");
+    if (entry?.kind !== "assembly") throw new Error(`expected an assembly seat, got ${entry?.kind}`);
+    return entry.place.projects;
+  };
+  const href = "/browse?category=money&place=aluva";
+
+  it("names the MP when every work is theirs, and lists the seat's works, not the MLA's tab", async () => {
+    listWorks.mockResolvedValueOnce({ works: [work("mp_fund", "Benny Behanan"), work("mp_fund", null)] });
+    expect(await card()).toMatchObject({ title: { en: "MP fund works in Aluva" }, caption: { en: "2 works · MP: Benny Behanan" }, href });
+  });
+
+  it("names nobody when the seat also has other works, or the works do not load", async () => {
+    const neutral = { title: { en: "Projects in Aluva" }, caption: { en: "2 works" }, href };
+    listWorks.mockResolvedValueOnce({ works: [work("mp_fund", "Benny Behanan"), work("mla_fund", null)] });
+    expect(await card()).toMatchObject(neutral);
+    listWorks.mockResolvedValueOnce({ works: [work("mp_fund", "Benny Behanan"), work("state_budget", "Benny Behanan")] });
+    expect(await card()).toMatchObject(neutral);
+    listWorks.mockRejectedValueOnce(new Error("The data service could not be reached."));
+    expect(await card()).toMatchObject(neutral);
   });
 });

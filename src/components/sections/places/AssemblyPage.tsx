@@ -27,8 +27,8 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
   const menu = termMenu(lang, "assembly", place.slug, election);
   // 05p: an earlier term's MLA(s), with that term on the role line and the swapped (white) avatar.
   const inTerm = t(lang, "placePage.mlaInTerm", { term: menu.pill.term.replace(" · ", ", ") });
-  const people = (className?: string) => (
-    <PlaceSection tone="panel" title={place.peopleTitle[lang]} className={className}>
+  const people = (
+    <PlaceSection tone="panel" title={place.peopleTitle[lang]}>
       <div className="flex flex-col gap-2.5">
         {place.people.map((person) => (
           <PersonRow
@@ -46,6 +46,12 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
       </div>
     </PlaceSection>
   );
+  const side = (
+    <div className="flex shrink-0 flex-col gap-4 desk:w-95">
+      {people}
+      {place.projects && <LinkRow lang={lang} row={place.projects} />}
+    </div>
+  );
 
   if (place.localBodies.length === 0) {
     return (
@@ -61,7 +67,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
             link={pilotLink(lang)}
             className="min-w-0 flex-1"
           />
-          {people("shrink-0 desk:w-95")}
+          {side}
         </div>
         <PlaceFootnote lang={lang} />
       </div>
@@ -105,10 +111,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
           >
             <LinkRows lang={lang} rows={place.localBodies} />
           </PlaceSection>
-          <div className="flex shrink-0 flex-col gap-4 desk:w-95">
-            {people()}
-            {place.projects && <LinkRow lang={lang} row={place.projects} />}
-          </div>
+          {side}
         </div>
       </div>
     </>

@@ -21,12 +21,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /** Desktop and Phone · 13d · MLA and 14d · MP · Funds (Figma 595:76653, 595:77079; 595:88797, 595:89231), from the live PAP API. */
 export default async function PersonFundsPage({ params }: { params: Params }) {
   const { lang, queryClient, person } = await loadOfficePage(await params, "/funds");
-  // Funds answer null while not added; works (for the projects row) only once the API has added them.
+  // Funds answer null while not added.
   // A failed funds load throws to the error page instead of showing "not added" (#103). Works only feed the "See the
   // N projects" row: their failure hides that row, not the page.
   await Promise.all([
     queryClient.fetchQuery(personFundsQuery(person.slug)),
-    person.projectCount !== null && queryClient.fetchQuery(personProjectsQuery(person.slug)).catch(() => undefined),
+    queryClient.fetchQuery(personProjectsQuery(person.slug)).catch(() => undefined),
   ]);
 
   return (

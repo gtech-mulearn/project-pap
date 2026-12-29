@@ -2,6 +2,7 @@ import { awaitsCheck, factValue } from "@/lib/api/format";
 import { listWorks } from "@/lib/api/services";
 import type { Work } from "@/lib/api/types";
 import { findOffice } from "./person";
+import { ownWorks } from "./project-summary";
 import type { PersonProject } from "./person.types";
 
 /** An API work row in the shape the Projects tab draws. */
@@ -17,12 +18,11 @@ export function toPersonProject(work: Work): PersonProject {
 }
 
 /**
- * The works in a sitting MLA's or MP's seat, from every fund (MLA fund, MP fund, State budget, CSR), as Figma 13c lists
- * them; the MP's tab (14c) shows only the MP fund's.
+ * A sitting MLA's or MP's own works in their seat (`ownWorks`). The seat's other works are on its page (#47).
  */
 export async function loadPersonProjects(slug: string): Promise<PersonProject[]> {
   const office = await findOffice(slug);
   if (!office) return [];
   const { works } = await listWorks(office.place.id);
-  return works.map(toPersonProject);
+  return ownWorks(works, office.level, office.person.id).map(toPersonProject);
 }
