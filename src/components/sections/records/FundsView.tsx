@@ -68,7 +68,7 @@ export function FundsView({ lang, funds, year, scheme }: FundsViewProps) {
       )}
       <div className="mt-8 flex flex-col gap-10 desk:mt-10 desk:flex-row desk:items-start desk:gap-6">
         <PlaceSection
-          title={current ? t(lang, "records.funds.received", { year: current.key }) : liveCopy.funds.funds[lang]}
+          title={current ? `${liveCopy.funds.funds[lang]}, ${current.key}` : liveCopy.funds.funds[lang]}
           className="flex-1"
         >
           {current ? (

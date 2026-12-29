@@ -36,6 +36,7 @@ const rti = { en: "Requested by RTI", ml: "വിവരാവകാശം വഴ
 describe("FundsView: four amounts, year and scheme (#135)", () => {
   it("shows a table per fund, with the reason for each missing amount and for the loans", () => {
     render(<FundsView lang="en" year={undefined} scheme={undefined} funds={funds([{ key: "2026-27", bars: [bar("plan")] }], { funds: rti, loans: rti })} />);
+    expect(screen.getByRole("heading", { name: "Funds, 2026-27" })).toBeTruthy(); // not "received": it may be allocated or spent
     const table = screen.getByRole("table");
     expect(within(table).getAllByRole("row").map((r) => r.textContent)).toEqual([
       "Allocated₹400Source",

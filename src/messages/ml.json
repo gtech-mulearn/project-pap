@@ -304,7 +304,6 @@
   "records.source": "ഉറവിടം",
   "records.view": "കാണുക ›",
   "records.funds.summary": "{name} · സാമ്പത്തിക വർഷം തിരിച്ച്",
-  "records.funds.received": "ലഭിച്ച പണം, {year}",
   "records.funds.years": "സാമ്പത്തിക വർഷം",
   "records.funds.debt": "കടം",
   "records.funds.loans": "തിരിച്ചടയ്ക്കാനുള്ള വായ്പ",

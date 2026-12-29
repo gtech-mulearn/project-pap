@@ -355,7 +355,6 @@
   "records.source": "Source",
   "records.view": "View ›",
   "records.funds.summary": "{name} · by financial year",
-  "records.funds.received": "Money received, {year}",
   "records.funds.years": "Financial year",
   "records.funds.debt": "Debt",
   "records.funds.loans": "Loans outstanding",

@@ -2,7 +2,7 @@ import { awaitsCheck, factValue } from "./format";
 import type { Funds } from "./types";
 
 /** The four amounts of a fund, in the order money moves. */
-export const FUND_AMOUNTS = ["allocated", "sanctioned", "released", "spent"] as const;
+const FUND_AMOUNTS = ["allocated", "sanctioned", "released", "spent"] as const;
 
 export type FundAmount = {
   kind: (typeof FUND_AMOUNTS)[number];
