@@ -68,6 +68,7 @@ export function AssemblyConstituencyView({
           <div className="flex w-full flex-col items-start gap-3 desktop:flex-row">
             {place.people.map((p, i) => (
               <PersonRow
+                lang={lang}
                 key={`${i}-${p.href}`}
                 href={p.href}
                 initials={p.initials}

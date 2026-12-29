@@ -23,7 +23,7 @@ export function LevelRows({ lang, people, className }: LevelRowsProps) {
               <span className="block text-[13.33px] leading-snug text-muted-foreground">{person.role[lang]}</span>
             </span>
             <span className="flex items-center gap-2">
-              <PartyTag party={person.party} />
+              <PartyTag lang={lang} party={person.party} className="max-w-20" />
               {person.partyAwaiting && <VerifyMark lang={lang} />}
             </span>
           </Link>

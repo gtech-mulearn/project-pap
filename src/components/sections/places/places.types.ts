@@ -53,7 +53,7 @@ export type TermPillProps = { lang: Lang; term: string; options?: TermOption[]; 
 
 export type AvatarProps = { text: string; photo?: string | null; className?: string };
 
-export type PartyTagProps = { party: PartyRef; className?: string };
+export type PartyTagProps = { lang: Lang; party: PartyRef; className?: string };
 
 export type PersonRowProps = { lang: Lang; person: PersonData; former?: boolean; className?: string };
 

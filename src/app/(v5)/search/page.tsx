@@ -71,6 +71,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
             <div className="flex w-full flex-col items-start gap-3">
               {people.map((p) => (
                 <PersonRow
+                  lang={lang}
                   key={p.id}
                   href={p.href}
                   initials={p.initials}

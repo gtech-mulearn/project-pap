@@ -45,6 +45,7 @@ export function WardView({ lang, ward }: { lang: Lang; ward: Ward }) {
           <div className="grid w-full grid-cols-1 items-start gap-3 desktop:grid-cols-2 min-[1440px]:grid-cols-4">
             {ward.people.map((p, i) => (
               <PersonRow
+                lang={lang}
                 key={`${i}-${p.href}`}
                 href={p.href}
                 initials={p.initials}

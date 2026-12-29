@@ -1,13 +1,15 @@
-import Image from "next/image";
-import { partyStyle, type PartyRef } from "@/data/parties";
+import type { PartyRef } from "@/data/parties";
+import { PartyName } from "@/components/ui/PartyName";
+import type { Lang } from "@/lib/i18n";
 
-/** Figma "Party chip" (34:66): colour dot + short name. Party is data, never decoration. */
-export function PartyChip({ party }: { party: PartyRef }) {
-  const p = partyStyle(party);
+/** Figma "Party chip" (34:66): neutral dot + short name, the same for every party. Party is data, never decoration. */
+export function PartyChip({ lang, party }: { lang: Lang; party: PartyRef }) {
   return (
-    <span className="flex h-9 min-w-20 shrink-0 items-center justify-center gap-2 rounded-pill border border-line-mid bg-surface pr-3.5 pl-2.5">
-      <Image src={p.dot} alt="" width={12} height={12} unoptimized />
-      <span className="font-latin text-[14px] leading-[20px] font-bold whitespace-nowrap text-ink">{p.short}</span>
+    <span className="flex min-h-9 max-w-48 min-w-20 shrink-0 items-center justify-center gap-2 rounded-pill border border-line-mid bg-surface pr-3.5 pl-2.5">
+      <span aria-hidden className="size-3 shrink-0 rounded-pill bg-party-ind" />
+      <span className="font-latin text-[14px] leading-[20px] text-center font-bold text-ink">
+        <PartyName lang={lang} party={party} />
+      </span>
     </span>
   );
 }
