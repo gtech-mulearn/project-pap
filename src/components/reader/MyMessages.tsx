@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
-import { t, type Lang, type MessageKey } from "@/lib/i18n";
+import { basePath, localePath, t, type Lang, type MessageKey } from "@/lib/i18n";
 import { ISSUE_KINDS, errorText, reader, readerPage, type ReaderMessage } from "@/lib/reader";
 import { fetchRecordNames } from "@/lib/reader-names";
 import { ME_KEY, useReaderMe } from "./hooks";
@@ -170,7 +170,7 @@ export function MyMessages({ lang }: { lang: Lang }) {
                 </p>
                 <p className="text-body break-words whitespace-pre-wrap">{m.text}</p>
                 {path && (
-                  <Link href={path} className="w-fit text-row-meta font-bold break-words text-emphasis hover:underline">
+                  <Link href={localePath(lang, basePath(path))} className="w-fit text-row-meta font-bold break-words text-emphasis hover:underline">
                     {name ? t(lang, "reader.messages.on", { name }) : t(lang, pageLabel(m, path))}
                   </Link>
                 )}
