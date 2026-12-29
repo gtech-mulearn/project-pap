@@ -44,6 +44,20 @@ describe("loadPlace: local body spanning several assembly seats (#68)", () => {
   });
 });
 
+describe("loadPlace: a local body's Malayalam name (#51)", () => {
+  it("shows the English name and says the Malayalam one is missing, until the API has it", async () => {
+    const load = async () => {
+      const entry = await loadPlace("kochi-corporation");
+      if (entry?.kind !== "corporation") throw new Error(`expected a corporation, got ${entry?.kind}`);
+      return entry.place;
+    };
+    expect(await load()).toMatchObject({ name: { ml: "Kochi Corporation" }, nameMlMissing: true });
+    detail.name!.value.ml = "API name";
+    expect(await load()).toMatchObject({ name: { ml: "API name" }, nameMlMissing: false });
+    delete detail.name!.value.ml;
+  });
+});
+
 describe("loadPlace: fund rows when a fund has several statements (#88)", () => {
   const position = (fund: string, year: number, asOf: string, paise: number, isLatest: boolean) =>
     ({

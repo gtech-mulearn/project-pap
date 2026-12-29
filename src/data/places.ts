@@ -53,6 +53,8 @@ export type LocalBodyPlace = {
   name: Localized;
   /** The name awaits a check (the "?" mark beside the title). */
   nameAwaiting?: boolean;
+  /** The API has no Malayalam name, so `name.ml` is the English one: the Malayalam page says so. */
+  nameMlMissing?: boolean;
   header: { eyebrow: Localized; summary: Localized };
   chain: ChainEntry[];
   /** Breadcrumb item between the district and this page (05: the assembly constituency, go:04). 06 has none. */
