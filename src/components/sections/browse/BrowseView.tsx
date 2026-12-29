@@ -35,7 +35,9 @@ function Row({ lang, row }: { lang: Lang; row: BrowseRow }) {
  */
 export function BrowseView({ lang, browse }: { lang: Lang; browse: BrowsePage }) {
   const { category, filters, rows, total, totalKey, sanctionedPaise, page, pages } = browse;
-  const note = category === "parties" ? "browse.note_parties" : category === "topics" ? "browse.note_topics" : null;
+  const topic = filters.find((f) => f.name === "topic" && f.value);
+  const heading = topic?.options.find((o) => o.value === topic.value)?.label[lang] ?? t(lang, `browse.${category}`);
+  const note = category === "parties" ? "browse.note_parties" : category === "topics" && !topic ? "browse.note_topics" : null;
 
   return (
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-12">
@@ -44,10 +46,11 @@ export function BrowseView({ lang, browse }: { lang: Lang; browse: BrowsePage })
       <p className="mt-1 text-body text-muted-foreground">{t(lang, "browse.lead")}</p>
 
       <nav aria-label={t(lang, "browse.categories")} className="mt-5">
-        <ul className="flex flex-wrap gap-2.5">
+        {/* Equal widths, wide enough for the longest Malayalam name (ജനപ്രതിനിധികൾ). */}
+        <ul className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3 min-[768px]:w-fit min-[768px]:grid-cols-5">
           {CATEGORIES.map((c) => (
             <li key={c}>
-              <Button asChild variant={c === category ? "default" : "outline"}>
+              <Button asChild variant={c === category ? "default" : "outline"} className="w-full px-1 text-chip desk:px-5">
                 <Link href={localePath(lang, routes.browse({ category: c }))} aria-current={c === category ? "page" : undefined}>
                   {t(lang, `browse.${c}`)}
                 </Link>
@@ -60,11 +63,21 @@ export function BrowseView({ lang, browse }: { lang: Lang; browse: BrowsePage })
       {/* key: the selects start from the new address after Back, Clear or another category. */}
       {filters.length > 0 && <BrowseFilters key={browseHref(browse)} lang={lang} category={category} filters={filters} />}
 
-      <section aria-labelledby="browse-list" className="mt-7">
-        <h2 id="browse-list" className="text-panel-title font-bold">
-          {t(lang, `browse.${category}`)}
-        </h2>
-        <p className="mt-1 text-row-meta text-muted-foreground">
+      <section aria-labelledby="browse-list" className="mt-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="browse-list" className="text-section-title">
+            {heading}
+          </h2>
+          {filters.some((f) => f.value) && (
+            <Link
+              href={localePath(lang, routes.browse({ category }))}
+              className="py-1 text-row-meta font-bold underline underline-offset-4 hover:text-emphasis"
+            >
+              {t(lang, "browse.clear")}
+            </Link>
+          )}
+        </div>
+        <p className="mt-1 text-row-meta font-bold">
           {t(lang, totalKey, { count: formatCount(total) })}
           {sanctionedPaise != null && ` · ${t(lang, "browse.sanctioned", { amount: formatPaise(sanctionedPaise, lang) })}`}
         </p>
