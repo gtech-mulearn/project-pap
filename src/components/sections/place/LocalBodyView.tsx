@@ -48,6 +48,7 @@ export function LocalBodyView({ lang, place }: { lang: Lang; place: LocalBodyPla
           <div className="flex w-full flex-col items-start gap-3">
             {place.people.map((p, i) => (
               <PersonRow
+                lang={lang}
                 key={`${i}-${p.href}`}
                 href={p.href}
                 initials={p.initials}

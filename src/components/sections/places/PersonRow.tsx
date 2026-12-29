@@ -9,9 +9,18 @@ import type { PersonRowProps } from "./places.types";
 
 /**
  * Figma person row: the office avatar, the name, the office and place, and the party chip. Opens the person's page.
+ * "Party not on record" and "Party name not added yet" are too long to stand beside a name on a phone: below it instead.
  * `former`: someone from an earlier term (05p), on a white avatar.
  */
 export function PersonRow({ lang, person, former = false, className }: PersonRowProps) {
+  const { status } = person.party;
+  const longLabel = status === "not_on_record" || status === "name_not_added";
+  const party = (
+    <ItemActions>
+      <PartyTag lang={lang} party={person.party} />
+      {person.partyAwaiting && <VerifyMark lang={lang} />}
+    </ItemActions>
+  );
   return (
     <Item asChild variant="row" size="row" className={cn("rounded-tile", className)}>
       <Link href={v6Href(lang, person.href)}>
@@ -19,11 +28,9 @@ export function PersonRow({ lang, person, former = false, className }: PersonRow
         <ItemContent>
           <ItemTitle>{person.name[lang]}</ItemTitle>
           <ItemDescription>{person.role[lang]}</ItemDescription>
+          {longLabel && party}
         </ItemContent>
-        <ItemActions>
-          <PartyTag party={person.party} />
-          {person.partyAwaiting && <VerifyMark lang={lang} />}
-        </ItemActions>
+        {!longLabel && party}
       </Link>
     </Item>
   );

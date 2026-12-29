@@ -40,6 +40,7 @@ export function LivePersonView({ lang, person }: { lang: Lang; person: LivePerso
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-start gap-5 overflow-hidden px-4 pt-4 pb-8 desktop:gap-8 desktop:px-40 desktop:pt-7 desktop:pb-16">
         <PersonHero
+          lang={lang}
           initials={person.initials}
           photo={person.photo}
           photoLabels={{ open: liveCopy.person.viewPhoto(person.name)[lang], close: liveCopy.person.closePhoto[lang] }}

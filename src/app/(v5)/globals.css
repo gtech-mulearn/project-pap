@@ -89,11 +89,7 @@
   --color-map-label: #15502f; /* district label on the Kerala map */
   --color-highlight: #f2c230; /* bg-highlight (avatar fill) */
   --color-line-mid: rgb(20 23 26 / 0.1); /* party-chip border */
-  --color-party-iuml: #1b8a3a; /* party-iuml */
-  --color-party-bjp: #ff9933; /* party-bjp */
-  --color-party-inc: #19aaed; /* party-inc */
-  --color-party-cpim: #de0000; /* party-cpim */
-  --color-party-ind: #85919a; /* party-ind (independent) */
+  --color-party-ind: #85919a; /* party ring and dot, the same for every party */
 
   /* Status of a promise or work (Figma status-* variables; D · Manifestos) */
   --color-status-done: #0f7a63; /* status-done */

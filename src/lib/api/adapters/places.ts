@@ -1,6 +1,6 @@
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import { partyStyle, partyFromApi } from "@/data/parties";
+import { partyFromApi, partyText } from "@/data/parties";
 import type { AssemblyConstituency, LocalBodyPlace, LokSabhaPlace, Place, Ward } from "@/data/places";
 import { placeCopy } from "@/data/places";
 import { liveCopy, wardRoleFor } from "@/data/live-copy";
@@ -335,13 +335,13 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
             title: liveCopy.wards,
             rows: wards.map((w) => {
               const member = w.member ? localize(w.member.name) : liveCopy.notAddedYet;
-              const party = w.member ? partyStyle(partyFromApi(w.party)).short : null;
+              const party = w.member ? partyText(partyFromApi(w.party)) : null;
               const who = liveCopy.memberOf(wardRole, member);
               return {
                 id: w.id,
                 icon: "pin" as const,
                 title: liveCopy.ward(w.number),
-                caption: party ? { en: `${who.en} · ${party}`, ml: `${who.ml} · ${party}` } : who,
+                caption: party ? { en: `${who.en} · ${party.en}`, ml: `${who.ml} · ${party.ml}` } : who,
                 href: routes.ward(wardSlug(slug, w.number)),
               };
             }),
