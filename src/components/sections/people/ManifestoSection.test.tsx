@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PersonPromise, PersonPromisePage } from "@/lib/person";
+import { NO_FILTERS } from "@/lib/person/promise-filters";
 import { mpFixture, personFixture } from "@/lib/person/person.fixture";
 import { ManifestoSection } from "./ManifestoSection";
 
@@ -21,6 +22,8 @@ const promise = (id: string, status: PersonPromise["status"], year: number, evid
 const page: PersonPromisePage = {
   years: [2026, 2021],
   year: 2026,
+  topics: [],
+  place: null,
   counts: { completed: 1, in_progress: 1, stalled: 1 },
   term: [],
   items: [
@@ -30,7 +33,7 @@ const page: PersonPromisePage = {
   ],
   nextOffset: null,
 };
-const controls = () => ({ filter: null, onYear: vi.fn(), onFilter: vi.fn() });
+const controls = () => ({ filters: NO_FILTERS, onFilters: vi.fn() });
 
 describe("ManifestoSection", () => {
   it("says the promises are not added while the API has none", () => {
@@ -63,11 +66,11 @@ describe("ManifestoSection", () => {
     const props = controls();
     const { rerender } = render(<ManifestoSection lang="en" person={person} promises={page} {...props} />);
     await user.click(screen.getByRole("radio", { name: "Stalled 1" }));
-    expect(props.onFilter).toHaveBeenCalledWith("stalled");
-    rerender(<ManifestoSection lang="en" person={person} promises={{ ...page, items: [page.items[2]] }} {...props} filter="stalled" />);
+    expect(props.onFilters).toHaveBeenCalledWith({ status: "stalled" });
+    rerender(<ManifestoSection lang="en" person={person} promises={{ ...page, items: [page.items[2]] }} {...props} filters={{ ...NO_FILTERS, status: "stalled" }} />);
     expect(within(screen.getAllByRole("list").at(-1)!).getAllByRole("listitem")).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "All 3 ›" }));
-    expect(props.onFilter).toHaveBeenLastCalledWith(null);
+    expect(props.onFilters).toHaveBeenLastCalledWith({ status: null });
   });
 
   it("asks for a past term", async () => {
@@ -75,7 +78,44 @@ describe("ManifestoSection", () => {
     const props = controls();
     render(<ManifestoSection lang="en" person={person} promises={page} {...props} />);
     await user.click(screen.getByRole("radio", { name: "2021 · past" }));
-    expect(props.onYear).toHaveBeenCalledWith(2021);
+    expect(props.onFilters).toHaveBeenCalledWith({ year: 2021, topic: null, place: null, status: null });
+  });
+
+  const health = { code: "health", label: { en: "Health", ml: "ആരോഗ്യം" } };
+
+  it("asks for a topic, and names topics in the reader's language (#133)", async () => {
+    const user = userEvent.setup();
+    const props = controls();
+    const { rerender } = render(<ManifestoSection lang="en" person={person} promises={{ ...page, topics: [health] }} {...props} />);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Topic" }), "Health");
+    expect(props.onFilters).toHaveBeenCalledWith({ topic: "health" });
+    rerender(<ManifestoSection lang="ml" person={person} promises={{ ...page, topics: [health] }} {...props} />);
+    expect(screen.getByRole("option", { name: "ആരോഗ്യം" })).toBeTruthy();
+  });
+
+  it("offers the seat only when promises name it (#133)", async () => {
+    const user = userEvent.setup();
+    const props = controls();
+    const { rerender } = render(<ManifestoSection lang="en" person={person} promises={{ ...page, topics: [health] }} {...props} />);
+    expect(screen.queryByRole("combobox", { name: "Place" })).toBeNull();
+    const place = { code: "ac-78", name: { en: "Paravur" } };
+    rerender(<ManifestoSection lang="en" person={person} promises={{ ...page, place }} {...props} />);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Place" }), "Paravur");
+    expect(props.onFilters).toHaveBeenCalledWith({ place: "ac-78" });
+  });
+
+  it.each([
+    ["topic", { ...NO_FILTERS, topic: "roads" }, {}],
+    ["status", { ...NO_FILTERS, status: "dropped" as const }, page.counts],
+  ])("says no records match a %s without promises, not that none were added (#133)", async (_name, filters, counts) => {
+    const user = userEvent.setup();
+    const props = controls();
+    render(<ManifestoSection lang="en" person={person} promises={{ ...page, topics: [health], counts, items: [] }} {...props} filters={filters} />);
+    expect(screen.getByRole("status").textContent).toContain("No records match these filters.");
+    expect(screen.queryByText(/not been added yet/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(props.onFilters).toHaveBeenCalledWith({ topic: null, place: null, status: null });
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Topic" }));
   });
 
   it("names the seat in an MP's summary and perches the appam on the bar (14b)", () => {

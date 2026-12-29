@@ -7,9 +7,8 @@ import { both, factValue, localize, localizeFact } from "../format";
 import { placeSlug } from "../slugs";
 import { listParties, listPeople, placeIndex, search, sharedPersonSlugs } from "../services";
 import type { LangMap, Level, PartyListItem, SearchHit, SearchRole } from "../types";
-import { levelLabel, officeAvatar, personHref, officeRole, placeHref, placeName, localBodyIdOf } from "./common";
+import { levelLabel, officeAvatar, personHref, officeRole, placeHref, placeName, localBodyIdOf, topicLabel } from "./common";
 import { isSeatLevel, SEAT_LEVELS } from "./offices";
-import { topicLabel } from "./records";
 
 /**
  * 02 Search results from GET /search: every kind with a page is shown (people, places, parties and fronts, promises,

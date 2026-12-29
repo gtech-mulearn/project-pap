@@ -25,7 +25,7 @@ import {
 } from "../services";
 import { isApiPersonId, placeSlug } from "../slugs";
 import type { Fact, LangMap, ManifestoApi, Observation, PromiseApi, PromiseRecordApi, WorkDetail } from "../types";
-import { localBodyIdOf, theirManifestos, type ChainEntry } from "./common";
+import { localBodyIdOf, theirManifestos, topicLabel, type ChainEntry } from "./common";
 import { loadPerson, type LivePerson } from "./person";
 import { loadPlace } from "./places";
 import { loadSourceRecord, sourcesFromCards, type LiveSourceRecord } from "./source";
@@ -54,14 +54,6 @@ function recordStatus(status: string): RecordStatus {
 /** API status → its label; an unknown status shows "No official record yet", never a guess. */
 export function statusLabel(status: string): Localized {
   return liveCopy.projects.status[status] ?? liveCopy.projects.status.no_record;
-}
-
-/** A topic: the API's label when it sends one (it may be null, §2.6), else the code as words. */
-export function topicLabel(topic: PromiseApi["topic"]): Localized | null {
-  if (!topic?.code) return null;
-  if (topic.label) return localize(topic.label);
-  const text = topic.code.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
-  return { en: text, ml: liveCopy.topics[topic.code] ?? text };
 }
 
 /** The distinct source records cited by these facts, read from GET /records/{hash12} (missing ones dropped). */

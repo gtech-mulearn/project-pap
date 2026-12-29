@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as services from "@/lib/api/services";
 import type { ManifestoDetailApi, PartyListItem, PersonListItem, PlaceListItem, Work } from "@/lib/api/types";
-import { browseHref, loadBrowsePage, readCategory, topicCounts, workItem } from ".";
+import { topicCounts } from "@/lib/api/adapters/common";
+import { browseHref, loadBrowsePage, readCategory, workItem } from ".";
 
 vi.mock("@/lib/api/services");
 
