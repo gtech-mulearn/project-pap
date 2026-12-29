@@ -385,7 +385,7 @@ export function ReasonAction({
           <div>{effect}</div>
           <WarningList warnings={warnings} />
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
+            <input type="checkbox" className="size-5 shrink-0 accent-foreground" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
             {codesToAccept(warnings).length ? "I have read the warnings and checked this change." : "I have checked this change."}
           </label>
         </section>
@@ -423,5 +423,24 @@ export function Popup({ title, description, busy, onClose, children }: { title: 
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/** The small frosted pill that floats over a table while rows are ticked; solid for anyone who asks for less transparency. */
+export function SelectionBar({ count, max, busy, onClear, children }: { count: number; max?: number; busy?: boolean; onClear: () => void; children: ReactNode }) {
+  return (
+    <div
+      role="region"
+      aria-label="Selected rows"
+      className="sticky bottom-0 z-10 mx-auto flex w-fit max-w-full items-center gap-1 rounded-full border border-foreground/15 bg-card/55 py-1.5 pr-1.5 pl-5 shadow-[0_8px_32px_rgb(27_26_20/0.18),inset_0_1px_0_rgb(255_255_255/0.8)] backdrop-blur-lg backdrop-saturate-150 [@media(prefers-reduced-transparency:reduce)]:bg-card"
+    >
+      <p role="status" className="text-note font-bold whitespace-nowrap">
+        {count.toLocaleString("en-IN")} selected{max !== undefined && count > max && ` (at most ${max})`}
+      </p>
+      <Button type="button" variant="ghost" size="back" className="h-9 hover:bg-foreground/10" disabled={busy} onClick={onClear}>
+        Clear
+      </Button>
+      {children}
+    </div>
   );
 }

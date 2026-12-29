@@ -82,10 +82,11 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     id: "coverage",
     title: "Coverage register",
     points: [
-      "One row per place, one column per dataset: what PAP holds for each, and for which period.",
+      "One row per place: the bar shows how many datasets we hold, and “Still to add” counts the ones not added yet or not recorded.",
+      "Choose a dataset to see its state at every place. Editors can then tick places and update them together.",
+      "Click a place to see all its datasets. Press Update on one, or tick several, to set their state after a preview.",
       "A lighter state comes from a bigger place around it, because this place has no entry of its own.",
-      "Click a cell to open that place. Tick cells, a row or a column to set many at once.",
-      "“Requested by RTI” needs an RTI request; file a new one from the form when you set it for one place.",
+      "“Requested by RTI” needs an RTI request; file a new one from the form when you update one place.",
     ],
   },
   {

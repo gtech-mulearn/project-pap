@@ -14,7 +14,7 @@ import { useOverview } from "./Dashboard";
 import { DataTable, WIDE } from "./DataTable";
 import { FieldInput } from "./FieldInput";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
-import { Crumbs, ErrorNote, Loading, Pager, Popup, recordTitle, useKinds, useRecordTitle } from "./parts";
+import { Crumbs, ErrorNote, Loading, Pager, Popup, SelectionBar, recordTitle, useKinds, useRecordTitle } from "./parts";
 import { shownText } from "./RecordView";
 
 type Queue = { more: boolean; records: { id: string; kind: string; unverified: number; waiting_since: string }[] };
@@ -332,23 +332,12 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
         </DataTable>
       )}
 
-      {/* A small frosted pill floating over the table; solid for anyone who asks for less transparency. */}
       {checker && ticked.size > 0 && (
-        <div
-          role="region"
-          aria-label="Selected records"
-          className="sticky bottom-0 z-10 mx-auto flex w-fit max-w-full items-center gap-1 rounded-full border border-foreground/15 bg-card/55 py-1.5 pr-1.5 pl-5 shadow-[0_8px_32px_rgb(27_26_20/0.18),inset_0_1px_0_rgb(255_255_255/0.8)] backdrop-blur-lg backdrop-saturate-150 [@media(prefers-reduced-transparency:reduce)]:bg-card"
-        >
-          <p role="status" className="text-note font-bold whitespace-nowrap">
-            {num(ticked.size)} selected{ticked.size > VERIFY_MAX && ` (at most ${VERIFY_MAX})`}
-          </p>
-          <Button type="button" variant="ghost" size="back" className="h-9 hover:bg-foreground/10" disabled={busy} onClick={() => setTicked(new Map())}>
-            Clear
-          </Button>
+        <SelectionBar count={ticked.size} max={VERIFY_MAX} busy={busy} onClear={() => setTicked(new Map())}>
           <Button type="button" size="back" className="h-9 px-4" disabled={busy || ticked.size > VERIFY_MAX} onClick={() => void send("items", true)}>
             {busy ? "Checking…" : "Verify selected"}
           </Button>
-        </div>
+        </SelectionBar>
       )}
 
       {one && (

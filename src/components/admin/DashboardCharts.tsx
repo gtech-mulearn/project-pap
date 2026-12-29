@@ -18,8 +18,6 @@ export const CHART_COLOURS = {
   /** Context grey for "the rest" (a remainder, not a series). */
   rest: "#e8dfc4",
 };
-/** Categorical slots in fixed order, for coverage states. */
-const SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
 
 const num = (n: number) => n.toLocaleString("en-IN");
 
@@ -281,4 +279,6 @@ export function LineChart({ days, series, title }: { days: string[]; series: Ser
   );
 }
 
-export const coverageColour = (i: number) => SLOTS[i] ?? "#8a8a8a";
+/** One colour per coverage state, the same on the dashboard and in the register; greys are "nothing yet". */
+const STATE_COLOURS: Record<string, string> = { available: "#257de0", partial: "#f2a600", requested: "#6a4ce2", missing: "#ec4647", not_added_yet: "#b8a98a", later_phase: "#8a8a8a" };
+export const coverageColour = (code: string) => STATE_COLOURS[code] ?? CHART_COLOURS.rest;

@@ -7,7 +7,7 @@ export default async function AdminCoverage({ searchParams }: { searchParams: Se
   const { place } = await searchParams;
   return (
     <AdminShell>
-      <CoverageRegister initialPlace={place ?? ""} />
+      <CoverageRegister place={place} />
     </AdminShell>
   );
 }

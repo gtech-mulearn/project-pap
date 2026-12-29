@@ -443,14 +443,14 @@ function Coverage({ o }: { o: Overview }) {
         <p className="text-note text-muted-foreground">No coverage is recorded yet.</p>
       ) : (
         <>
-          <Legend items={[...shown.map((st, i) => ({ colour: coverageColour(i), name: st.label })), ...(rest.length ? [{ colour: OTHER_COLOUR, name: "Other" }] : [])]} />
+          <Legend items={[...shown.map((st) => ({ colour: coverageColour(st.code), name: st.label })), ...(rest.length ? [{ colour: OTHER_COLOUR, name: "Other" }] : [])]} />
           <StackedBars
             title="Coverage by dataset: places in each state"
             rows={datasets.map((d) => ({
               key: d.dataset,
               label: d.label,
               segments: [
-                ...shown.map((st, i) => ({ name: st.label, value: d.counts[st.code] ?? 0, colour: coverageColour(i) })),
+                ...shown.map((st) => ({ name: st.label, value: d.counts[st.code] ?? 0, colour: coverageColour(st.code) })),
                 ...(rest.length ? [{ name: "Other", value: sum(rest.map((st) => d.counts[st.code] ?? 0)), colour: OTHER_COLOUR }] : []),
               ],
               note: `${num(d.places)} places`,
