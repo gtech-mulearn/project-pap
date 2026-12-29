@@ -3,8 +3,8 @@ import { t, type Lang } from "@/lib/i18n";
 import type { LocalHead, Office, WardOffice } from "@/lib/routes";
 import type { CurrentOffice } from "./person.types";
 
-export const LOCAL_HEADS: readonly LocalHead[] = ["mayor", "chairperson", "president"];
-export const WARD_OFFICES: readonly WardOffice[] = ["councillor", "member"];
+const LOCAL_HEADS: readonly LocalHead[] = ["mayor", "chairperson", "president"];
+const WARD_OFFICES: readonly WardOffice[] = ["councillor", "member"];
 
 export function isLocalHead(value: string): value is LocalHead {
   return (LOCAL_HEADS as readonly string[]).includes(value);

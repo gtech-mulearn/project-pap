@@ -3,7 +3,7 @@
  * which holds the session in an httpOnly cookie; nothing here sees it. Error messages are the API's own (English).
  */
 
-export type ReaderChannel = "email" | "phone";
+type ReaderChannel = "email" | "phone";
 
 export type ReaderSettings = {
   channels: ReaderChannel[];

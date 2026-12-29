@@ -27,8 +27,6 @@ export type RecordShellProps = {
   glyph?: GlyphName;
   /** The line under the title: text, a status badge, a glyph. */
   summary?: ReactNode;
-  /** Figma sample data (dev preview): a label above the page says so. */
-  preview?: boolean;
   /** The record the footnote's "Report an error" is about (an API ID). */
   recordId?: string;
   children: ReactNode;
@@ -41,7 +39,7 @@ export type SourceCardProps = { lang: Lang; record: SourceRecord; className?: st
 export type OlaBoardProps = { children: ReactNode; className?: string };
 
 /** `source`: a link to the figure's own document; `label` names it for screen readers (the link reads "Source"). */
-export type StatCard = { id: string; label: string; value: string; awaitingVerification?: boolean; source?: { href: string; label: string } };
+type StatCard = { id: string; label: string; value: string; awaitingVerification?: boolean; source?: { href: string; label: string } };
 
 export type StatCardsProps = { lang: Lang; cards: StatCard[]; className?: string };
 
@@ -53,12 +51,6 @@ export type ManifestoPromisesProps = {
   rows: ManifestoRow[];
   /** Promise URL by promise ID. */
   hrefs: Record<string, string>;
-  /** Replaces the note under the bar. */
-  note?: string;
-  /** "All 40 ›" beside "Promises"; replaces the count. */
-  all?: string;
-  /** Dev preview: "Sample records shown…" under the list. */
-  sample?: boolean;
 };
 
 export type PromiseRowProps = { lang: Lang; row: ManifestoRow; href: string };

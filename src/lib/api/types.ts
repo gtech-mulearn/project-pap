@@ -61,7 +61,7 @@ export type PlaceListItem = {
 };
 
 /** v1.2 `head` on GET /places items. */
-export type PlaceHead = {
+type PlaceHead = {
   person: { id: string; name: LangMap; slug?: string; photo: string | null };
   role: string;
   party: PartyRefApi | null;
@@ -71,7 +71,7 @@ export type Level = "mp" | "mla" | "local_body_head" | "ward_member";
 /** Offices of the state government, with no seat (place: the state): Chief Minister, Minister. */
 export type ExecutiveLevel = "chief_minister" | "minister";
 /** Level of an office in GET /people/{id}: a seat level, an executive level, or one the site does not know yet. */
-export type OfficeLevel = Level | ExecutiveLevel | (string & {});
+type OfficeLevel = Level | ExecutiveLevel | (string & {});
 
 /** One person in office (GET /places/{id}/representatives, also inside place detail). */
 export type Representative = {
@@ -208,7 +208,7 @@ export type PersonDetail = {
 export type PromiseStatus = "completed" | "in_progress" | "no_record" | "stalled" | "modified" | "dropped";
 
 /** v1.2 promise progress (8.2): null when the promise has no target. */
-export type Progress = { documented_quantity: number | null; target_quantity: number; unit: string | null; share: number | null };
+type Progress = { documented_quantity: number | null; target_quantity: number; unit: string | null; share: number | null };
 
 /** One row of GET /promises (?place=, ?person=, ?manifesto=), as v1.2 documents it (8.2). */
 export type PromiseApi = {
@@ -226,7 +226,7 @@ export type PromiseApi = {
 };
 
 /** "available" when data is loaded; "not_added_yet" when none is. Not the same as "nothing exists". */
-export type Coverage = "available" | "not_added_yet" | (string & {});
+type Coverage = "available" | "not_added_yet" | (string & {});
 
 /** GET /search. */
 export type SearchHit = {
@@ -480,7 +480,7 @@ export type PersonManifestoApi = ManifestoApi & {
 };
 
 /** A party or front as a party page links it (no slug: look it up in GET /parties). */
-export type PartyLinkApi = { id: string; short_name: LangMap | null; name: LangMap | null };
+type PartyLinkApi = { id: string; short_name: LangMap | null; name: LangMap | null };
 
 /** GET /parties item (§14): alphabetical by short name, never ranked. */
 export type PartyListItem = {
@@ -493,7 +493,7 @@ export type PartyListItem = {
 };
 
 /** One dated party-in-front link: `front` on a party's page, `party` on a front's. */
-export type PartyMembershipApi = {
+type PartyMembershipApi = {
   membership_id: string;
   party?: PartyLinkApi | null;
   front?: PartyLinkApi | null;

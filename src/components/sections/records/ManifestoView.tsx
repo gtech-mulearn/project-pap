@@ -11,8 +11,7 @@ import { personLink, personTrail } from "./trail";
 
 /**
  * Desktop and Phone · 17 Manifesto (Figma 595:101475, 595:101885): the promises by status and the list.
- * Year pills, the place, the line under the title and the evidence lines render only when given: the API has none
- * yet (shortcut: promises carry no election year, so live pages show no year pills), only the dev preview does.
+ * Year pills render only when the person stood on manifestos of more than one election.
  */
 export function ManifestoView({ lang, manifesto }: ManifestoViewProps) {
   const { person } = manifesto;
@@ -22,7 +21,6 @@ export function ManifestoView({ lang, manifesto }: ManifestoViewProps) {
   return (
     <RecordShell
       lang={lang}
-      preview={manifesto.preview}
       trail={personTrail(lang, person, [{ label: title }])}
       chain={person.chain}
       eyebrow={title}
@@ -65,14 +63,11 @@ export function ManifestoView({ lang, manifesto }: ManifestoViewProps) {
       {manifesto.total > 0 ? (
         <ManifestoPromises
           lang={lang}
-          title={t(lang, "records.manifesto.count", { n: String(manifesto.total), name: (manifesto.place ?? person.name)[lang] })}
+          title={t(lang, "records.manifesto.count", { n: String(manifesto.total), name: person.name[lang] })}
           total={manifesto.total}
           counts={manifesto.counts}
           rows={manifesto.rows}
           hrefs={hrefs}
-          note={manifesto.note?.[lang]}
-          all={manifesto.all?.[lang]}
-          sample={manifesto.preview}
         />
       ) : (
         <RipeningCard

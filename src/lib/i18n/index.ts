@@ -2,7 +2,7 @@ import en from "@/messages/en.json";
 import ml from "@/messages/ml.json";
 import type { Lang, MessageKey, MessageVars, Messages } from "./i18n.types";
 
-export type { Lang, MessageKey, MessageVars, Messages } from "./i18n.types";
+export type { Lang, MessageKey, MessageVars } from "./i18n.types";
 
 export const LANGS = ["en", "ml"] as const satisfies readonly Lang[];
 

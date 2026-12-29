@@ -18,7 +18,6 @@ export function PromiseRow({ lang, row, href }: PromiseRowProps) {
           {row.title[lang]}
           {row.titleAwaiting && <> <VerifyMark lang={lang} /></>}
         </span>
-        {row.evidence && <small className="text-row-meta text-muted-foreground">{row.evidence[lang]}</small>}
       </span>
       <RecordBadge status={row.status} label={row.statusLabel[lang]} className="ml-auto" />
     </Link>

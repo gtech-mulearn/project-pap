@@ -4,7 +4,7 @@ import { routes, type PersonTabPath } from "@/lib/routes";
 import { isLocalOffice, isOffice } from "./office";
 import { prefetchPersonOverview } from "./queries";
 
-export { isLocalHead, isLocalOffice, isOffice, isWardOffice, LOCAL_HEADS, WARD_OFFICES } from "./office";
+export { isLocalOffice, isOffice } from "./office";
 
 /** The route params of a v6 person page: /[lang]/[office]/[slug]/…. */
 export type OfficePageParams = { lang: string; office: string; slug: string };

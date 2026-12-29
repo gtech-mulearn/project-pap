@@ -2,6 +2,11 @@
 
 Frontend-only Next.js build of the Figma file **Political Accountability Platform (MVP design)**, page **Kerala first (v5)** (node `191:77`). That page is the visual source for every screen except **01 Home**, which follows page **Kerala first (v3)** (node `10:2`) at the owner's request (24 Nov 2026). No other v3 or older design is used.
 
+> **29 Dec 2026 (#127):** the old v5 pages (`src/app/(v5)`), their components and all sample data were deleted. The
+> live site is `src/app/[lang]` (V6), filled from the PAP API. The table and the section notes below that describe v5
+> screens, `src/data/*` mock files or `components/sections/{place,person,funds}` are kept as history only; the old
+> addresses still redirect (`src/middleware.ts`). `npm run knip` (also in CI) fails on unused files, exports and packages.
+
 | # | Screen | Route | Status |
 |---|---|---|---|
 | 01 | A – Find → Home (v3) | `/` | 🟡 Rebuilt from v3, awaiting review (24 Nov 2026); v5 version approved 18 Nov 2026 |
@@ -127,7 +132,7 @@ Figma "Desktop 1440 · States" (11 frames) and "Phone 390 · States", inside the
 | 01b District card on map | Home `HomeMap` | already built |
 | 01c Loading screen (595:22919) | `src/app/[lang]/loading.tsx` → `MaveliLoading` | any V6 page while it reads the API (fades in after 300 ms) |
 | 01d Page change (595:22967) | `NavRunner` in `SiteHeader` | internal link click → Maveli runs on the kasavu until the address changes (10 s cap) |
-| 03a Search loading (595:41559) | `src/app/(v5)/search/loading.tsx` → `MaveliLoading` | search submitted, while GET /search answers |
+| 03a Search loading (595:41559) | `src/app/[lang]/loading.tsx` → `MaveliLoading` | search submitted, while GET /search answers |
 | 04a Terms overlay / 04b Glance flipped | District page `TermPicker`, `GlanceCard` | already built |
 | 05t / 06t / 07t Term menu | `TermPill` with `options` (`termMenu` in places/trail.ts) | tap the term pill on /place/[slug] |
 | 05p Earlier term (595:130822) | /place/[slug]?election=assembly-2021 | GET /places/{id}/representatives?election_type=assembly&tenure=2021-2026 |
@@ -144,7 +149,7 @@ Figma "Desktop 1440 · States" (11 frames) and "Phone 390 · States", inside the
 
 Figma "Desktop 1440 · Records" (16-21) and the phone frames, in `src/components/sections/records/`, routes in `src/app/[lang]`.
 Same URLs as before: the middleware sends API records to V6 (IDs with a colon, 12-character source hashes, every
-`/places/[slug]/funds`); the Figma sample records (`/candidate/mla/…`, sample projects and sources) stay on v5.
+`/places/[slug]/funds`); the Figma sample records (`/candidate/mla/…`, sample projects and sources) were deleted and redirect (#127).
 
 | Frame | Route | API |
 |---|---|---|
@@ -159,11 +164,6 @@ Missing on the API (shown as "Not added yet", never filled in): affidavits, prom
 place; promise year and page, promise → project link, a work's place, recommender, approver and agency; repayments and
 lender. The promise row shape is assumed to mirror /works (see `PromiseApi`).
 Not built: manifesto year chips, declaration panels (no affidavit fields on the API).
-
-Dev preview (npm run dev only, `src/data/records-preview.ts`): the Figma sample manifesto, promises and projects render the V6
-17 / 18 / 18a / 19 / 19a pages, labelled "Preview data": /candidate/mla/manifesto (?year=2021), /candidate/mla/manifesto/piped-drinking-water,
-/candidate/mla/manifesto/clean-up-periyar-at-eloor, /projects/drinking-water-pipeline-phase-1,
-/projects/four-lane-hmt-edappally-road. In production these URLs keep their v5 pages.
 
 ## V6 Places (15 Dec 2026) — 🟡 built, awaiting review (not committed)
 

@@ -20,7 +20,7 @@ describe("V5_ROUTES", () => {
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/declaration")).toBe(false);
   });
 
-  it("keeps the person's other tabs on the v5 pages", () => {
+  it("treats the person's other sub-pages as old addresses", () => {
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/manifesto/water")).toBe(true);
     expect(V5_ROUTES.test("/candidate/v-e-abdul-gafoor/positions")).toBe(true);
     expect(V5_ROUTES.test("/projects")).toBe(true);
@@ -110,6 +110,22 @@ describe("language cookie", () => {
     expect((await visit("/about", "lang=ml")).cookies.get("lang")?.value).toBe("en");
     // A cookie on a Server Action's answer re-renders the page (it reset the Manifesto tab's "Show more").
     expect((await visit("/about", "lang=en")).headers.get("set-cookie")).toBeNull();
+  });
+});
+
+describe("old addresses (#127)", () => {
+  const target = async (path: string, cookie?: string) => {
+    const response = await middleware(new NextRequest(`http://localhost${path}`, cookie ? { headers: { cookie } } : undefined));
+    return response.headers.get("location")?.replace("http://localhost", "");
+  };
+
+  it("still redirect now that their pages are deleted", async () => {
+    expect(await target("/places/kalamassery")).toBe("/place/kalamassery");
+    expect(await target("/wards/kunnukara-ward-12", "lang=ml")).toBe("/ml/ward/kunnukara-ward-12");
+    expect(await target("/projects?place=kalamassery")).toBe("/place/kalamassery");
+    expect(await target("/projects", "lang=ml")).toBe("/ml/district/ernakulam");
+    expect(await target("/projects/drinking-water-pipeline-phase-1")).toBe("/");
+    expect(await target("/source/kwa-alv-wo-2026-88", "lang=ml")).toBe("/ml");
   });
 });
 

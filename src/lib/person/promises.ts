@@ -33,7 +33,7 @@ export function frontOf(manifesto: ManifestoApi): PersonPromise["front"] {
 }
 
 /** Promises per page of the Manifesto tab: a front's manifesto holds 1,289, too many to send and draw at once (#46); 25 keeps the page under 150 KB (#124). */
-export const PROMISE_PAGE_SIZE = 25;
+const PROMISE_PAGE_SIZE = 25;
 
 /** One manifesto of the term shown, with its promises per status: enough to read any page without the person again. */
 export type PromiseTermManifesto = {

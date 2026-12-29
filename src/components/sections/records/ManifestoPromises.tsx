@@ -19,7 +19,7 @@ const fills: Record<RecordStatus, string> = {
  * Figma V6/Promise status bar, Status legend and the promise rows (17). Each segment's width is its share of the
  * promises; tapping a segment or its legend entry shows only the promises with that status (tap again for all).
  */
-export function ManifestoPromises({ lang, title, total, counts, rows, hrefs, note, all, sample }: ManifestoPromisesProps) {
+export function ManifestoPromises({ lang, title, total, counts, rows, hrefs }: ManifestoPromisesProps) {
   const [filter, setFilter] = useState<RecordStatus | null>(null);
   const shown = filter ? rows.filter((row) => row.status === filter) : rows;
   const toggle = (status: RecordStatus) => setFilter((on) => (on === status ? null : status));
@@ -60,15 +60,12 @@ export function ManifestoPromises({ lang, title, total, counts, rows, hrefs, not
           ))}
           <small className="text-note text-muted-foreground">· {t(lang, "records.manifesto.tap")}</small>
         </div>
-        <p className="mt-4 text-note text-muted-foreground">{note ?? t(lang, "records.manifesto.note")}</p>
+        <p className="mt-4 text-note text-muted-foreground">{t(lang, "records.manifesto.note")}</p>
       </section>
       <section className="mt-7.5">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-section-title">
-            {t(lang, "records.manifesto.promises")} {!all && <span className="text-muted-foreground">({total})</span>}
-          </h2>
-          {all && <span className="text-[15px] font-bold text-emphasis">{all}</span>}
-        </div>
+        <h2 className="text-section-title">
+          {t(lang, "records.manifesto.promises")} <span className="text-muted-foreground">({total})</span>
+        </h2>
         <ul className="mt-4 flex flex-col gap-2.5">
           {shown.map((row) => (
             <li key={row.id}>
@@ -76,7 +73,6 @@ export function ManifestoPromises({ lang, title, total, counts, rows, hrefs, not
             </li>
           ))}
         </ul>
-        {sample && <p className="mt-3 text-badge font-normal text-muted-foreground">{t(lang, "records.manifesto.sample")}</p>}
       </section>
     </>
   );

@@ -47,7 +47,7 @@ export type PlaceTitleProps = {
 export type InChargeProps = { lang: Lang; rungs: ChainRung[]; className?: string };
 
 /** One term in a place page's term menu; no `href` = not on the API yet (listed, cannot be opened). */
-export type TermOption = { id: string; label: string; selected: boolean; href?: string };
+type TermOption = { id: string; label: string; selected: boolean; href?: string };
 
 export type TermPillProps = { lang: Lang; term: string; options?: TermOption[]; className?: string };
 
@@ -75,7 +75,7 @@ export type PlaceSectionProps = {
   className?: string;
 };
 
-export type WardTile = { number: number; label: string; caption: string; href: string };
+type WardTile = { number: number; label: string; caption: string; href: string };
 
 export type WardGridProps = {
   tiles: WardTile[];
@@ -87,7 +87,7 @@ export type WardGridProps = {
   noMatch: string;
 };
 
-export type FundsRow = LocalBodyPlace["funds"]["rows"][number];
+type FundsRow = LocalBodyPlace["funds"]["rows"][number];
 
 export type FundsCardsProps = { lang: Lang; rows: FundsRow[]; className?: string };
 

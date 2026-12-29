@@ -10,7 +10,7 @@ import { apiBaseUrl } from "@/lib/api/client";
 export const ACCESS_COOKIE = "pap_staff_access";
 export const REFRESH_COOKIE = "pap_staff_refresh";
 /** When the 12-hour session ends (an ISO time, not a secret): readable by the page, for its "session ends soon" warning (D35). */
-export const SESSION_END_COOKIE = "pap_staff_session_end";
+const SESSION_END_COOKIE = "pap_staff_session_end";
 const COOKIE_PATH = "/api/staff";
 /** The API's own refresh cookie, read from its Set-Cookie and sent back on refresh and logout. */
 const API_REFRESH_COOKIE = "pap_refresh";

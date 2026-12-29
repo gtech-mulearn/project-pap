@@ -221,7 +221,7 @@ export function kindCrumbs(kinds: KindSpec[] | undefined, code: string): Crumb[]
 const JUMP_FROM = 3;
 
 /** The page typed in the box, kept within the pages there are; null when it is not a number. */
-export function pageTyped(text: string, pages: number): number | null {
+function pageTyped(text: string, pages: number): number | null {
   const n = /^\d+$/.test(text.trim()) ? Number(text) : 0;
   return n < 1 ? null : Math.min(n, pages);
 }

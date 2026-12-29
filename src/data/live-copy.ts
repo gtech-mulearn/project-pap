@@ -34,7 +34,6 @@ export const liveCopy = {
   } as Record<string, Localized>,
   /** Past-election views (03 election filter → /browse and the Lok Sabha page). ML drafts: need a native check. */
   election: {
-    kinds: liveCopyElectionKinds,
     /** "Lok Sabha election 2019" */
     name: (kind: PastElectionKind, year: number): Localized => mapLocalized((lang) => `${liveCopyElectionKinds[kind][lang]} ${year}`),
     /** A seat with no holder in the API for the chosen term (an empty list is a normal answer). */
@@ -56,11 +55,6 @@ export const liveCopy = {
       en: "Current MP. The election filter doesn't change this section yet.",
       ml: "നിലവിലെ എം.പി. തിരഞ്ഞെടുപ്പ് ഫിൽട്ടർ ഈ ഭാഗത്തെ ഇതുവരെ മാറ്റുന്നില്ല.",
     } as Localized,
-  },
-  /** Shown where a list is empty: an empty answer is not proof that nothing exists. */
-  noPeople: {
-    en: "No one in office has been added for this place yet.",
-    ml: "ഈ സ്ഥലത്തെ ജനപ്രതിനിധികളെ ഇതുവരെ ചേർത്തിട്ടില്ല.",
   },
   levels: {
     mp: { en: "Lok Sabha", ml: "ലോക്സഭ" },
@@ -178,16 +172,6 @@ export const liveCopy = {
     title: (name: Localized): Localized => ({ en: `Projects in ${name.en}`, ml: `${name.ml}-ലെ പദ്ധതികൾ` }),
     mpFund: { en: "MP fund (MPLADS) and its projects", ml: "എം.പി ഫണ്ട് (എം.പി.ലാഡ്സ്), പദ്ധതികൾ" },
     notAdded: { en: "Works not added yet", ml: "പ്രവൃത്തികൾ ഇതുവരെ ചേർത്തിട്ടില്ല" },
-    eyebrow: { en: "Projects", ml: "പദ്ധതികൾ" },
-    intro: {
-      en: "Works with an official order or payment, by fund. A status changes only when an official document is linked.",
-      ml: "ഔദ്യോഗിക ഉത്തരവോ പണമടവോ ഉള്ള പ്രവൃത്തികൾ, ഫണ്ട് തിരിച്ച്. ഔദ്യോഗിക രേഖ ചേർക്കുമ്പോൾ മാത്രമേ നില മാറൂ.",
-    },
-    empty: {
-      en: "Works for this place have not been added yet. This does not mean that nothing was built.",
-      ml: "ഈ സ്ഥലത്തെ പ്രവൃത്തികൾ ഇതുവരെ ചേർത്തിട്ടില്ല. ഒന്നും നിർമ്മിച്ചിട്ടില്ല എന്ന് ഇതിനർത്ഥമില്ല.",
-    },
-    all: { en: "All", ml: "എല്ലാം" },
     status: {
       completed: { en: "Completed", ml: "പൂർത്തിയായി" },
       in_progress: { en: "In progress", ml: "നടക്കുന്നു" },
@@ -274,12 +258,6 @@ export const liveCopy = {
     }),
     linkedWork: { en: "Linked by an official record", ml: "ഔദ്യോഗിക രേഖ വഴി ബന്ധിപ്പിച്ചത്" },
   },
-  glance: {
-    representativesCaption: (mp: number, mla: number): Localized => ({
-      en: `${mp} ${mp === 1 ? "MP" : "MPs"} and ${mla} ${mla === 1 ? "MLA" : "MLAs"}`,
-      ml: `${mp} ${mp === 1 ? "എം.പി" : "എം.പിമാർ"}, ${mla} ${mla === 1 ? "എം.എൽ.എ" : "എം.എൽ.എമാർ"}`,
-    }),
-  },
   person: {
     offices: { en: "Offices", ml: "പദവികൾ" },
     elections: { en: "Elections", ml: "തിരഞ്ഞെടുപ്പുകൾ" },
@@ -304,12 +282,8 @@ export const liveCopy = {
     declarationLink: { en: "Full declaration ›", ml: "പൂർണ്ണ സത്യവാങ്മൂലം ›" },
     manifestoLink: { en: "Manifesto ›", ml: "പ്രകടനപത്രിക ›" },
     nameSource: { en: "Name from the official record ›", ml: "പേര് ഔദ്യോഗിക രേഖയിൽ നിന്ന് ›" },
-    /** Person header photo: zoom button and its dialog's close button. */
-    viewPhoto: (name: Localized): Localized => ({ en: `View photo of ${name.en}`, ml: `${name.ml}-ന്റെ ഫോട്ടോ കാണുക` }),
-    closePhoto: { en: "Close photo", ml: "ഫോട്ടോ അടയ്ക്കുക" },
   },
   source: {
-    usedBy: { en: "Cited by", ml: "ഉപയോഗിച്ചത്" },
     records: plural(["record", "records"], ["രേഖ", "രേഖകൾ"]),
     types: {
       sec_member_record: { en: "Elected member record", ml: "തിരഞ്ഞെടുക്കപ്പെട്ട അംഗത്തിന്റെ രേഖ" },
@@ -318,7 +292,6 @@ export const liveCopy = {
     } as Record<string, Localized>,
   },
   search: {
-    tooShort: { en: "Type at least 2 characters to search.", ml: "തിരയാൻ കുറഞ്ഞത് 2 അക്ഷരങ്ങൾ ടൈപ്പ് ചെയ്യുക." },
     sourceLabel: { en: "Source record", ml: "ഉറവിട രേഖ" },
     projectLabel: { en: "Project", ml: "പദ്ധതി" },
     partyLabel: { en: "Political party", ml: "രാഷ്ട്രീയ പാർട്ടി" },
@@ -335,7 +308,6 @@ export const liveCopy = {
     details: { en: "Details", ml: "വിശദാംശങ്ങൾ" },
     retry: { en: "Try again", ml: "വീണ്ടും ശ്രമിക്കുക" },
   },
-  loading: { en: "Loading…", ml: "ലോഡ് ചെയ്യുന്നു…" },
 } as const;
 
 /** "Ward" label of a ward member's role, by local body kind (panchayat wards have members). */

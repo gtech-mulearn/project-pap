@@ -3,18 +3,14 @@
  * headers); client components must not import it. Internals (client, other services, adapters/common) stay unexported.
  */
 export * from "./types";
-export { ApiError } from "./client";
-export { localizeFact, officeTermRange } from "./format";
-export { electionKind, electionView, peopleQuery } from "./elections";
+export { localizeFact } from "./format";
+export { electionView } from "./elections";
 export { findPlaceBySlug, getPlace } from "./services";
-export { loadBrowse, loadDistrict, type BrowseData } from "./adapters/browse";
+export { loadDistrict } from "./adapters/browse";
 export { loadPlace, loadWard } from "./adapters/places";
-export { loadPerson, type LivePerson } from "./adapters/person";
-export { loadProjects, type LiveProjectRow, type LiveProjects } from "./adapters/projects";
-export { loadSearch, MIN_QUERY_LENGTH } from "./adapters/search";
+export { loadPerson } from "./adapters/person";
 export { loadSourceRecord, type LiveSourceRecord } from "./adapters/source";
 export {
-  financialYear,
   loadDeclaration,
   loadFunds,
   loadManifesto,
@@ -30,5 +26,4 @@ export {
   type ManifestoRow,
   type RecordPerson,
   type RecordStatus,
-  type SiteCheck,
 } from "./adapters/records";

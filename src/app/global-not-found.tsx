@@ -7,7 +7,7 @@ import { getLang } from "@/lib/get-lang";
 import { v6FontClasses } from "./[lang]/fonts";
 import "./globals.css";
 
-// Unknown URLs: the app has two root layouts ((v5) and [lang]), so Next needs this file to show a styled 404.
+// Unknown URLs: the app has two root layouts (admin and [lang]), so Next needs this file to show a styled 404.
 // It renders the v6 404 inside the v6 layout's <html>, fonts, stylesheet, header and footer.
 
 export async function generateMetadata(): Promise<Metadata> {

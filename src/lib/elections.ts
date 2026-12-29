@@ -3,7 +3,7 @@
 /**
  * The elections of the 03 election filter, as pure data (no copy text, no URLs, no API): the election list, its
  * keys and `?election=` parsing. The mapping to the API's people filters is lib/api/elections.ts; the term format is
- * lib/format/term.ts. Pages and features take these through "@/features/elections".
+ * lib/format/term.ts.
  */
 
 /** Election code of GET /elections (`type`): Assembly or Lok Sabha general election. */
@@ -25,12 +25,6 @@ export type Election = (typeof ELECTIONS)[number];
 
 /** `?election=` value of an election ("assembly-2021", …), derived from ELECTIONS. */
 export type ElectionKey = Election["key"];
-
-/** Filter key of "Now": no `?election=` (also what "none" or an unknown value means). */
-export const ELECTION_NOW = "none" as const;
-
-/** A key of the filter: an election or "Now". */
-export type ElectionFilterKey = ElectionKey | typeof ELECTION_NOW;
 
 /** The election of a `?election=` value, or null for "Now" (no param, "none" or an unknown value). */
 export function findElection(value: string | string[] | undefined): Election | null {

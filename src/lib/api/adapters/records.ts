@@ -47,7 +47,7 @@ const statusOf: Record<string, RecordStatus> = {
   no_record: "idle",
 };
 
-export function recordStatus(status: string): RecordStatus {
+function recordStatus(status: string): RecordStatus {
   return statusOf[status] ?? "idle";
 }
 
@@ -71,7 +71,7 @@ async function sourcesOf(facts: (Fact<unknown> | null | undefined)[]): Promise<L
   return records.filter((r): r is LiveSourceRecord => !!r);
 }
 
-/** The person fields the record pages read (a LivePerson, or the dev preview's sample person). */
+/** The person fields the record pages read. */
 export type RecordPerson = Pick<LivePerson, "id" | "slug" | "name" | "parents" | "chain">;
 
 /** A manifesto the person stood on, and whose it is when not their own ("INC", "UDF"). */
@@ -97,8 +97,6 @@ export type ManifestoRow = {
   topic: Localized | null;
   status: RecordStatus;
   statusLabel: Localized;
-  /** "Evidence: …" under the title: only in the dev preview (the API sends a count, not a title). */
-  evidence?: Localized;
   /** The promise text awaits a check (the "?" mark). */
   titleAwaiting?: boolean;
 };
@@ -109,8 +107,6 @@ export type LiveManifesto = {
   /** Status counts in the bar's order; only statuses with promises. */
   counts: { status: RecordStatus; label: Localized; count: number }[];
   rows: ManifestoRow[];
-  /** "24 promises for Kochi": the place; else the person's name. */
-  place?: Localized;
   /** The party or front whose manifesto it is ("INC"); absent when it is the person's own. */
   front?: Localized;
   /** The line under the title. */
@@ -118,12 +114,6 @@ export type LiveManifesto = {
   summaryAwaiting?: boolean;
   /** Year pills (2026 · current, 2021 · past). */
   years?: { label: Localized; href: string; current: boolean }[];
-  /** Replaces the note under the bar. */
-  note?: Localized;
-  /** "All 40 ›" beside "Promises" (no target in Figma). */
-  all?: Localized;
-  /** Figma sample data (npm run dev only): the page says so. */
-  preview?: boolean;
 };
 
 function manifestoRow(p: PromiseApi): ManifestoRow {
@@ -198,8 +188,6 @@ export type LivePromise = {
   progress?: { label: Localized; share: number | null };
   /** The government's own statements, shown beside the status and never merged into it (§2.5). */
   statements?: { id: string; text: Localized; by: Localized | null; on: string | null; source: SourceRecord | null; awaiting?: boolean }[];
-  /** Figma sample data (npm run dev only): the page says so. */
-  preview?: boolean;
 };
 
 /** 18 Promise. A promise outside the person's manifestos under their URL is a 404, never shown as theirs. */
@@ -284,7 +272,7 @@ export function siteCheck(o: Observation): SiteCheck {
 }
 
 export type LiveProject = {
-  /** The API work ID (absent on Figma samples): ratings and comments are about it. */
+  /** The API work ID: ratings and comments are about it. */
   id?: string;
   /** The public opinion summary; null when it could not be read or is switched off (the box is hidden). */
   rating?: WorkRating | null;
@@ -301,7 +289,7 @@ export type LiveProject = {
   fund: Localized | null;
   sanctionedPaise: number | null;
   releasedPaise: number | null;
-  /** Money paid out so far (API `spent_paise`, #101). Absent on Figma samples. */
+  /** Money paid out so far (API `spent_paise`, #101). */
   spentPaise?: number | null;
   spentAwaiting?: boolean;
   /** Every step of the work (sanction, payments, completion report), oldest first, each with its document (#101). */
@@ -321,12 +309,10 @@ export type LiveProject = {
   steps?: { recommended: Localized | null; approved: Localized | null; carried: Localized | null };
   sanctionedAwaiting?: boolean;
   releasedAwaiting?: boolean;
-  /** Figma sample data (npm run dev only): the page says so. */
-  preview?: boolean;
 };
 
 /** One step of a work's paper trail, as the project page lists it. */
-export type ProjectStep = { type: string; label: Localized; on: string | null; paise: number | null; source: string | null; awaiting: boolean };
+type ProjectStep = { type: string; label: Localized; on: string | null; paise: number | null; source: string | null; awaiting: boolean };
 
 /** Step type codes (API reference, `money_event.event_type_code`); an unknown code reads as its words. */
 const stepLabel = (type: string): Localized =>
@@ -525,7 +511,7 @@ export type LiveFunds = {
 };
 
 /** 2026 → "2026-27". */
-export function financialYear(start: number): string {
+function financialYear(start: number): string {
   return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
 

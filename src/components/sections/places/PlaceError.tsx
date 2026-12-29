@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/client";
 import type { Lang } from "@/lib/i18n";
 
 /**
- * The v6 place pages' answer when the PAP API fails: the same copy and error code as ApiErrorState (v5), inside the
+ * The v6 place pages' answer when the PAP API fails: the error copy and code, inside the
  * v6 layout's header and footer. Never sample data. "Try again" is a plain link, so the server is asked again.
  * data-load-error keeps public/sw.js from saving this page for offline reading.
  */

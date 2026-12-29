@@ -98,7 +98,7 @@ export const getPerson = cache((personId: string) => apiGetOrNull<PersonDetail>(
 const OFFICE_LEVELS: readonly Level[] = ["mla", "mp", "local_body_head", "ward_member"];
 
 /** A person's current seat offices, as GET /people rows. */
-export function officeRows(person: PersonDetail): PersonListItem[] {
+function officeRows(person: PersonDetail): PersonListItem[] {
   const name = Object.fromEntries(Object.entries(person.name).map(([lang, fact]) => [lang, fact?.value]));
   return person.offices
     .filter((o) => o.is_current && OFFICE_LEVELS.includes(o.level as Level))
@@ -247,7 +247,7 @@ export const placeIndex = cache(async () => {
   return { lokSabha, assembly, localBodies, byId };
 });
 
-/** The place behind /places/[slug], or null when no place has that slug. */
+/** The place behind /place/[slug], or null when no place has that slug. */
 export const findPlaceBySlug = cache(async (slug: string): Promise<PlaceListItem | null> => {
   const { lokSabha, assembly, localBodies } = await placeIndex();
   if (slug.endsWith(LOK_SABHA_SUFFIX)) {
@@ -257,7 +257,7 @@ export const findPlaceBySlug = cache(async (slug: string): Promise<PlaceListItem
   return assembly.find((p) => p.slug === slug) ?? localBodies.find((p) => p.slug === slug) ?? null;
 });
 
-/** The ward behind /wards/[slug] ("<local body slug>-ward-<number>"), or null. */
+/** The ward behind /ward/[slug] ("<local body slug>-ward-<number>"), or null. */
 export const findWardBySlug = cache(async (slug: string) => {
   const parsed = parseWardSlug(slug);
   if (!parsed) return null;
