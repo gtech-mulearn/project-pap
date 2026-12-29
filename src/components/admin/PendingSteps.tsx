@@ -1,8 +1,12 @@
 "use client";
 
+import { CheckIcon, CircleIcon, CopyIcon, DownloadIcon, KeyRoundIcon, LogInIcon, ShieldCheckIcon, SmartphoneIcon } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui";
+import { toast } from "sonner";
+import { Button } from "./Button";
 import { staff, type Me } from "@/lib/staff/client";
+import { cn } from "@/lib/utils";
+import { GateCard, PasswordInput, Problem } from "./GateCard";
 import { ErrorNote, Labelled, inputClass } from "./parts";
 
 /**
@@ -12,14 +16,14 @@ import { ErrorNote, Labelled, inputClass } from "./parts";
 export function PendingSteps({ me, onDone }: { me: Me; onDone: () => void }) {
   const step = me.pending[0];
   return (
-    <section className="mx-auto flex w-full max-w-md flex-col gap-4">
+    <>
       {step === "password_change_required" && <ChangePassword me={me} onDone={onDone} />}
       {step === "mfa_enrolment_required" && <EnrolMfa onDone={onDone} />}
       {step === "mfa_sign_in_required" && <SignInAgain onDone={onDone} />}
       {!["password_change_required", "mfa_enrolment_required", "mfa_sign_in_required"].includes(step) && (
         <p className="text-note">The server asks for a step this console does not know: {step}.</p>
       )}
-    </section>
+    </>
   );
 }
 
@@ -32,18 +36,19 @@ function ChangePassword({ me, onDone }: { me: Me; onDone: () => void }) {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
+  const low = next.toLowerCase();
+  const rules = [
+    { text: "At least 12 characters", ok: next.length >= 12 },
+    { text: "Not only numbers", ok: next !== "" && !/^\d+$/.test(next) },
+    { text: "Without your name or username", ok: next !== "" && !low.includes(me.username.toLowerCase()) && !low.includes(me.display_name.toLowerCase()) },
+    { text: "Different from the current one", ok: next !== "" && next !== current },
+  ];
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const low = next.toLowerCase();
-    const problems = [
-      !current && "Enter your current password.",
-      next.length < 12 && "The new password needs at least 12 characters.",
-      /^\d+$/.test(next) && "The new password cannot be all numbers.",
-      next === current && "The new password must differ from the current one.",
-      (low.includes(me.username.toLowerCase()) || low.includes(me.display_name.toLowerCase())) && "The new password cannot contain your name.",
-      next !== again && "The two new passwords differ.",
-    ].filter(Boolean);
-    if (problems.length) return setProblem(problems.join(" "));
+    if (!current) return setProblem("Enter the password you signed in with.");
+    if (rules.some((r) => !r.ok)) return setProblem("The new password does not meet every point above yet.");
+    if (next !== again) return setProblem("The two new passwords differ.");
     setProblem(null);
     setBusy(true);
     setError(null);
@@ -58,24 +63,33 @@ function ChangePassword({ me, onDone }: { me: Me; onDone: () => void }) {
   };
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-      <h1 className="text-section-title font-bold">Choose a new password</h1>
-      <p className="text-note">An admin set your password, so replace it before you start.</p>
-      <Labelled id="current" label="Current password">
-        <input id="current" type="password" className={inputClass} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
-      </Labelled>
-      <Labelled id="new" label="New password" hint="At least 12 characters; not a common password; not all numbers; not like your name.">
-        <input id="new" type="password" className={inputClass} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
-      </Labelled>
-      <Labelled id="again" label="New password again">
-        <input id="again" type="password" className={inputClass} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
-      </Labelled>
-      {problem && <p className="text-note text-destructive">{problem}</p>}
-      <ErrorNote error={error} />
-      <Button type="submit" disabled={busy}>
-        {busy ? "Saving…" : "Save new password"}
-      </Button>
-    </form>
+    <GateCard icon={KeyRoundIcon} title="Choose your own password" hint="An admin set the one you signed in with, so replace it before you start.">
+      <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+        <Labelled id="current" label="Current password">
+          <PasswordInput id="current" autoFocus autoComplete="current-password" value={current} onChange={(e) => (setCurrent(e.target.value), setProblem(null))} />
+        </Labelled>
+        <Labelled id="new" label="New password">
+          <PasswordInput id="new" autoComplete="new-password" aria-describedby="new-rules" value={next} onChange={(e) => (setNext(e.target.value), setProblem(null))} />
+        </Labelled>
+        <ul id="new-rules" className="-mt-2 flex flex-col gap-1 text-row-meta">
+          {rules.map((r) => (
+            <li key={r.text} className={cn("flex items-center gap-2", !r.ok && "text-muted-foreground")}>
+              {r.ok ? <CheckIcon aria-hidden className="size-4" /> : <CircleIcon aria-hidden className="size-4" />}
+              {r.text}
+              {r.ok && <span className="sr-only">: done</span>}
+            </li>
+          ))}
+        </ul>
+        <Labelled id="again" label="New password again" error={again && next !== again ? "The two new passwords differ." : undefined}>
+          <PasswordInput id="again" autoComplete="new-password" value={again} onChange={(e) => (setAgain(e.target.value), setProblem(null))} />
+        </Labelled>
+        <Problem>{problem}</Problem>
+        <ErrorNote error={error} />
+        <Button type="submit" size="wide" disabled={busy}>
+          {busy ? "Saving…" : "Save new password"}
+        </Button>
+      </form>
+    </GateCard>
   );
 }
 
@@ -99,59 +113,100 @@ function EnrolMfa({ onDone }: { onDone: () => void }) {
     }
   };
 
-  if (codes) {
-    return (
-      <div className="flex flex-col gap-4">
-        <h1 className="text-section-title font-bold">Save your recovery codes</h1>
-        <p className="text-note">They are shown only this once. Each one replaces a code once if you lose your phone.</p>
-        <ul className="grid grid-cols-2 gap-2 rounded-md border-2 border-border bg-card p-3 font-mono text-note">
-          {codes.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
-        <Button onClick={onDone}>I have saved them</Button>
-      </div>
-    );
-  }
+  if (codes) return <RecoveryCodes codes={codes} onDone={onDone} />;
 
-  return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-section-title font-bold">Set up two-step sign-in</h1>
-      <p className="text-note">Your role needs a code from an authenticator app at every sign-in.</p>
-      {!setup ? (
-        <Button
-          className="self-start"
-          disabled={busy}
-          onClick={() => run(async () => setSetup(await staff<{ secret: string; otpauth_uri: string }>("auth/me/mfa/enrol", { method: "POST" })))}
-        >
-          {busy ? "Starting…" : "Start"}
-        </Button>
-      ) : (
-        <form
-          className="flex flex-col gap-4"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!/^\d{6}$/.test(code.trim())) return;
-            void run(async () => setCodes((await staff<{ recovery_codes: string[] }>("auth/me/mfa/confirm", { method: "POST", body: { code: code.trim() } })).recovery_codes));
-          }}
-        >
-          {/* shortcut: no QR image (it needs a QR encoder dependency); the link opens the app on a phone and the key can be typed. */}
-          <p className="text-note">
-            On your phone, <a className="underline" href={setup.otpauth_uri}>open this in your authenticator app</a>, or add an account by hand with this key:
+  return !setup ? (
+    <GateCard icon={ShieldCheckIcon} title="Set up two-step sign-in" hint="Your role can change public records, so signing in also needs a code from your phone.">
+      <p className="text-note">You need an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator. It takes about a minute.</p>
+      <ErrorNote error={error} />
+      <Button
+        size="wide"
+        disabled={busy}
+        onClick={() => run(async () => setSetup(await staff<{ secret: string; otpauth_uri: string }>("auth/me/mfa/enrol", { method: "POST" })))}
+      >
+        {busy ? "Starting…" : "Start"}
+      </Button>
+    </GateCard>
+  ) : (
+    <GateCard icon={SmartphoneIcon} title="Connect your phone">
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!/^\d{6}$/.test(code.trim())) return;
+          void run(async () => setCodes((await staff<{ recovery_codes: string[] }>("auth/me/mfa/confirm", { method: "POST", body: { code: code.trim() } })).recovery_codes));
+        }}
+      >
+        {/* shortcut: no QR image (it needs a QR encoder dependency); the link opens the app on a phone and the key can be typed. */}
+        <div className="flex flex-col gap-2 text-note">
+          <p>
+            <strong>1. Add PAP to your authenticator app.</strong> Choose “Enter a setup key” in the app and type this key:
           </p>
-          <code className="break-all rounded-md border-2 border-border bg-card p-3 font-mono">{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
-          <Labelled id="mfa-code" label="Code from the app" error={code && !/^\d{6}$/.test(code.trim()) ? "Enter the 6 digits the app shows." : undefined}>
-            <input id="mfa-code" className={inputClass} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
-          </Labelled>
-          <ErrorNote error={error} />
-          <Button type="submit" disabled={busy || !/^\d{6}$/.test(code.trim())}>
-            {busy ? "Checking…" : "Turn on two-step sign-in"}
-          </Button>
-        </form>
-      )}
-      {!setup && <ErrorNote error={error} />}
-    </div>
+          <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-background py-2 pr-2 pl-4">
+            <code className="font-mono break-all">{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
+            <CopyButton text={setup.secret} what="Key" />
+          </div>
+          <p className="text-muted-foreground">
+            Reading this on the phone itself?{" "}
+            <a className="underline underline-offset-4" href={setup.otpauth_uri}>
+              Open it in the app
+            </a>
+          </p>
+        </div>
+        <Labelled id="mfa-code" label="2. Type the 6 digits the app shows">
+          <input id="mfa-code" className={cn(inputClass, "h-11 text-center text-page-title tracking-widest")} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+        </Labelled>
+        <ErrorNote error={error} />
+        <Button type="submit" size="wide" disabled={busy || code.length !== 6}>
+          {busy ? "Checking…" : "Turn on two-step sign-in"}
+        </Button>
+      </form>
+    </GateCard>
+  );
+}
+
+function CopyButton({ text, what, label }: { text: string; what: string; label?: string }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size={label ? "sm" : "icon"}
+      aria-label={label ? undefined : `Copy ${what.toLowerCase()}`}
+      onClick={() => void navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied.`), () => toast.error("The browser did not allow copying. Copy it by hand."))}
+    >
+      <CopyIcon aria-hidden className="size-4" />
+      {label}
+    </Button>
+  );
+}
+
+/** The one-time recovery codes: the step ends only once the person says they are kept. */
+function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const [kept, setKept] = useState(false);
+  return (
+    <GateCard icon={KeyRoundIcon} title="Save your recovery codes" hint="If you lose your phone, each code signs you in once. They are shown only now.">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-border bg-background p-4 text-center font-mono text-note">
+        {codes.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <CopyButton text={codes.join("\n")} what="Codes" label="Copy" />
+        <Button size="sm" asChild variant="outline">
+          <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(`PAP staff console recovery codes. Each works once.\n\n${codes.join("\n")}\n`)}`} download="pap-recovery-codes.txt">
+            <DownloadIcon aria-hidden className="size-4" />
+            Download
+          </a>
+        </Button>
+      </div>
+      <label className="flex cursor-pointer items-start gap-2 text-note">
+        <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={kept} onChange={(e) => setKept(e.target.checked)} />I have saved them somewhere safe, not on the same phone.
+      </label>
+      <Button size="wide" disabled={!kept} onClick={onDone}>
+        Open the console
+      </Button>
+    </GateCard>
   );
 }
 
@@ -159,11 +214,9 @@ function EnrolMfa({ onDone }: { onDone: () => void }) {
 function SignInAgain({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-section-title font-bold">Sign in again</h1>
-      <p className="text-note">A role that needs two-step sign-in was added to your account. Sign out, then sign in again with your code.</p>
+    <GateCard icon={LogInIcon} title="Sign in again" hint="You were given a role that needs two-step sign-in. Sign out, then sign in with your code.">
       <Button
-        className="self-start"
+        size="wide"
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -171,8 +224,8 @@ function SignInAgain({ onDone }: { onDone: () => void }) {
           onDone();
         }}
       >
-        Sign out
+        {busy ? "Signing out…" : "Sign out"}
       </Button>
-    </div>
+    </GateCard>
   );
 }

@@ -1,12 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { DownloadIcon, UploadIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Button, buttonVariants } from "@/components/ui";
+import { Button } from "./Button";
 import { cn } from "@/lib/utils";
 import { StaffError, staff } from "@/lib/staff/client";
-import { ErrorNote, Labelled, REASON_MAX, inputClass, useKinds } from "./parts";
+import { DataTable } from "./DataTable";
+import { ErrorNote, Labelled, Popup, REASON_MAX, inputClass, useKinds, fileClass } from "./parts";
 import { SourceBox, emptySource, readSource } from "./SourceBox";
 
 /** POST /kinds/{kind}/import (§29, A29): what the file adds, changes and leaves, and its problems by row and column. */
@@ -33,20 +35,22 @@ export function CsvTransfer({ kind, filters, canImport }: { kind: string; filter
   const [open, setOpen] = useState(false);
   const query = filters.toString();
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
+    <>
+      <Button asChild variant="outline">
         {/* The staff proxy passes the file straight through, so a plain link downloads it. */}
-        <a href={`/api/staff/kinds/${encodeURIComponent(kind)}/export${query ? `?${query}` : ""}`} download className={buttonVariants({ variant: "outline" })}>
+        <a href={`/api/staff/kinds/${encodeURIComponent(kind)}/export${query ? `?${query}` : ""}`} download title="Download every record that matches the filters">
+          <DownloadIcon aria-hidden className="size-4" />
           Export CSV
         </a>
-        {canImport && (
-          <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
-            Import CSV
-          </Button>
-        )}
-      </div>
+      </Button>
+      {canImport && (
+        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+          <UploadIcon aria-hidden className="size-4" />
+          Import CSV
+        </Button>
+      )}
       {canImport && open && <CsvImport kind={kind} onClose={() => setOpen(false)} />}
-    </div>
+    </>
   );
 }
 
@@ -82,7 +86,7 @@ function CsvImport({ kind, onClose }: { kind: string; onClose: () => void }) {
     try {
       const answer = await staff<ImportReport>(`kinds/${encodeURIComponent(kind)}/import`, { method: "POST", body: form, check });
       setReport(answer);
-      if (!check) await queryClient.invalidateQueries({ queryKey: ["staff", "table", kind] });
+      if (!check) await queryClient.invalidateQueries({ queryKey: ["staff"] });
     } catch (e) {
       // A file with problems answers 422 import_problems with the whole report in details: show it as a report.
       if (e instanceof StaffError && e.code === "import_problems" && e.details) setReport({ ...(e.details as ImportReport), check: true });
@@ -99,60 +103,61 @@ function CsvImport({ kind, onClose }: { kind: string; onClose: () => void }) {
   const ready = report && !saved && report.problems.length === 0 && report.added.length + report.changed.length > 0;
 
   return (
-    <form
-      className="flex flex-col gap-4 rounded-md border-2 border-border bg-card p-4"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void send(true);
-      }}
-    >
-      <div>
-        <h2 className="text-row-title font-bold">Import CSV</h2>
-        <p className="text-note text-muted-foreground">
-          Use a file in the columns of “Export CSV”, saved as CSV UTF-8 (at most 2 MB and 2,000 rows). A row with an ID changes that record; a row without one adds a record. An empty
-          cell changes nothing. All or nothing: if any row has a problem, nothing is saved.
-        </p>
-      </div>
-      <Labelled id="csv-file" label="CSV file">
-        <input
-          id="csv-file"
-          type="file"
-          accept=".csv,text/csv"
-          className="text-note"
-          onChange={(e) => (setFile(e.target.files?.[0] ?? null), touch())}
-        />
-      </Labelled>
-      <SourceBox value={source} editing kind={kinds.data?.find((k) => k.kind === kind)} reason={reason} onChange={(s) => (setSource(s), touch())} />
-      <p className="-mt-2 text-row-meta text-muted-foreground">Needed when the file adds records. For rows that only change records, each value keeps the source of the value it corrects.</p>
-      <Labelled id="csv-reason" label="Reason (required)" hint="Stored with every change.">
-        <textarea id="csv-reason" className={cn(inputClass, "h-20 py-2")} maxLength={REASON_MAX} value={reason} onChange={(e) => (setReason(e.target.value), touch())} />
-      </Labelled>
+    <Popup title="Import CSV" description="Add or correct many records from one file. If any row has a problem, nothing is saved." busy={busy} onClose={onClose}>
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send(true);
+        }}
+      >
+        <ul className="list-disc rounded-md bg-background py-3 pr-4 pl-8 text-note">
+          <li>Start from a file made with Export CSV, and save it as CSV UTF-8.</li>
+          <li>A row with an ID corrects that record. A row without one adds a record.</li>
+          <li>An empty cell changes nothing.</li>
+          <li>At most 2 MB and 2,000 rows.</li>
+        </ul>
+        <Labelled id="csv-file" label="CSV file">
+          <input
+            id="csv-file"
+            type="file"
+            accept=".csv,text/csv"
+            className={fileClass}
+            onChange={(e) => (setFile(e.target.files?.[0] ?? null), touch())}
+          />
+        </Labelled>
+        <SourceBox value={source} editing kind={kinds.data?.find((k) => k.kind === kind)} reason={reason} onChange={(s) => (setSource(s), touch())} />
+        <p className="-mt-2 text-row-meta text-muted-foreground">Needed when the file adds records. For rows that only change records, each value keeps the source of the value it corrects.</p>
+        <Labelled id="csv-reason" label="Reason (required)" hint="Stored with every change.">
+          <textarea id="csv-reason" className={cn(inputClass, "h-20 py-2")} maxLength={REASON_MAX} value={reason} onChange={(e) => (setReason(e.target.value), touch())} />
+        </Labelled>
 
-      {problem && (
-        <p role="alert" className="text-note text-destructive">
-          {problem}
-        </p>
-      )}
-      <ErrorNote error={error} />
-      {report && <ImportResult report={report} />}
+        {problem && (
+          <p role="alert" className="text-note text-destructive">
+            {problem}
+          </p>
+        )}
+        <ErrorNote error={error} />
+        {report && <ImportResult report={report} />}
 
-      <div className="flex flex-wrap gap-2">
-        {!saved && (
-          <Button type="submit" variant={report ? "outline" : "default"} disabled={busy}>
-            {busy && !report ? "Checking…" : report ? "Preview again" : "Preview"}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+            {saved ? "Close" : "Cancel"}
           </Button>
-        )}
-        {!saved && (
-          <Button type="button" disabled={busy || !ready} onClick={() => void send(false)}>
-            {busy && report ? "Saving…" : "Confirm: import"}
-          </Button>
-        )}
-        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-          {saved ? "Close" : "Cancel"}
-        </Button>
-      </div>
-    </form>
+          {!saved && (
+            <Button type="submit" variant={ready ? "outline" : "default"} disabled={busy}>
+              {busy && !report ? "Checking…" : report ? "Preview again" : "Preview"}
+            </Button>
+          )}
+          {ready && (
+            <Button type="button" disabled={busy} onClick={() => void send(false)}>
+              {busy ? "Saving…" : "Import"}
+            </Button>
+          )}
+        </div>
+      </form>
+    </Popup>
   );
 }
 
@@ -166,7 +171,7 @@ function ImportResult({ report }: { report: ImportReport }) {
   const saved = report.saved === true;
   const bad = report.problems.length > 0;
   return (
-    <section aria-label={saved ? "Import result" : "Preview"} role="status" className="flex flex-col gap-2 rounded-md border-2 border-foreground p-3 text-note">
+    <section aria-label={saved ? "Import result" : "Preview"} role="status" className="flex flex-col gap-2 rounded-sm border border-input bg-background p-3 text-note">
       <p className="font-bold">
         {saved ? "Imported." : bad ? `${report.problems.length} problem(s) in the file: nothing can be saved. Fix the file and preview again.` : "Preview: nothing is saved yet."}{" "}
         {report.rows} {report.rows === 1 ? "row" : "rows"} read: {report.added.length} {saved ? "added" : "to add"}, {report.changed.length} {saved ? "changed" : "to change"},{" "}
@@ -174,27 +179,25 @@ function ImportResult({ report }: { report: ImportReport }) {
       </p>
       {saved && report.added.length + report.changed.length > 0 && <p>The values show a ? until a checker verifies them.</p>}
       {bad && (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-left">
+        <DataTable>
             <caption className="sr-only">Problems in the file</caption>
             <thead>
               <tr>
-                <th scope="col" className="p-1">Row</th>
-                <th scope="col" className="p-1">Column</th>
-                <th scope="col" className="p-1">Problem</th>
+                <th scope="col">Row</th>
+                <th scope="col">Column</th>
+                <th scope="col">Problem</th>
               </tr>
             </thead>
             <tbody>
               {report.problems.map((p, i) => (
                 <tr key={i}>
-                  <td className="p-1">{p.row}</td>
-                  <td className="p-1">{p.column ?? "—"}</td>
-                  <td className="p-1">{p.message}</td>
+                  <td>{p.row}</td>
+                  <td>{p.column ?? "—"}</td>
+                  <td>{p.message}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </DataTable>
       )}
       {report.unknown_columns.length > 0 && <p>Columns not read (unknown headings): {report.unknown_columns.join(", ")}.</p>}
       {report.added.length > 0 && (
