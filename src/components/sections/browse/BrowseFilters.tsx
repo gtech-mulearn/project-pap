@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { CaretIcon } from "@/components/icons";
@@ -33,7 +32,7 @@ function Options({ options, lang }: { options: FilterOption[]; lang: Lang }) {
 
 /**
  * The filters of one Browse category. Native selects: a phone shows its own picker, and the keyboard works. Filters left
- * at "All" stay out of the address.
+ * at "All" stay out of the address. One row on desktop, two columns on a tablet, stacked on a phone.
  */
 export function BrowseFilters({ lang, category, filters }: { lang: Lang; category: Category; filters: Filter[] }) {
   const router = useRouter();
@@ -48,16 +47,16 @@ export function BrowseFilters({ lang, category, filters }: { lang: Lang; categor
       action={localePath(lang, routes.browse())}
       onSubmit={submit}
       aria-label={t(lang, "browse.filters")}
-      className="mt-6 grid items-end gap-3.5 sm:grid-cols-2 desk:grid-cols-4"
+      className="mt-6 grid items-end gap-3.5 border-b border-line pb-6 min-[560px]:max-desk:grid-cols-2 desk:flex"
     >
       <input type="hidden" name="category" value={category} />
       {filters.map(({ name, value, options }) => (
-        <div key={name} className="min-w-0">
-          <Label htmlFor={`browse-${name}`} className="mb-1.5 text-chip">
+        <div key={name} className="min-w-0 desk:max-w-90 desk:flex-1">
+          <Label htmlFor={`browse-${name}`} className="mb-2 text-chip font-bold">
             {t(lang, name === "year" && category === "money" ? "browse.fy" : `browse.${name}`)}
           </Label>
           <div className="relative">
-            <select id={`browse-${name}`} name={name} defaultValue={value} className={cn(inputVariants(), "appearance-none truncate pr-9")}>
+            <select id={`browse-${name}`} name={name} defaultValue={value} className={cn(inputVariants(), "cursor-pointer appearance-none truncate pr-9 hover:bg-accent focus-visible:focus-ring")}>
               <option value="">{t(lang, (name === "year" && category === "people" ? "browse.now" : `browse.all_${name}`) as MessageKey)}</option>
               <Options options={options} lang={lang} />
             </select>
@@ -65,14 +64,9 @@ export function BrowseFilters({ lang, category, filters }: { lang: Lang; categor
           </div>
         </div>
       ))}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button type="submit">{t(lang, "browse.apply")}</Button>
-        {filters.some((f) => f.value) && (
-          <Link href={localePath(lang, routes.browse({ category }))} className="text-row-meta font-bold underline underline-offset-4">
-            {t(lang, "browse.clear")}
-          </Link>
-        )}
-      </div>
+      <Button type="submit" className="max-desk:w-full">
+        {t(lang, "browse.apply")}
+      </Button>
     </form>
   );
 }
