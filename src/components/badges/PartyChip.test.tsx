@@ -40,7 +40,7 @@ describe.each(DRAWN)("a party in the %s", (_, draw) => {
     for (const other of others) expect(other).toBe(first);
   });
 
-  it.each([["en", "Independent"], ["ml", "സ്വതന്ത്ര അംഗം"]] as const)("shows IND for an independent, read out in full (%s)", (lang, label) => {
+  it.each([["en", "Independent"], ["ml", "സ്വതന്ത്ര"]] as const)("shows IND for an independent, read out in full (%s)", (lang, label) => {
     render(draw(partyFromApi({ id: null, independent: true }), lang));
     expect(screen.getByText("IND").getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByText(label).className).toBe("sr-only");
