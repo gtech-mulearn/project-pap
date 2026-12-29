@@ -39,11 +39,14 @@ describe("V5_ROUTES", () => {
     expect(v6PlacePath("/place/kalamassery")).toBeNull();
   });
 
+  it("serves Browse on v6 (#137)", () => {
+    expect(V5_ROUTES.test("/browse")).toBe(false);
+  });
+
   it("sends what is left of v5 to its v6 replacement", () => {
     const none = new URLSearchParams();
     expect(v6Replacement("/projects", new URLSearchParams("place=kalamassery"))).toBe("/place/kalamassery");
     expect(v6Replacement("/projects", none)).toBe("/district/ernakulam");
-    expect(v6Replacement("/browse", new URLSearchParams("election=assembly-2021"))).toBe("/district/ernakulam");
     expect(v6Replacement("/candidate/mla/declaration", none)).toBe("/");
   });
 

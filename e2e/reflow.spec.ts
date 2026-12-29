@@ -15,6 +15,10 @@ const PATHS = [
   "/mla/v-d-satheesan/sources",
   "/mayor/minimol-v-k",
   "/about",
+  "/browse",
+  "/browse?category=parties",
+  "/browse?category=topics",
+  "/browse?category=money",
 ];
 
 for (const path of PATHS) {
