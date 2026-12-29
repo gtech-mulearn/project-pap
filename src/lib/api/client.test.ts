@@ -1,11 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiGet } from "./client";
+import { ApiError, apiBaseUrl, apiGet } from "./client";
 
 const timeout = () => Object.assign(new Error("timed out"), { name: "TimeoutError" });
 const answer = (status: number, body: object) => new Response(JSON.stringify(body), { status });
 const ok = { data: { id: "x" }, has_error: false, meta: { lang: "en" } };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+it("names the missing variable when PAP_API_BASE_URL is not set", () => {
+  vi.stubEnv("PAP_API_BASE_URL", "");
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(() => apiBaseUrl()).toThrow("PAP_API_BASE_URL is not set");
+  expect(log).toHaveBeenCalledWith(expect.stringContaining("PAP_API_BASE_URL is not set"));
+  log.mockRestore();
+});
 
 describe("apiGet retries", () => {
   it("tries once more when the API does not answer in time", async () => {
