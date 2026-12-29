@@ -17,9 +17,9 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     id: "dashboard",
     title: "Dashboard",
     points: [
-      "The figures count every record you can see. Pick a state and 30 or 90 days above them to narrow them.",
-      "Click a bar or a figure to open the records behind it. The yellow part of a bar opens the values still waiting for a checker.",
-      "Every chart prints its numbers; the larger ones also have “Show as a table”.",
+      "The figures count every record you can see. Pick a state at the top to narrow them; 30 or 90 days changes the activity chart only.",
+      "Click a figure or a line with an arrow to open the records behind it. Each ring shows how much of a group is verified; “left” is the values still waiting for a checker.",
+      "Every chart prints its numbers; the larger ones also have “Show as a table”. The table “Every kind of record” lists each kind with its counts and opens its records.",
     ],
   },
   {
@@ -65,10 +65,12 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     id: "to-verify",
     title: "To verify",
     points: [
-      "Each row is a record with values a checker has not yet confirmed, with the sources to check them against.",
-      "Open the source, compare, then tick the records and preview before you verify.",
-      "With a kind chosen, a record changed after you loaded the page is skipped, not verified.",
-      "With a kind chosen, you can also show only the records linked to one person, seat, election or other record.",
+      "Each row is a record with values a checker has not yet confirmed. The buttons at the top show how many values wait for each kind; choose one to see only that kind.",
+      "Press Verify to see a record's waiting values, what each one replaced and its source. Compare them, then confirm; nothing is saved before that.",
+      "To verify several records you have already compared, tick them and press Verify selected.",
+      "A record changed after you loaded the page is skipped, not verified.",
+      "The table shows 10 records at a time. Change “Rows per page” under it; this browser remembers your choice.",
+      "With a kind chosen, Filters shows only the records linked to one person, seat, election or other record.",
     ],
   },
   {

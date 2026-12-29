@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -100,12 +100,12 @@ export function StackedBars({ rows, max, title }: { rows: BarRow[]; max?: number
   const show = (r: BarRow, x: number, y: number) =>
     setTip({ x, y, title: r.label, rows: r.segments.map((s) => ({ colour: s.colour, value: num(s.value), name: s.name })) });
   return (
-    <div className="relative flex flex-col gap-1.5" data-chart onPointerLeave={() => setTip(null)}>
-      <ul aria-label={title} className="flex flex-col gap-1.5">
+    <div className="relative flex flex-col" data-chart onPointerLeave={() => setTip(null)}>
+      <ul aria-label={title} className="flex flex-col gap-3 md:gap-2">
         {rows.map((r) => {
           const total = r.segments.reduce((s, x) => s + x.value, 0);
           return (
-            <li key={r.key} className="grid grid-cols-[minmax(7rem,11rem)_1fr] items-center gap-2 text-row-meta">
+            <li key={r.key} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-row-meta md:grid-cols-[minmax(7rem,11rem)_1fr_9rem]">
               {r.href ? (
                 <Link href={r.href} className="truncate underline-offset-4 hover:underline" title={r.label}>
                   {r.label}
@@ -115,7 +115,8 @@ export function StackedBars({ rows, max, title }: { rows: BarRow[]; max?: number
                   {r.label}
                 </span>
               )}
-              <div className="flex items-center gap-2">
+              {/* A column of its own, the same width in every row: the note must not squeeze a long bar. */}
+              <div className="order-last col-span-2 md:order-none md:col-span-1">
                 {/* The 2px white gap between segments keeps neighbours apart; ends are rounded at 4px. */}
                 <div className="flex h-4 min-w-0 gap-0.5" style={{ width: `${(100 * total) / top}%` }}>
                   {r.segments
@@ -146,8 +147,8 @@ export function StackedBars({ rows, max, title }: { rows: BarRow[]; max?: number
                       );
                     })}
                 </div>
-                <span className="shrink-0 whitespace-nowrap text-muted-foreground">{r.note}</span>
               </div>
+              <span className="text-right whitespace-nowrap text-muted-foreground tabular-nums">{r.note}</span>
             </li>
           );
         })}
@@ -185,21 +186,28 @@ export type Series = { name: string; colour: string; values: number[] };
  */
 export function LineChart({ days, series, title }: { days: string[]; series: Series[]; title: string }) {
   const [at, setAt] = useState<number | null>(null);
-  const W = 640;
-  const H = 180;
-  const PAD = { l: 40, r: 110, t: 10, b: 24 };
+  // Drawn at the width it is shown, so the words keep their size on a phone.
+  const frame = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(640);
+  useEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setW(Math.max(240, Math.round(entry.contentRect.width))));
+    if (frame.current) watch.observe(frame.current);
+    return () => watch.disconnect();
+  }, []);
+  const H = 220;
+  const PAD = { l: 40, r: 60, t: 10, b: 24 };
   const w = W - PAD.l - PAD.r;
   const h = H - PAD.t - PAD.b;
   const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
   const step = days.length > 1 ? w / (days.length - 1) : 0;
-  const ticks = [0, max / 2, max];
+  const ticks = max > 1 ? [0, max / 2, max] : [0, max]; // whole counts only
   const dayWords = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
   const pick = (clientX: number, box: DOMRect) => {
     const x = ((clientX - box.left) / box.width) * W - PAD.l;
     setAt(Math.min(days.length - 1, Math.max(0, Math.round(step ? x / step : 0))));
   };
   return (
-    <div className="relative" data-chart>
+    <div ref={frame} className="relative" data-chart>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full touch-none outline-offset-2"
@@ -268,26 +276,6 @@ export function LineChart({ days, series, title }: { days: string[]; series: Ser
           }}
         />
       )}
-    </div>
-  );
-}
-
-/** A stat with an optional link to the list it counts. */
-export function Tile({ label, value, note, href }: { label: string; value: ReactNode; note?: ReactNode; href?: string }) {
-  // A <dl> may hold only <div> groups of <dt>/<dd>: a linked tile keeps that, and its label's link covers the whole tile.
-  return (
-    <div className={cn("relative flex flex-col rounded-md border-2 border-border bg-card p-3", href && "hover:bg-accent")}>
-      <dt className="text-row-meta text-muted-foreground">
-        {href ? (
-          <Link href={href} className="after:absolute after:inset-0 after:rounded-md">
-            {label}
-          </Link>
-        ) : (
-          label
-        )}
-      </dt>
-      <dd className="text-section-title font-bold">{value}</dd>
-      {note && <dd className="text-row-meta text-muted-foreground">{note}</dd>}
     </div>
   );
 }

@@ -1,19 +1,13 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { BrandIcon } from "@/components/icons";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
-import { cn } from "@/lib/utils";
-import { SIGNED_OUT_EVENT, StaffError, canAdmin, canVerify, roleLabels, staff, type Me } from "@/lib/staff/client";
-import { categorise, inMenu, kindHref } from "./catalogue";
-import { HELP_FOR } from "./ConsoleHelp";
-import { GlobalSearch } from "./GlobalSearch";
-import { ErrorNote, Loading, useKinds } from "./parts";
+import { SIGNED_OUT_EVENT, StaffError, staff, type Me } from "@/lib/staff/client";
+import { ConsoleSidebar } from "./ConsoleSidebar";
+import { ConsoleTopBar } from "./ConsoleTopBar";
+import { ErrorNote, Loading } from "./parts";
 import { PendingSteps } from "./PendingSteps";
-import { RecentRecords, forgetRecent } from "./RecentRecords";
 import { SignIn } from "./SignIn";
 
 const MeContext = createContext<Me | null>(null);
@@ -33,6 +27,7 @@ export function useMe(): Me {
 export function AdminShell({ children, kind }: { children: ReactNode; kind?: string }) {
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const me = useQuery({
     queryKey: ["staff", "me"],
     queryFn: () => staff<Me>("auth/me"),
@@ -69,46 +64,15 @@ export function AdminShell({ children, kind }: { children: ReactNode; kind?: str
   else if (me.data.pending.length > 0) body = <PendingSteps me={me.data} onDone={signedIn} />;
   else body = <MeContext.Provider value={me.data}>{children}</MeContext.Provider>;
 
-  const pathname = usePathname();
   const ready = me.data && me.data.pending.length === 0;
   return (
     <div className="flex h-dvh flex-col">
-      <header className="shrink-0 border-b-2 border-border bg-background">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
-            {ready && (
-              <Button variant="outline" size="back" className="md:hidden" aria-expanded={menuOpen} aria-controls="console-nav" onClick={() => setMenuOpen(!menuOpen)}>
-                {menuOpen ? "Close menu" : "Menu"}
-              </Button>
-            )}
-            <Link href="/admin" className="inline-flex items-center gap-2 text-panel-title font-bold">
-              <BrandIcon className="size-7" />
-              PAP staff console
-            </Link>
-          </div>
-          {ready && <GlobalSearch />}
-          {ready && <RecentRecords />}
-          {ready && (
-            <Link href={`/admin/help#${HELP_FOR[pathname] ?? "dashboard"}`} className="text-note underline">
-              Help
-            </Link>
-          )}
-          {ready && <SessionBar me={me.data} />}
-        </div>
+      <header className="shrink-0 border-b-2 border-border bg-card">
+        <ConsoleTopBar me={ready ? me.data : null} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} />
         {ready && <SessionEnding />}
       </header>
       <div className="relative flex min-h-0 flex-1">
-        {ready && (
-          <aside
-            id="console-nav"
-            className={cn(
-              "shrink-0 overflow-y-auto border-border bg-card md:static md:block md:w-64 md:border-r-2",
-              menuOpen ? "absolute inset-0 z-10 block" : "hidden",
-            )}
-          >
-            <ConsoleNav me={me.data} kind={kind} onNavigate={() => setMenuOpen(false)} />
-          </aside>
-        )}
+        {ready && <ConsoleSidebar me={me.data} kind={kind} drawerOpen={menuOpen} onClose={closeMenu} />}
         <main id="main" className="min-w-0 flex-1 overflow-y-auto px-4 py-6 md:px-8">
           <div className="mx-auto max-w-5xl">{body}</div>
         </main>
@@ -143,73 +107,5 @@ function SessionEnding() {
         ? "Your session has ended. Sign in again: a change saved after it ended did not go through."
         : `Your session ends in ${left} ${left === 1 ? "minute" : "minutes"} (12 hours after sign-in). Save what you are working on, then sign in again.`}
     </p>
-  );
-}
-
-function SessionBar({ me }: { me: Me }) {
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const signOut = async () => {
-    setBusy(true);
-    // The proxy clears the cookies whatever the API answers.
-    await staff("auth/logout", { method: "POST" }).catch(() => null);
-    forgetRecent();
-    queryClient.clear();
-    await queryClient.resetQueries({ queryKey: ["staff"] });
-    setBusy(false);
-  };
-  return (
-    <div className="flex flex-wrap items-center gap-3 text-note">
-      <span className="hidden text-right leading-tight sm:block">
-        <span className="block font-bold">{me.display_name}</span>
-        <span className="block text-row-meta text-muted-foreground">{roleLabels(me).join(", ") || "no role"}</span>
-      </span>
-      <Button variant="outline" size="back" onClick={signOut} disabled={busy}>
-        {busy ? "Signing out…" : "Sign out"}
-      </Button>
-    </div>
-  );
-}
-
-/**
- * Dashboard and work queues by role, then the kinds that have their own page, by group (GET /kinds; admin notes summary).
- * Kinds added inside another record are left out (catalogue.ts). The data sheet upload is retired (N44, Q10): data
- * comes in through each section's Import CSV.
- */
-function ConsoleNav({ me, kind, onNavigate }: { me: Me; kind?: string; onNavigate: () => void }) {
-  const pathname = usePathname();
-  const kinds = useKinds();
-  const item = (href: string, label: string, current: boolean) => (
-    <Link
-      key={href}
-      href={href}
-      onClick={onNavigate}
-      aria-current={current ? "page" : undefined}
-      className={cn("block rounded-md px-3 py-1.5 text-note hover:bg-accent", current && "bg-secondary font-bold")}
-    >
-      {label}
-    </Link>
-  );
-  return (
-    <nav aria-label="Console" className="flex flex-col gap-4 p-3">
-      <div className="flex flex-col gap-0.5">
-        {item("/admin", "Dashboard", pathname === "/admin" && !kind)}
-        {canVerify(me) && item("/admin/queue", "To verify", pathname === "/admin/queue")}
-        {item("/admin/reports", "Reader feedback", pathname === "/admin/reports")}
-        {item("/admin/coverage", "Coverage register", pathname === "/admin/coverage")}
-        {canAdmin(me) && item("/admin/accounts", "Staff accounts", pathname === "/admin/accounts")}
-      </div>
-      {kinds.isPending && <Loading label="Loading record kinds…" />}
-      {kinds.error && <ErrorNote error={kinds.error} />}
-      {kinds.data &&
-        categorise(kinds.data).map((c) => (
-          <div key={c.id} className="flex flex-col gap-0.5">
-            <p className="px-3 text-row-meta font-bold tracking-wide text-muted-foreground uppercase">{c.title}</p>
-            {c.kinds
-              .filter((k) => inMenu(k.kind))
-              .map((k) => item(kindHref(k.kind), k.label, k.kind === "person" ? pathname.startsWith("/admin/people") : k.kind === kind && pathname !== "/admin/queue"))}
-          </div>
-        ))}
-    </nav>
   );
 }

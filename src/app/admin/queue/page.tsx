@@ -7,7 +7,8 @@ export default async function AdminQueue({ searchParams }: { searchParams: Searc
   const { kind } = await searchParams;
   return (
     <AdminShell>
-      <UnverifiedQueue kind={kind ?? ""} />
+      {/* Another kind starts afresh: page 1, nothing ticked, no filters. */}
+      <UnverifiedQueue key={kind ?? ""} kind={kind ?? ""} />
     </AdminShell>
   );
 }

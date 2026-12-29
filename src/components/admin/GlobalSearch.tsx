@@ -1,8 +1,9 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { SearchIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { staff } from "@/lib/staff/client";
 import { inputClass } from "./parts";
@@ -22,10 +23,12 @@ const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
 /**
  * The top bar's search (GET /staff/v1/search, A35): every kind, published or not, in English or Malayalam, near
  * spellings, or a pasted ID. A combobox: arrow keys move through the results, Enter opens one, Escape closes the list.
+ * "/" anywhere on the page, outside a field, moves to the box.
  */
 export function GlobalSearch() {
   const router = useRouter();
   const listId = useId();
+  const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -35,6 +38,18 @@ export function GlobalSearch() {
     const t = setTimeout(() => setQ(text.trim()), 250);
     return () => clearTimeout(t);
   }, [text]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      // Not while typing, and not behind an open dialog or menu.
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable], [role=dialog], [role=menu]")) return;
+      e.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const search = useQuery({
     queryKey: ["staff", "global-search", q],
@@ -52,11 +67,13 @@ export function GlobalSearch() {
   };
 
   return (
-    <div className="relative w-full max-w-md min-w-56 flex-1">
+    <div className="group relative w-full max-w-xl">
       <label htmlFor={`${listId}-input`} className="sr-only">
         Search every record
       </label>
+      <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
       <input
+        ref={input}
         id={`${listId}-input`}
         type="search"
         role="combobox"
@@ -64,8 +81,9 @@ export function GlobalSearch() {
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
-        className={inputClass}
-        placeholder="Search every record: name, ID…"
+        aria-keyshortcuts="/"
+        className={cn(inputClass, "h-11 rounded-full bg-background pr-11 pl-11")}
+        placeholder="Search records by name or ID"
         autoComplete="off"
         value={text}
         onChange={(e) => (setText(e.target.value), setOpen(true), setActive(-1))}
@@ -84,6 +102,11 @@ export function GlobalSearch() {
           }
         }}
       />
+      {!text && (
+        <kbd aria-hidden className="pointer-events-none absolute top-1/2 right-3.5 hidden size-6 -translate-y-1/2 items-center justify-center rounded-bar border border-line bg-card font-sans text-row-meta text-muted-foreground group-focus-within:hidden md:flex">
+          /
+        </kbd>
+      )}
       {shown && (
         <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-96 overflow-y-auto rounded-md border-2 border-border bg-card shadow-md">
           <ul id={listId} role="listbox" aria-label="Search results">

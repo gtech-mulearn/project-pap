@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { StaffError, recordPath, staff, type KindSpec, type RecordDetail } from "@/lib/staff/client";
@@ -189,6 +189,70 @@ export function Crumbs({ items }: { items: Crumb[] }) {
 export function kindCrumbs(kinds: KindSpec[] | undefined, code: string): Crumb[] {
   const group = categoryOf(code);
   return [...(group ? [{ label: group.title }] : []), { label: splitLabel(kindLabel(kinds, code)).name, href: kindHref(code) }];
+}
+
+/** Under a table: which rows are shown, how many at a time (with `sizes`), and Previous / Next when there is more than one page. */
+export function Pager({
+  page,
+  size,
+  shown,
+  total,
+  noun,
+  onPage,
+  sizes,
+  onSize,
+}: {
+  page: number;
+  size: number;
+  shown: number;
+  total: string | number;
+  noun: string;
+  onPage: (page: number) => void;
+  sizes?: number[];
+  onSize?: (size: number) => void;
+}) {
+  const sizeId = useId();
+  const first = (page - 1) * size + 1;
+  const pages = typeof total === "number" ? Math.max(1, Math.ceil(total / size)) : Math.max(1, Math.ceil(parseInt(total.replace(/\D/g, ""), 10) / size));
+  return (
+    <nav aria-label={`Pages of ${noun}`} className="flex min-h-10 flex-wrap items-center justify-between gap-3">
+      <p role="status" className="text-row-meta text-muted-foreground">
+        {first.toLocaleString("en-IN")}–{(first + shown - 1).toLocaleString("en-IN")} of {typeof total === "number" ? total.toLocaleString("en-IN") : total} {noun}
+      </p>
+      {sizes && onSize && (
+        <div className="flex items-center gap-2 text-row-meta text-muted-foreground md:ml-auto">
+          <label htmlFor={sizeId}>Rows per page</label>
+          <select
+            id={sizeId}
+            className="h-10 rounded-full border-2 border-border bg-card px-3 font-bold text-foreground"
+            value={size}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              onSize(next);
+              onPage(Math.floor((first - 1) / next) + 1); // the page that holds the first row now shown
+            }}
+          >
+            {sizes.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      {pages > 1 && (
+        <div className="flex items-center gap-3">
+          <Button type="button" variant="outline" size="back" className="h-10 px-4" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+            Previous
+          </Button>
+          <span className="text-row-meta text-muted-foreground">
+            Page {page} of {pages}
+          </span>
+          <Button type="button" variant="outline" size="back" className="h-10 px-4" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+            Next
+          </Button>
+        </div>
+      )}
+    </nav>
+  );
 }
 
 export function Loading({ label = "Loading…" }: { label?: string }) {

@@ -456,7 +456,7 @@ function EffectList({ effects }: { effects: Effect[] }) {
 }
 
 /** A stored value as read: codes and yes/no in words, amounts in paise with rupees beside them. */
-function shownText(field: FieldSpec, value: unknown): string {
+export function shownText(field: FieldSpec, value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
   if (field.type === "code" && typeof value === "string") return codeLabel(value);
   if (field.type === "bool") return value === true || value === "true" ? "Yes" : "No";
