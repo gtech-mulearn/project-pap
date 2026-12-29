@@ -1,22 +1,31 @@
 "use client";
 
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, FilterIcon, FolderOpenIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { Button, buttonVariants } from "@/components/ui";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "./Button";
+import { FilterTabs, PageHeader, SearchBox } from "./kit";
 import { formatCount, formatPaise } from "@/lib/api/format";
 import { formatDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { canEdit, canImport, canVerify, staff, type FieldSpec } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
-import { addedOnOwnPage, kindLabel, parentKindsOf, splitLabel } from "./catalogue";
+import { addedOnOwnPage, kindHref, kindLabel, parentKindsOf, splitLabel } from "./catalogue";
+import { rememberList } from "./remember";
 import { CsvTransfer } from "./CsvTransfer";
 import { optionLabel } from "./FieldInput";
-import { Badge, Crumbs, ErrorNote, Labelled, Loading, inputClass, kindCrumbs, useKinds } from "./parts";
-import { VERIFY_MAX, VerifyPreview, VerifyReport, useBulkVerify } from "./UnverifiedQueue";
+import { DataTable, WIDE, rowClick } from "./DataTable";
+import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
+import { Picker } from "./Picker";
+import { Badge, ErrorNote, Pager, SelectionBar, kindCrumbs, useKinds, Empty } from "./parts";
+import { ConfirmVerify, VERIFY_MAX, VerifyOne, after, VerifyReport, toVerify, useBulkVerify, type ToVerify } from "./UnverifiedQueue";
+import { useTabCounts } from "./useTabCounts";
+import { PageSkeleton, TableLoading } from "./Skeleton";
 
 /** One value of a table row (GET /kinds/{kind}/records). `verified` is null for values that are part of the record's ID. */
-type Cell = { value: unknown; label?: string; verified?: boolean | null };
+type Cell = { value: unknown; label?: string; verified?: boolean | null; claim_id?: string; source?: string };
 /** A row; the kind's worked-out columns (`holder`, `status`, `money`…) sit on it next to `values`. */
 type Row = {
   id: string;
@@ -28,14 +37,38 @@ type Row = {
 } & Record<string, unknown>;
 type Table = { columns: string[]; rows: Row[]; total: number; page: number; page_size: number; pages: number };
 
-export const PAGE_SIZES = [25, 50, 100];
-
 /** What a table cell shows: the readable label when there is one, else the value in words. */
 export function cellText(cell: Cell | undefined): string {
   if (!cell || cell.value === null || cell.value === undefined || cell.value === "") return "—";
   if (cell.label) return cell.label;
   if (typeof cell.value === "boolean") return cell.value ? "Yes" : "No";
   return typeof cell.value === "object" ? JSON.stringify(cell.value) : String(cell.value);
+}
+
+/** The same, with the field's type: dates and rupees as people write them. */
+export function shownCell(cell: Cell | undefined, field: FieldSpec | undefined): string {
+  if (cell && !cell.label) {
+    if (field?.type === "paise" && typeof cell.value === "number") return formatPaise(cell.value, "en");
+    if (field?.type === "date" && typeof cell.value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(cell.value)) return formatDate(cell.value, "en");
+  }
+  return cellText(cell);
+}
+
+/** Parts of a record's ID that say nothing to a reader; the record itself still shows them. */
+const TECHNICAL = new Set(["term_key"]);
+/** The most value columns a table shows, worked-out ones included, so it fits a laptop; a record shows every value. */
+const COLUMNS_MAX = 4;
+/** Columns after the second wait for a wide screen, so the table never needs sideways scrolling. */
+const columnClass = (place: number) => (place < 2 ? WIDE : "hidden min-[90rem]:table-cell");
+
+/**
+ * The columns worth showing: one that only repeats the record's name is left out, and its Malayalam version goes under
+ * the name instead (`ml`). `worked` is how many worked-out columns share the table.
+ */
+export function tableColumns(columns: string[], rows: { label: string | null; values?: Row["values"] }[], worked = 0): { shown: string[]; ml: string | null } {
+  const repeats = columns.filter((c) => rows.length > 0 && rows.every((r) => cellText(r.values?.[c]) === r.label));
+  const ml = columns.find((c) => c.endsWith(".ml") && repeats.includes(c.replace(/\.ml$/, ".en"))) ?? null;
+  return { shown: columns.filter((c) => !repeats.includes(c) && c !== ml && !TECHNICAL.has(c)).slice(0, Math.max(2, COLUMNS_MAX - worked)), ml };
 }
 
 /** A worked-out value in words: a name ({label}), a list of names, a count, yes/no or a date. */
@@ -100,16 +133,15 @@ export const WORKED_OUT: Record<string, Worked[]> = {
 };
 
 /**
- * The table's address (`/admin?kind=…&q=…&withdrawn=…`) as the API query: a page of 25, 50 or 100 rows. Every key but
+ * The table's address (`/admin?kind=…&q=…&withdrawn=…`) as the API query, `size` rows a page. Every key but
  * `kind` and `size` is sent as is, so a field filter (`gender_code=female`) in the address filters the table.
  */
-export function tableQuery(address: URLSearchParams): URLSearchParams {
+export function tableQuery(address: URLSearchParams, size: number): URLSearchParams {
   const query = new URLSearchParams(address);
-  const size = Number(query.get("size"));
   query.delete("kind");
   query.delete("size");
   query.set("page", String(Math.max(1, Number(query.get("page")) || 1)));
-  query.set("page_size", String(PAGE_SIZES.includes(size) ? size : 50));
+  query.set("page_size", String(size));
   return query;
 }
 
@@ -130,11 +162,21 @@ export function activeFilters(address: URLSearchParams, fields: FieldSpec[]): [s
   return chips;
 }
 
+/** The buttons above the table: the address key and value each stands for. */
+const VIEWS: { key: "" | "unverified" | "withdrawn"; value: string; label: string }[] = [
+  { key: "", value: "", label: "All" },
+  { key: "unverified", value: "true", label: "To verify" },
+  { key: "unverified", value: "false", label: "Verified" },
+  { key: "withdrawn", value: "true", label: "Withdrawn" },
+];
+/** The kind's own filters shown next to the search; the rest open with "More filters". */
+const FILTERS_SHOWN = 2;
+
 /**
  * One kind's page (admin notes A19, N2–N9): every record of the kind as a table (GET /kinds/{kind}/records). The search,
- * filters, sort, page and page size live in the address, so Back works and a dashboard figure can link to a filtered table.
- * A row opens the record; checkers tick rows to verify them together (POST /verify). The field list is shown only inside
- * the add and edit forms (admin notes N24).
+ * filters, sort and page live in the address, so Back works and a dashboard figure can link to a filtered table.
+ * A row opens the record; checkers verify one row, or tick several and verify them together (POST /verify), always
+ * sending the claims shown, so a value changed meanwhile is skipped.
  */
 export function RecordFinder({ kind }: { kind: string }) {
   const me = useMe();
@@ -142,47 +184,84 @@ export function RecordFinder({ kind }: { kind: string }) {
   const address = useSearchParams();
   const kinds = useKinds();
   const queryClient = useQueryClient();
-  const q = address.get("q") ?? "";
-  const [text, setText] = useState(q);
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [moreFilters, setMoreFilters] = useState(false);
+  /** The ticked records, kept across pages, each with the claims it showed. */
+  const [ticked, setTicked] = useState<Map<string, ToVerify>>(new Map());
+  /** The record whose Verify button was pressed. */
+  const [one, setOne] = useState<ToVerify | null>(null);
+  /** The names of the records last sent, for the ones the server skips. */
+  const [names, setNames] = useState<Map<string, string>>(new Map());
   const verify = useBulkVerify(async () => {
-    setTicked(new Set());
+    setTicked(new Map());
     await queryClient.invalidateQueries({ queryKey: ["staff"] });
   });
+  // The outcome is written above the table: bring it into view.
+  const outcome = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (verify.result || verify.error) outcome.current?.scrollIntoView({ block: "center" });
+  }, [verify.result, verify.error]);
 
-  const params = tableQuery(address);
-  const sort = params.get("sort") ?? "";
+  const { rows: size } = useMenuState();
+  const params = tableQuery(address, size);
   const page = Number(params.get("page"));
+  const sort = params.get("sort") ?? "";
   // The export takes the table's filters, not its page.
   const filters = new URLSearchParams(params);
   filters.delete("page");
   filters.delete("page_size");
+  const path = `kinds/${encodeURIComponent(kind)}/records`;
   const table = useQuery({
     queryKey: ["staff", "table", kind, params.toString()],
     placeholderData: keepPreviousData,
-    queryFn: () => staff<Table>(`kinds/${encodeURIComponent(kind)}/records?${params}`),
+    queryFn: () => staff<Table>(`${path}?${params}`),
   });
+  const total = table.data?.total ?? 0;
 
-  /** Change the address: a value of "" drops the key; any change but the page goes back to page 1. */
-  const go = (changes: Record<string, string>) => {
+  // An old link, or bigger pages: go to the last page there is.
+  const last = Math.max(1, Math.ceil(total / size));
+  let past: string | null = null;
+  if (table.data && !table.isPlaceholderData && page > last) {
+    const next = new URLSearchParams(address);
+    next.set("page", String(last));
+    past = `/admin?${next}`;
+  }
+  useEffect(() => {
+    if (past) router.replace(past, { scroll: false });
+  }, [past, router]);
+
+  /** The address with changes: a value of "" drops the key; any change but the page goes back to page 1. */
+  const addressWith = (changes: Record<string, string>) => {
     const next = new URLSearchParams(address);
     if (!("page" in changes)) next.delete("page");
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    setTicked(new Set());
-    verify.setPreview(null);
-    router.push(`/admin?${next}`, { scroll: false });
+    return `/admin?${next}`;
   };
+  const go = (changes: Record<string, string>) => {
+    // A filter can hide ticked rows: start again, so nothing unseen is verified.
+    if (!("page" in changes) && !("sort" in changes)) setTicked(new Map());
+    router.push(addressWith(changes), { scroll: false });
+  };
+  // The first search is a step Back undoes; typing on replaces it.
+  const search = (q: string) => {
+    setTicked(new Map());
+    (address.get("q") ? router.replace : router.push)(addressWith({ q }), { scroll: false });
+  };
+  const listAddress = `/admin?${address}`;
+  useEffect(() => rememberList(kindHref(kind), listAddress), [kind, listAddress]);
 
-  if (kinds.isPending) return <Loading />;
-  if (kinds.error) return <ErrorNote error={kinds.error} />;
+  if (kinds.isPending) return <PageSkeleton />;
+  if (kinds.error) return <ErrorNote error={kinds.error} onRetry={kinds.refetch} />;
   const spec = kinds.data.find((k) => k.kind === kind);
   if (!spec) {
     return (
       <p className="text-note">
-        There is no record kind “{kind}”. <Link href="/admin" className="underline">Back to the dashboard</Link>
+        There is no record kind “{kind}”.{" "}
+        <Link href="/admin" className="underline">
+          Back to the dashboard
+        </Link>
       </p>
     );
   }
@@ -192,314 +271,295 @@ export function RecordFinder({ kind }: { kind: string }) {
   const checker = canVerify(me);
   const chips = activeFilters(address, spec.fields);
   const listFields = spec.fields.filter((f) => f.type === "bool" || (f.type === "code" && f.codes?.length));
+  // A chosen filter always stays in sight; a single leftover is shown rather than hidden behind the button.
+  const main = listFields.filter((f, i) => i < FILTERS_SHOWN || address.get(f.key));
+  const hidden = listFields.length - main.length > 1 ? listFields.length - main.length : 0;
+  const shownFields = moreFilters || !hidden ? listFields : main;
+  // Filters with no control of their own here, such as one person's records from a link.
+  const loose = chips.filter(([key, words]) => key !== "q" && key !== "unverified" && !(key === "withdrawn" && words === "Withdrawn only") && !listFields.some((f) => f.key === key));
   const worked = WORKED_OUT[kind] ?? [];
   const open = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
+  const clear = () => {
+    setTicked(new Map());
+    router.push(`/admin?kind=${encodeURIComponent(kind)}`, { scroll: false });
+  };
+
+  const rows = table.data?.rows ?? [];
+  const { shown: columns, ml } = tableColumns(table.data?.columns ?? [], rows, worked.length);
+  const items = rows.map((r) => toVerify(r, kind));
+  // A withdrawn record is not on the public site: nothing to verify until it is restored.
+  const waiting = items.filter((it, i) => it.unverified > 0 && !rows[i].withdrawn);
+  const tickedHere = waiting.filter((it) => ticked.has(it.id)).length;
+  const tick = (list: ToVerify[], on: boolean) => {
+    const next = new Map(ticked);
+    for (const it of list) {
+      if (on) next.set(it.id, it);
+      else next.delete(it.id);
+    }
+    setTicked(next);
+  };
+  const send = (check: boolean) => {
+    const chosen = [...ticked.values()];
+    if (check) setNames(new Map(chosen.flatMap((it) => (it.label ? [[it.id, it.label] as const] : []))));
+    return verify.run({ items: chosen.map((it) => ({ id: it.id, ...(it.expected && Object.keys(it.expected).length > 0 && { expected: it.expected }) })) }, check);
+  };
+  const heading = (key: string, title: string, className?: string) => {
+    const up = sort === key;
+    const down = sort === `-${key}`;
+    // "Department (as written, …)": the heading is the name, the rest shows on hover.
+    const words = splitLabel(title);
+    return (
+      <th key={key} scope="col" className={className} aria-sort={up ? "ascending" : down ? "descending" : undefined}>
+        <button type="button" title={words.note ? title : undefined} className="inline-flex cursor-pointer items-center gap-1 font-bold underline-offset-4 hover:underline" onClick={() => go({ sort: up ? `-${key}` : key })}>
+          {words.note && words.name === "Name" ? title : words.name}
+          {up && <ArrowUpIcon aria-hidden className="size-3.5" />}
+          {down && <ArrowDownIcon aria-hidden className="size-3.5" />}
+        </button>
+      </th>
+    );
+  };
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <Crumbs items={kindCrumbs(kinds.data, kind)} />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-section-title font-bold">{name}</h1>
-            {note && <p className="text-note text-muted-foreground">{note.charAt(0).toUpperCase() + note.slice(1)}</p>}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {checker && (
-              <Link href={`/admin/queue?kind=${encodeURIComponent(kind)}`} className={buttonVariants({ variant: "outline" })}>
-                To verify
+    <section className="flex flex-col gap-4">
+      <PageHeader crumbs={kindCrumbs(kinds.data, kind)} title={name} description={<>{note && `${note.charAt(0).toUpperCase()}${note.slice(1)}. `}
+            <WhereAdded kind={kind} label={label} canCreate={spec.can_create} /></>}>
+          <CsvTransfer kind={kind} filters={filters} canImport={canImport(me)} />
+          {canAdd && (
+            <Button asChild>
+              <Link href={`/admin/new?kind=${encodeURIComponent(kind)}`}>
+                <PlusIcon aria-hidden className="size-4" />
+                Add {label}
               </Link>
-            )}
-            {canAdd && (
-              <Link href={`/admin/new?kind=${encodeURIComponent(kind)}`} className={buttonVariants()}>
-                + Add {label}
-              </Link>
-            )}
-          </div>
-        </div>
-        {spec.can_create && !addedOnOwnPage(kind) && <AddedElsewhere kind={kind} label={label} />}
-        {!spec.can_create && <p className="text-note text-muted-foreground">These records cannot be added here: they are uploaded or come from the loaders. They can still be found, corrected and verified.</p>}
-        {spec.can_create && !canEdit(me) && <p className="text-note text-muted-foreground">Adding and correcting records needs the editor role.</p>}
+            </Button>
+          )}
+      </PageHeader>
+
+      <ViewTabs kind={kind} path={path} filters={filters} listed={table.isPlaceholderData ? undefined : table.data?.total} hrefOf={(v) => addressWith({ unverified: "", withdrawn: "", ...(v.key && { [v.key]: v.value }) })} onGo={() => setTicked(new Map())} />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchBox label={`Search ${label}`} placeholder="Search by any word" value={address.get("q") ?? ""} onSearch={search} />
+        {shownFields.map((f) => (
+          <Picker
+            key={f.key}
+            label={f.label}
+            pill
+            value={address.get(f.key) ?? ""}
+            onChange={(v) => go({ [f.key]: v })}
+            options={[
+              { value: "", label: `${splitLabel(f.label).name}: any` },
+              ...(f.type === "bool" ? [["true", "Yes"], ["false", "No"]] : (f.codes ?? []).map((c) => [c, optionLabel(f, c)])).map(([value, words]) => ({ value, label: f.type === "bool" ? `${splitLabel(f.label).name}: ${words.toLowerCase()}` : words })),
+            ]}
+          />
+        ))}
+        {hidden > 0 && (
+          <Button type="button" variant="outline" aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}>
+            <FilterIcon aria-hidden className="size-4" />
+            {moreFilters ? "Fewer filters" : `${hidden} more filters`}
+          </Button>
+        )}
+        {loose.map(([key, words]) => (
+          <button key={key} type="button" className="inline-flex h-control max-w-full cursor-pointer items-center gap-1.5 rounded-sm bg-secondary px-2.5 text-note hover:bg-muted" aria-label={`Remove filter ${words}`} onClick={() => go({ [key]: "" })}>
+            <span className="truncate">{words}</span>
+            <XIcon aria-hidden className="size-4 shrink-0" />
+          </button>
+        ))}
+        {chips.length > 0 && (
+          <Button type="button" variant="ghost" onClick={clear}>
+            Clear all
+          </Button>
+        )}
       </div>
 
-      <CsvTransfer kind={kind} filters={filters} canImport={canImport(me)} />
-
-      <form
-        className="flex flex-col gap-3 rounded-md border-2 border-border bg-card p-4"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          go({ q: text.trim() });
-        }}
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <Labelled id="q" label={`Search ${label}`} hint="Any words of the name, title or values shown. Leave it empty to list every record.">
-              <input id="q" type="search" className={inputClass} placeholder="Ernakulam" value={text} onChange={(e) => setText(e.target.value)} />
-            </Labelled>
-          </div>
-          <Button type="submit" className="sm:mb-7">
-            Search
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-end gap-4">
-          <FilterSelect id="withdrawn" label="Show" value={address.get("withdrawn") ?? ""} onChange={(v) => go({ withdrawn: v })} options={[["", "Live and withdrawn"], ["false", "Live only"], ["true", "Withdrawn only"]]} />
-          <FilterSelect
-            id="unverified"
-            label="Checked"
-            value={address.get("unverified") ?? ""}
-            onChange={(v) => go({ unverified: v })}
-            options={[["", "Any"], ["true", "Waiting for a checker"], ["false", "Fully verified"]]}
-          />
-          {listFields.map((f) => (
-            <FilterSelect
-              key={f.key}
-              id={`filter-${f.key}`}
-              label={f.label}
-              value={address.get(f.key) ?? ""}
-              onChange={(v) => go({ [f.key]: v })}
-              options={[["", "Any"], ...(f.type === "bool" ? [["true", "Yes"], ["false", "No"]] : (f.codes ?? []).map((c) => [c, optionLabel(f, c)]))] as [string, string][]}
-            />
-          ))}
-          <FilterSelect id="size" label="Rows a page" value={String(tableQuery(address).get("page_size"))} onChange={(v) => go({ size: v === "50" ? "" : v })} options={PAGE_SIZES.map((n) => [String(n), String(n)])} />
-        </div>
-        {chips.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2" aria-label="Filters in use">
-            {chips.map(([key, words]) => (
-              <button
-                key={key}
-                type="button"
-                className="rounded-full border-2 border-border px-3 py-1 text-row-meta hover:bg-accent"
-                aria-label={`Remove filter ${words}`}
-                onClick={() => (key === "q" && setText(""), go({ [key]: "" }))}
-              >
-                {words} ×
-              </button>
-            ))}
-            <Link href={`/admin?kind=${encodeURIComponent(kind)}`} onClick={() => setText("")} className="text-row-meta underline">
-              Clear all
-            </Link>
+      <div ref={outcome} className="empty:hidden">
+        {verify.result && (
+          <div className="notice-ok p-3">
+            <VerifyReport answer={verify.result} names={names} />
           </div>
         )}
-      </form>
-
-      {verify.result && <VerifyReport answer={verify.result} />}
-      <ErrorNote error={verify.error} />
-      <ErrorNote error={table.error} />
-      {table.isPending && <Loading />}
-      {table.data && table.data.rows.length === 0 && (
-        <div className="flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-border p-6 text-note">
-          {chips.length > 0 ? (
-            <>
-              <p>No {label} matches these filters.</p>
-              <Link href={`/admin?kind=${encodeURIComponent(kind)}`} onClick={() => setText("")} className={buttonVariants({ variant: "outline" })}>
-                Clear all filters
-              </Link>
-            </>
-          ) : (
-            <>
-              <p>No {label} yet.</p>
-              {canAdd && (
-                <Link href={`/admin/new?kind=${encodeURIComponent(kind)}`} className={buttonVariants()}>
-                  + Add {label}
-                </Link>
-              )}
-            </>
+        <ErrorNote error={verify.error} />
+      </div>
+      <ErrorNote error={table.error} onRetry={table.refetch} />
+      {table.isPending && <TableLoading />}
+      {table.data && total === 0 && (
+        <Empty icon={FolderOpenIcon} title={chips.length ? `No ${label} matches` : `No ${label} yet`} hint={chips.length ? "Try another word or filter." : "Records appear here once they are added or loaded."}>
+          {chips.length > 0 && (
+            <Button type="button" variant="outline" onClick={clear}>
+              Show all
+            </Button>
           )}
-        </div>
+        </Empty>
       )}
-      {table.data && table.data.rows.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p role="status" className="text-row-meta text-muted-foreground">
-            {formatCount((table.data.page - 1) * table.data.page_size + 1)}–{formatCount((table.data.page - 1) * table.data.page_size + table.data.rows.length)} of{" "}
-            {formatCount(table.data.total)} {table.data.total === 1 ? "record" : "records"}
-            {table.isFetching && " · Loading…"}
-          </p>
-          {checker && ticked.size > 0 && (
-            <div className="sticky top-0 z-10 flex flex-col gap-2 rounded-md border-2 border-foreground bg-card p-3">
-              <div className="flex flex-wrap items-center gap-2 text-note">
-                <span className="font-bold">{ticked.size} selected</span>
-                <Button type="button" variant="outline" disabled={verify.busy || ticked.size > VERIFY_MAX} onClick={() => void verify.run({ items: [...ticked].map((id) => ({ id })) }, true)}>
-                  Preview: verify selected
-                </Button>
-                <Button type="button" variant="outline" disabled={verify.busy} onClick={() => (setTicked(new Set()), verify.setPreview(null))}>
-                  Clear selection
-                </Button>
-              </div>
-              {verify.preview && (
-                <VerifyPreview
-                  preview={verify.preview}
-                  busy={verify.busy}
-                  onConfirm={() => void verify.run({ items: [...ticked].map((id) => ({ id })) }, false)}
-                  onCancel={() => verify.setPreview(null)}
-                />
+      {rows.length > 0 && (
+        <DataTable
+          busy={table.isPlaceholderData}
+          footer={<Pager page={page} size={size} shown={rows.length} total={total} noun={total === 1 ? "record" : "records"} onPage={(n) => go({ page: String(n) })} sizes={ROW_CHOICES} onSize={setRows} />}
+        >
+          <thead>
+            <tr>
+              {checker && (
+                <th scope="col">
+                  <input
+                    type="checkbox"
+                    aria-label="Select every row on this page that has values to verify"
+                    disabled={waiting.length === 0}
+                    checked={waiting.length > 0 && tickedHere === waiting.length}
+                    ref={(box) => {
+                      if (box) box.indeterminate = tickedHere > 0 && tickedHere < waiting.length;
+                    }}
+                    onChange={(e) => tick(waiting, e.target.checked)}
+                  />
+                </th>
               )}
-            </div>
-          )}
-          <div className="relative overflow-x-auto rounded-md border-2 border-border bg-card">
-            <table className="w-full text-left text-note">
-              <thead className="border-b-2 border-border">
-                <tr>
+              {heading("label", "Name")}
+              {columns.map((c, n) => heading(c, spec.fields.find((f) => f.key === c)?.label ?? c, columnClass(worked.length + n)))}
+              {worked.map((w, n) => heading(w.key, w.title, columnClass(n)))}
+              {heading("unverified", "Status")}
+              {canEdit(me) && (
+                <th scope="col" className={WIDE}>
+                  <span className="sr-only">Edit</span>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const item = items[i];
+              const mlName = ml ? cellText(r.values?.[ml]) : "—";
+              return (
+                <tr key={r.id} className="cursor-pointer" data-selected={ticked.has(r.id)} onClick={rowClick(() => router.push(open(r.id)))}>
                   {checker && (
-                    <th scope="col" className="p-2">
-                      <input
-                        type="checkbox"
-                        aria-label="Select every row on this page"
-                        checked={table.data.rows.every((r) => ticked.has(r.id))}
-                        onChange={(e) => (setTicked(e.target.checked ? new Set(table.data.rows.map((r) => r.id)) : new Set()), verify.setPreview(null))}
-                      />
-                    </th>
+                    <td>
+                      <input type="checkbox" aria-label={`Select ${r.label || r.id}`} disabled={!waiting.includes(item)} checked={ticked.has(r.id)} onChange={(e) => tick([item], e.target.checked)} />
+                    </td>
                   )}
-                  {[
-                    { key: "label", title: "Name" },
-                    ...table.data.columns.map((c) => ({ key: c, title: spec.fields.find((f) => f.key === c)?.label ?? c })),
-                    ...worked,
-                    { key: "unverified", title: "Status" },
-                  ].map((col) => (
-                    <th key={col.key} scope="col" className="p-2" aria-sort={sort === col.key ? "ascending" : sort === `-${col.key}` ? "descending" : undefined}>
-                      <button type="button" className="font-bold underline-offset-4 hover:underline" onClick={() => go({ sort: sort === col.key ? `-${col.key}` : col.key })}>
-                        {col.title}
-                        {sort === col.key ? " ↑" : sort === `-${col.key}` ? " ↓" : ""}
-                      </button>
-                    </th>
-                  ))}
-                  <th scope="col" className="p-2">
-                    <span className="sr-only">Open</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y-2 divide-border">
-                {table.data.rows.map((r) => (
-                  <tr
-                    key={r.id}
-                    className="cursor-pointer align-top hover:bg-accent"
-                    // The name link is the keyboard way in; a click anywhere else on the row opens the record too.
-                    onClick={(e) => !(e.target as HTMLElement).closest("a, button, input") && router.push(open(r.id))}
-                  >
-                    {checker && (
-                      <td className="p-2">
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${r.label || r.id}`}
-                          checked={ticked.has(r.id)}
-                          onChange={(e) => {
-                            const next = new Set(ticked);
-                            if (e.target.checked) next.add(r.id);
-                            else next.delete(r.id);
-                            setTicked(next);
-                            verify.setPreview(null);
-                          }}
-                        />
-                      </td>
+                  <th scope="row" className="min-w-36 md:min-w-44">
+                    <Link href={open(r.id)} className="line-clamp-3 font-bold break-words underline-offset-4 hover:underline">
+                      {r.label || r.id}
+                    </Link>
+                    {mlName !== "—" && (
+                      <span lang="ml" className="block text-row-meta break-words text-muted-foreground">
+                        {mlName}
+                      </span>
                     )}
-                    <th scope="row" className="p-2 font-normal">
-                      <Link href={open(r.id)} className="font-bold underline-offset-4 hover:underline">
-                        {r.label || r.id}
-                      </Link>
-                      {r.withdrawn && (
-                        <span className="ml-2">
-                          <Badge tone="bad">Withdrawn</Badge>
-                        </span>
-                      )}
-                      {r.merged_into && (
-                        <span className="ml-2">
-                          <Badge tone="muted">Merged</Badge>
-                        </span>
-                      )}
-                    </th>
-                    {table.data.columns.map((c) => {
-                      const cell = r.values?.[c];
-                      return (
-                        <td key={c} className="p-2">
-                          {cellText(cell)}
-                          {cell?.verified === false && cellText(cell) !== "—" && (
-                            <span className="ml-1 text-muted-foreground" title="Not verified yet">
-                              ?
-                            </span>
-                          )}
-                        </td>
-                      );
-                    })}
-                    {worked.map((w) => {
-                      const v = r[w.key];
-                      return (
-                        <td key={w.key} className="p-2">
-                          {w.text && v && typeof v === "object" ? w.text(v as Obj) : workedText(v)}
-                        </td>
-                      );
-                    })}
-                    <td className="p-2 whitespace-nowrap">
-                      {!r.verification || r.verification.verified + r.verification.not_verified === 0 ? (
-                        "—"
-                      ) : r.verification.not_verified > 0 ? (
-                        <Badge tone="warn">? {r.verification.not_verified} not verified yet</Badge>
+                    <span className="mt-1 flex gap-1 empty:hidden">
+                      {r.withdrawn && <Badge tone="bad">Withdrawn</Badge>}
+                      {r.merged_into && <Badge tone="muted">Merged</Badge>}
+                    </span>
+                  </th>
+                  {columns.map((c, n) => {
+                    const cell = r.values?.[c];
+                    const words = shownCell(cell, spec.fields.find((f) => f.key === c));
+                    return (
+                      <TextCell key={c} words={words} className={columnClass(worked.length + n)}>
+                        {cell?.verified === false && words !== "—" && (
+                          <span className="ml-1 font-bold text-muted-foreground" title="Not verified yet">
+                            ?
+                          </span>
+                        )}
+                      </TextCell>
+                    );
+                  })}
+                  {worked.map((w, n) => {
+                    const v = r[w.key];
+                    return <TextCell key={w.key} className={columnClass(n)} words={w.text && v && typeof v === "object" ? w.text(v as Obj) : workedText(v)} />;
+                  })}
+                  <td className="whitespace-nowrap">
+                    {item.unverified > 0 ? (
+                      checker && !r.withdrawn ? (
+                        <Button size="sm" variant="outline" type="button" aria-label={`Verify ${r.label || r.id}`} disabled={verify.busy} onClick={() => setOne(item)}>
+                          Verify {formatCount(item.unverified)}
+                        </Button>
                       ) : (
-                        <Badge tone="ok">✓ Verified</Badge>
+                        <span className="rounded-xs bg-verify px-1.5 text-row-meta font-bold text-foreground">{formatCount(item.unverified)} to verify</span>
+                      )
+                    ) : r.verification?.verified ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <CheckIcon aria-hidden className="size-4" />
+                        Verified
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">No values</span>
+                    )}
+                  </td>
+                  {canEdit(me) && (
+                    <td className={cn(WIDE, "w-12")}>
+                      {!r.withdrawn && (
+                        <Link href={`${open(r.id)}&edit=1`} aria-label={`Edit ${r.label || r.id}`} title="Edit" className="inline-flex size-control-sm items-center justify-center rounded-sm hover:bg-secondary">
+                          <PencilIcon aria-hidden className="size-4" />
+                        </Link>
                       )}
                     </td>
-                    <td className="p-2 whitespace-nowrap text-right">
-                      <Link href={open(r.id)} className="underline">
-                        View
-                      </Link>
-                      {canEdit(me) && !r.withdrawn && (
-                        <>
-                          {" · "}
-                          <Link href={`${open(r.id)}&edit=1`} className="underline">
-                            Edit
-                          </Link>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {table.data.pages > 1 && (
-            <nav aria-label="Pages" className="flex items-center justify-between gap-2">
-              <Button type="button" variant="outline" disabled={page <= 1} onClick={() => go({ page: String(page - 1) })}>
-                Previous
-              </Button>
-              <span className="text-row-meta text-muted-foreground">
-                Page {table.data.page} of {table.data.pages}
-              </span>
-              <Button type="button" variant="outline" disabled={page >= table.data.pages} onClick={() => go({ page: String(page + 1) })}>
-                Next
-              </Button>
-            </nav>
-          )}
-        </div>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </DataTable>
       )}
+
+      {checker && ticked.size > 0 && (
+        <SelectionBar count={ticked.size} max={VERIFY_MAX} busy={verify.busy} onClear={() => setTicked(new Map())}>
+          <Button size="sm" type="button" disabled={verify.busy || ticked.size > VERIFY_MAX} onClick={() => void send(true)}>
+            {verify.busy ? "Checking…" : "Verify selected"}
+          </Button>
+        </SelectionBar>
+      )}
+      {one && (
+        <VerifyOne
+          item={one}
+          kindName={name}
+          next={after(waiting, one)}
+          onNext={setOne}
+          onClose={() => setOne(null)}
+          onVerified={() => tick([one], false)}
+        />
+      )}
+      {verify.preview && <ConfirmVerify preview={verify.preview} names={names} everything={false} busy={verify.busy} onConfirm={() => void send(false)} onCancel={() => verify.setPreview(null)} />}
     </section>
   );
 }
 
-/** One drop-down of the filter row; the first option is "no filter". */
-function FilterSelect({ id, label, value, onChange, options }: { id: string; label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+/** A value in at most two lines; the full text shows on hover and on the record. */
+function TextCell({ words, className, children }: { words: string; className: string; children?: ReactNode }) {
   return (
-    <div className="w-48">
-      <Labelled id={id} label={label}>
-        <select id={id} className={inputClass} value={value} onChange={(e) => onChange(e.target.value)}>
-          {options.map(([v, words]) => (
-            <option key={v} value={v}>
-              {words}
-            </option>
-          ))}
-        </select>
-      </Labelled>
-    </div>
+    <td className={cn(className, "max-w-72", words.length <= 14 ? "whitespace-nowrap" : "min-w-36", words === "—" && "text-muted-foreground")}>
+      <span className="line-clamp-2 break-words" title={words.length > 60 ? words : undefined}>
+        {words}
+        {children}
+      </span>
+    </td>
   );
 }
 
-/** Why a list-only page has no Add button, and where its records are added (admin notes D11–D29). */
-function AddedElsewhere({ kind, label }: { kind: string; label: string }) {
-  const kinds = useKinds();
-  if (kind === "source_record") return <p className="text-note text-muted-foreground">Sources are added from the Source box of the form where a fact is added.</p>;
-  const parents = parentKindsOf(kind).map((p) => splitLabel(kindLabel(kinds.data, p)).name.toLowerCase());
-  if (!parents.length) return null;
-  return (
-    <p className="text-note text-muted-foreground">
-      This page is a list. A new {label} is added from the page of its {parents.join(" or ")}: open it and use &ldquo;Add&rdquo; there.
-    </p>
+/** All, To verify, Verified and Withdrawn, each with its count under the other filters in use. */
+function ViewTabs({ kind, path, filters, listed, hrefOf, onGo }: { kind: string; path: string; filters: URLSearchParams; listed?: number; hrefOf: (v: (typeof VIEWS)[number]) => string; onGo: () => void }) {
+  const chosen = VIEWS.find((v) => v.key && filters.get(v.key) === v.value) ?? VIEWS[0];
+  const counts = useTabCounts(
+    ["table", kind],
+    VIEWS.map((v) => {
+      const p = new URLSearchParams(filters);
+      for (const key of ["unverified", "withdrawn", "sort"]) p.delete(key);
+      if (v.key) p.set(v.key, v.value);
+      p.set("page_size", "1");
+      return { key: v.label, path: `${path}?${p}`, current: v === chosen };
+    }),
+    listed,
   );
+  return (
+    <FilterTabs label="Which records" tabs={VIEWS.map((v, i) => ({ key: v.label, label: v.label, ...counts[i], current: v === chosen, href: hrefOf(v), onSelect: onGo }))} />
+  );
+}
+
+/** Where new records of a kind with no Add button come from (admin notes D11–D29). */
+function WhereAdded({ kind, label, canCreate }: { kind: string; label: string; canCreate: boolean }) {
+  const kinds = useKinds();
+  if (!canCreate) return <>These records are uploaded or loaded, not added here. You can still correct and verify them.</>;
+  if (addedOnOwnPage(kind)) return null;
+  if (kind === "source_record") return <>A source is added in the form where you add a fact.</>;
+  const parents = parentKindsOf(kind).map((p) => splitLabel(kindLabel(kinds.data, p)).name.toLowerCase());
+  return parents.length ? (
+    <>
+      To add a new {label}, open its {parents.join(" or ")} and use &ldquo;Add&rdquo; there.
+    </>
+  ) : null;
 }

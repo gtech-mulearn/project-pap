@@ -49,7 +49,7 @@ export function withQuery(path: string, query?: Record<string, string | undefine
 export const routes = {
   home: "/", // 01 Home
   search: "/search", // 02 Search results
-  browse: (q?: ElectionParam) => withQuery("/browse", q), // 03 Browse by place (?election= picks the filter)
+  browse: (q?: Record<string, string | undefined>) => withQuery("/browse", q), // Browse and compare records (?category= and its filters, #137)
   place: (slug: string, q?: ElectionParam) => withQuery(`/places/${slug}`, q), // 04 Assembly / Lok Sabha constituency (?election= on Lok Sabha pages)
   placeFunds: (slug: string, year?: FundYear) =>
     year ? `/places/${slug}/funds?year=${year}` : `/places/${slug}/funds`, // 19 Local body funds and debt (?year= picks the tab)

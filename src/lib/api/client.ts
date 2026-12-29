@@ -7,9 +7,8 @@ import type { Envelope } from "./types";
  * Server only: the API sends no Access-Control-Allow-Origin header, so a browser request from this site is
  * blocked by CORS. Pages are Server Components and call the API while rendering.
  *
- * Base URL: PAP_API_BASE_URL (runtime env), else the dev server.
+ * Base URL: PAP_API_BASE_URL (runtime env, required; see .env.example).
  */
-const DEFAULT_BASE_URL = "https://pap-api.devwithpranav.in/api/v1";
 const TIMEOUT_MS = 10_000;
 /** Tries per request when the API cannot be reached or does not answer in time (not on an error answer). */
 const ATTEMPTS = 2;
@@ -34,7 +33,13 @@ function savedAnswer<T>(url: string) {
 }
 
 export function apiBaseUrl(): string {
-  return (process.env.PAP_API_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const url = process.env.PAP_API_BASE_URL;
+  if (!url) {
+    const message = "PAP_API_BASE_URL is not set. Copy .env.example to .env and fill it in, or set it on the host.";
+    console.error(message); // most callers catch the error, so it would not reach the server log
+    throw new Error(message);
+  }
+  return url.replace(/\/+$/, "");
 }
 
 /**

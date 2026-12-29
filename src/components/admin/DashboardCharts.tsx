@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { DataTable } from "./DataTable";
 
 /**
  * The dashboard's charts (admin notes N48), drawn with plain HTML and SVG: no chart library. Colours are the checked
@@ -17,8 +18,6 @@ export const CHART_COLOURS = {
   /** Context grey for "the rest" (a remainder, not a series). */
   rest: "#e8dfc4",
 };
-/** Categorical slots in fixed order, for coverage states. */
-const SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
 
 const num = (n: number) => n.toLocaleString("en-IN");
 
@@ -28,7 +27,7 @@ type Tip = { x: number; y: number; rows: { colour: string; value: string; name: 
 function TipBox({ tip, style }: { tip: Tip; style?: CSSProperties }) {
   if (!tip) return null;
   return (
-    <div role="status" className="pointer-events-none absolute z-20 min-w-40 rounded-md border-2 border-border bg-card p-2 text-row-meta shadow-md" style={style ?? { left: tip.x + 12, top: tip.y + 12 }}>
+    <div role="status" className="pointer-events-none absolute z-20 min-w-40 rounded-md border border-border bg-card p-2 text-row-meta shadow-md" style={style ?? { left: tip.x + 12, top: tip.y + 12 }}>
       <p className="mb-1 text-muted-foreground">{tip.title}</p>
       {tip.rows.map((r) => (
         <p key={r.name} className="flex items-center gap-2">
@@ -59,12 +58,12 @@ export function TableView({ head, rows }: { head: string[]; rows: ReactNode[][] 
   return (
     <details className="text-note">
       <summary className="cursor-pointer text-row-meta text-muted-foreground">Show as a table</summary>
-      <div className="relative mt-2 overflow-x-auto">
-        <table className="w-full border-collapse text-left">
+      <div className="mt-2">
+      <DataTable>
           <thead>
-            <tr className="text-row-meta text-muted-foreground">
+            <tr>
               {head.map((h, i) => (
-                <th key={h} className={cn("border-b border-border p-1.5", i > 0 && "text-right")}>
+                <th key={h} scope="col" className={cn(i > 0 && "text-right")}>
                   {h}
                 </th>
               ))}
@@ -74,14 +73,14 @@ export function TableView({ head, rows }: { head: string[]; rows: ReactNode[][] 
             {rows.map((r, i) => (
               <tr key={i}>
                 {r.map((c, j) => (
-                  <td key={j} className={cn("border-b border-border p-1.5", j > 0 && "text-right")}>
+                  <td key={j} className={cn(j > 0 && "text-right tabular-nums")}>
                     {c}
                   </td>
                 ))}
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </div>
     </details>
   );
@@ -100,12 +99,12 @@ export function StackedBars({ rows, max, title }: { rows: BarRow[]; max?: number
   const show = (r: BarRow, x: number, y: number) =>
     setTip({ x, y, title: r.label, rows: r.segments.map((s) => ({ colour: s.colour, value: num(s.value), name: s.name })) });
   return (
-    <div className="relative flex flex-col gap-1.5" data-chart onPointerLeave={() => setTip(null)}>
-      <ul aria-label={title} className="flex flex-col gap-1.5">
+    <div className="relative flex flex-col" data-chart onPointerLeave={() => setTip(null)}>
+      <ul aria-label={title} className="flex flex-col gap-3 md:gap-2">
         {rows.map((r) => {
           const total = r.segments.reduce((s, x) => s + x.value, 0);
           return (
-            <li key={r.key} className="grid grid-cols-[minmax(7rem,11rem)_1fr] items-center gap-2 text-row-meta">
+            <li key={r.key} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-row-meta md:grid-cols-[minmax(7rem,11rem)_1fr_9rem]">
               {r.href ? (
                 <Link href={r.href} className="truncate underline-offset-4 hover:underline" title={r.label}>
                   {r.label}
@@ -115,7 +114,8 @@ export function StackedBars({ rows, max, title }: { rows: BarRow[]; max?: number
                   {r.label}
                 </span>
               )}
-              <div className="flex items-center gap-2">
+              {/* A column of its own, the same width in every row: the note must not squeeze a long bar. */}
+              <div className="order-last col-span-2 md:order-none md:col-span-1">
                 {/* The 2px white gap between segments keeps neighbours apart; ends are rounded at 4px. */}
                 <div className="flex h-4 min-w-0 gap-0.5" style={{ width: `${(100 * total) / top}%` }}>
                   {r.segments
@@ -146,8 +146,8 @@ export function StackedBars({ rows, max, title }: { rows: BarRow[]; max?: number
                       );
                     })}
                 </div>
-                <span className="shrink-0 whitespace-nowrap text-muted-foreground">{r.note}</span>
               </div>
+              <span className="text-right whitespace-nowrap text-muted-foreground tabular-nums">{r.note}</span>
             </li>
           );
         })}
@@ -185,21 +185,28 @@ export type Series = { name: string; colour: string; values: number[] };
  */
 export function LineChart({ days, series, title }: { days: string[]; series: Series[]; title: string }) {
   const [at, setAt] = useState<number | null>(null);
-  const W = 640;
-  const H = 180;
-  const PAD = { l: 40, r: 110, t: 10, b: 24 };
+  // Drawn at the width it is shown, so the words keep their size on a phone.
+  const frame = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(640);
+  useEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setW(Math.max(240, Math.round(entry.contentRect.width))));
+    if (frame.current) watch.observe(frame.current);
+    return () => watch.disconnect();
+  }, []);
+  const H = 220;
+  const PAD = { l: 40, r: 60, t: 10, b: 24 };
   const w = W - PAD.l - PAD.r;
   const h = H - PAD.t - PAD.b;
   const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
   const step = days.length > 1 ? w / (days.length - 1) : 0;
-  const ticks = [0, max / 2, max];
+  const ticks = max > 1 ? [0, max / 2, max] : [0, max]; // whole counts only
   const dayWords = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
   const pick = (clientX: number, box: DOMRect) => {
     const x = ((clientX - box.left) / box.width) * W - PAD.l;
     setAt(Math.min(days.length - 1, Math.max(0, Math.round(step ? x / step : 0))));
   };
   return (
-    <div className="relative" data-chart>
+    <div ref={frame} className="relative" data-chart>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full touch-none outline-offset-2"
@@ -219,17 +226,17 @@ export function LineChart({ days, series, title }: { days: string[]; series: Ser
           {ticks.map((t) => (
             <g key={t}>
               <line x1={0} x2={w} y1={h - (h * t) / max} y2={h - (h * t) / max} stroke="#e8dfc4" strokeWidth={1} />
-              <text x={-6} y={h - (h * t) / max} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[11px]">
+              <text x={-6} y={h - (h * t) / max} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-caption">
                 {num(t)}
               </text>
             </g>
           ))}
           {days.length > 0 && (
             <>
-              <text x={0} y={h + 16} className="fill-muted-foreground text-[11px]">
+              <text x={0} y={h + 16} className="fill-muted-foreground text-caption">
                 {dayWords(days[0])}
               </text>
-              <text x={w} y={h + 16} textAnchor="end" className="fill-muted-foreground text-[11px]">
+              <text x={w} y={h + 16} textAnchor="end" className="fill-muted-foreground text-caption">
                 {dayWords(days[days.length - 1])}
               </text>
             </>
@@ -239,7 +246,7 @@ export function LineChart({ days, series, title }: { days: string[]; series: Ser
           ))}
           {/* End labels, kept apart when the lines end close together. */}
           {endLabels(series.map((s) => ({ name: s.name, y: h - (h * (s.values[s.values.length - 1] ?? 0)) / max }))).map((l) => (
-            <text key={l.name} x={w + 8} y={l.y} dy="0.32em" className="fill-foreground text-[11px]">
+            <text key={l.name} x={w + 8} y={l.y} dy="0.32em" className="fill-foreground text-caption">
               {l.name}
             </text>
           ))}
@@ -272,24 +279,6 @@ export function LineChart({ days, series, title }: { days: string[]; series: Ser
   );
 }
 
-/** A stat with an optional link to the list it counts. */
-export function Tile({ label, value, note, href }: { label: string; value: ReactNode; note?: ReactNode; href?: string }) {
-  // A <dl> may hold only <div> groups of <dt>/<dd>: a linked tile keeps that, and its label's link covers the whole tile.
-  return (
-    <div className={cn("relative flex flex-col rounded-md border-2 border-border bg-card p-3", href && "hover:bg-accent")}>
-      <dt className="text-row-meta text-muted-foreground">
-        {href ? (
-          <Link href={href} className="after:absolute after:inset-0 after:rounded-md">
-            {label}
-          </Link>
-        ) : (
-          label
-        )}
-      </dt>
-      <dd className="text-section-title font-bold">{value}</dd>
-      {note && <dd className="text-row-meta text-muted-foreground">{note}</dd>}
-    </div>
-  );
-}
-
-export const coverageColour = (i: number) => SLOTS[i] ?? "#8a8a8a";
+/** One colour per coverage state, the same on the dashboard and in the register; greys are "nothing yet". */
+const STATE_COLOURS: Record<string, string> = { available: "#257de0", partial: "#f2a600", requested: "#6a4ce2", missing: "#ec4647", not_added_yet: "#b8a98a", later_phase: "#8a8a8a" };
+export const coverageColour = (code: string) => STATE_COLOURS[code] ?? CHART_COLOURS.rest;

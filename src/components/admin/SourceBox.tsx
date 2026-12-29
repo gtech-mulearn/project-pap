@@ -1,13 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ChevronDownIcon, FolderSearchIcon, HistoryIcon, LinkIcon, PinIcon, UploadIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "./Button";
+import { DateInput } from "./DateInput";
 import { cn } from "@/lib/utils";
 import { formText, isoToDmy, parseValue, staff, type FieldSpec, type KindSpec, type SourceInput } from "@/lib/staff/client";
 import { optionLabel } from "./FieldInput";
-import { ErrorNote, Labelled, inputClass, searchRecords, useKinds } from "./parts";
+import { Picker } from "./Picker";
+import { ErrorNote, Labelled, fileClass, inputClass, searchRecords, useKinds, useRecordTitle, choiceClass } from "./parts";
+import { lastSource } from "./remember";
 import { SearchSelect, type Option } from "./SearchSelect";
 
 export type SourceMode = "keep" | "link" | "existing" | "upload" | "collector";
@@ -113,6 +117,23 @@ export function sourceOption(r: SourceRow): Option {
 const findSources = async (q: string) =>
   (await staff<{ rows: SourceRow[] }>(`sources?${new URLSearchParams({ page_size: "20", withdrawn: "false", ...(q && { q }) })}`)).rows.map(sourceOption);
 
+/** The source PAP already holds for a web link, or null. */
+async function sourceAt(url: string): Promise<Option | null> {
+  const r = await staff<{ rows: SourceRow[] }>(`sources?${new URLSearchParams({ q: url, page_size: "5" })}`);
+  const row = r.rows.find((x) => x.values?.url?.value === url);
+  return row ? sourceOption(row) : null;
+}
+
+/** A source to cite again: a web link that was saved is in PAP now, so it is picked there instead of being sent as new. */
+export async function citeAgain(s: SourceState): Promise<SourceState> {
+  if (s.mode !== "link") return s;
+  const known = await sourceAt(s.url.trim()).catch(() => null);
+  return known ? { ...emptySource("existing"), id: known.value, idLabel: known.label, idDetail: known.hint ?? "" } : s;
+}
+
+/** A remembered source in a few words. */
+export const sourceWords = (s: SourceState) => (s.mode === "collector" ? `Collected by ${s.team}` : s.idLabel || s.title || s.url);
+
 /** POST /documents (§33): at most 10 MB, and these types (the server reads the bytes and has the last word). */
 const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 const DOCUMENT_TYPES = ".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.pptx,.odt,.ods,.odp,.csv,.txt";
@@ -155,12 +176,12 @@ export function readSource(s: SourceState): { source?: SourceInput; error?: stri
   };
 }
 
-const MODES: { mode: SourceMode; label: string }[] = [
-  { mode: "keep", label: "Keep the source of the value it corrects" },
-  { mode: "link", label: "A web link" },
-  { mode: "existing", label: "A source already in PAP" },
-  { mode: "upload", label: "Upload a file" },
-  { mode: "collector", label: "Collected by our team (no official document)" },
+const MODES: { mode: SourceMode; label: string; hint: string; icon: LucideIcon }[] = [
+  { mode: "keep", label: "Same source", hint: "Keep the document the value already cites", icon: PinIcon },
+  { mode: "link", label: "A web link", hint: "A page or file on an official website", icon: LinkIcon },
+  { mode: "existing", label: "Already in PAP", hint: "Search the sources we have", icon: FolderSearchIcon },
+  { mode: "upload", label: "Upload a file", hint: "A PDF, image, Word or Excel file", icon: UploadIcon },
+  { mode: "collector", label: "Collected by our team", hint: "Only when no official document exists", icon: UsersIcon },
 ];
 
 /**
@@ -191,19 +212,50 @@ export function SourceBox({
   const types = (typeField?.codes ?? []).map((c) => ({ value: c, label: optionLabel(typeField, c) }));
   const set = (patch: Partial<SourceState>) => onChange({ ...value, ...patch });
   const [checkedUrl, setCheckedUrl] = useState("");
+  // Offered until this form has a source of its own; read once, when the form opens.
+  const [last] = useState(lastSource);
+  const [finding, setFinding] = useState(false);
+  const offered = last && (last.mode !== "collector" || collectorAllowed(kind)) && !value.id && !value.url && !value.title && !value.team ? last : null;
+  // Remembered without a title (it came from another record): say which document it is.
+  const untitled = offered?.mode === "existing" && !offered.idLabel;
+  const readTitle = useRecordTitle(untitled ? offered.id : undefined);
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-md border-2 border-border p-4">
-      <legend className="px-1 text-row-title font-bold">Source {editing ? "(optional for a correction)" : "(required)"}</legend>
-      <p className="text-row-meta text-muted-foreground">The document this value comes from. Every value cites one.</p>
-      <div className="flex flex-wrap gap-4 text-note">
+    <fieldset className="flex min-w-0 flex-col gap-4">
+      <legend className="text-panel-title">Where does it come from?</legend>
+      <p className="text-note text-muted-foreground">Every value cites a document.{editing && " Pick a new one only when the correction comes from another document."}</p>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2 text-note">
         {MODES.filter((m) => (editing || m.mode !== "keep") && (m.mode !== "collector" || collectorAllowed(kind))).map((m) => (
-          <label key={m.mode} className="flex items-center gap-2">
-            <input type="radio" name="source-mode" checked={value.mode === m.mode} onChange={() => set({ mode: m.mode, id: "", idLabel: "", idDetail: "" })} />
-            {m.label}
+          <label
+            key={m.mode}
+            className={choiceClass(value.mode === m.mode)}
+          >
+            <input type="radio" name="source-mode" className="sr-only" checked={value.mode === m.mode} onChange={() => set({ mode: m.mode, id: "", idLabel: "", idDetail: "" })} />
+            <m.icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0">
+              <span className="block font-bold">{m.label}</span>
+              <span className="block text-row-meta text-muted-foreground">{m.hint}</span>
+            </span>
           </label>
         ))}
       </div>
+
+      {offered && (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-auto min-h-control max-w-full self-start py-1.5 text-left whitespace-normal"
+          disabled={finding}
+          onClick={async () => {
+            setFinding(true);
+            onChange(untitled ? { ...offered, idLabel: readTitle ?? "" } : await citeAgain(offered));
+            setFinding(false);
+          }}
+        >
+          <HistoryIcon aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 break-words">Use the last source again: {untitled ? (readTitle ?? "reading its title…") : sourceWords(offered)}</span>
+        </Button>
+      )}
 
       {value.mode === "link" && (
         <div className="grid gap-3 md:grid-cols-2">
@@ -228,20 +280,20 @@ export function SourceBox({
             <PublisherInput id="source-publisher" placeholder="Kerala Legislative Assembly Secretariat" value={value.publisher} onChange={(publisher) => set({ publisher })} />
           </Labelled>
           <Labelled id="source-date" label="Dated" hint="The date printed on the document, not today's date: 31-03-2026.">
-            <input id="source-date" inputMode="numeric" className={inputClass} placeholder="31-03-2026" value={value.document_on} onChange={(e) => set({ document_on: e.target.value })} />
+            <DateInput id="source-date" value={value.document_on} onChange={(typed) => set({ document_on: typed })} />
           </Labelled>
-          {types.length > 0 && (
-            <Labelled id="source-type" label="Type" hint="Web page when left empty.">
-              <SearchSelect id="source-type" value={value.record_type} onChange={(v) => set({ record_type: v })} options={types} />
-            </Labelled>
-          )}
-          <Labelled id="source-republish" label="May be republished" hint="Choose No when the document's terms do not allow copying: only the link is kept, and the values citing it are not shown publicly.">
-            <select id="source-republish" className={inputClass} value={value.republish} onChange={(e) => set({ republish: e.target.value as "yes" | "no" })}>
-              <option value="yes">Yes</option>
-              <option value="no">No, link only</option>
-            </select>
+          <Labelled id="source-republish" label="May be republished" hint="No, when its terms do not allow copying.">
+            <Picker
+              id="source-republish"
+              value={value.republish}
+              onChange={(republish: "yes" | "no") => set({ republish })}
+              options={[
+                { value: "yes", label: "Yes" },
+                { value: "no", label: "No, link only" },
+              ]}
+            />
           </Labelled>
-          <Details id="source" value={value} set={set} />
+          <Details id="source" value={value} set={set} types={types} typeHint="Web page when left empty." />
         </div>
       )}
 
@@ -250,13 +302,13 @@ export function SourceBox({
       {value.mode === "collector" && <CollectorSource value={value} set={set} />}
 
       {value.mode !== "keep" && value.mode !== "collector" && (
-        <Labelled id="source-page" label="Page" hint="Optional: the page of the document the value is on.">
+        <Labelled id="source-page" label="Page" hint="Optional. The page the value is on.">
           <input id="source-page" inputMode="numeric" className={cn(inputClass, "w-32")} placeholder="12" value={value.page} onChange={(e) => set({ page: e.target.value })} />
         </Labelled>
       )}
       {value.mode === "link" && value.republish === "no" && (
-        <p className="text-note" role="note">
-          Warning: a link-only source is never published, so the values citing it stay hidden on the public site, and it cannot be made republishable later.
+        <p className="notice-warn p-3 text-note" role="note">
+          A link-only source is never published, so the values citing it stay hidden on the public site, and it cannot be made republishable later.
         </p>
       )}
       {problem && <p className="text-row-meta text-destructive">{problem}</p>}
@@ -266,10 +318,24 @@ export function SourceBox({
 
 const Req = () => <span className="text-row-meta font-normal text-destructive">Required</span>;
 
-/** The optional details a web link or a file takes (A30, POST /documents). */
-function Details({ id, value, set }: { id: string; value: SourceState; set: (p: Partial<SourceState>) => void }) {
+/** The optional details a web link or a file takes (A30, POST /documents), folded until asked for or filled in. */
+function Details({ id, value, set, types, typeHint }: { id: string; value: SourceState; set: (p: Partial<SourceState>) => void; types: { value: string; label: string }[]; typeHint?: string }) {
+  const [open, setOpen] = useState(!!(value.record_type || value.title_ml || value.official_reference || value.page_count));
+  if (!open) {
+    return (
+      <Button type="button" variant="outline" className="self-start justify-self-start md:col-span-2" onClick={() => setOpen(true)}>
+        More details (optional)
+        <ChevronDownIcon aria-hidden className="size-4" />
+      </Button>
+    );
+  }
   return (
     <>
+      {types.length > 0 && (
+        <Labelled id={`${id}-type`} label="Type" hint={typeHint}>
+          <SearchSelect id={`${id}-type`} value={value.record_type} onChange={(v) => set({ record_type: v })} options={types} />
+        </Labelled>
+      )}
       <Labelled id={`${id}-title-ml`} label="Title in Malayalam" hint="Optional. In Malayalam script.">
         <input id={`${id}-title-ml`} lang="ml" className={inputClass} placeholder="പതിനഞ്ചാം കേരള നിയമസഭയിലെ അംഗങ്ങൾ" value={value.title_ml} onChange={(e) => set({ title_ml: e.target.value })} />
       </Labelled>
@@ -302,7 +368,7 @@ function CollectorSource({ value, set }: { value: SourceState; set: (p: Partial<
           <input id="source-team" className={inputClass} placeholder="Ernakulam field team" value={value.team} onChange={(e) => set({ team: e.target.value })} />
         </Labelled>
         <Labelled id="source-collected-on" label={<>Collected on <Req /></>} hint="The date the team collected it, not a future date: 31-03-2026.">
-          <input id="source-collected-on" inputMode="numeric" className={inputClass} placeholder="31-03-2026" value={value.collected_on} onChange={(e) => set({ collected_on: e.target.value })} />
+          <DateInput id="source-collected-on" value={value.collected_on} onChange={(typed) => set({ collected_on: typed })} />
         </Labelled>
         <Labelled id="source-method" label={<>How it was collected <Req /></>}>
           <SearchSelect id="source-method" value={value.method} onChange={(v) => set({ method: v })} options={methods} />
@@ -339,17 +405,19 @@ function ExistingSource({ value, set }: { value: SourceState; set: (p: Partial<S
 /** The picked source: title, details, a link to it and a way to pick another. */
 function SourceCard({ value, onChange }: { value: SourceState; onChange?: () => void }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border-2 border-border bg-card p-3 text-note">
-      <div className="flex flex-col">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-input bg-background px-3 py-2 text-note">
+      <div className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
         <strong>{value.idLabel || value.id}</strong>
         {value.idDetail && <span className="text-row-meta text-muted-foreground">{value.idDetail}</span>}
       </div>
-      <div className="flex gap-3">
-        <Link className="underline" href={`/admin/record?id=${encodeURIComponent(value.id)}`} target="_blank" rel="noreferrer">
-          View source (new tab)
-        </Link>
+      <div className="flex items-center gap-2">
+        <Button size="sm" asChild variant="ghost">
+          <Link href={`/admin/record?id=${encodeURIComponent(value.id)}`} target="_blank" rel="noreferrer">
+            View (new tab)
+          </Link>
+        </Button>
         {onChange && (
-          <Button type="button" variant="ghost" size="back" onClick={onChange}>
+          <Button size="sm" type="button" variant="outline" onClick={onChange}>
             Change
           </Button>
         )}
@@ -380,20 +448,17 @@ function KnownLink({ url, onUse }: { url: string; onUse: (o: Option) => void }) 
     queryKey: ["staff", "source-url", url],
     enabled: /^https:\/\/\S+$/.test(url),
     staleTime: 60_000,
-    queryFn: async () => {
-      const r = await staff<{ rows: SourceRow[] }>(`sources?${new URLSearchParams({ q: url, page_size: "5" })}`);
-      return r.rows.find((row) => row.values?.url?.value === url) ?? null;
-    },
+    queryFn: () => sourceAt(url),
   });
   if (!known.data) return null;
-  const o = sourceOption(known.data);
+  const o = known.data;
   return (
-    <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border-2 border-foreground bg-card p-3 text-note">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-secondary px-4 py-3 text-note">
       <span>
         Already in PAP: <strong>{o.label}</strong>
         {o.hint && <span className="block text-row-meta text-muted-foreground">{o.hint}</span>}
       </span>
-      <Button type="button" variant="outline" onClick={() => onUse(o)}>
+      <Button size="sm" type="button" onClick={() => onUse(o)}>
         Use this one
       </Button>
     </div>
@@ -414,7 +479,7 @@ function UploadSource({ value, set, reason, types }: { value: SourceState; set: 
     if (!file) return setProblem("Choose the file.");
     if (file.size > MAX_DOCUMENT_BYTES) return setProblem("The file is larger than 10 MB. Upload a smaller copy, or link to the document instead.");
     if (!value.title.trim() || !value.publisher.trim()) return setProblem("Give the document's title and who published it.");
-    if (!reason.trim()) return setProblem("Give the reason for the change first (below): it is stored with the file.");
+    if (!reason.trim()) return setProblem("Fill in the reason first (the last box of this form): it is stored with the file.");
     const more = details(value);
     if (more.error) return setProblem(more.error);
     setProblem(null);
@@ -450,8 +515,8 @@ function UploadSource({ value, set, reason, types }: { value: SourceState; set: 
 
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <Labelled id="source-file" label={<>File <Req /></>} hint="PDF, image (jpg, png, webp), Word, Excel, PowerPoint, OpenDocument, CSV or text; up to 10 MB. The same file is stored only once.">
-        <input id="source-file" type="file" accept={DOCUMENT_TYPES} className="text-note" onChange={(e) => (setFile(e.target.files?.[0] ?? null), setChecked(false))} />
+      <Labelled id="source-file" label={<>File <Req /></>} hint="PDF, image, Word, Excel, PowerPoint, CSV or text, up to 10 MB.">
+        <input id="source-file" type="file" accept={DOCUMENT_TYPES} className={fileClass} onChange={(e) => (setFile(e.target.files?.[0] ?? null), setChecked(false))} />
       </Labelled>
       <Labelled id="source-up-title" label={<>Title <Req /></>}>
         <input id="source-up-title" className={inputClass} placeholder="G.O. sanctioning the Vyttila–Petta road work" value={value.title} onChange={(e) => (set({ title: e.target.value }), setChecked(false))} />
@@ -460,25 +525,22 @@ function UploadSource({ value, set, reason, types }: { value: SourceState; set: 
         <PublisherInput id="source-up-publisher" placeholder="Local Self Government Department" value={value.publisher} onChange={(publisher) => (set({ publisher }), setChecked(false))} />
       </Labelled>
       <Labelled id="source-up-date" label="Dated" hint="The date printed on the document: 31-03-2026.">
-        <input id="source-up-date" inputMode="numeric" className={inputClass} placeholder="31-03-2026" value={value.document_on} onChange={(e) => (set({ document_on: e.target.value }), setChecked(false))} />
+        <DateInput id="source-up-date" value={value.document_on} onChange={(typed) => (set({ document_on: typed }), setChecked(false))} />
       </Labelled>
-      {types.length > 0 && (
-        <Labelled id="source-up-type" label="Type">
-          <SearchSelect id="source-up-type" value={value.record_type} onChange={(v) => set({ record_type: v })} options={types} />
-        </Labelled>
-      )}
-      <Details id="source-up" value={value} set={(p) => (set(p), setChecked(false))} />
+      <Details id="source-up" value={value} set={(p) => (set(p), setChecked(false))} types={types} />
       <div className="flex flex-col gap-2 md:col-span-2">
         {problem && <p className="text-row-meta text-destructive">{problem}</p>}
         <ErrorNote error={error} />
         {checked && <p className="text-note">The file was checked. Storing it adds it to PAP as a source document, even if you then cancel this form.</p>}
         <div className="flex gap-2">
-          <Button type="button" variant="outline" disabled={busy} onClick={() => void send(true)}>
+          <Button type="button" variant={checked ? "outline" : "default"} disabled={busy} onClick={() => void send(true)}>
             {busy && !checked ? "Checking…" : "Check file"}
           </Button>
-          <Button type="button" disabled={busy || !checked} onClick={() => void send(false)}>
-            {busy && checked ? "Storing…" : "Store file as the source"}
-          </Button>
+          {checked && (
+            <Button type="button" disabled={busy} onClick={() => void send(false)}>
+              {busy ? "Storing…" : "Store file as the source"}
+            </Button>
+          )}
         </div>
       </div>
     </div>

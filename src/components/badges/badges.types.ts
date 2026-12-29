@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { PromiseStatus } from "@/lib/api/types";
+import type { PartyRef } from "@/data/parties";
 import type { Lang } from "@/lib/i18n";
 
 export type LiveTagProps = {
@@ -8,8 +9,8 @@ export type LiveTagProps = {
 };
 
 export type PartyChipProps = {
-  /** Party short name as the record gives it (IUML, CPI(M), …). */
-  party: string;
+  lang: Lang;
+  party: PartyRef;
   className?: string;
 };
 

@@ -105,7 +105,7 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
                 end={
                   mp.party ? (
                     <>
-                      <PartyChip party={mp.party} />
+                      <PartyChip lang={lang} party={mp.party} className="max-w-20" />
                       {mp.partyAwaiting && <VerifyMark lang={lang} />}
                     </>
                   ) : undefined

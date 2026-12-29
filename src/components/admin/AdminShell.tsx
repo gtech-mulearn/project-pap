@@ -1,20 +1,20 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { BrandIcon } from "@/components/icons";
-import { Button } from "@/components/ui";
+import dynamic from "next/dynamic";
+import { Suspense, createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { SIGNED_OUT_EVENT, StaffError, staff, type Me } from "@/lib/staff/client";
 import { cn } from "@/lib/utils";
-import { SIGNED_OUT_EVENT, StaffError, canAdmin, canVerify, roleLabels, staff, type Me } from "@/lib/staff/client";
-import { categorise, inMenu, kindHref } from "./catalogue";
-import { HELP_FOR } from "./ConsoleHelp";
-import { GlobalSearch } from "./GlobalSearch";
-import { ErrorNote, Loading, useKinds } from "./parts";
-import { PendingSteps } from "./PendingSteps";
-import { RecentRecords, forgetRecent } from "./RecentRecords";
-import { SignIn } from "./SignIn";
+import { ConsoleSidebar } from "./ConsoleSidebar";
+import { ConsoleTopBar } from "./ConsoleTopBar";
+import { useMenuState } from "./menuState";
+import { ErrorNote, Loading } from "./parts";
+import { PageSkeleton, Skeleton } from "./Skeleton";
+import { useKeepScroll } from "./useKeepScroll";
+
+/** Seen once per sign-in, so their code loads only then. */
+const PendingSteps = dynamic(() => import("./PendingSteps").then((m) => m.PendingSteps), { loading: () => <Loading /> });
+const SignIn = dynamic(() => import("./SignIn").then((m) => m.SignIn), { loading: () => <Loading /> });
 
 const MeContext = createContext<Me | null>(null);
 
@@ -26,19 +26,21 @@ export function useMe(): Me {
 }
 
 /**
- * Every console page: reads GET /auth/me (§26). Not signed in → sign-in; a first-sign-in step owed → that step
- * (every other staff call answers 403 until then); else the page, with the console menu beside it. `kind` marks the
- * kind being worked on in the menu.
+ * Around every console page (the admin layout), so the menu, the top bar and the session stay in place from page to
+ * page. Reads GET /auth/me (§26). Not signed in → sign-in; a first-sign-in step owed → that step (every other staff
+ * call answers 403 until then); else the page, with the console menu beside it.
  */
-export function AdminShell({ children, kind }: { children: ReactNode; kind?: string }) {
+export function AdminShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  const main = useRef<HTMLElement>(null);
+  const session = useSyncExternalStore(noChanges, () => minutesLeft(document.cookie, Date.now()) !== null, () => true);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const me = useQuery({
     queryKey: ["staff", "me"],
     queryFn: () => staff<Me>("auth/me"),
     // 401 is the normal signed-out answer: show sign-in at once. Only a network failure is retried (twice).
     retry: (count, error) => error instanceof StaffError && error.code === "network" && count < 2,
-    refetchOnWindowFocus: false,
     staleTime: 60_000,
   });
 
@@ -54,67 +56,55 @@ export function AdminShell({ children, kind }: { children: ReactNode; kind?: str
   const signedIn = () => void queryClient.resetQueries({ queryKey: ["staff"] });
 
   let body: ReactNode;
-  if (me.isPending) body = <Loading label="Checking your session…" />;
+  if (me.isPending) body = session ? <PageSkeleton /> : <Loading label="Checking your session…" />;
   else if (me.error instanceof StaffError && me.error.status === 401) body = <SignIn onSignedIn={signedIn} />;
-  else if (me.error)
+  else if (!me.data)
     // Network failure or server error: not "signed out", so say so and offer a retry.
-    body = (
-      <div className="flex flex-col gap-3">
-        <ErrorNote error={me.error} />
-        <Button variant="outline" className="self-start" onClick={() => void me.refetch()}>
-          Try again
-        </Button>
-      </div>
-    );
+    body = <ErrorNote error={me.error} onRetry={me.refetch} />;
   else if (me.data.pending.length > 0) body = <PendingSteps me={me.data} onDone={signedIn} />;
   else body = <MeContext.Provider value={me.data}>{children}</MeContext.Provider>;
 
-  const pathname = usePathname();
+  // A check that fails while someone is working (a lost connection) keeps their page: only a 401 ends it.
+  const waiting = me.isPending && session;
   const ready = me.data && me.data.pending.length === 0;
   return (
     <div className="flex h-dvh flex-col">
-      <header className="shrink-0 border-b-2 border-border bg-background">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
-            {ready && (
-              <Button variant="outline" size="back" className="md:hidden" aria-expanded={menuOpen} aria-controls="console-nav" onClick={() => setMenuOpen(!menuOpen)}>
-                {menuOpen ? "Close menu" : "Menu"}
-              </Button>
-            )}
-            <Link href="/admin" className="inline-flex items-center gap-2 text-panel-title font-bold">
-              <BrandIcon className="size-7" />
-              PAP staff console
-            </Link>
-          </div>
-          {ready && <GlobalSearch />}
-          {ready && <RecentRecords />}
-          {ready && (
-            <Link href={`/admin/help#${HELP_FOR[pathname] ?? "dashboard"}`} className="text-note underline">
-              Help
-            </Link>
-          )}
-          {ready && <SessionBar me={me.data} />}
-        </div>
+      <header className="shrink-0 border-b border-border bg-card">
+        <ConsoleTopBar me={ready ? me.data : null} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} />
         {ready && <SessionEnding />}
       </header>
       <div className="relative flex min-h-0 flex-1">
-        {ready && (
-          <aside
-            id="console-nav"
-            className={cn(
-              "shrink-0 overflow-y-auto border-border bg-card md:static md:block md:w-64 md:border-r-2",
-              menuOpen ? "absolute inset-0 z-10 block" : "hidden",
-            )}
-          >
-            <ConsoleNav me={me.data} kind={kind} onNavigate={() => setMenuOpen(false)} />
-          </aside>
-        )}
-        <main id="main" className="min-w-0 flex-1 overflow-y-auto px-4 py-6 md:px-8">
-          <div className="mx-auto max-w-5xl">{body}</div>
+        {ready && <ConsoleSidebar me={me.data} drawerOpen={menuOpen} onClose={closeMenu} />}
+        {waiting && <MenuWaiting />}
+        <main ref={main} id="main" className="min-w-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
+          <div className="mx-auto max-w-7xl">{body}</div>
         </main>
       </div>
+      <Suspense>
+        <KeepScroll main={main} />
+      </Suspense>
     </div>
   );
+}
+
+const noChanges = () => () => {};
+
+/** The menu's place while the session is checked. */
+function MenuWaiting() {
+  const { collapsed } = useMenuState();
+  return (
+    <div aria-hidden className={cn("hidden shrink-0 flex-col gap-4 border-r border-border bg-card py-4 md:flex", collapsed ? "w-14 items-center" : "w-60 px-5")}>
+      {["w-24", "w-20", "w-32", "w-32", "w-28", "w-24", "w-20", "w-28"].map((width, i) => (
+        <Skeleton key={i} className={cn("h-4", collapsed ? "w-4" : width)} />
+      ))}
+    </div>
+  );
+}
+
+/** Where each page opens. On its own, so a change of address does not draw the whole shell again. */
+function KeepScroll({ main }: { main: RefObject<HTMLElement | null> }) {
+  useKeepScroll(main);
+  return null;
 }
 
 /** Minutes left in the session, from the cookie the proxy sets at sign-in (null when there is none). */
@@ -138,78 +128,10 @@ function SessionEnding() {
   }, []);
   if (left === null || left > 10) return null;
   return (
-    <p role="status" className="border-t-2 border-border bg-accent px-4 py-2 text-note">
+    <p role="status" className="border-t border-border bg-verify px-4 py-2 text-note">
       {left === 0
         ? "Your session has ended. Sign in again: a change saved after it ended did not go through."
         : `Your session ends in ${left} ${left === 1 ? "minute" : "minutes"} (12 hours after sign-in). Save what you are working on, then sign in again.`}
     </p>
-  );
-}
-
-function SessionBar({ me }: { me: Me }) {
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const signOut = async () => {
-    setBusy(true);
-    // The proxy clears the cookies whatever the API answers.
-    await staff("auth/logout", { method: "POST" }).catch(() => null);
-    forgetRecent();
-    queryClient.clear();
-    await queryClient.resetQueries({ queryKey: ["staff"] });
-    setBusy(false);
-  };
-  return (
-    <div className="flex flex-wrap items-center gap-3 text-note">
-      <span className="hidden text-right leading-tight sm:block">
-        <span className="block font-bold">{me.display_name}</span>
-        <span className="block text-row-meta text-muted-foreground">{roleLabels(me).join(", ") || "no role"}</span>
-      </span>
-      <Button variant="outline" size="back" onClick={signOut} disabled={busy}>
-        {busy ? "Signing out…" : "Sign out"}
-      </Button>
-    </div>
-  );
-}
-
-/**
- * Dashboard and work queues by role, then the kinds that have their own page, by group (GET /kinds; admin notes summary).
- * Kinds added inside another record are left out (catalogue.ts). The data sheet upload is retired (N44, Q10): data
- * comes in through each section's Import CSV.
- */
-function ConsoleNav({ me, kind, onNavigate }: { me: Me; kind?: string; onNavigate: () => void }) {
-  const pathname = usePathname();
-  const kinds = useKinds();
-  const item = (href: string, label: string, current: boolean) => (
-    <Link
-      key={href}
-      href={href}
-      onClick={onNavigate}
-      aria-current={current ? "page" : undefined}
-      className={cn("block rounded-md px-3 py-1.5 text-note hover:bg-accent", current && "bg-secondary font-bold")}
-    >
-      {label}
-    </Link>
-  );
-  return (
-    <nav aria-label="Console" className="flex flex-col gap-4 p-3">
-      <div className="flex flex-col gap-0.5">
-        {item("/admin", "Dashboard", pathname === "/admin" && !kind)}
-        {canVerify(me) && item("/admin/queue", "To verify", pathname === "/admin/queue")}
-        {item("/admin/reports", "Reader feedback", pathname === "/admin/reports")}
-        {item("/admin/coverage", "Coverage register", pathname === "/admin/coverage")}
-        {canAdmin(me) && item("/admin/accounts", "Staff accounts", pathname === "/admin/accounts")}
-      </div>
-      {kinds.isPending && <Loading label="Loading record kinds…" />}
-      {kinds.error && <ErrorNote error={kinds.error} />}
-      {kinds.data &&
-        categorise(kinds.data).map((c) => (
-          <div key={c.id} className="flex flex-col gap-0.5">
-            <p className="px-3 text-row-meta font-bold tracking-wide text-muted-foreground uppercase">{c.title}</p>
-            {c.kinds
-              .filter((k) => inMenu(k.kind))
-              .map((k) => item(kindHref(k.kind), k.label, k.kind === "person" ? pathname.startsWith("/admin/people") : k.kind === kind && pathname !== "/admin/queue"))}
-          </div>
-        ))}
-    </nav>
   );
 }

@@ -1,7 +1,7 @@
 import { mapLocalized, type Localized } from "@/lib/i18n";
 import { officeOf } from "@/lib/person/office";
 import { routes, type ElectionParam } from "@/lib/routes";
-import { partyFromApi } from "@/data/parties";
+import { partyAwaitsCheck, partyFromApi } from "@/data/parties";
 import type { AssemblyConstituency } from "@/data/places";
 import { liveCopy, roleLabel, wardRoleFor } from "@/data/live-copy";
 import { awaitsCheck, factValue, localize, localizeFact } from "../format";
@@ -142,7 +142,7 @@ export function personRow(rep: Representative, shared?: ReadonlySet<string>): Pe
     initials: officeAvatar(rep.role),
     photo: rep.person.photo ?? null,
     party: partyFromApi(factValue(rep.party)),
-    partyAwaiting: awaitsCheck(rep.party),
+    partyAwaiting: partyAwaitsCheck(rep.party),
     label: levelLabel(rep.level, rep.for_place.id),
     name: localize(rep.person.name),
     role: { en: `${role.en}, ${where.en}`, ml: `${role.ml}, ${where.ml}` },

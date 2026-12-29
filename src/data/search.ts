@@ -36,7 +36,7 @@ export const searchIndex: SearchRecord[] = [
     id: "mla-kalamassery",
     href: routes.person("mla"), // go:08
     initials: "ML",
-    party: "iuml",
+    party: { short: { en: "IUML" } },
     label: { en: "Assembly", ml: "നിയമസഭ" },
     title: { en: "[MLA name]", ml: "[എം.എൽ.എയുടെ പേര്]" },
     caption: { en: "MLA, Kalamassery", ml: "എം.എൽ.എ, കളമശ്ശേരി" },
@@ -47,7 +47,7 @@ export const searchIndex: SearchRecord[] = [
     id: "chairperson-kalamassery",
     href: routes.person("chairperson"), // go:11
     initials: "CH",
-    party: "bjp",
+    party: { short: { en: "BJP" } },
     label: { en: "Municipality", ml: "നഗരസഭ" },
     title: { en: "[Chairperson name]", ml: "[ചെയർപേഴ്സന്റെ പേര്]" },
     caption: { en: "Chairperson, Kalamassery Municipality", ml: "ചെയർപേഴ്സൺ, കളമശ്ശേരി നഗരസഭ" },
