@@ -11,6 +11,7 @@ import {
   isKnownSource,
   isKnownWard,
   isKnownWork,
+  movedPlace,
 } from "@/lib/known-pages";
 import { DISTRICTS } from "@/data/districts";
 import { isApiPersonId } from "@/lib/api/slugs";
@@ -126,6 +127,16 @@ function notFoundPage(request: NextRequest) {
   return withLang(request, NextResponse.rewrite(url, { request: { headers: langHeaders(request) } }), addressLang(request.nextUrl.pathname));
 }
 
+/**
+ * A 301 for an address that has moved. Not kept by the browser (search engines still read it as permanent): the old
+ * addresses follow the reader's language cookie, and a person's office changes at an election.
+ */
+function moved(request: NextRequest, path: string) {
+  const url = new URL(path, request.url);
+  url.search ||= request.nextUrl.search;
+  return NextResponse.redirect(url, { status: 301, headers: { "Cache-Control": "no-store" } });
+}
+
 /** The address's language: Malayalam under /ml, English everywhere else (the bare path is English). */
 export function addressLang(pathname: string): Lang {
   return /^\/ml(?=\/|$)/.test(pathname) ? "ml" : "en";
@@ -166,17 +177,13 @@ export async function middleware(request: NextRequest) {
 async function route(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // Every place and ward has a v6 page: send the old address there, in the reader's language.
-  const moved = v6PlacePath(pathname);
-  if (moved) {
-    const url = request.nextUrl.clone();
-    url.pathname = request.cookies.get(LANG_COOKIE)?.value === "ml" ? `/ml${moved}` : moved;
-    return NextResponse.redirect(url);
-  }
   const cookieLang: Lang = request.cookies.get(LANG_COOKIE)?.value === "ml" ? "ml" : "en";
+  const place = v6PlacePath(pathname);
+  if (place) return moved(request, localePath(cookieLang, place));
   const projects = pathname.match(PROJECTS_LIST);
   if (projects) {
     const lang = (projects[1] as Lang | undefined) ?? cookieLang;
-    return NextResponse.redirect(new URL(localePath(lang, routes.projects({ ...Object.fromEntries(request.nextUrl.searchParams), category: "money" })), request.url));
+    return moved(request, localePath(lang, routes.projects({ ...Object.fromEntries(request.nextUrl.searchParams), category: "money" })));
   }
   // The other old addresses are Figma sample pages with no v6 twin: Home.
   if (V5_ROUTES.test(pathname)) return NextResponse.redirect(new URL(localePath(cookieLang, "/"), request.url));
@@ -184,19 +191,25 @@ async function route(request: NextRequest) {
   // No record behind the address: answer 404 here, before a loading.tsx streams a 200. The API not answering (null):
   // the page tries, and says so.
   const page = recordPageKey(pathname);
-  if (page && (await isKnown[page.kind](page.key, page.tab)) === false) return notFoundPage(request);
+  const known = page && (await isKnown[page.kind](page.key, page.tab));
+  if (page && known === false) {
+    const address = (page.kind === "place" || page.kind === "ward") && (await movedPlace(page.kind, page.key));
+    return address ? moved(request, localePath(addressLang(pathname), address)) : notFoundPage(request);
+  }
+  // A person under another office than theirs: /mla/hibi-eden/funds → /mp/hibi-eden/funds.
+  const [, office, ...rest] = basePath(pathname).split("/");
+  if (typeof known === "string" && known !== office) return moved(request, localePath(addressLang(pathname), `/${[known, ...rest].join("/")}`));
   // Not for the pages Next loads ahead for each link on screen (over 100 on a Projects tab): that would be an API call per
   // link, and the status matters only for a page opened by its address. Next hides its own prefetch header here.
   // A visit through the offline worker (public/sw.js) is "empty" too, but still a navigation.
   const ahead = request.headers.get("sec-fetch-dest") === "empty" && request.headers.get("sec-fetch-mode") !== "navigate";
   if (!ahead && (await isKnownDeeper(pathname)) === false) return notFoundPage(request);
-  // A person by slug: to their address by ID.
+  // A person by slug: to their office's page, or their address by ID. A search for a name several people have is no move.
   const address = await candidate(pathname, ahead);
   if (address === false) return notFoundPage(request);
   if (typeof address === "string") {
-    const url = new URL(localePath(addressLang(pathname), address), request.url);
-    url.search ||= request.nextUrl.search;
-    return NextResponse.redirect(url);
+    const to = localePath(addressLang(pathname), address);
+    return address.startsWith(routes.search) ? NextResponse.redirect(new URL(to, request.url)) : moved(request, to);
   }
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
   if (prefix) return withLang(request, NextResponse.next({ request: { headers: langHeaders(request) } }), prefix);

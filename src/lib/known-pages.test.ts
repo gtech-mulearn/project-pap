@@ -9,7 +9,7 @@ vi.mock("@/lib/api/client", async (original) => ({
 }));
 
 const { ApiError } = await import("@/lib/api/client");
-const { isKnownParty, isKnownPerson, isKnownPlace, isKnownSource, isKnownWard } = await import("./known-pages");
+const { isKnownParty, isKnownPerson, isKnownPlace, isKnownSource, isKnownWard, movedPlace } = await import("./known-pages");
 
 const notFound = (path: string) => new ApiError(404, "not_found", "Not found.", path);
 const office = (level: string, is_current: boolean) => ({ level, is_current });
@@ -46,8 +46,8 @@ describe("isKnownPerson", () => {
       if (path === "/people/pap-person%3Aold") return { offices: [office("mla", false)] };
       throw notFound(path);
     };
-    expect(await isKnownPerson("hibi-eden")).toBe(true);
-    expect(await isKnownPerson("hibi-eden")).toBe(true);
+    expect(await isKnownPerson("hibi-eden")).toBe("mp");
+    expect(await isKnownPerson("hibi-eden")).toBe("mp");
     expect(await isKnownPerson("pap-person:old")).toBe(false);
     expect(await isKnownPerson("not-a-person")).toBe(false);
     expect(api.calls).toBe(3);
@@ -58,6 +58,25 @@ describe("isKnownPerson", () => {
       throw new ApiError(409, "shared_slug", "More than one person has this slug.", path);
     };
     expect(await isKnownPerson("seena")).toBe(true);
+  });
+});
+
+describe("movedPlace (#54)", () => {
+  it("finds the one local body whose slug gained its kind, and its wards", async () => {
+    const bodies = ["alangad-grama-panchayat", "twice-municipality", "twice-corporation"];
+    api.answer = async (_, query) => bodies.filter((slug) => slug === query?.slug).map((slug) => ({ slug, type: "local_body" }));
+    expect(await movedPlace("place", "alangad")).toBe("/place/alangad-grama-panchayat");
+    expect(await movedPlace("ward", "alangad-ward-11")).toBe("/ward/alangad-grama-panchayat-ward-11");
+    expect(await movedPlace("place", "twice")).toBe(false);
+    expect(await movedPlace("place", "nowhere")).toBe(false);
+    expect(await movedPlace("ward", "alangad")).toBe(false);
+  });
+
+  it("looks for no new name when the local body still has this one: the ward is missing, not moved", async () => {
+    const asked: unknown[] = [];
+    api.answer = async (_, query) => (asked.push(query?.slug), [{ slug: "eloor", type: "local_body" }]);
+    expect(await movedPlace("ward", "eloor-ward-99")).toBe(false);
+    expect(asked).toEqual(["eloor"]);
   });
 });
 
