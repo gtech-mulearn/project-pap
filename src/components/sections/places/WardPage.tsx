@@ -1,4 +1,6 @@
 import { useId } from "react";
+import { SaveAreaButton } from "@/components/my-area";
+import { routes } from "@/lib/routes";
 import { t } from "@/lib/i18n";
 import { CURRENT_TERMS } from "@/lib/mock-data";
 import { InCharge } from "./InCharge";
@@ -23,6 +25,7 @@ export function WardPage({ lang, ward }: WardPageProps) {
       <PlaceCrumbs lang={lang} trail={placeTrail(lang, name, ward.parents)} />
       <PlaceTitle lang={lang} eyebrow={ward.header.eyebrow[lang]} title={name} titleAwaiting={ward.nameAwaiting} summary={ward.header.summary[lang]} glyph="elathalam" />
       <TermPill lang={lang} term={t(lang, `term.${CURRENT_TERMS.council}.long`)} className="mt-5" />
+      <SaveAreaButton lang={lang} area={{ path: routes.ward(ward.slug), name: ward.pageTitle }} className="mt-4" />
       <InCharge lang={lang} rungs={ward.chain} className="mt-5" />
       <section aria-labelledby={headingId} className="mt-8">
         <div className="flex flex-col gap-1 desk:flex-row desk:items-baseline desk:justify-between">
@@ -33,7 +36,7 @@ export function WardPage({ lang, ward }: WardPageProps) {
         </div>
         <LevelRows lang={lang} people={ward.people} className="mt-3" />
       </section>
-      <PlaceFootnote lang={lang} />
+      <PlaceFootnote lang={lang} changesId={ward.id} />
     </div>
   );
 }

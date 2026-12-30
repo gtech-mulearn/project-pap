@@ -7,7 +7,7 @@ for (const path of ["/", "/ml/mp/hibi-eden", "/places/alangad", "/no-such-page",
     const headers = (await request.get(path, { maxRedirects: 0 })).headers();
     expect(headers["content-security-policy"]).toContain("default-src 'self'");
     expect(headers["x-frame-options"]).toBe("DENY");
-    expect(headers["strict-transport-security"]).toBe("max-age=31536000");
+    expect(headers["strict-transport-security"]).toBe("max-age=86400");
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=()");

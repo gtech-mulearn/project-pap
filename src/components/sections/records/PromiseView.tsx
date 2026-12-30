@@ -38,6 +38,7 @@ export function PromiseView({ lang, entry }: PromiseViewProps) {
       lang={lang}
       trail={trail}
       chain={person?.chain}
+      changesId={promise.id}
       eyebrow={promise.topic?.[lang] ?? manifesto}
       title={title}
       titleAwaiting={promise.titleAwaiting}

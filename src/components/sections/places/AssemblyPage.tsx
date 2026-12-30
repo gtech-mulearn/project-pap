@@ -1,6 +1,9 @@
 import { otherLang, t } from "@/lib/i18n";
 import { placeCopy } from "@/data/places";
 import { VerifyMark } from "@/components/ui/VerifyMark";
+import { ChangesLink } from "@/components/sections/changes/ChangesLink";
+import { SaveAreaButton } from "@/components/my-area";
+import { routes } from "@/lib/routes";
 import { InCharge } from "./InCharge";
 import { LinkRow, LinkRows } from "./LinkRows";
 import { MiniHero } from "./MiniHero";
@@ -50,6 +53,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
     <div className="flex shrink-0 flex-col gap-4 desk:w-95">
       {people}
       {place.projects && <LinkRow lang={lang} row={place.projects} />}
+      <LinkRow lang={lang} row={place.results} />
     </div>
   );
 
@@ -60,6 +64,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
         <PlaceCrumbs lang={lang} trail={placeTrail(lang, name)} className="mt-4.75" />
         <PlaceTitle lang={lang} eyebrow={place.hero.eyebrow[lang]} title={name} titleAwaiting={place.nameAwaiting} summary={place.hero.summary[lang]} />
         <TermPill lang={lang} {...menu.pill} className="mt-5" />
+        <SaveAreaButton lang={lang} area={{ path: routes.place(place.slug), name: place.name }} className="mt-4" />
         <div className="mt-6 flex flex-col gap-6 desk:flex-row desk:items-start desk:justify-between">
           <RipeningCard
             lang={lang}
@@ -69,7 +74,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
           />
           {side}
         </div>
-        <PlaceFootnote lang={lang} />
+        <PlaceFootnote lang={lang} changesId={place.id} />
       </div>
     );
   }
@@ -101,6 +106,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
       </section>
       <div className={`${wrap} mt-10 max-w-page desk:mt-18`}>
         <TermPill lang={lang} {...menu.pill} />
+        <SaveAreaButton lang={lang} area={{ path: routes.place(place.slug), name: place.name }} className="mt-4" />
         <div className="mt-6 flex flex-col gap-6 desk:mt-8 desk:flex-row desk:items-start">
           <PlaceSection
             tone="panel"
@@ -113,6 +119,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
           </PlaceSection>
           {side}
         </div>
+        <ChangesLink lang={lang} id={place.id} className="mt-8 block text-note font-bold" />
       </div>
     </>
   );

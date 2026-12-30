@@ -1,4 +1,5 @@
 import { BounceLetters } from "@/components/effects";
+import { MyArea } from "@/components/my-area";
 import { SearchBox } from "@/components/search";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ export function HomeHero({ lang }: HomeHeroProps) {
         {t(lang, "home.lead")}
       </p>
       <SearchBox lang={lang} examples={examples} suggest className="mt-5" />
+      <MyArea lang={lang} />
     </section>
   );
 }

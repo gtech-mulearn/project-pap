@@ -230,6 +230,8 @@ describe("a real 404 for every address without a record (#64)", () => {
     "/promises/pap-promise:a/b#1": { manifesto_id: "m1" },
     "/promises/pap-promise:other": { manifesto_id: "m2" },
     "/works/pap-work:kl/1": {},
+    "/changes?order=newest&id=pap-work:kl/1&limit=20": [],
+    "/contests/pap-contest:kl/1#ac:78": {},
     "/places?slug=paravur": [{ id: "ac:78", type: "assembly_constituency" }],
     "/places?slug=kochi-corporation": [{ id: "mc:1", type: "local_body" }],
     "/places?slug=nowhere": [],
@@ -241,7 +243,7 @@ describe("a real 404 for every address without a record (#64)", () => {
     });
     const res = await middleware(new NextRequest(`http://localhost${path}`, { headers: { cookie: "lang=en", ...headers } }));
     const to = res.headers.get("location")?.replace("http://localhost", "");
-    return to ?? (res.headers.get("x-middleware-rewrite")?.endsWith("/en/page-not-found") ? 404 : "page");
+    return to ?? (res.headers.get("x-middleware-rewrite")?.includes("/en/page-not-found") ? 404 : "page");
   };
   afterEach(() => vi.unstubAllGlobals());
 
@@ -267,6 +269,8 @@ describe("a real 404 for every address without a record (#64)", () => {
     ["/candidate/pap-person:past/manifesto/pap-promise%3Agone", 404],
     ["/projects/pap-work%3Akl%2F1", "page"],
     ["/projects/pap-work%3Agone", 404],
+    ["/results/pap-contest%3Akl%2F1%23ac%3A78", "page"],
+    ["/results/pap-contest%3Agone", 404],
     ["/places/kochi-corporation/funds", "page"],
     ["/places/paravur/funds", 404], // a seat has no funds page
     ["/places/nowhere/funds", 404],
@@ -274,6 +278,9 @@ describe("a real 404 for every address without a record (#64)", () => {
     ["/mp/the-mp/questions", 404],
     ["/mayor/the-mayor", "page"],
     ["/mayor/the-mayor/position", 404],
+    ["/changes", "page"],
+    ["/changes?id=pap-work%3Akl%2F1", "page"],
+    ["/changes?id=pap-work%3Agone", 404],
     ["/browse/nonsense", 404],
     ["/about", "page"],
   ])("%s → %s", async (path, answer) => {
@@ -284,7 +291,7 @@ describe("a real 404 for every address without a record (#64)", () => {
   it("asks the API nothing about a link's page that Next loads ahead", async () => {
     const api = vi.fn();
     vi.stubGlobal("fetch", api);
-    for (const path of ["/projects/pap-work%3Akl%2F1", "/candidate/pap-person:past", "/candidate/pap-person:past/manifesto/pap-promise%3Aother", "/places/kochi-corporation/funds"]) {
+    for (const path of ["/projects/pap-work%3Akl%2F1", "/results/pap-contest%3Akl%2F1%23ac%3A78", "/candidate/pap-person:past", "/candidate/pap-person:past/manifesto/pap-promise%3Aother", "/places/kochi-corporation/funds"]) {
       const res = await middleware(new NextRequest(`http://localhost${path}?_rsc=1`, { headers: { cookie: "lang=en", "sec-fetch-dest": "empty", "sec-fetch-mode": "cors" } }));
       expect(res.headers.get("x-middleware-rewrite")).toContain(`/en${path}`);
     }
@@ -337,11 +344,15 @@ describe("moved addresses (#54)", () => {
     ["/ml/mla/an-mp/funds?a=1", "/ml/mp/an-mp/funds?a=1"],
     ["/mp/an-mp", null],
     ["/place/alangad", "/place/alangad-grama-panchayat"],
-    ["/ml/ward/alangad-ward-2", "/ml/ward/alangad-grama-panchayat-ward-2"],
+    ["/ml/ward/alangad-ward-2?a=1", "/ml/ward/alangad-grama-panchayat-2025-ward-2?a=1"],
+    ["/ward/alangad-grama-panchayat-ward-2", "/ward/alangad-grama-panchayat-2025-ward-2"],
+    ["/wards/alangad-ward-2", "/ward/alangad-grama-panchayat-2025-ward-2"],
+    ["/ward/alangad-grama-panchayat-2025-ward-2", null],
   ])("%s → %s, a 301 the browser does not keep", async (path, to) => {
     vi.stubGlobal("fetch", async (url: string) => {
       const slug = new URL(url).searchParams.get("slug");
-      const places = slug === "alangad-grama-panchayat" ? [{ type: "local_body", slug }] : [];
+      if (url.includes("/wards")) return Response.json({ data: [2020, 2025].map((year) => ({ id: `gp:1/delimitation:${year}/ward:2` })) });
+      const places = slug === "alangad-grama-panchayat" ? [{ id: "gp:1", type: "local_body", slug }] : [];
       return Response.json({ data: url.includes("/people/") ? { offices: [{ level: "mp", role: "mp", is_current: true }] } : places });
     });
     const res = await middleware(new NextRequest(`http://localhost${path}`));

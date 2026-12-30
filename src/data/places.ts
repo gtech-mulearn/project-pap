@@ -33,6 +33,8 @@ type LocalBody = { id: string; icon: TileIconName; title: Localized; caption: Lo
 
 /** Fields shared by the 04 template's screens: assembly constituency and Lok Sabha constituency. */
 type PlaceBase = {
+  /** The API ID. */
+  id: string;
   slug: string;
   name: Localized;
   /** The name awaits a check (the "?" mark beside the title). */
@@ -45,10 +47,14 @@ type PlaceBase = {
   localBodies: LocalBody[];
   /** A Lok Sabha seat: opens the MP's Projects tab (missing with no MP). An assembly seat: the list of its works (#47). */
   projects?: { icon: TileIconName; title: Localized; caption: Localized; href: string };
+  /** Opens the list of the seat's election results (#115). */
+  results: { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string };
 };
 
 /** A local body screen: 05 Municipality, 06 Corporation and 23 Grama panchayat share this shape and view. */
 export type LocalBodyPlace = {
+  /** The API ID. */
+  id: string;
   slug: string;
   name: Localized;
   /** The name awaits a check (the "?" mark beside the title). */
@@ -94,6 +100,8 @@ export type Place =
 
 /** 07 Ward: one ward of a local body (route /ward/[slug]). */
 export type Ward = {
+  /** The API ID. */
+  id: string;
   slug: string;
   name: Localized;
   /** Browser title: the name with its number and local body, as ward names and numbers repeat (#62). */

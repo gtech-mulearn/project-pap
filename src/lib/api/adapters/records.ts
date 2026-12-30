@@ -408,6 +408,8 @@ export type LiveDeclaration = {
   highestEducation: Localized | null;
   /** Totals worked out by the API from the asset and liability lines (paise); null when no line of that kind. */
   money: { id: "movable" | "immovable" | "liabilities"; paise: number | null; awaiting: boolean }[];
+  /** Every asset and liability line is the candidate's own, so the totals hold nobody else's money. */
+  moneyOwnOnly: boolean;
   cases: { id: string; number: string; court: Localized | null; sections: string | null; status: Localized; courtCheck: Localized | null; awaiting?: boolean }[];
   /** The totals the affidavit states, beside its list of cases; null when it does not say. The two can differ. */
   declaredCaseCount: number | null;
@@ -439,6 +441,7 @@ export async function loadDeclaration(personId: string): Promise<{ person: LiveP
       awaiting: subtotals.some((l) => awaitsCheck(l.amount_paise)),
     };
   };
+  const owners = [...a.assets, ...a.liabilities].map((l) => l.owner);
   const age = factValue(a.age);
   const name = factValue(a.name_in_affidavit);
   const occupation = factValue(a.occupation);
@@ -470,6 +473,7 @@ export async function loadDeclaration(personId: string): Promise<{ person: LiveP
         { id: "immovable", ...assetTotal("immovable", a.totals.immovable_paise) },
         { id: "liabilities", paise: a.totals.liabilities_paise, awaiting: a.liabilities.some((l) => awaitsCheck(l.amount_paise)) },
       ],
+      moneyOwnOnly: owners.length > 0 && owners.every((o) => o === "self"),
       cases: a.cases.map((c) => {
         const check = c.court_check;
         const checked = check ? factValue(check.status) : null;

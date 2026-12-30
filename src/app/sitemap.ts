@@ -38,11 +38,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/about",
     routes.browse(),
     routes.data,
+    routes.changes(),
+    routes.results(),
     ...DISTRICTS.map(({ slug }) => `/district/${slug}`),
     ...[...seats, ...lokSabha, ...bodies].map((place) => routes.place(placeSlug(place))),
-    ...wards.flatMap(({ local_body, number }) => {
+    ...wards.flatMap(({ id, local_body }) => {
       const body = local_body && bodySlugs.get(local_body.id);
-      return body && number ? [routes.ward(wardSlug(body, number))] : [];
+      const slug = body && wardSlug(body, id);
+      return slug ? [routes.ward(slug)] : [];
     }),
     ...parties.map(({ slug }) => routes.party(slug)),
     ...holders.map((row) => personHref(row.person, row, shared)),

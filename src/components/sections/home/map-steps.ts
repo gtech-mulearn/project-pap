@@ -9,8 +9,8 @@ export type MapStep = {
   id: string;
   slug: string;
   name: Localized;
-  /** Its page, language-free. */
-  path: string;
+  /** Its page, language-free; null for a ward whose ID gives no address. */
+  path: string | null;
   /** What the map shows inside it; null for a ward, the last step. */
   inside: MapLevel | null;
 };
@@ -34,7 +34,10 @@ export function placeName(place: MapPlace): Localized {
 /** The step a tapped place opens, inside `parent` (a ward's address needs its local body's slug). */
 export function stepInto(place: MapPlace, parent: MapStep): MapStep {
   const step = { id: place.id, slug: place.slug, name: placeName(place) };
-  if (place.type === "ward") return { ...step, path: routes.ward(wardSlug(parent.slug, place.number ?? 0)), inside: null };
+  if (place.type === "ward") {
+    const slug = wardSlug(parent.slug, place.id);
+    return { ...step, path: slug && routes.ward(slug), inside: null };
+  }
   return { ...step, path: routes.place(place.slug), inside: place.type === "local_body" ? "ward" : "local_body" };
 }
 

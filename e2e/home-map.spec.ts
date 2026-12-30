@@ -30,7 +30,7 @@ for (const width of [390, 768, 1440]) {
     // The labels of the level before must not hide a big ward's number.
     await expect(page.locator(".leaflet-tooltip", { hasText: /^3$/ })).toBeVisible();
     await page.getByRole("button", { name: /^Ward 5 ·/ }).click();
-    await expect(page.getByRole("link", { name: "Open ward page ›" })).toHaveAttribute("href", "/ward/chendamangalam-grama-panchayat-ward-5");
+    await expect(page.getByRole("link", { name: "Open ward page ›" })).toHaveAttribute("href", "/ward/chendamangalam-grama-panchayat-2025-ward-5");
     await expect(page.locator("path[data-selected]")).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 

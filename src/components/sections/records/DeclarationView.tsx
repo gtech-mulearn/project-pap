@@ -93,7 +93,9 @@ export function DeclarationView({ lang, person, declaration }: DeclarationViewPr
                 awaitingVerification: m.paise !== null && m.awaiting,
               }))}
             />
-            <p className="text-row-meta text-muted-foreground">{t(lang, "records.declaration.moneyNote")}</p>
+            <p className="text-row-meta text-muted-foreground">
+              {t(lang, d.moneyOwnOnly ? "records.declaration.moneyNote" : "records.declaration.asDeclared")}
+            </p>
           </PlaceSection>
 
           <PlaceSection tone="panel" title={t(lang, "records.declaration.cases")}>

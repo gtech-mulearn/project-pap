@@ -64,6 +64,7 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
     <RecordShell
       lang={lang}
       recordId={project.id}
+      changesId={project.id}
       trail={[
         { label: t(lang, "district.kerala"), href: localePath(lang, "/") },
         ...(place ? [{ label: place.name[lang], href: v6Href(lang, place.href) }] : []),

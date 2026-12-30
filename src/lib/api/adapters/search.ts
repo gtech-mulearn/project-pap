@@ -5,7 +5,7 @@ import type { PersonRecord, PlaceRecord, SearchCounts, SearchRecord } from "@/da
 import type { Lang, Localized } from "@/lib/i18n";
 import { both, factValue, localize, localizeFact } from "../format";
 import { placeSlug } from "../slugs";
-import { listParties, listPeople, placeIndex, search, sharedPersonSlugs } from "../services";
+import { getMapConfig, getPinWards, listParties, listPeople, placeIndex, search, sharedPersonSlugs } from "../services";
 import type { LangMap, Level, PartyListItem, SearchHit, SearchRole } from "../types";
 import { levelLabel, officeAvatar, personHref, officeRole, placeHref, placeName, localBodyIdOf, topicLabel } from "./common";
 import { isSeatLevel, SEAT_LEVELS } from "./offices";
@@ -141,10 +141,33 @@ function sourceRecord(h: SearchHit): SearchRecord | null {
   };
 }
 
-/** The rows in the API's order of relevance (the page groups them by kind), and how many records of each kind match. */
-export async function loadSearch(query: string): Promise<{ results: SearchRecord[]; counts: SearchCounts }> {
+const PIN = /^[1-9]\d{2} ?\d{3}$/;
+
+/**
+ * The wards of a PIN code, or null when the query is not one or the API's PIN search is off or cannot be asked: then
+ * the words are searched as usual. `message` is the API's own when it knows no ward for the PIN.
+ */
+async function loadPin(query: string): Promise<{ results: PlaceRecord[]; message?: Localized } | null> {
+  if (!PIN.test(query)) return null;
+  const config = await getMapConfig().catch(() => null);
+  if (!config?.pin_search) return null;
+  const [{ wards, message }, index] = await Promise.all([getPinWards(query.replace(" ", "")), placeIndex()]);
+  const results = wards.flatMap(
+    (w) =>
+      placeRecord({ id: w.id, type: "place", subtype: "ward", name: w.name ?? liveCopy.ward(w.number), slug: null, score: 0, url: null }, index) ?? [],
+  );
+  return { results, message: message ? localize(message) : undefined };
+}
+
+/**
+ * The rows in the API's order of relevance (the page groups them by kind), and how many records of each kind match.
+ * A PIN code gives its wards; `message` says why when it has none.
+ */
+export async function loadSearch(query: string): Promise<{ results: SearchRecord[]; counts: SearchCounts; message?: Localized }> {
   const counts: SearchCounts = { person: 0, place: 0, party: 0, promise: 0, project: 0, source: 0 };
   if (query.trim().length < MIN_QUERY_LENGTH) return { results: [], counts };
+  const pin = await loadPin(query.trim());
+  if (pin) return { ...pin, counts: { ...counts, place: pin.results.length } };
   const [{ data: hits, meta }, index] = await Promise.all([search(query.trim(), RESULTS_LIMIT), placeIndex()]);
   const [shared, parties] = await Promise.all([
     sharedPersonSlugs(hits.map((h) => (h.type === "person" ? h.slug : null))),
@@ -177,6 +200,8 @@ export async function loadSearch(query: string): Promise<{ results: SearchRecord
 export async function loadSuggestions(query: string): Promise<SearchRecord[]> {
   const q = query.trim();
   if (q.length === 0) return [];
+  const pin = await loadPin(q);
+  if (pin) return pin.results;
   const index = await placeIndex();
   if (q.length < MIN_QUERY_LENGTH) return loadByInitial(q, index);
   const { data: hits } = await search(q);

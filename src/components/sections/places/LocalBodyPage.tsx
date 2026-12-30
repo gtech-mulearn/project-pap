@@ -1,5 +1,6 @@
 import { liveCopy } from "@/data/live-copy";
 import { placeCopy } from "@/data/places";
+import { SaveAreaButton } from "@/components/my-area";
 import { localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { v6Href } from "@/lib/district";
@@ -73,6 +74,7 @@ export function LocalBodyPage({ lang, kind, place }: LocalBodyPageProps) {
         {lang === "ml" && place.nameMlMissing && <p className="mt-2 text-note text-copy">{t(lang, "placePage.nameMlNotAdded")}</p>}
       </PlaceTitle>
       <TermPill lang={lang} {...termMenu(lang, "council", place.slug, null).pill} className="mt-5" />
+      <SaveAreaButton lang={lang} area={{ path: routes.place(place.slug), name: place.name }} className="mt-4" />
       <InCharge lang={lang} rungs={place.chain} className="mt-5" />
       <div className="mt-8 flex flex-col gap-6 desk:mt-6 desk:flex-row desk:items-start desk:gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-10 desk:pt-6">
@@ -90,7 +92,7 @@ export function LocalBodyPage({ lang, kind, place }: LocalBodyPageProps) {
           </PlaceSection>
         </aside>
       </div>
-      <PlaceFootnote lang={lang} />
+      <PlaceFootnote lang={lang} changesId={place.id} />
     </div>
   );
 }

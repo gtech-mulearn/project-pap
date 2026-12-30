@@ -11,8 +11,8 @@ it("goes from the district to a ward's page, one level at a time", () => {
   expect(seat).toMatchObject({ path: "/place/paravur", inside: "local_body", name: { ml: "പറവൂർ" } });
   const body = stepInto(place({ type: "local_body", slug: "eloor-municipality", number: null }), seat);
   expect(body).toMatchObject({ path: "/place/eloor-municipality", inside: "ward" });
-  const ward = stepInto(place({ type: "ward", slug: "ward-5", number: 5, name: { en: "Kizhakkumpuram" } }), body);
-  expect(ward).toMatchObject({ path: "/ward/eloor-municipality-ward-5", inside: null, name: { en: "Ward 5 · Kizhakkumpuram" } });
+  const ward = stepInto(place({ type: "ward", id: "gp:1/delimitation:2025/ward:5", slug: "ward-5", number: 5, name: { en: "Kizhakkumpuram" } }), body);
+  expect(ward).toMatchObject({ path: "/ward/eloor-municipality-2025-ward-5", inside: null, name: { en: "Ward 5 · Kizhakkumpuram" } });
 });
 
 describe("listedPlaces", () => {

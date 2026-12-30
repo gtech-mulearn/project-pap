@@ -1,7 +1,9 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { RecordShell } from "@/components/sections/records/RecordShell";
 import { Card } from "@/components/ui";
 import { localePath, t, type Lang } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
 
 // The setting's name, never its value: the site reads a dev server, whose address must not be public. The API guide is
 // not linked for the same reason. When the production API is live, show its address and link the guide, at the branch or
@@ -43,6 +45,9 @@ export function DataView({ lang }: { lang: Lang }) {
 
         <Section title={t(lang, "data.changes")} body={t(lang, "data.changes_body")}>
           <Code label={t(lang, "data.changes_open")}>{`curl "${API}/changes?order=newest"`}</Code>
+          <Link href={localePath(lang, routes.changes())} prefetch={false} className="w-fit py-1 font-bold underline underline-offset-4 hover:text-emphasis">
+            {t(lang, "changes.see")}
+          </Link>
         </Section>
       </div>
     </RecordShell>

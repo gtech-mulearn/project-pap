@@ -1,5 +1,5 @@
 import { ApiError, apiGet, apiGetOrNull } from "@/lib/api/client";
-import { isApiPersonId, LOK_SABHA_SUFFIX, parseWardSlug, wardSlug } from "@/lib/api/slugs";
+import { findWard, isApiPersonId, LOK_SABHA_SUFFIX, parseWardSlug, wardSlug } from "@/lib/api/slugs";
 import type { Level, PartyListItem, PersonDetail, PlaceListItem, PromiseRecordApi, WardRow } from "@/lib/api/types";
 import { officeOf } from "@/lib/person/office";
 import { routes, type Office, type PersonTabPath } from "@/lib/routes";
@@ -136,6 +136,11 @@ export function isKnownWork(id: string): Promise<boolean | null> {
   return remembered(`work:${id}`, async () => (await apiGet(`/works/${encodeURIComponent(id)}`), true));
 }
 
+/** /results/[ID]: GET /contests/{id} answers 404 for an unknown contest. */
+export function isKnownContest(id: string): Promise<boolean | null> {
+  return remembered(`contest:${id}`, async () => (await apiGet(`/contests/${encodeURIComponent(id)}`), true));
+}
+
 /** The place a /place/[slug] or ward address names, as services findPlaceBySlug reads it: GET /places?slug=. */
 async function findPlace(slug: string): Promise<PlaceListItem | undefined> {
   const lokSabha = slug.endsWith(LOK_SABHA_SUFFIX);
@@ -154,16 +159,19 @@ export function hasFundsPage(slug: string): Promise<boolean | null> {
   return remembered(`funds:${slug}`, async () => (await findPlace(slug))?.type === "local_body");
 }
 
-/** /ward/[slug]: "<local body slug>-ward-<number>", where the local body has a ward with that number. */
+/**
+ * /ward/[slug]: "<local body slug>-<year>-ward-<number>", where the local body has that ward in that delimitation. False
+ * for an address without a year: movedPlace knows where it leads.
+ */
 export async function isKnownWard(slug: string): Promise<boolean | null> {
   const parsed = parseWardSlug(slug);
-  if (!parsed) return false;
+  if (!parsed?.year) return false;
   return remembered(`ward:${slug}`, async () => {
     const places = await apiGet<PlaceListItem[]>("/places", { slug: parsed.localBodySlug });
     const localBody = places.find((p) => p.type === "local_body");
     if (!localBody) return false;
     const wards = await apiGet<WardRow[]>(`/places/${localBody.id}/wards`);
-    return wards.some((w) => w.number === parsed.number);
+    return findWard(wards, parsed) !== undefined;
   });
 }
 
@@ -171,20 +179,25 @@ const LOCAL_BODY_KINDS = ["grama-panchayat", "municipality", "corporation"];
 
 /**
  * The page a place or ward slug with no record has moved to (#54): the API's local body slugs gained their kind
- * (alangad → alangad-grama-panchayat, alangad-ward-1 → alangad-grama-panchayat-ward-1). False when no local body, or
- * more than one, has the name.
+ * (alangad → alangad-grama-panchayat), and ward addresses their delimitation year (#58: alangad-ward-1 and
+ * alangad-grama-panchayat-ward-1 → alangad-grama-panchayat-2025-ward-1, the newest year the API has). False when no local
+ * body, or more than one, has the name, or it has no such ward.
  */
 export function movedPlace(kind: "place" | "ward", slug: string): Promise<string | false | null> {
   return remembered<string | false>(`moved:${kind}:${slug}`, async () => {
     const ward = kind === "ward" ? parseWardSlug(slug) : null;
     if (kind === "ward" && !ward) return false;
     const name = ward?.localBodySlug ?? slug;
-    // The local body still has this name: the ward is missing, not moved.
-    if (ward && (await apiGet<PlaceListItem[]>("/places", { slug: name })).some((p) => p.type === "local_body")) return false;
-    const found = await Promise.all(LOCAL_BODY_KINDS.map((k) => apiGet<PlaceListItem[]>("/places", { slug: `${name}-${k}` })));
-    const bodies = found.flat().filter((p) => p.type === "local_body");
+    const bodiesNamed = async (slugs: string[]) =>
+      (await Promise.all(slugs.map((s) => apiGet<PlaceListItem[]>("/places", { slug: s })))).flat().filter((p) => p.type === "local_body");
+    let bodies = ward ? await bodiesNamed([name]) : [];
+    if (bodies.length === 0) bodies = await bodiesNamed(LOCAL_BODY_KINDS.map((k) => `${name}-${k}`));
     if (bodies.length !== 1) return false;
-    return ward ? routes.ward(wardSlug(bodies[0].slug, ward.number)) : routes.place(bodies[0].slug);
+    const [body] = bodies;
+    if (!ward) return routes.place(body.slug);
+    const row = findWard(await apiGet<WardRow[]>(`/places/${body.id}/wards`), ward);
+    const to = row && wardSlug(body.slug, row.id);
+    return to && to !== slug ? routes.ward(to) : false;
   });
 }
 
@@ -196,6 +209,11 @@ export function isKnownParty(slug: string): Promise<boolean | null> {
 /** /promise/[id]: GET /promises/{id} answers 404 for an unknown promise. */
 export function isKnownPromise(id: string): Promise<boolean | null> {
   return remembered(`promise:${id}`, async () => (await apiGet(`/promises/${encodeURIComponent(id)}`), true));
+}
+
+/** /changes?id=: the log answers 404 for an unknown record, or one with nothing public. The page's own request, so it is read once. */
+export function hasChanges(id: string): Promise<boolean | null> {
+  return remembered(`changes:${id}`, async () => (await apiGet("/changes", { order: "newest", id, limit: 20 }), true));
 }
 
 /** /source/[hash12]: GET /records/{hash12} answers 404 for an unknown or hidden source. */

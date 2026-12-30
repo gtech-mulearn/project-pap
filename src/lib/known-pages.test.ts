@@ -64,9 +64,16 @@ describe("isKnownPerson", () => {
 describe("movedPlace (#54)", () => {
   it("finds the one local body whose slug gained its kind, and its wards", async () => {
     const bodies = ["alangad-grama-panchayat", "twice-municipality", "twice-corporation"];
-    api.answer = async (_, query) => bodies.filter((slug) => slug === query?.slug).map((slug) => ({ slug, type: "local_body" }));
+    api.answer = async (path, query) =>
+      path === "/places/gp:1/wards"
+        ? [2020, 2025].map((year) => ({ id: `gp:1/delimitation:${year}/ward:11` }))
+        : bodies.filter((slug) => slug === query?.slug).map((slug) => ({ id: "gp:1", slug, type: "local_body" }));
     expect(await movedPlace("place", "alangad")).toBe("/place/alangad-grama-panchayat");
-    expect(await movedPlace("ward", "alangad-ward-11")).toBe("/ward/alangad-grama-panchayat-ward-11");
+    // An address without a year goes to the newest delimitation (#58).
+    expect(await movedPlace("ward", "alangad-ward-11")).toBe("/ward/alangad-grama-panchayat-2025-ward-11");
+    expect(await movedPlace("ward", "alangad-grama-panchayat-ward-11")).toBe("/ward/alangad-grama-panchayat-2025-ward-11");
+    expect(await movedPlace("ward", "alangad-grama-panchayat-2025-ward-11")).toBe(false);
+    expect(await movedPlace("ward", "alangad-ward-12")).toBe(false);
     expect(await movedPlace("place", "twice")).toBe(false);
     expect(await movedPlace("place", "nowhere")).toBe(false);
     expect(await movedPlace("ward", "alangad")).toBe(false);
@@ -74,7 +81,8 @@ describe("movedPlace (#54)", () => {
 
   it("looks for no new name when the local body still has this one: the ward is missing, not moved", async () => {
     const asked: unknown[] = [];
-    api.answer = async (_, query) => (asked.push(query?.slug), [{ slug: "eloor", type: "local_body" }]);
+    api.answer = async (path, query) =>
+      path.endsWith("/wards") ? [] : (asked.push(query?.slug), [{ id: "mty:1", slug: "eloor", type: "local_body" }]);
     expect(await movedPlace("ward", "eloor-ward-99")).toBe(false);
     expect(asked).toEqual(["eloor"]);
   });
@@ -91,7 +99,7 @@ describe("isKnownPlace and isKnownWard", () => {
   };
   const answer: Answer = async (path, query) => {
     if (path === "/places") return places[String(query?.slug)] ?? [];
-    if (path === "/places/mty:252224/wards") return [{ number: 1 }, { number: 42 }];
+    if (path === "/places/mty:252224/wards") return ["2020/ward:42", "2025/ward:1", "2025/ward:42"].map((w) => ({ id: `mty:252224/delimitation:${w}` }));
     throw notFound(path);
   };
 
@@ -103,12 +111,15 @@ describe("isKnownPlace and isKnownWard", () => {
     expect(await isKnownPlace("not-a-place")).toBe(false);
   });
 
-  it("knows a ward only when its local body has that number", async () => {
+  it("knows a ward only when its local body has that number in that year", async () => {
     api.answer = answer;
-    expect(await isKnownWard("kalamassery-municipality-ward-42")).toBe(true);
-    expect(await isKnownWard("kalamassery-municipality-ward-999")).toBe(false);
+    expect(await isKnownWard("kalamassery-municipality-2025-ward-42")).toBe(true);
+    expect(await isKnownWard("kalamassery-municipality-2020-ward-42")).toBe(true);
+    expect(await isKnownWard("kalamassery-municipality-2020-ward-1")).toBe(false);
+    expect(await isKnownWard("kalamassery-municipality-2025-ward-999")).toBe(false);
+    expect(await isKnownWard("kalamassery-municipality-ward-42")).toBe(false); // moved, not a page
     // An assembly seat has no wards.
-    expect(await isKnownWard("kalamassery-ward-1")).toBe(false);
+    expect(await isKnownWard("kalamassery-2025-ward-1")).toBe(false);
     expect(await isKnownWard("no-number")).toBe(false);
   });
 });

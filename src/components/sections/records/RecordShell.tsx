@@ -10,7 +10,7 @@ import type { RecordShellProps } from "./records.types";
  * The frame of every V6 record page (Figma 16-21): back and breadcrumb, "In charge here", the gold eyebrow, the
  * giant title (letters hop under the cursor), the line under it, the page's content and the footnote.
  */
-export function RecordShell({ lang, trail, chain, eyebrow, title, titleAwaiting, glyph, summary, recordId, children }: RecordShellProps) {
+export function RecordShell({ lang, trail, chain, eyebrow, title, titleAwaiting, glyph, summary, recordId, changesId, children }: RecordShellProps) {
   return (
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-12">
       <PlaceCrumbs lang={lang} trail={trail} />
@@ -26,7 +26,7 @@ export function RecordShell({ lang, trail, chain, eyebrow, title, titleAwaiting,
         {summary && <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-lead wrap-anywhere text-copy">{summary}</div>}
       </div>
       {children}
-      <PlaceFootnote lang={lang} recordId={recordId} />
+      <PlaceFootnote lang={lang} recordId={recordId} changesId={changesId} />
     </div>
   );
 }

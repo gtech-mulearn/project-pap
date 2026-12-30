@@ -29,6 +29,8 @@ export type RecordShellProps = {
   summary?: ReactNode;
   /** The record the footnote's "Report an error" is about (an API ID). */
   recordId?: string;
+  /** The record behind the footnote's "What changed" (an API ID). */
+  changesId?: string;
   children: ReactNode;
 };
 

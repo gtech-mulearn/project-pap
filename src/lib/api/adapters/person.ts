@@ -41,7 +41,7 @@ export type LivePerson = {
   parents: { name: Localized; href: string }[];
   /** `awaiting`: a value of the row (party, portfolio, start date; votes) awaits a check (the "?" mark). */
   offices: { id: string; icon: TileIconName; label: Localized; title: Localized; caption: Localized; href?: string; awaiting?: boolean }[];
-  elections: { id: string; label: Localized; title: Localized; caption: Localized; href?: string; awaiting?: boolean }[];
+  elections: { id: string; label: Localized; title: Localized; caption: Localized; href: string; awaiting?: boolean }[];
   /** Profile caption: declaration added or not, from v1.2 `declaration` / `affidavits`. */
   declaration: Localized;
   /** The latest affidavit's ID (v1.2 `declaration.id`), or null until one is loaded. */
@@ -155,7 +155,6 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
       .sort((a, b) => b.election.year - a.election.year)
       .map((e) => {
         const votes = factValue(e.votes);
-        const seatType = e.seat.type === "pc" ? "lok_sabha_constituency" : e.seat.type === "ac" ? "assembly_constituency" : (e.seat.type ?? "");
         const electionParty = e.party ? partyText(partyFromApi(e.party.value)) : null;
         const parts: Localized[] = [placeName(e.seat)];
         if (votes !== null) parts.push(liveCopy.person.votes(formatCount(votes), e.vote_share_pct));
@@ -165,8 +164,8 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
           label: e.declared_winner ? liveCopy.person.won : e.position ? liveCopy.person.position(e.position) : liveCopy.person.candidate,
           title: localize(e.election.name),
           caption: { en: parts.map((p) => p.en).join(" · "), ml: parts.map((p) => p.ml).join(" · ") },
-          // The vote count's source record (Form 20 / ECI report); else the seat's page.
-          href: e.votes ? routes.record(e.votes.source) : placeHref(e.seat.id, seatType, index.byId),
+          // The seat's result, with every candidate and the vote counts' sources (#115).
+          href: routes.result(e.contest_id),
           awaiting: awaitsCheck(e.votes) || partyAwaitsCheck(e.party),
         };
       }),

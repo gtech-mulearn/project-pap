@@ -1,9 +1,12 @@
 import { cache } from "react";
 import { ApiError, apiGet, apiGetAll, apiGetEnvelope, apiGetOrNull } from "./client";
-import { LOK_SABHA_SUFFIX, parseWardSlug } from "./slugs";
+import { findWard, LOK_SABHA_SUFFIX, parseWardSlug } from "./slugs";
 import type { WorkRating } from "@/lib/reader";
 import type {
+  ChangeApi,
   Composition,
+  ContestDetail,
+  ContestListItem,
   Declaration,
   DeclarationSummary,
   Funds,
@@ -11,6 +14,7 @@ import type {
   ManifestoDetailApi,
   PartyDetail,
   PartyListItem,
+  PinWards,
   Observation,
   Level,
   Loans,
@@ -65,6 +69,12 @@ export const getRepresentatives = cache((placeId: string, level?: Level, electio
 export const getWards = cache((localBodyId: string) => apiGet<WardRow[]>(`/places/${localBodyId}/wards`));
 
 export const getComposition = cache((localBodyId: string) => apiGetOrNull<Composition>(`/places/${localBodyId}/composition`));
+
+// ---- Elections (docs §15)
+
+/** Every contest with its totals, newest election first; no candidates. */
+export const listContests = cache(() => apiGet<ContestListItem[]>("/contests"));
+export const getContest = cache((contestId: string) => apiGetOrNull<ContestDetail>(`/contests/${id(contestId)}`));
 
 // ---- People (docs §8)
 
@@ -148,6 +158,11 @@ export const listProposedWorks = cache((personId: string) => apiGetAll<Work>("/w
 export const getWorksPage = cache(
   (place: string | undefined, department: string | undefined, fy: string | undefined, status: string | undefined, limit: number, offset: number) =>
     apiGetEnvelope<Work[]>("/works", { place, department, fy, status, limit, offset }),
+);
+
+/** One page of the change log, newest first (docs §23). `after`: a claim ID from `links.next`. */
+export const getChangesPage = cache((type: string, corrections: boolean, recordId: string, after: string) =>
+  apiGetEnvelope<ChangeApi[]>("/changes", { order: "newest", type, corrections: corrections ? "true" : undefined, id: recordId, after, limit: 20 }),
 );
 
 export const listDepartments = cache(() => apiGet<WorkDepartment[]>("/works/departments"));
@@ -242,6 +257,14 @@ export const getSourceRecord = cache(async (hash12: string) => {
   }
 });
 
+// ---- PIN codes (docs §39)
+
+/** `pin_search` is false until the wards of the PIN codes are loaded; GET /map/pins answers 404 until then. */
+export const getMapConfig = cache(() => apiGet<{ pin_search: boolean }>("/map/config"));
+
+/** The wards a 6-digit PIN code reaches: often several, as a post office serves more than one. */
+export const getPinWards = cache((pin: string) => apiGet<PinWards>(`/map/pins/${id(pin)}`));
+
 // ---- Site URLs → API records
 
 /** The Lok Sabha seats, assembly seats and local bodies (fewer than 50 in the pilot), for slug lookups. */
@@ -265,14 +288,13 @@ export const findPlaceBySlug = cache(async (slug: string): Promise<PlaceListItem
   return assembly.find((p) => p.slug === slug) ?? localBodies.find((p) => p.slug === slug) ?? null;
 });
 
-/** The ward behind /ward/[slug] ("<local body slug>-ward-<number>"), or null. */
+/** The ward behind /ward/[slug] ("<local body slug>-<year>-ward-<number>"; without the year, the newest), or null. */
 export const findWardBySlug = cache(async (slug: string) => {
   const parsed = parseWardSlug(slug);
   if (!parsed) return null;
   const { localBodies } = await placeIndex();
   const localBody = localBodies.find((p) => p.slug === parsed.localBodySlug);
   if (!localBody) return null;
-  // Wards that share a number are ordered by ID (docs §7): the first is used.
-  const ward = (await getWards(localBody.id)).find((w) => w.number === parsed.number);
+  const ward = findWard(await getWards(localBody.id), parsed);
   return ward ? { localBody, ward } : null;
 });

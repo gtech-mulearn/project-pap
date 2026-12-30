@@ -34,11 +34,13 @@ export function AreaCard({ lang, steps, shapes, state, notice, picked, onBack, o
         <h2 ref={title} tabIndex={-1} className="text-row-title outline-none">
           {here.name[lang]}
         </h2>
-        <Link href={localePath(lang, here.path)} prefetch={false} className="text-row-meta font-bold underline underline-offset-4">
-          {here.inside === null
-            ? t(lang, "map.openWard")
-            : t(lang, here === ERNAKULAM ? "district.explore" : "map.open", { name: here.name[lang] })}
-        </Link>
+        {here.path && (
+          <Link href={localePath(lang, here.path)} prefetch={false} className="text-row-meta font-bold underline underline-offset-4">
+            {here.inside === null
+              ? t(lang, "map.openWard")
+              : t(lang, here === ERNAKULAM ? "district.explore" : "map.open", { name: here.name[lang] })}
+          </Link>
+        )}
       </div>
       {state === "loading" && <p role="status" className="text-note text-muted-foreground">{t(lang, "reader.loading")}</p>}
       {state === "failed" && (
