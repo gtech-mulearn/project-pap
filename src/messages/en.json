@@ -295,6 +295,8 @@
   "placePage.fundsNote": "Funds are allocated through the State Finance Commission. Local body projects are not shown in this phase.",
   "placePage.verify": "Awaiting independent verification",
   "placePage.fromWard": "From your ward up to Parliament.",
+  "placePage.noStart": "Start date not added yet",
+  "placePage.twoSeats": "This ward lies in two Assembly seats, so it has two MLAs.",
   "placePage.stillRipening": "Still ripening",
   "placePage.notAdded": "{what}: not added yet. They will appear here once the records are verified.",
   "placePage.nameMlNotAdded": "Malayalam name not added yet",
