@@ -1,5 +1,5 @@
 import type { SearchCounts, SearchRecord } from "@/data/search";
-import type { Lang } from "@/lib/i18n";
+import type { Lang, Localized } from "@/lib/i18n";
 
 export type SearchResultsViewProps = {
   lang: Lang;
@@ -11,4 +11,6 @@ export type SearchResultsViewProps = {
   counts: SearchCounts;
   /** The query is shorter than the API accepts: no results were asked for. */
   tooShort: boolean;
+  /** The API's own words for a PIN code with no ward. */
+  message?: Localized;
 };
