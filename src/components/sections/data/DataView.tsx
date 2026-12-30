@@ -21,10 +21,10 @@ export function DataView({ lang }: { lang: Lang }) {
       title={t(lang, "data.title")}
       summary={t(lang, "data.summary")}
     >
+      <p className="mt-6 text-body leading-relaxed">{t(lang, "data.address_note", { name: API })}</p>
       <div className="mt-8 grid gap-5 desk:grid-cols-2">
         <Section title={t(lang, "data.api")} body={t(lang, "data.api_body")}>
           <Code label={t(lang, "data.example")}>{`curl "${API}/places?limit=5"`}</Code>
-          <p className="text-body leading-relaxed">{t(lang, "data.address_note", { name: API })}</p>
         </Section>
 
         <Section title={t(lang, "data.openapi")} body={t(lang, "data.openapi_body")}>
