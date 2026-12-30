@@ -24,10 +24,12 @@ export function OpenMap({ lang, config, onClose }: OpenMapProps) {
     if (state === "ready") setSteps([...areas, stepInto(place, area)]); // while loading, the map still shows the level before
   }
 
+  const back = (kept: number) => (kept === 0 ? onClose() : setSteps(steps.slice(0, kept)));
+
   return (
     <div className="flex size-full flex-col gap-3 desk:flex-row desk:items-center">
       <div className="h-90 desk:h-full desk:min-w-0 desk:flex-1">
-        {data && <AreaMap lang={lang} shapes={data} selected={steps[steps.length - 1].id} onSelect={select} className="size-full" />}
+        {data && <AreaMap lang={lang} shapes={data} selected={steps[steps.length - 1].id} onSelect={select} onOut={() => back(areas.length - 1)} className="size-full" />}
       </div>
       <AreaCard
         lang={lang}
@@ -35,7 +37,7 @@ export function OpenMap({ lang, config, onClose }: OpenMapProps) {
         shapes={state === "ready" ? data : undefined}
         state={state}
         notice={config.notice}
-        onBack={(kept) => (kept === 0 ? onClose() : setSteps(steps.slice(0, kept)))}
+        onBack={back}
         onSelect={select}
         onRetry={() => void refetch()}
         className="max-h-80 desk:max-h-full desk:w-64"

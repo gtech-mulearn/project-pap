@@ -10,7 +10,7 @@ import { DISTRICT_SHAPES, MAP_VIEWBOX } from "./kerala-map.geometry";
  * Figma V6/Kerala map (583:16703). Custom: an SVG illustration whose districts are the controls,
  * which no shadcn primitive covers. Each district is a keyboard-reachable button.
  */
-export function KeralaMap({ label, districtLabel, selected, onSelect, className }: KeralaMapProps) {
+export function KeralaMap({ label, districtLabel, selected, onSelect, className, ref }: KeralaMapProps) {
   const pin = selected ? DISTRICT_SHAPES[selected] : null;
 
   function onKeyDown(event: KeyboardEvent<SVGPathElement>, slug: (typeof DISTRICTS)[number]["slug"]) {
@@ -22,6 +22,7 @@ export function KeralaMap({ label, districtLabel, selected, onSelect, className 
 
   return (
     <svg
+      ref={ref}
       viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`}
       width={MAP_VIEWBOX.width}
       height={MAP_VIEWBOX.height}
@@ -32,6 +33,7 @@ export function KeralaMap({ label, districtLabel, selected, onSelect, className 
       {DISTRICTS.map(({ slug }) => (
         <path
           key={slug}
+          data-district={slug}
           d={DISTRICT_SHAPES[slug].d}
           role="button"
           tabIndex={0}

@@ -41,6 +41,8 @@ export type AreaMapProps = {
   /** The ID of the marked place (a chosen ward). */
   selected: string;
   onSelect: (place: MapPlace) => void;
+  /** Pinched out of this level: open the one above. */
+  onOut: () => void;
   className?: string;
 };
 

@@ -5,6 +5,7 @@ export { usePersonSources } from "./use-person-sources";
 export { usePersonPromises } from "./use-person-promises";
 export { useMapConfig, useMapShapes } from "./use-map-data";
 export { useMediaQuery } from "./use-media-query";
+export { usePinch } from "./use-pinch";
 export { useReducedMotion } from "./use-reduced-motion";
 export { useTypingText } from "./use-typing-text";
 export { useSearchSuggestions } from "./use-search-suggestions";
