@@ -368,6 +368,8 @@
   "person.duty_represents_ward_gp": "ഗ്രാമപഞ്ചായത്തിൽ വാർഡ് {ward}-നെ പ്രതിനിധീകരിക്കുന്നു",
   "person.votes_on_the_council_s_plans": "കൗൺസിലിന്റെ പദ്ധതികളിലും ബജറ്റിലും വോട്ട് ചെയ്യുന്നു",
   "person.ward_rung": "വാർഡ് {ward}",
+  "person.won_by_votes": "{votes} വോട്ടിന്റെ ഭൂരിപക്ഷത്തിൽ വിജയിച്ചു",
+  "person.votes_received": "ലഭിച്ച വോട്ട്",
   "data.title": "ഓപ്പൺ ഡാറ്റ",
   "data.eyebrow": "ഗവേഷകർക്കും ഡെവലപ്പർമാർക്കും",
   "data.summary": "ഈ സൈറ്റിലെ പൊതുരേഖകൾ നിങ്ങളുടെ സ്വന്തം പ്രവർത്തനങ്ങളിൽ ഉപയോഗിക്കാം.",

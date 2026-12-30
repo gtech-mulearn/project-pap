@@ -419,6 +419,8 @@
   "person.duty_represents_ward_gp": "Represents Ward {ward} in the grama panchayat",
   "person.votes_on_the_council_s_plans": "Votes on the council’s plans and budget",
   "person.ward_rung": "Ward {ward}",
+  "person.won_by_votes": "Won by {votes} votes",
+  "person.votes_received": "Votes received",
   "data.title": "Open data",
   "data.eyebrow": "For researchers and developers",
   "data.summary": "Use the public records on this site in your own work.",

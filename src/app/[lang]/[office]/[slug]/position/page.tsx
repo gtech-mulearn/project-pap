@@ -4,7 +4,7 @@ import { AsOf } from "@/components/layout";
 import { PersonPositionView } from "@/components/sections/people";
 import { pageAsOf } from "@/lib/api/as-of";
 import { isLang } from "@/lib/i18n";
-import { isOffice, loadOfficePage, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
+import { isOffice, loadOfficePage, loadPersonElections, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
 import { personMeta } from "@/lib/person/meta";
 
 type Params = Promise<OfficePageParams>;
@@ -23,11 +23,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /** Desktop and Phone · 13a · MLA and 14a · MP · Political position (Figma 595:71881, 595:72207; 595:85437, 595:84262), from the live PAP API. */
 export default async function PersonPositionPage({ params }: { params: Params }) {
   const { lang, queryClient, person } = await loadOfficePage(await params, "/position");
+  const elections = await loadPersonElections(person.id);
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <PersonPositionView lang={lang} slug={person.slug} />
+        <PersonPositionView lang={lang} slug={person.slug} elections={elections} />
       </HydrationBoundary>
       <AsOf lang={lang} date={pageAsOf()} />
     </main>
