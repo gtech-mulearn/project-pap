@@ -1,4 +1,4 @@
 # For files Cloudflare serves without running the site (#109). Pages and /api/*: src/lib/security-headers.ts.
 /*
   X-Content-Type-Options: nosniff
-  Strict-Transport-Security: max-age=31536000
+  Strict-Transport-Security: max-age=86400
