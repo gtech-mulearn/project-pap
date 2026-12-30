@@ -23,6 +23,7 @@ export const recordCopy = {
   issued: { en: "Issued", ml: "പുറപ്പെടുവിച്ചത്" },
   added: { en: "Added here", ml: "ഇവിടെ ചേർത്തത്" },
   usedOn: { en: "Used on", ml: "ഉപയോഗിച്ചത്" },
+  newTab: { en: "(opens in a new tab)", ml: "(പുതിയ ടാബിൽ തുറക്കും)" },
   openOriginal: { en: "Open the original document", ml: "യഥാർത്ഥ രേഖ തുറക്കുക" },
   verifyTitle: { en: "What the ? means", ml: "? എന്താണ്" },
   verifyText: {

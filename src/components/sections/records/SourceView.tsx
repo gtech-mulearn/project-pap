@@ -50,6 +50,7 @@ export function SourceView({ lang, record, usedOn }: SourceViewProps) {
               className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-4 text-button text-card hover:opacity-90"
             >
               {recordCopy.openOriginal[lang]} <span aria-hidden="true">↗</span>
+              <span className="sr-only">{recordCopy.newTab[lang]}</span>
             </a>
           )}
         </OlaBoard>

@@ -15,6 +15,7 @@ const PATHS = [
   "/mla/v-d-satheesan/sources",
   "/mayor/minimol-v-k",
   "/about",
+  "/data",
   "/browse",
   "/browse?category=parties",
   "/browse?category=topics",
