@@ -8,6 +8,9 @@ services:
     build:
       context: .
       target: runner
+      # Fixed at build time: after a change in .env, run `docker compose up --build`.
+      args:
+        PAP_MEDIA_URL: ${PAP_MEDIA_URL:-}
     image: project-pap:local
     # Map port 3000 on your computer to port 3000 in the container.
     # Change the left side (e.g. "8080:3000") if 3000 is already in use.

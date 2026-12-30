@@ -38,10 +38,12 @@ The live site is the Cloudflare Worker `project-pap`: https://project-pap.pap-de
 
 **Normal way:** merge a pull request into `dev`. Cloudflare then builds and deploys the live site. The result is the `Workers Builds: project-pap` check on the merge commit.
 
+The build reads `PAP_MEDIA_URL`, the server people's photos come from. When it changes, set it in the Cloudflare dashboard as a **build** variable (the Worker's Settings → Build) and deploy again. Photos from any other server are blocked and people's initials show instead.
+
 **From the command line** (needs access to the Cloudflare account):
 
 1. Use Node 22 (`nvm use`), switch to an up-to-date `dev` with no local changes, and run `npm ci`.
-2. Check that `PAP_API_BASE_URL` in `.env` is the API the live site should use. The build reads it.
+2. Check that `PAP_API_BASE_URL` in `.env` is the API the live site should use, and that `PAP_MEDIA_URL` is that API's media server (needed when it is not the dev one). The build reads both.
 3. Sign in: `npx wrangler login`.
 4. Deploy: `npm run cf:deploy`. It runs all the checks first and stops if one fails. See [Before a production release](docs/GIT_WORKFLOW.md#before-a-production-release).
 
