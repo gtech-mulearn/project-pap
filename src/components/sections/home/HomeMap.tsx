@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeralaMap } from "@/components/art";
 import { isLiveDistrict, type DistrictSlug } from "@/data";
-import { useMapConfig, usePinch } from "@/hooks";
+import { useDoubleTap, useMapConfig, usePinch } from "@/hooks";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { DistrictCard } from "./DistrictCard";
@@ -14,27 +14,47 @@ import { OPEN_AT } from "./pinch-zoom";
 
 /**
  * Figma div.chmap: the Kerala map with the prompt card, or the tapped district's card, beside it. While the public map
- * is switched on, Ernakulam opens its real map in the same place instead (#113).
+ * is switched on, Ernakulam opens its real map in the same place (#113): choose it and pinch, or double-tap it.
  */
 export function HomeMap({ lang, className }: HomeMapProps) {
   const [selected, setSelected] = useState<DistrictSlug | null>(null);
   const config = useMapConfig();
-  const open = !!config?.enabled && selected === "ernakulam";
+  const canOpen = (slug: string | null | undefined) => !!config?.enabled && slug === "ernakulam";
+  const [opened, setOpened] = useState(false);
+  const open = opened && !!config?.enabled;
+  const isDoubleTap = useDoubleTap();
   const drawing = useRef<SVGSVGElement>(null);
 
-  // Spreading two fingers on a district does what a tap on it does. Only with the map on: otherwise a pinch zooms the page.
+  function choose(slug: DistrictSlug) {
+    setSelected(slug);
+    if (isDoubleTap(slug) && canOpen(slug)) setOpened(true);
+  }
+
+  // Back from the opened map, whose buttons are gone: the focus returns to the district.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !open) drawing.current?.querySelector<SVGElement>('[data-district="ernakulam"]')?.focus({ preventScroll: true });
+    wasOpen.current = open;
+  }, [open]);
+
+  // Spreading two fingers opens the chosen district, or else the one under them. Only with the map on: otherwise a pinch
+  // zooms the page.
   usePinch(drawing, !!config?.enabled && !open, {
     onPinch: ({ total, x, y }) => {
-      const district = total >= OPEN_AT && document.elementFromPoint(x, y)?.closest<SVGElement>("[data-district]");
-      if (district) setSelected(district.dataset.district as DistrictSlug);
-      return !!district;
+      if (total < OPEN_AT) return false;
+      const under = document.elementFromPoint(x, y)?.closest<SVGElement>("[data-district]")?.dataset.district as DistrictSlug | undefined;
+      const district = canOpen(selected) ? selected : under;
+      if (!district) return false;
+      setSelected(district);
+      setOpened(canOpen(district));
+      return true;
     },
   });
 
   if (open) {
     return (
       <div className={cn("w-full max-w-143 desk:h-133", className)}>
-        <OpenMap lang={lang} config={config} onClose={() => setSelected(null)} />
+        <OpenMap lang={lang} config={config} onClose={() => setOpened(false)} />
       </div>
     );
   }
@@ -46,12 +66,12 @@ export function HomeMap({ lang, className }: HomeMapProps) {
         label={t(lang, "map.label")}
         districtLabel={(slug) => t(lang, `district.${slug}.name`)}
         selected={selected}
-        onSelect={setSelected}
-        className={cn("desk:absolute desk:top-25 desk:left-2", config?.enabled && "touch-pan-x touch-pan-y")}
+        onSelect={choose}
+        className={cn("select-none desk:absolute desk:top-25 desk:left-2", config?.enabled && "touch-pan-x touch-pan-y")}
       />
       <div aria-live="polite" className={cn("desk:absolute", selected ? "desk:top-33 desk:left-69" : "desk:top-53 desk:left-67")}>
         {selected ? (
-          <DistrictCard key={selected} lang={lang} slug={selected} live={isLiveDistrict(selected)} />
+          <DistrictCard key={selected} lang={lang} slug={selected} live={isLiveDistrict(selected)} onLookInside={canOpen(selected) ? () => setOpened(true) : undefined} />
         ) : (
           <PromptCard title={t(lang, "prompt.title")} body={t(lang, "prompt.body")} />
         )}

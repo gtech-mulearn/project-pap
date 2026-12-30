@@ -14,8 +14,9 @@ export function useMapConfig(): MapConfig | undefined {
   return useQuery({ queryKey: ["map-config"], queryFn: ({ signal }) => read<MapConfig>("config", signal), staleTime: 5 * 60_000 }).data;
 }
 
-/** The shapes of one level inside a place. The last ones stay (`isPlaceholderData`) while the next are read. */
-export function useMapShapes(level: MapLevel, within: string, version: string) {
+/** The shapes of the level inside a place. The last ones stay (`isPlaceholderData`) while the next are read. */
+export function useMapShapes({ id: within, inside }: { id: string; inside: MapLevel | null }, version: string) {
+  const level = inside ?? "ward";
   return useQuery({
     queryKey: ["map-shapes", version, level, within],
     queryFn: ({ signal }) => read<MapShapes>(`shapes?${new URLSearchParams({ level, within, v: version })}`, signal),

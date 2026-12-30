@@ -45,6 +45,8 @@
   "map.label": "Map of Keralam with its 14 districts",
   "map.path": "Where you are on the map",
   "map.rest": "The map covers the 7 assembly constituencies of Ernakulam Lok Sabha. The rest of the district is not added yet.",
+  "map.hint": "Tap a place, then pinch to look inside. Or double-tap it.",
+  "map.lookInside": "Look inside on the map",
   "map.noShape": "Shape not added yet",
   "map.open": "Open the {name} page ›",
   "map.openWard": "Open ward page ›",

@@ -10,7 +10,15 @@ async function middle(page: Page, of: ReturnType<Page["locator"]>) {
   const box = (await of.boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
-const ernakulam = (page: Page) => middle(page, page.locator('[data-district="ernakulam"]'));
+/** The drawing takes a pinch only once the page has read that the map is on. */
+const mapIsOn = (page: Page) => page.locator("svg.touch-pan-x").waitFor();
+async function ernakulam(page: Page) {
+  await mapIsOn(page);
+  return middle(page, page.locator('[data-district="ernakulam"]'));
+}
+
+// The lift has its own test (home-map.spec.ts); here nothing moves by itself.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 /** A trackpad pinch as Chrome, Edge and Firefox tell it: wheel events with Ctrl. `amount` over 0 zooms in. */
 async function trackpad(page: Page, at: { x: number; y: number }, amount: number) {
@@ -71,7 +79,20 @@ test("a trackpad pinch goes down one level at a time, and back up", async ({ pag
   await trackpad(page, map, -300);
   await expect(areas(page)).toHaveCount(7);
   await trackpad(page, map, -300);
-  await expect(page.getByText("Tap a district on the map")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Look inside on the map" })).toBeVisible();
+});
+
+test("tap a place, then a pinch anywhere looks inside it", async ({ page }) => {
+  await page.goto("/");
+  await mapIsOn(page);
+  await page.locator('[data-district="ernakulam"]').click();
+  await trackpad(page, await middle(page, page.locator('[data-district="kannur"]')), 100);
+  await expect(areas(page)).toHaveCount(7);
+  const paravur = await middle(page, label(page, "Paravur"));
+  await page.mouse.click(paravur.x, paravur.y);
+  await trackpad(page, await middle(page, label(page, "Thripunithura")), 100);
+  await expect(page.getByRole("heading", { name: "Paravur" })).toBeVisible();
+  await expect(areas(page)).toHaveCount(8);
 });
 
 test("a small pinch springs back", async ({ page }) => {
@@ -113,7 +134,7 @@ test("an ordinary wheel over the map scrolls the page", async ({ page }) => {
 test("while the public map is off, a pinch on the drawing is left to the browser", async ({ page }) => {
   await page.route("**/api/map/config", (route) => route.fulfill({ json: { enabled: false } }));
   await page.goto("/");
-  await ernakulam(page);
+  await page.locator('[data-district="ernakulam"]').scrollIntoViewIfNeeded();
   const taken = await page.locator('[data-district="ernakulam"]').evaluate((district) => {
     const event = new WheelEvent("wheel", { deltaY: -50, ctrlKey: true, bubbles: true, cancelable: true });
     return !district.dispatchEvent(event);

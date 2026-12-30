@@ -17,6 +17,7 @@ Keralam → Ernakulam → 7 Assembly seats → local bodies → wards → ward p
 |---|---|---|
 | Place | The home page map itself, no separate `/map` page | Akshay |
 | Zoom | Pinch only: trackpad on a laptop, two fingers on a phone or tablet. No + / − buttons | Akshay |
+| Tapping | One tap chooses an area, then a pinch looks inside it. A double tap opens it directly | Akshay |
 | Shapes | From the backend map API, not from the folder's files | Akshay |
 | Voter numbers | Not in this version | Akshay |
 | Background | Plain, no streets | Akshay |
@@ -39,7 +40,7 @@ Each part of the path can be tapped to go back.
 
 ### The lift-up effect
 
-1. The reader pinches or taps Ernakulam on the drawing.
+1. The reader taps Ernakulam on the drawing and pinches, or double-taps it.
 2. Ernakulam lifts off the map: it grows from where it is, with a soft shadow under it.
 3. The rest of Keralam stays behind it, faded, so the reader still sees where they are.
 4. The real shapes of the 7 seats fade in on the lifted district. The drawing and the real boundaries do not match
@@ -55,14 +56,17 @@ Pinching out puts the area back down into its place.
 | Device | Zoom in / out | Move the map | Scroll the page |
 |---|---|---|---|
 | Laptop, trackpad | Pinch | Click and drag | Two-finger scroll, as usual |
-| Laptop, mouse | Ctrl + wheel, or click an area; the path goes back | Click and drag | Wheel, as usual |
+| Laptop, mouse | Click an area, then Ctrl + wheel; or double-click it. The path goes back | Click and drag | Wheel, as usual |
 | Phone, tablet | Two-finger pinch | Two fingers | One finger, as usual |
 
-- The map follows the fingers. Past a set point, the area under them opens and glides to fit. Pinching out past a set
+- One tap chooses an area and marks it. The next pinch looks inside it, wherever the fingers are. With nothing chosen,
+  the pinch opens the area under the fingers.
+- The map follows the fingers. Past a set point, the area opens and glides to fit. Pinching out past a set
   point opens the level above.
 - One pinch moves one level at most, so nobody jumps from Keralam to a ward by accident.
-- Tapping an area opens it too. Tapping, the path and the list are the way for people who cannot pinch, or who use a
-  keyboard or a screen reader. An accessible page needs this because there are no zoom buttons.
+- A double tap opens an area too. A ward has nothing inside it, so one tap shows it in the card.
+- The names in the card's list open with one click, and Ernakulam's card has a "Look inside on the map" button. They are
+  the way for people who cannot pinch, or who use a keyboard or a screen reader. An accessible page needs this because there are no zoom buttons.
 - Readers who ask their device for less motion get a direct change with no animation.
 - Safari on a Mac reports a trackpad pinch differently from Chrome, Edge and Firefox. Both ways are handled.
 

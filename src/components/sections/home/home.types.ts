@@ -22,6 +22,8 @@ export type DistrictCardProps = {
   lang: Lang;
   slug: DistrictSlug;
   live: boolean;
+  /** Opens the district on the map; only where it can be. */
+  onLookInside?: () => void;
   className?: string;
 };
 
@@ -38,11 +40,18 @@ export type OpenMapProps = {
 export type AreaMapProps = {
   lang: Lang;
   shapes: MapShapes;
-  /** The ID of the marked place (a chosen ward). */
-  selected: string;
+  /** The shapes of the level above, once inside it. */
+  behind: MapShapes | undefined;
+  /** The ID of the opened place, or of the ward shown in the card. */
+  area: string;
+  /** The ID of the place chosen with a tap, to be opened next. */
+  picked: string | null;
+  onPick: (id: string) => void;
   onSelect: (place: MapPlace) => void;
   /** Pinched out of this level: open the one above. */
   onOut: () => void;
+  /** The first level is drawn. */
+  onShown: () => void;
   className?: string;
 };
 
@@ -53,6 +62,8 @@ export type AreaCardProps = {
   shapes: MapShapes | undefined;
   state: "loading" | "ready" | "failed";
   notice: OpenConfig["notice"];
+  /** The ID of the place chosen on the map. */
+  picked: string | null;
   /** Goes back to the first `kept` steps; 0 is Keralam. */
   onBack: (kept: number) => void;
   onSelect: (place: MapPlace) => void;

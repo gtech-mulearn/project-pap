@@ -10,7 +10,7 @@ import type { AreaCardProps } from "./home.types";
 import { ERNAKULAM, listedPlaces, placeName } from "./map-steps";
 
 /** With the opened map: the way back up, the place's name and page, and what is inside it, for those who cannot use the map. */
-export function AreaCard({ lang, steps, shapes, state, notice, onBack, onSelect, onRetry, className }: AreaCardProps) {
+export function AreaCard({ lang, steps, shapes, state, notice, picked, onBack, onSelect, onRetry, className }: AreaCardProps) {
   const here = steps[steps.length - 1];
   const title = useRef<HTMLHeadingElement>(null);
   // The button that was pressed is gone: the new place's name takes the focus, and is read out.
@@ -53,7 +53,7 @@ export function AreaCard({ lang, steps, shapes, state, notice, onBack, onSelect,
         <ul className="grid grid-cols-2 gap-x-4 desk:grid-cols-1">
           {listedPlaces(shapes).map((place) => (
             <li key={place.id}>
-              <Button variant="link" className="h-auto min-h-8 flex-col items-start justify-center gap-0 px-0 text-left text-row-meta whitespace-normal" onClick={() => onSelect(place)}>
+              <Button aria-current={place.id === picked || undefined} variant="link" className="h-auto min-h-8 aria-current:underline flex-col items-start justify-center gap-0 px-0 text-left text-row-meta whitespace-normal" onClick={() => onSelect(place)}>
                 {placeName(place)[lang]}
                 {!place.hasShape && <span className="font-normal text-muted-foreground">{t(lang, "map.noShape")}</span>}
               </Button>
@@ -61,6 +61,7 @@ export function AreaCard({ lang, steps, shapes, state, notice, onBack, onSelect,
           ))}
         </ul>
       )}
+      {here.inside && here.inside !== "ward" && <p className="text-row-meta">{t(lang, "map.hint")}</p>}
       {here === ERNAKULAM && <p className="text-row-meta text-muted-foreground">{t(lang, "map.rest")}</p>}
       {shapes && shapes.features.some((f) => f.properties.provisional) && (
         <p className="text-row-meta text-muted-foreground">{localize(notice)[lang]}</p>
