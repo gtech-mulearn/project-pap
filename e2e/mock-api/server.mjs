@@ -1,6 +1,6 @@
 // The mock PAP API for the E2E tests: answers GET /api/v1/* from fixtures.json, and tells the staff console nobody is signed in. It never forwards a
 // request. One it has no fixture for gets a 501 and is remembered, so global-setup.ts fails the run and names it.
-// A fixture holds `data` (and `meta`), or a `status` and `error` for an error answer, or `same_as`: another fixture's key.
+// A fixture holds `data` (and `meta`, and `links` to a next page), or a `status` and `error` for an error answer, or `same_as`: another fixture's key.
 // Fixtures marked "synthetic" are made up for UI testing (listed in docs/GIT_WORKFLOW.md); the marker is never sent.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -78,7 +78,7 @@ function answer(method, url) {
     Object.assign(meta, { limit, offset, total: data.length });
     data = data.slice(offset, offset + limit);
   }
-  return { status: 200, has_error: false, as_of: "2026-12-28", data, meta, error: null };
+  return { status: 200, has_error: false, as_of: "2026-12-28", data, meta, links: fixture.links, error: null };
 }
 
 const port = Number(process.argv[2]);

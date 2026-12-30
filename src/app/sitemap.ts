@@ -39,6 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     routes.browse(),
     routes.data,
     routes.changes(),
+    routes.contributions(),
     routes.results(),
     ...DISTRICTS.map(({ slug }) => `/district/${slug}`),
     ...[...seats, ...lokSabha, ...bodies].map((place) => routes.place(placeSlug(place))),
