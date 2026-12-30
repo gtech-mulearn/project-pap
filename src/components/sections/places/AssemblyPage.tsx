@@ -50,6 +50,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
     <div className="flex shrink-0 flex-col gap-4 desk:w-95">
       {people}
       {place.projects && <LinkRow lang={lang} row={place.projects} />}
+      <LinkRow lang={lang} row={place.results} />
     </div>
   );
 

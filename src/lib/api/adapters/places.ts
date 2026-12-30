@@ -1,4 +1,4 @@
-import { mapLocalized, type Localized } from "@/lib/i18n";
+import { mapLocalized, t, type Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { partyFromApi, partyText } from "@/data/parties";
 import type { AssemblyConstituency, LocalBodyPlace, LokSabhaPlace, Place, Ward } from "@/data/places";
@@ -157,8 +157,17 @@ async function lokSabhaView(detail: PlaceDetail, slug: string, view: ElectionVie
     projects: mp
       ? { icon: "rupee", title: liveCopy.projects.mpFund, caption: worksCaption(detail), href: `${personHref(mp.person, mp)}/projects` }
       : undefined,
+    results: seatResults(detail.id),
   };
 }
+
+const seatResults = (seat: string) => ({
+  id: "results",
+  icon: "ballot" as const,
+  title: mapLocalized((lang) => t(lang, "results.title")),
+  caption: mapLocalized((lang) => t(lang, "results.caption")),
+  href: routes.results({ place: seat }),
+});
 
 /** Datasets behind a place's works (v1.2 coverage codes). */
 const WORK_DATASETS = ["works_mla_fund", "works_mp_fund", "works_local_plan", "works_other_schemes", "works_state_budget"];
@@ -249,6 +258,7 @@ async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionVie
       href: routes.place(placeSlug(lb)),
     })),
     projects: seatWorks(detail, slug, name, works, mp),
+    results: seatResults(detail.id),
   };
 }
 
