@@ -1,7 +1,8 @@
 import { ApiError, apiGet, apiGetOrNull } from "@/lib/api/client";
-import { LOK_SABHA_SUFFIX, parseWardSlug } from "@/lib/api/slugs";
+import { LOK_SABHA_SUFFIX, parseWardSlug, wardSlug } from "@/lib/api/slugs";
 import type { Level, PartyListItem, PersonDetail, PlaceListItem, WardRow } from "@/lib/api/types";
-import { routes } from "@/lib/routes";
+import { officeOf } from "@/lib/person/office";
+import { routes, type Office } from "@/lib/routes";
 
 /**
  * For the middleware: does a person, place, ward, party, promise or source page have a record behind its address? The pages
@@ -38,16 +39,19 @@ async function remembered<T>(key: string, ask: () => Promise<T>): Promise<T | fa
   return value;
 }
 
-const PERSON_LEVELS: string[] = ["mp", "mla", "local_body_head", "ward_member"] satisfies Level[];
+/** In the order a person page picks its office (services OFFICE_LEVELS). */
+const PERSON_LEVELS: string[] = ["mla", "mp", "local_body_head", "ward_member"] satisfies Level[];
 
 /**
  * /mla/[key], /mp/[key], … : GET /people/{slug or ID}. A person page is for someone in one of those offices now. A
- * slug two people share (409 shared_slug) is known: the page answers "Which person?" (#42).
+ * slug two people share (409 shared_slug) is known: the page answers "Which person?" (#42). For one person, the answer
+ * is the office their page is under, so the middleware can move a wrong one (/mla/hibi-eden, #54).
  */
-export function isKnownPerson(key: string): Promise<boolean | null> {
-  return remembered(`person:${key}`, async () => {
+export function isKnownPerson(key: string): Promise<Office | boolean | null> {
+  return remembered<Office | boolean>(`person:${key}`, async () => {
     try {
-      return inOffice(await apiGet<PersonDetail>(`/people/${encodeURIComponent(key)}`));
+      const person = await apiGet<PersonDetail>(`/people/${encodeURIComponent(key)}`);
+      return inOffice(person) && (pageOffice(person) ?? true);
     } catch (err) {
       if (err instanceof ApiError && err.code === "shared_slug") return true;
       throw err;
@@ -56,6 +60,10 @@ export function isKnownPerson(key: string): Promise<boolean | null> {
 }
 
 const inOffice = (person: PersonDetail) => person.offices.some((o) => o.is_current && PERSON_LEVELS.includes(o.level));
+function pageOffice({ offices }: PersonDetail): Office | null {
+  const [first] = PERSON_LEVELS.flatMap((level) => offices.filter((o) => o.is_current && o.level === level));
+  return officeOf(first);
+}
 
 /**
  * Where /candidate/[slug]/declaration leads (#61): the declaration at the person's ID. A slug several records share is
@@ -104,6 +112,25 @@ export async function isKnownWard(slug: string): Promise<boolean | null> {
     if (!localBody) return false;
     const wards = await apiGet<WardRow[]>(`/places/${localBody.id}/wards`);
     return wards.some((w) => w.number === parsed.number);
+  });
+}
+
+const LOCAL_BODY_KINDS = ["grama-panchayat", "municipality", "corporation"];
+
+/**
+ * The page a place or ward slug with no record has moved to (#54): the API's local body slugs gained their kind
+ * (alangad → alangad-grama-panchayat, alangad-ward-1 → alangad-grama-panchayat-ward-1). False when no local body, or
+ * more than one, has the name.
+ */
+export function movedPlace(kind: "place" | "ward", slug: string): Promise<string | false | null> {
+  return remembered<string | false>(`moved:${kind}:${slug}`, async () => {
+    const ward = kind === "ward" ? parseWardSlug(slug) : null;
+    if (kind === "ward" && !ward) return false;
+    const name = ward?.localBodySlug ?? slug;
+    const found = await Promise.all(LOCAL_BODY_KINDS.map((k) => apiGet<PlaceListItem[]>("/places", { slug: `${name}-${k}` })));
+    const bodies = found.flat().filter((p) => p.type === "local_body");
+    if (bodies.length !== 1) return false;
+    return ward ? routes.ward(wardSlug(bodies[0].slug, ward.number)) : routes.place(bodies[0].slug);
   });
 }
 

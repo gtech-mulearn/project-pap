@@ -242,7 +242,27 @@ describe("X-Robots-Tag (#122)", () => {
 describe("security headers (#109)", () => {
   it.each(["/places/kalamassery", "/ml/projects", "/wards/x"])("are on the redirect from %s", async (path) => {
     const res = await middleware(new NextRequest(`https://test.example${path}`));
-    expect(res.status).toBe(307);
+    expect(res.status).toBe(301);
     for (const { key, value } of SECURITY_HEADERS) expect(res.headers.get(key)).toBe(value);
+  });
+});
+
+describe("moved addresses (#54)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it.each([
+    ["/mla/an-mp", "/mp/an-mp"],
+    ["/ml/mla/an-mp/funds?a=1", "/ml/mp/an-mp/funds?a=1"],
+    ["/mp/an-mp", null],
+    ["/place/alangad", "/place/alangad-grama-panchayat"],
+    ["/ml/ward/alangad-ward-2", "/ml/ward/alangad-grama-panchayat-ward-2"],
+  ])("%s → %s, a 301 the browser does not keep", async (path, to) => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      const slug = new URL(url).searchParams.get("slug");
+      const places = slug === "alangad-grama-panchayat" ? [{ type: "local_body", slug }] : [];
+      return Response.json({ data: url.includes("/people/") ? { offices: [{ level: "mp", role: "mp", is_current: true }] } : places });
+    });
+    const res = await middleware(new NextRequest(`http://localhost${path}`));
+    expect(res.headers.get("location")).toBe(to && `http://localhost${to}`);
+    if (to) expect([res.status, res.headers.get("cache-control")]).toEqual([301, "no-store"]);
   });
 });

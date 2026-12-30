@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { declarationAddress, isKnownParty, isKnownPerson, isKnownPlace, isKnownPromise, isKnownSource, isKnownWard } from "@/lib/known-pages";
+import { declarationAddress, isKnownParty, isKnownPerson, isKnownPlace, isKnownPromise, isKnownSource, isKnownWard, movedPlace } from "@/lib/known-pages";
 import { DISTRICTS } from "@/data/districts";
-import { LANG_COOKIE, LANG_HEADER, localePath, type Lang } from "@/lib/i18n";
+import { basePath, LANG_COOKIE, LANG_HEADER, localePath, type Lang } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { SECURITY_HEADERS } from "@/lib/security-headers";
 
@@ -86,6 +86,16 @@ function notFoundPage(request: NextRequest) {
   return withLang(request, NextResponse.rewrite(url, { request: { headers: langHeaders(request) } }), addressLang(request.nextUrl.pathname));
 }
 
+/**
+ * A 301 for an address that has moved. Not kept by the browser (search engines still read it as permanent): the old
+ * addresses follow the reader's language cookie, and a person's office changes at an election.
+ */
+function moved(request: NextRequest, path: string) {
+  const url = new URL(path, request.url);
+  url.search ||= request.nextUrl.search;
+  return NextResponse.redirect(url, { status: 301, headers: { "Cache-Control": "no-store" } });
+}
+
 /** The address's language: Malayalam under /ml, English everywhere else (the bare path is English). */
 export function addressLang(pathname: string): Lang {
   return /^\/ml(?=\/|$)/.test(pathname) ? "ml" : "en";
@@ -126,12 +136,9 @@ export async function middleware(request: NextRequest) {
 async function route(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // Every place and ward has a v6 page: send the old address there, in the reader's language.
-  const moved = v6PlacePath(pathname);
-  if (moved) {
-    const url = request.nextUrl.clone();
-    url.pathname = request.cookies.get(LANG_COOKIE)?.value === "ml" ? `/ml${moved}` : moved;
-    return NextResponse.redirect(url);
-  }
+  const cookieLang: Lang = request.cookies.get(LANG_COOKIE)?.value === "ml" ? "ml" : "en";
+  const place = v6PlacePath(pathname);
+  if (place) return moved(request, localePath(cookieLang, place));
   // A declaration by slug: to the person's ID address, or 404. The API not answering (null): the page tries, and says so.
   const slug = declarationSlug(pathname);
   if (slug) {
@@ -143,18 +150,24 @@ async function route(request: NextRequest) {
       return NextResponse.redirect(url);
     }
   }
-  const cookieLang: Lang = request.cookies.get(LANG_COOKIE)?.value === "ml" ? "ml" : "en";
   const projects = pathname.match(PROJECTS_LIST);
   if (projects) {
     const lang = (projects[1] as Lang | undefined) ?? cookieLang;
-    return NextResponse.redirect(new URL(localePath(lang, routes.projects({ ...Object.fromEntries(request.nextUrl.searchParams), category: "money" })), request.url));
+    return moved(request, localePath(lang, routes.projects({ ...Object.fromEntries(request.nextUrl.searchParams), category: "money" })));
   }
   // The other old addresses are Figma sample pages with no v6 twin: Home.
   if (V5_ROUTES.test(pathname)) return NextResponse.redirect(new URL(localePath(cookieLang, "/"), request.url));
   if (isUnknownDistrict(pathname)) return notFoundPage(request);
   // A person, place, ward, party, promise or source with no record: answer 404 here, before a loading.tsx streams a 200.
   const page = recordPageKey(pathname);
-  if (page && (await isKnown[page.kind](page.key)) === false) return notFoundPage(request);
+  const known = page && (await isKnown[page.kind](page.key));
+  if (page && known === false) {
+    const address = (page.kind === "place" || page.kind === "ward") && (await movedPlace(page.kind, page.key));
+    return address ? moved(request, localePath(addressLang(pathname), address)) : notFoundPage(request);
+  }
+  // A person under another office than theirs: /mla/hibi-eden/funds → /mp/hibi-eden/funds.
+  const [, office, ...rest] = basePath(pathname).split("/");
+  if (typeof known === "string" && known !== office) return moved(request, localePath(addressLang(pathname), `/${[known, ...rest].join("/")}`));
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
   if (prefix) return withLang(request, NextResponse.next({ request: { headers: langHeaders(request) } }), prefix);
 
