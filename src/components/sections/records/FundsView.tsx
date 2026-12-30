@@ -4,10 +4,10 @@ import { RipeningCard } from "@/components/sections/places/RipeningCard";
 import { pilotLink, placeTrail } from "@/components/sections/places/trail";
 import { liveCopy } from "@/data/live-copy";
 import { Card } from "@/components/ui";
-import { FundTable } from "@/components/ui/FundTable";
+import { FundTable } from "@/components/rows/FundTable";
 import { formatPaise } from "@/lib/api/format";
 import { localePath, t } from "@/lib/i18n";
-import { routes } from "@/lib/routes";
+import { routes, withQuery } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { FundBars } from "./FundBars";
 import { RecordShell } from "./RecordShell";
@@ -30,7 +30,7 @@ export function FundsView({ lang, funds, year, scheme }: FundsViewProps) {
   const picked = schemes.find(([id]) => id === scheme)?.[0];
   const bars = current?.bars.filter((bar) => !picked || bar.schemeId === picked) ?? [];
   const href = (key: string, schemeId?: string) =>
-    localePath(lang, `${routes.placeFunds(place.slug)}?year=${key}${schemeId ? `&scheme=${encodeURIComponent(schemeId)}` : ""}`);
+    localePath(lang, withQuery(routes.placeFunds(place.slug), { year: key, scheme: schemeId }));
 
   if (!current && !funds.debt) {
     const reasons = [

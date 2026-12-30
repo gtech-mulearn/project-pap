@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { personRow, type PersonRowData } from "@/lib/api/adapters/common";
 import { awaitsCheck, factValue, pick } from "@/lib/api/format";
 import { getParty, listParties } from "@/lib/api/services";
@@ -99,10 +100,10 @@ export async function partySlugs(): Promise<ReadonlyMap<string, string>> {
 }
 
 /** The party page for /party/[slug]; null for a slug no party or front has. */
-export async function loadPartyPage(slug: string): Promise<PartyPage | null> {
+export const loadPartyPage = cache(async (slug: string): Promise<PartyPage | null> => {
   const parties = await listParties();
   const party = parties.find((p) => p.slug === slug);
   if (!party) return null;
   const detail = await getParty(party.id);
   return detail ? partyPage(detail, new Map(parties.map((p) => [p.id, p.slug]))) : null;
-}
+});

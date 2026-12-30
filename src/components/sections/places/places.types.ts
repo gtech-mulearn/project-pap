@@ -1,15 +1,12 @@
 import type { ReactNode } from "react";
-import type { TileIconName } from "@/components/ui/TileIcon";
 import type { PartyRef } from "@/data/parties";
-import type { AssemblyConstituency, LocalBodyPlace, LokSabhaPlace, Ward } from "@/data/places";
+import type { AssemblyConstituency, LinkRowData, LocalBodyPlace, LokSabhaPlace, Ward } from "@/data/places";
 import type { Election } from "@/lib/elections";
-import type { Lang, Localized } from "@/lib/i18n";
+import type { Lang } from "@/lib/i18n";
 
 /** One "In charge here" rung or person, as the API adapters give it. */
 export type ChainRung = AssemblyConstituency["chain"][number];
-export type PersonData = AssemblyConstituency["people"][number];
-/** `awaiting`: a value in the row awaits a check: the "?" mark follows the title. */
-export type LinkRowData = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string; awaiting?: boolean };
+type PersonData = AssemblyConstituency["people"][number];
 
 export type GlyphName =
   | "kathakali"

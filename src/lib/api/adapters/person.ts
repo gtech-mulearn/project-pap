@@ -1,8 +1,9 @@
+import { cache } from "react";
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { partyAwaitsCheck, partyFromApi, partyText, type PartyRef } from "@/data/parties";
 import { committeeLabel, liveCopy, roleLabel } from "@/data/live-copy";
-import type { TileIconName } from "@/components/ui/TileIcon";
+import type { TileIconName } from "@/data/icons.types";
 import { awaitsCheck, factValue, formatCount, localize } from "../format";
 import { getPerson, getPlace, getRepresentatives, getSourceRecord, placeIndex } from "../services";
 import type { Level, Office, PersonDetail } from "../types";
@@ -86,7 +87,7 @@ export function personName(p: PersonDetail): Localized {
   return localize({ en: factValue(p.name.en) ?? undefined, ml: factValue(p.name.ml) ?? undefined });
 }
 
-export async function loadPerson(personId: string): Promise<LivePerson | null> {
+export const loadPerson = cache(async (personId: string): Promise<LivePerson | null> => {
   const person = await getPerson(personId);
   if (!person) return null;
   const nameSourceId = person.name.en?.source ?? person.name.ml?.source;
@@ -176,4 +177,4 @@ export async function loadPerson(personId: string): Promise<LivePerson | null> {
     declarationId: person.declaration?.id ?? person.affidavits[0]?.id ?? null,
     nameSource: nameSource ? nameSourceId : undefined,
   };
-}
+});

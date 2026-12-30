@@ -636,7 +636,7 @@ function AccountHistory({ id, choices }: { id: string; choices: ChoiceHelpers })
         <ol className="mt-4 flex flex-col">
           {events.slice(0, limit).map((ev, i, shown) => (
             <li key={`${ev.at}-${i}`} className="relative flex gap-4 pb-4 last:pb-0">
-              {i < shown.length - 1 && <span aria-hidden className="absolute top-3 bottom-0 left-[5px] w-0.5 bg-line" />}
+              {i < shown.length - 1 && <span aria-hidden className="absolute top-3 bottom-0 left-1.25 w-0.5 bg-line" />}
               <span aria-hidden className={cn("relative mt-1.5 size-3 shrink-0 rounded-full border border-foreground", ev.by === null || ev.by === "system" ? "bg-card" : "bg-secondary")} />
               <div className="min-w-0">
                 <p>

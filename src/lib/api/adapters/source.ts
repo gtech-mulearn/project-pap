@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Localized } from "@/lib/i18n";
 import type { SourceRecord } from "@/data/records";
 import { liveCopy } from "@/data/live-copy";
@@ -21,7 +22,7 @@ function typeLabel(type: string): Localized {
   return { en: text, ml: text };
 }
 
-export async function loadSourceRecord(hash12: string): Promise<LiveSourceRecord | null> {
+export const loadSourceRecord = cache(async (hash12: string): Promise<LiveSourceRecord | null> => {
   const found = await getSourceRecord(hash12);
   if (!found) return null;
   const r = found.record;
@@ -36,7 +37,7 @@ export async function loadSourceRecord(hash12: string): Promise<LiveSourceRecord
     url: r.source_url ?? r.original_url ?? undefined,
     citedBy: found.citedBy,
   };
-}
+});
 
 /** A v1.2 source card (§2.2) as the record a card draws, with no extra request. Cards for restricted sources never come. */
 function sourceFromCard(card: SourceCard): SourceRecord {

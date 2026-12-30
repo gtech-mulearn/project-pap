@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon, CheckIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { STATE_NAMES, canVerify, staff, type Me } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
@@ -383,7 +384,7 @@ function Waiting({ o, state, toQueue }: { o: Overview; state: string; toQueue: b
           rows={rows.map((k) => ({
             label: k.label,
             count: k.unverified_values,
-            href: toQueue ? `/admin/queue?kind=${encodeURIComponent(k.kind)}` : tableHref(k.kind, { state, unverified: "true" }),
+            href: toQueue ? consoleRoutes.queue(k.kind) : tableHref(k.kind, { state, unverified: "true" }),
           }))}
         />
       )}

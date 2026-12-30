@@ -1,6 +1,6 @@
 import { Glyph } from "@/components/art";
 import { Card } from "@/components/ui";
-import { FundTable } from "@/components/ui/FundTable";
+import { FundTable } from "@/components/rows/FundTable";
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import { formatPaise } from "@/lib/api/format";
 import { cn } from "@/lib/utils";

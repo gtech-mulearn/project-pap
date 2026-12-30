@@ -22,7 +22,7 @@ export function NotFoundView({ lang }: { lang: Lang }) {
       tabIndex={-1}
       className="isolate flex flex-1 flex-col items-center overflow-hidden bg-background px-4 pt-8 pb-16 desk:pt-12 desk:pb-24"
     >
-      <div className="relative flex w-full max-w-[640px] flex-col items-center">
+      <div className="relative flex w-full max-w-160 flex-col items-center">
         <p
           aria-hidden="true"
           className="pointer-events-none absolute top-[44%] left-1/2 -z-10 -translate-1/2 text-[clamp(150px,40vw,400px)] leading-none font-extrabold tracking-[-0.07em] whitespace-nowrap text-[color-mix(in_srgb,var(--kasavu-gold)_30%,var(--background))] select-none"
@@ -51,14 +51,14 @@ export function NotFoundView({ lang }: { lang: Lang }) {
         <span aria-hidden="true" className="-mt-3 h-2 w-4/5 border-y-[2.5px] border-(--kasavu-gold)" />
       </div>
 
-      <div className="mt-8 flex max-w-[560px] flex-col items-center gap-3 text-center">
+      <div className="mt-8 flex max-w-140 flex-col items-center gap-3 text-center">
         <p className="text-caps-label font-bold text-emphasis uppercase">{copy.eyebrow[lang]}</p>
         <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-balance desk:text-[40px]">
           {copy.title[lang]}
         </h1>
       </div>
 
-      <nav aria-label={copy.suggestionsTitle[lang]} className="mt-8 flex w-full max-w-[560px] flex-col gap-3 desk:w-auto desk:max-w-none desk:flex-row">
+      <nav aria-label={copy.suggestionsTitle[lang]} className="mt-8 flex w-full max-w-140 flex-col gap-3 desk:w-auto desk:max-w-none desk:flex-row">
         <Button asChild>
           <Link href={localePath(lang, "/")}>
             {copy.home[lang]}

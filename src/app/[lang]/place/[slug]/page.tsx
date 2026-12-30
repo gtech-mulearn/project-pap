@@ -9,10 +9,10 @@ import { pageAsOf } from "@/lib/api/as-of";
 import { findElection } from "@/lib/elections";
 import { isLang, localePath } from "@/lib/i18n";
 import { placeFullName, placePageMeta } from "@/lib/place-meta";
-import { routes } from "@/lib/routes";
+import { routes, withQuery } from "@/lib/routes";
 
-type Params = Promise<{ lang: string; slug: string }>;
-type SearchParams = Promise<{ election?: string | string[] }>;
+type Params = PageProps<"/[lang]/place/[slug]">["params"];
+type SearchParams = PageProps<"/[lang]/place/[slug]">["searchParams"];
 
 /** The place's own record; null when it is unknown or the API fails. */
 async function placeDetail(slug: string) {
@@ -45,7 +45,7 @@ export default async function PlacePage({ params, searchParams }: { params: Para
   try {
     entry = await loadPlace(slug, view, view);
   } catch (error) {
-    const retry = localePath(lang, `/place/${slug}${election ? `?election=${election.key}` : ""}`);
+    const retry = localePath(lang, withQuery(routes.place(slug), { election: election?.key }));
     return <PlaceError lang={lang} error={error} retryHref={retry} />;
   }
   if (!entry) notFound();

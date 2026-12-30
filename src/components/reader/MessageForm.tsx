@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui";
 import { localePath, t, type Lang } from "@/lib/i18n";
 import { ISSUE_KINDS, MAX_TEXT, ReaderError, SENDER_ROLES, errorText, reader, type MessageType } from "@/lib/reader";
+import { cn } from "@/lib/utils";
 import { SETTINGS_KEY } from "./hooks";
 import { VerifyStep } from "./VerifyStep";
 
@@ -114,7 +115,7 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
               value={issue}
               onChange={(e) => setIssue(e.target.value as typeof issue)}
               aria-invalid={invalid("issue_kind")}
-              className={`${fieldClass} h-11`}
+              className={cn(fieldClass, "h-11")}
             >
               {ISSUE_KINDS.map((k) => (
                 <option key={k} value={k}>
@@ -132,7 +133,7 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
               value={role}
               onChange={(e) => setRole(e.target.value as typeof role)}
               aria-invalid={invalid("sender_role")}
-              className={`${fieldClass} h-11`}
+              className={cn(fieldClass, "h-11")}
             >
               {SENDER_ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -152,7 +153,7 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
             rows={4}
             required
             aria-invalid={invalid("text")}
-            className={`${fieldClass} min-h-28 resize-y py-3`}
+            className={cn(fieldClass, "min-h-28 resize-y py-3")}
           />
           <span className="flex justify-between gap-3 text-row-meta text-muted-foreground">
             <span>{t(lang, "reader.form.textHint")}</span>
@@ -175,7 +176,7 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
               required={needsUrl}
               aria-invalid={invalid("document_url")}
               placeholder="https://"
-              className={`${fieldClass} h-11`}
+              className={cn(fieldClass, "h-11")}
             />
             <span className="text-row-meta text-muted-foreground">{t(lang, "reader.form.documentHint")}</span>
             <FieldError text={errorAt("document_url")} />

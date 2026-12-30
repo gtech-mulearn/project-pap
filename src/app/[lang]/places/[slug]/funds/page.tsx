@@ -10,7 +10,7 @@ import { isLang, localePath } from "@/lib/i18n";
 import { describe, pageMeta } from "@/lib/page-meta";
 import { routes } from "@/lib/routes";
 
-type Params = Promise<{ lang: string; slug: string }>;
+type Params = PageProps<"/[lang]/places/[slug]/funds">["params"];
 type Search = Promise<{ year?: string | string[]; scheme?: string | string[] }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

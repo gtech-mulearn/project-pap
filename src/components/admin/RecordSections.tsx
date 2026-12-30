@@ -8,6 +8,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
 import { formatDate } from "@/lib/dates";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { formText, recordPath, staff, type KindSpec, type NextOffer, type RecordDetail } from "@/lib/staff/client";
 import { splitLabel } from "./catalogue";
@@ -67,8 +68,6 @@ type CitedBy = {
     latest: string;
   }[];
 };
-
-const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
 
 /** A value as read: a `{en, ml}` text by its English, anything else as text. */
 export function readable(v: unknown): string {
@@ -213,9 +212,9 @@ export function SectionPanel({ parent, section, spec, own, editing, editHref }: 
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.id} className="cursor-pointer" onClick={rowClick(() => router.push(recordHref(row.id)))}>
+                <tr key={row.id} className="cursor-pointer" onClick={rowClick(() => router.push(consoleRoutes.record(row.id)))}>
                   <th scope="row" className="min-w-40 [overflow-wrap:anywhere]">
-                    <Link className="font-bold underline-offset-4 hover:underline" href={recordHref(row.id)}>
+                    <Link className="font-bold underline-offset-4 hover:underline" href={consoleRoutes.record(row.id)}>
                       {row.label ?? "Unnamed record"}
                     </Link>
                     {ml && cellText(row.values?.[ml]) !== "—" && (
@@ -385,7 +384,7 @@ export function RecordHistory({ id }: { id: string }) {
       <ol className="flex flex-col">
         {entries.slice(0, limit).map((e, i, shown) => (
           <li key={`${e.claim_id ?? e.at}/${i}`} className="relative flex gap-4 pb-5 last:pb-0">
-            {i < shown.length - 1 && <span aria-hidden className="absolute top-3 bottom-0 left-[5px] w-0.5 bg-line" />}
+            {i < shown.length - 1 && <span aria-hidden className="absolute top-3 bottom-0 left-1.25 w-0.5 bg-line" />}
             <span aria-hidden className={cn("relative mt-1.5 size-3 shrink-0 rounded-full border border-foreground", e.change === "verified" ? "bg-foreground" : "bg-secondary")} />
             <div className="min-w-0 [overflow-wrap:anywhere]">
               <p>
@@ -396,7 +395,7 @@ export function RecordHistory({ id }: { id: string }) {
                 {e.record !== id && (
                   <>
                     {" on "}
-                    <Link className="underline underline-offset-4" href={recordHref(e.record)}>
+                    <Link className="underline underline-offset-4" href={consoleRoutes.record(e.record)}>
                       {e.record_label ?? splitLabel(e.kind_label).name}
                     </Link>
                   </>
@@ -499,9 +498,9 @@ export function CitedBy({ id, canVerifyAll = false }: { id: string; canVerifyAll
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id} className="cursor-pointer" onClick={rowClick(() => router.push(recordHref(row.id)))}>
+            <tr key={row.id} className="cursor-pointer" onClick={rowClick(() => router.push(consoleRoutes.record(row.id)))}>
               <th scope="row" className="[overflow-wrap:anywhere]">
-                <Link className="font-bold underline-offset-4 hover:underline" href={recordHref(row.id)}>
+                <Link className="font-bold underline-offset-4 hover:underline" href={consoleRoutes.record(row.id)}>
                   {row.label}
                 </Link>
                 <span className="block text-row-meta text-muted-foreground">{splitLabel(row.kind_label).name}</span>

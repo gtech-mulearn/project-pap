@@ -66,6 +66,8 @@ export class ApiError extends Error {
   }
 }
 
+const isObject = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
+
 type Query = Record<string, string | number | undefined | null>;
 
 /**
@@ -123,6 +125,10 @@ export async function apiGetEnvelope<T>(
   } catch {
     throw new ApiError(res.status, "invalid_response", `The data service answered ${res.status} without JSON.`, path);
   }
+  // JSON of another shape is an API fault too: said here, not as a TypeError deep in an adapter.
+  if (!isObject(body)) {
+    throw new ApiError(res.status, "invalid_response", `The data service answered ${res.status} without the documented envelope.`, path);
+  }
 
   if (!res.ok || body.has_error || body.data === null || body.data === undefined) {
     throw new ApiError(
@@ -162,6 +168,10 @@ export async function apiGetOrNull<T>(path: string, query?: Query, revalidate?: 
 export async function apiGetAll<T>(path: string, query?: Query): Promise<T[]> {
   const limit = 100;
   const first = await apiGetEnvelope<T[]>(path, { ...query, limit, offset: 0 });
+  // Checked here and not for every answer: only a list needs them, and without them it would crash or look complete.
+  if (!isObject(first.meta) || !Array.isArray(first.data)) {
+    throw new ApiError(first.status, "invalid_response", "The data service answered without the documented list.", path);
+  }
   const total = first.meta.total ?? first.data.length;
   if (first.data.length === 0 || first.data.length >= total) return first.data;
   const offsets = Array.from({ length: Math.ceil(total / limit) - 1 }, (_, i) => (i + 1) * limit);

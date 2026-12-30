@@ -5,7 +5,7 @@ import type { FundAmount } from "@/lib/api/fund-amounts";
 import { formatDate } from "@/lib/dates";
 import { localePath, t, type Lang, type Localized, type MessageKey } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import { VerifyMark } from "./VerifyMark";
+import { VerifyMark } from "@/components/ui/VerifyMark";
 
 const COPY: Record<FundAmount["kind"], { label: MessageKey; source: MessageKey }> = {
   allocated: { label: "funds.allocated", source: "funds.allocated_source" },

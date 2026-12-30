@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["open-next.config.ts", "public/sw.js", "e2e/mock-api/block-network.mjs"],
+  "rules": { "cycles": "error" },
   "ignoreDependencies": ["@opennextjs/aws"]
 }

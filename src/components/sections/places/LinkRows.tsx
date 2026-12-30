@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BallotIcon, CorporationIcon, PinIcon } from "@/components/icons";
-import type { TileIconName } from "@/components/ui/TileIcon";
+import type { TileIconName } from "@/data/icons.types";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle, ScrollArea } from "@/components/ui";
 import { Marked } from "@/components/search/SearchSuggestions";
 import { VerifyMark } from "@/components/ui/VerifyMark";

@@ -16,7 +16,7 @@ import { isLocalOffice } from "@/lib/person/office";
 import { findOfficeByKey, officeOf } from "@/lib/person/person";
 import { routes, type PersonTabPath } from "@/lib/routes";
 
-type Params = Promise<{ lang: string; slug: string; tab?: string[] }>;
+type Params = PageProps<"/[lang]/candidate/[slug]/[[...tab]]">["params"];
 type Search = Promise<{ year?: string }>;
 
 const TABS: readonly PersonTabPath[] = ["", "/position", "/manifesto", "/projects", "/funds", "/sources", "/questions"];

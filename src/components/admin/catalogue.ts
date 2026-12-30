@@ -1,3 +1,4 @@
+import { consoleRoutes } from "@/lib/routes";
 import type { FieldSpec, KindSpec } from "@/lib/staff/client";
 import { CHILDREN, CODE_LABELS } from "./hints";
 
@@ -60,7 +61,7 @@ export const ownSection = (parentKind: string, kind: string, via: string) => (CH
 export const parentKindsOf = (code: string) => Object.keys(CHILDREN).filter((parent) => CHILDREN[parent].some((c) => c.kind === code));
 
 /** Where the menu sends a kind: the Person item opens the People page, which has the completeness bars (N1, N9). */
-export const kindHref = (code: string) => (code === "person" ? "/admin/people" : `/admin?kind=${encodeURIComponent(code)}`);
+export const kindHref = (code: string) => (code === "person" ? "/admin/people" : consoleRoutes.list(code));
 
 export type Category = { id: string; title: string; blurb: string; kinds: KindSpec[] };
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiBaseUrl, apiGet } from "./client";
+import { ApiError, apiBaseUrl, apiGet, apiGetAll } from "./client";
 
 const timeout = () => Object.assign(new Error("timed out"), { name: "TimeoutError" });
 const answer = (status: number, body: object) => new Response(JSON.stringify(body), { status });
@@ -42,6 +42,18 @@ describe("apiGet retries", () => {
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ code: "shared_slug", details: { people: [{ id: "a" }] } });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("apiGet answers of another shape (#14)", () => {
+  it.each([["null", null], ["a list", []], ["text", "ok"]])("reports %s as invalid_response", async (_, body) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 })));
+    await expect(apiGet("/people/odd-shape")).rejects.toMatchObject({ name: "ApiError", code: "invalid_response" });
+  });
+
+  it.each([["no meta", { data: [] }], ["data that is not a list", { data: {}, meta: {} }]])("reports a list answer with %s", async (_, body) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(answer(200, body)));
+    await expect(apiGetAll("/places/odd-list")).rejects.toMatchObject({ name: "ApiError", code: "invalid_response" });
   });
 });
 

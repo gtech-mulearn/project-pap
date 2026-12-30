@@ -354,6 +354,7 @@
   --radius-xl: 28px;
   --radius-panel: 22px;
   --radius-tile: 20px;
+  --radius-row: 18px; /* a person or office row on the place and record pages */
   --radius-art: 14px; /* Foundations radius/art: the person page sky */
   --radius-bar: 3px; /* tokens.json radius/bar: status legend swatches */
 
@@ -462,6 +463,9 @@
   --text-menu-title: 17px;
   --text-menu-title--line-height: 1.2;
   --text-menu-title--font-weight: 700;
+  /* Titles of the list pages (browse, changes, results, search); size only, the line height is set beside it */
+  --text-list-title: 42px;
+  --text-list-title-phone: 28px;
   /* Place pages (05-12) */
   --text-place-title: 96px;
   --text-place-title--line-height: 1.05;
