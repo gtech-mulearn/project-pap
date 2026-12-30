@@ -1,10 +1,10 @@
 import { ApiError, apiGet, apiGetOrNull } from "@/lib/api/client";
-import { LOK_SABHA_SUFFIX, parseWardSlug } from "@/lib/api/slugs";
-import type { Level, PartyListItem, PersonDetail, PlaceListItem, WardRow } from "@/lib/api/types";
+import { isApiPersonId, LOK_SABHA_SUFFIX, parseWardSlug } from "@/lib/api/slugs";
+import type { Level, PartyListItem, PersonDetail, PlaceListItem, PromiseRecordApi, WardRow } from "@/lib/api/types";
 import { routes } from "@/lib/routes";
 
 /**
- * For the middleware: does a person, place, ward, party, promise or source page have a record behind its address? The pages
+ * For the middleware: does a person, place, ward, party, promise, project or source page have a record behind its address? The pages
  * can only say "not found" after [lang]/loading.tsx has streamed a 200, so the middleware asks first and answers 404
  * itself. Each answer is true, false, or null when the API could not be read in time (the page then decides).
  *
@@ -40,14 +40,18 @@ async function remembered<T>(key: string, ask: () => Promise<T>): Promise<T | fa
 
 const PERSON_LEVELS: string[] = ["mp", "mla", "local_body_head", "ward_member"] satisfies Level[];
 
+const getPerson = (key: string) => apiGet<PersonDetail>(`/people/${encodeURIComponent(key)}`);
+
 /**
- * /mla/[key], /mp/[key], … : GET /people/{slug or ID}. A person page is for someone in one of those offices now. A
- * slug two people share (409 shared_slug) is known: the page answers "Which person?" (#42).
+ * /mla/[key], /mp/[key], … and their tabs: GET /people/{slug or ID}. A person page is for someone in one of those
+ * offices now, a tab only for an MLA or MP. A slug two people share (409 shared_slug) is known: the page answers
+ * "Which person?" (#42).
  */
-export function isKnownPerson(key: string): Promise<boolean | null> {
-  return remembered(`person:${key}`, async () => {
+export function isKnownPerson(key: string, tab = ""): Promise<boolean | null> {
+  return remembered(`person:${key}/${tab}`, async () => {
     try {
-      return inOffice(await apiGet<PersonDetail>(`/people/${encodeURIComponent(key)}`));
+      const person = await getPerson(key);
+      return tab ? hasTab(person, tab) : inOffice(person);
     } catch (err) {
       if (err instanceof ApiError && err.code === "shared_slug") return true;
       throw err;
@@ -55,30 +59,73 @@ export function isKnownPerson(key: string): Promise<boolean | null> {
   });
 }
 
-const inOffice = (person: PersonDetail) => person.offices.some((o) => o.is_current && PERSON_LEVELS.includes(o.level));
+const holds = (person: PersonDetail, levels: string[]) => person.offices.some((o) => o.is_current && levels.includes(o.level));
+const inOffice = (person: PersonDetail) => holds(person, PERSON_LEVELS);
+/** Only an MLA's page has the Questions tab; an MP's has the others. */
+const hasTab = (person: PersonDetail, tab: string) => holds(person, tab === "questions" ? ["mla"] : ["mla", "mp"]);
 
 /**
- * Where /candidate/[slug]/declaration leads (#61): the declaration at the person's ID. A slug several records share is
- * the one person in office, as at /mla/[slug]; with several in office, "Which person?" (any office's address shows
- * it); with none, the search for that name. Throws ApiError: 404 when nobody has the slug, else the API failed.
+ * The person a /candidate/[slug] address names. A slug several records share is the one person in office, as at
+ * /mla/[slug]; else an address instead: with several in office, "Which person?" (any office's address shows it); with
+ * none, the search for that name. Throws ApiError: 404 when nobody has the slug, else the API failed.
  */
-export async function findDeclaration(slug: string): Promise<string> {
+async function personBySlug(slug: string): Promise<PersonDetail | string> {
   try {
-    return routes.personDeclaration((await apiGet<PersonDetail>(`/people/${encodeURIComponent(slug)}`)).id);
+    return await getPerson(slug);
   } catch (err) {
     if (!(err instanceof ApiError && err.code === "shared_slug")) throw err;
     const { people = [] } = (err.details ?? {}) as { people?: { id: string }[] };
     const records = await Promise.all(people.map(({ id }) => apiGetOrNull<PersonDetail>(`/people/${encodeURIComponent(id)}`)));
     const holders = records.filter((person) => person !== null).filter(inOffice);
-    if (holders.length === 1) return routes.personDeclaration(holders[0].id);
+    if (holders.length === 1) return holders[0];
     if (holders.length > 1) return routes.office("member", slug);
     return `${routes.search}?${new URLSearchParams({ q: slug.replaceAll("-", " ") })}`;
   }
 }
 
-/** findDeclaration for the middleware: its address, false when nobody has the slug, null when the API could not be read. */
-export function declarationAddress(slug: string): Promise<string | false | null> {
-  return remembered(`declaration:${slug}`, () => findDeclaration(slug));
+/** Where /candidate/[slug]/declaration leads (#61): the declaration at the person's ID, or personBySlug's address. */
+export async function findDeclaration(slug: string): Promise<string> {
+  const person = await personBySlug(slug);
+  return typeof person === "string" ? person : routes.personDeclaration(person.id);
+}
+
+/**
+ * Where /candidate/[slug]/[tab] leads, for the middleware: an address by ID, as the slug alone opens no page for someone
+ * out of office (#64); true when the page itself moves it (to their /mla, /mp, … page); false when there is no such
+ * page; null when the API could not be read.
+ */
+export function candidateAddress(slug: string, tab: string): Promise<string | boolean | null> {
+  return remembered<string | boolean>(`candidate-slug:${slug}/${tab}`, async () => {
+    if (tab === "declaration") return findDeclaration(slug);
+    const person = await personBySlug(slug);
+    if (typeof person === "string") return person;
+    if (tab ? hasTab(person, tab) : inOffice(person)) return true;
+    if (tab === "manifesto") return routes.manifesto(person.id);
+    return tab === "" && routes.person(person.id);
+  });
+}
+
+/** /candidate/[ID]/[tab]: anyone on record has the page, a manifesto and a declaration; the other tabs move to /mla or /mp. */
+export function isKnownCandidate(id: string, tab: string): Promise<boolean | null> {
+  return remembered(`candidate:${id}/${tab}`, async () => {
+    const person = await getPerson(id);
+    return ["", "manifesto", "declaration"].includes(tab) || hasTab(person, tab);
+  });
+}
+
+/** /candidate/[ID]/manifesto/[promise]: both exist, and the promise is in a manifesto the person stood on. */
+export async function isKnownPersonPromise(id: string, promiseId: string): Promise<boolean | null> {
+  if (!isApiPersonId(id)) return false;
+  return remembered(`candidate:${id}/manifesto/${promiseId}`, async () => {
+    const [person, promise] = await Promise.all([getPerson(id), apiGet<PromiseRecordApi>(`/promises/${encodeURIComponent(promiseId)}`)]);
+    // An older answer without `manifestos`: the page works it out (theirManifestos).
+    return person.manifestos?.some((m) => m.id === promise.manifesto_id) ?? true;
+  });
+}
+
+/** /projects/[ID]: GET /works/{id} answers 404 for an unknown work. */
+export function isKnownWork(id: string): Promise<boolean | null> {
+  return remembered(`work:${id}`, async () => (await apiGet(`/works/${encodeURIComponent(id)}`), true));
 }
 
 /** The place a /place/[slug] or ward address names, as services findPlaceBySlug reads it: GET /places?slug=. */
@@ -92,6 +139,11 @@ async function findPlace(slug: string): Promise<PlaceListItem | undefined> {
 
 export function isKnownPlace(slug: string): Promise<boolean | null> {
   return remembered(`place:${slug}`, async () => (await findPlace(slug)) !== undefined);
+}
+
+/** /places/[slug]/funds: only a local body has the page. */
+export function hasFundsPage(slug: string): Promise<boolean | null> {
+  return remembered(`funds:${slug}`, async () => (await findPlace(slug))?.type === "local_body");
 }
 
 /** /ward/[slug]: "<local body slug>-ward-<number>", where the local body has a ward with that number. */

@@ -1,7 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { declarationAddress, isKnownParty, isKnownPerson, isKnownPlace, isKnownPromise, isKnownSource, isKnownWard } from "@/lib/known-pages";
+import {
+  candidateAddress,
+  hasFundsPage,
+  isKnownCandidate,
+  isKnownParty,
+  isKnownPerson,
+  isKnownPersonPromise,
+  isKnownPlace,
+  isKnownPromise,
+  isKnownSource,
+  isKnownWard,
+  isKnownWork,
+} from "@/lib/known-pages";
 import { DISTRICTS } from "@/data/districts";
-import { LANG_COOKIE, LANG_HEADER, localePath, type Lang } from "@/lib/i18n";
+import { isApiPersonId } from "@/lib/api/slugs";
+import { basePath, LANG_COOKIE, LANG_HEADER, localePath, type Lang } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { SECURITY_HEADERS } from "@/lib/security-headers";
 
@@ -46,18 +59,40 @@ export function isUnknownDistrict(pathname: string): boolean {
   return slug !== undefined && !DISTRICTS.some((district) => district.slug === slug);
 }
 
+/**
+ * /anything/x: Next serves it from /[lang]/[office]/[slug] too, with the same 200 (#64). The sections that have pages
+ * one level down; the others (/about, /browse, …) have none.
+ */
+const SECTIONS = /^\/(mla|mp|mayor|chairperson|president|councillor|member|place|places|ward|party|promise|source|projects|candidate|district)\//;
+function isUnknownSection(pathname: string): boolean {
+  const path = basePath(pathname);
+  return /^\/[^/]+\/[^/]/.test(path) && !SECTIONS.test(path);
+}
+
 const PAGE_KEY =
-  /^(?:\/(?:en|ml))?\/(?:(mla|mp|mayor|chairperson|president|councillor|member)\/([^/]+)(?:\/[^/]+)?|(place|ward|party|promise)\/([^/]+)|(source)\/([0-9a-fA-F]{12}))\/?$/;
+  /^(?:\/(?:en|ml))?\/(?:(mla|mp|mayor|chairperson|president|councillor|member)\/([^/]+)(?:\/([^/]+))?|(place|ward|party|promise)\/([^/]+)|(source)\/([0-9a-fA-F]{12}))\/?$/;
 
 /**
  * A page whose record the middleware checks before rendering: a person (/mla/[slug] and its tabs, /mp/…, /councillor/…),
- * a place (/place/[slug]), a ward (/ward/[slug]), a party (/party/[slug]), a promise (/promise/[id]) or a source (/source/[hash12]), with its slug decoded (an API ID key arrives as pap-person%3A…).
+ * a place (/place/[slug]), a ward (/ward/[slug]), a party (/party/[slug]), a promise (/promise/[id]) or a source (/source/[hash12]), with its slug decoded (an API ID key arrives as pap-person%3A…) and a person's tab.
  */
-export function recordPageKey(pathname: string): { kind: "person" | "place" | "ward" | "party" | "promise" | "source"; key: string } | null {
+export function recordPageKey(pathname: string): { kind: "person" | "place" | "ward" | "party" | "promise" | "source"; key: string; tab?: string } | null {
   const m = pathname.match(PAGE_KEY);
   if (!m) return null;
-  if (m[5]) return { kind: "source", key: m[6].toLowerCase() };
-  return { kind: m[1] ? "person" : (m[3] as "place" | "ward" | "party" | "promise"), key: decoded(m[2] ?? m[4]) };
+  if (m[6]) return { kind: "source", key: m[7].toLowerCase() };
+  if (m[1]) return { kind: "person", key: decoded(m[2]), ...(m[3] && { tab: m[3] }) };
+  return { kind: m[4] as "place" | "ward" | "party" | "promise", key: decoded(m[5]) };
+}
+
+/** /candidate/[ID]/manifesto/[promise], /projects/[ID], /places/[slug]/funds and a source that is no hash: is there such a page? */
+const DEEPER = /^\/(?:candidate\/([^/]+)\/manifesto\/([^/]+)|projects\/([^/]+)|places\/([^/]+)\/funds|source\/(?![0-9a-f]{12}\/?$)[^/]+)\/?$/i;
+async function isKnownDeeper(pathname: string): Promise<boolean | null> {
+  const m = basePath(pathname).match(DEEPER);
+  if (!m) return null;
+  const [, person, promise, work, funds] = m.map((part) => part && decoded(part));
+  if (person) return isKnownPersonPromise(person, promise);
+  if (work) return isKnownWork(work);
+  return funds ? hasFundsPage(funds) : false;
 }
 
 function decoded(raw: string): string {
@@ -68,11 +103,16 @@ function decoded(raw: string): string {
   }
 }
 
-/** The slug of /candidate/[slug]/declaration, in either language; null for an API ID (it has a colon), the page's own address. */
-function declarationSlug(pathname: string): string | null {
-  const slug = decoded(pathname.match(/^(?:\/(?:en|ml))?\/candidate\/([^/]+)\/declaration\/?$/)?.[1] ?? "");
-  return slug && !slug.includes(":") ? slug : null;
+/** Where /candidate/[slug or ID]/[tab] leads (candidateAddress); true for an ID on record, the page's own address. */
+async function candidate(pathname: string, ahead: boolean): Promise<string | boolean | null> {
+  const m = basePath(pathname).match(/^\/candidate\/([^/]+)(?:\/([^/]+))?\/?$/);
+  if (!m) return null;
+  const [key, tab] = [decoded(m[1]), m[2] ?? ""];
+  if (!CANDIDATE_TABS.includes(tab)) return false;
+  if (isApiPersonId(key)) return ahead || isKnownCandidate(key, tab);
+  return candidateAddress(key, tab);
 }
+const CANDIDATE_TABS = ["", "position", "manifesto", "projects", "funds", "sources", "questions", "declaration"];
 
 const isKnown = { person: isKnownPerson, place: isKnownPlace, ward: isKnownWard, party: isKnownParty, promise: isKnownPromise, source: isKnownSource };
 
@@ -132,17 +172,6 @@ async function route(request: NextRequest) {
     url.pathname = request.cookies.get(LANG_COOKIE)?.value === "ml" ? `/ml${moved}` : moved;
     return NextResponse.redirect(url);
   }
-  // A declaration by slug: to the person's ID address, or 404. The API not answering (null): the page tries, and says so.
-  const slug = declarationSlug(pathname);
-  if (slug) {
-    const address = await declarationAddress(slug);
-    if (address === false) return notFoundPage(request);
-    if (address) {
-      const url = new URL(localePath(addressLang(pathname), address), request.url);
-      url.search ||= request.nextUrl.search;
-      return NextResponse.redirect(url);
-    }
-  }
   const cookieLang: Lang = request.cookies.get(LANG_COOKIE)?.value === "ml" ? "ml" : "en";
   const projects = pathname.match(PROJECTS_LIST);
   if (projects) {
@@ -151,10 +180,24 @@ async function route(request: NextRequest) {
   }
   // The other old addresses are Figma sample pages with no v6 twin: Home.
   if (V5_ROUTES.test(pathname)) return NextResponse.redirect(new URL(localePath(cookieLang, "/"), request.url));
-  if (isUnknownDistrict(pathname)) return notFoundPage(request);
-  // A person, place, ward, party, promise or source with no record: answer 404 here, before a loading.tsx streams a 200.
+  if (isUnknownDistrict(pathname) || isUnknownSection(pathname)) return notFoundPage(request);
+  // No record behind the address: answer 404 here, before a loading.tsx streams a 200. The API not answering (null):
+  // the page tries, and says so.
   const page = recordPageKey(pathname);
-  if (page && (await isKnown[page.kind](page.key)) === false) return notFoundPage(request);
+  if (page && (await isKnown[page.kind](page.key, page.tab)) === false) return notFoundPage(request);
+  // Not for the pages Next loads ahead for each link on screen (over 100 on a Projects tab): that would be an API call per
+  // link, and the status matters only for a page opened by its address. Next hides its own prefetch header here.
+  // A visit through the offline worker (public/sw.js) is "empty" too, but still a navigation.
+  const ahead = request.headers.get("sec-fetch-dest") === "empty" && request.headers.get("sec-fetch-mode") !== "navigate";
+  if (!ahead && (await isKnownDeeper(pathname)) === false) return notFoundPage(request);
+  // A person by slug: to their address by ID.
+  const address = await candidate(pathname, ahead);
+  if (address === false) return notFoundPage(request);
+  if (typeof address === "string") {
+    const url = new URL(localePath(addressLang(pathname), address), request.url);
+    url.search ||= request.nextUrl.search;
+    return NextResponse.redirect(url);
+  }
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
   if (prefix) return withLang(request, NextResponse.next({ request: { headers: langHeaders(request) } }), prefix);
 

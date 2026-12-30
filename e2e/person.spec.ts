@@ -179,8 +179,8 @@ test.describe("person pages (#46)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Seena" })).toBeVisible();
   });
 
-  test("an unknown person is not found, in both languages", async ({ page }) => {
-    for (const path of ["/mp/not-a-person", "/ml/mp/not-a-person"]) {
+  test("an unknown person or address is not found, in both languages (#64)", async ({ page }) => {
+    for (const path of ["/mp/not-a-person", "/ml/mp/not-a-person", "/candidate/not-a-person", "/ml/candidate/not-a-person/manifesto", "/browse/nonsense"]) {
       const response = await page.goto(path);
       expect(response?.status()).toBe(404);
     }
