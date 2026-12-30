@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 import type { AreaCardProps } from "./home.types";
 import { ERNAKULAM, listedPlaces, placeName } from "./map-steps";
 
+/** A long name goes on to a second line in the narrow card. */
+const WRAPS = "h-auto min-h-11 px-3 py-2 text-center leading-tight whitespace-normal";
+
 /** With the opened map: the way back up, the place's name and page, and what is inside it, for those who cannot use the map. */
 export function AreaCard({ lang, steps, shapes, shared, state, notice, picked, onBack, onSelect, onRetry, className }: AreaCardProps) {
   const here = steps[steps.length - 1];
@@ -30,18 +33,18 @@ export function AreaCard({ lang, steps, shapes, shared, state, notice, picked, o
           ))}
         </ol>
       </nav>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 ref={title} tabIndex={-1} className="text-row-title outline-none">
-          {here.name[lang]}
-        </h2>
-        {here.path && (
-          <Link href={localePath(lang, here.path)} prefetch={false} className="text-row-meta font-bold underline underline-offset-4">
+      <h2 ref={title} tabIndex={-1} className="text-row-title outline-none">
+        {here.name[lang]}
+      </h2>
+      {here.path && (
+        <Button asChild size="wide" className={WRAPS}>
+          <Link href={localePath(lang, here.path)} prefetch={false}>
             {here.inside === null
               ? t(lang, "map.openWard")
               : t(lang, here === ERNAKULAM ? "district.explore" : "map.open", { name: here.name[lang] })}
           </Link>
-        )}
-      </div>
+        </Button>
+      )}
       {state === "loading" && <p role="status" className="text-note text-muted-foreground">{t(lang, "reader.loading")}</p>}
       {state === "failed" && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-note">
@@ -58,12 +61,12 @@ export function AreaCard({ lang, steps, shapes, shared, state, notice, picked, o
         </p>
       )}
       {state === "ready" && shapes && here.inside && (
-        <ul className="grid grid-cols-2 gap-x-4 desk:grid-cols-1">
+        <ul className="grid grid-cols-2 gap-2 desk:grid-cols-1">
           {listedPlaces(shapes).map((place) => (
-            <li key={place.id}>
-              <Button aria-current={place.id === picked || undefined} variant="link" className="h-auto min-h-8 aria-current:underline flex-col items-start justify-center gap-0 px-0 text-left text-row-meta whitespace-normal" onClick={() => onSelect(place)}>
+            <li key={place.id} className="flex">
+              <Button aria-current={place.id === picked || undefined} variant="outline" size="wide" className={cn(WRAPS, "flex-col gap-0 aria-current:bg-accent")} onClick={() => onSelect(place)}>
                 {placeName(place)[lang]}
-                {!place.hasShape && <span className="font-normal text-muted-foreground">{t(lang, "map.noShape")}</span>}
+                {!place.hasShape && <span className="text-row-meta font-normal text-muted-foreground">{t(lang, "map.noShape")}</span>}
               </Button>
             </li>
           ))}
