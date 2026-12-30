@@ -4,7 +4,8 @@ import { Card } from "@/components/ui";
 import { localePath, t, type Lang } from "@/lib/i18n";
 
 // The setting's name, never its value: the site reads a dev server, whose address must not be public. The API guide is
-// not linked for the same reason. Show the real address, and the guide, when the production API is live.
+// not linked for the same reason. When the production API is live, show its address and link the guide, at the branch or
+// tag that matches that API (not `dev`).
 const API = "$PAP_API_BASE_URL";
 
 /**
@@ -60,12 +61,12 @@ function Section({ title, body, children }: { title: string; body: string; child
   );
 }
 
-/** An address or command to copy, under what it is. Long ones wrap, so a phone shows all of it. */
+/** An address or command to copy (one click selects it), under what it is. Long ones wrap, so a phone shows all of it. */
 function Code({ label, children }: { label: string; children: string }) {
   return (
     <div>
       <p className="text-chip font-bold">{label}</p>
-      <code className="mt-1 block rounded-sm bg-code px-3 py-2.5 font-mono text-[13px] wrap-anywhere">{children}</code>
+      <code translate="no" className="mt-1 block rounded-sm bg-code px-3 py-2.5 font-mono text-[13px] wrap-anywhere select-all">{children}</code>
     </div>
   );
 }

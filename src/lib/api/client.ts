@@ -4,8 +4,8 @@ import { noteAsOf } from "./as-of";
 /**
  * Server-side client for the PAP public API v1 (docs: pap-v1.md).
  *
- * Server only: the API sends no Access-Control-Allow-Origin header, so a browser request from this site is
- * blocked by CORS. Pages are Server Components and call the API while rendering.
+ * Server only: the API's address must not reach the browser. Pages are Server Components and call the API while
+ * rendering.
  *
  * Base URL: PAP_API_BASE_URL (runtime env, required; see .env.example).
  */
