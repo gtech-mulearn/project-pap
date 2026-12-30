@@ -3,13 +3,15 @@ import { RecordShell } from "@/components/sections/records/RecordShell";
 import { Card } from "@/components/ui";
 import { localePath, t, type Lang } from "@/lib/i18n";
 
-const API_GUIDE = "https://github.com/gtech-mulearn/project-pap-backend/blob/dev/API_REFERENCE.md";
+// The setting's name, never its value: the site reads a dev server, whose address must not be public. The API guide is
+// not linked for the same reason. Show the real address, and the guide, when the production API is live.
+const API = "$PAP_API_BASE_URL";
 
 /**
- * Open data (#138; no Figma frame): the public API, its OpenAPI file, name matching and the change log. `api` is the
- * API's base address. Downloads and reuse terms are left out until the data licence is decided (backend #77).
+ * Open data (#138; no Figma frame): the public API, its OpenAPI file, name matching and the change log.
+ * Downloads and reuse terms are left out until the data licence is decided (backend #77).
  */
-export function DataView({ lang, api }: { lang: Lang; api: string }) {
+export function DataView({ lang }: { lang: Lang }) {
   return (
     <RecordShell
       lang={lang}
@@ -20,14 +22,12 @@ export function DataView({ lang, api }: { lang: Lang; api: string }) {
     >
       <div className="mt-8 grid gap-5 desk:grid-cols-2">
         <Section title={t(lang, "data.api")} body={t(lang, "data.api_body")}>
-          <Code label={t(lang, "data.address")}>{api}</Code>
-          <Code label={t(lang, "data.example")}>{`curl "${api}/places?limit=5"`}</Code>
-          <External href={API_GUIDE}>{t(lang, "data.api_guide")}</External>
+          <Code label={t(lang, "data.example")}>{`curl "${API}/places?limit=5"`}</Code>
+          <p className="text-body leading-relaxed">{t(lang, "data.address_note", { name: API })}</p>
         </Section>
 
         <Section title={t(lang, "data.openapi")} body={t(lang, "data.openapi_body")}>
-          <Code label={t(lang, "data.openapi_types")}>{`npx openapi-typescript ${api}/schema -o api.d.ts`}</Code>
-          <External href={`${api}/schema`}>{t(lang, "data.openapi_open")}</External>
+          <Code label={t(lang, "data.openapi_types")}>{`npx openapi-typescript "${API}/schema" -o api.d.ts`}</Code>
         </Section>
 
         <Section title={t(lang, "data.match")} body={t(lang, "data.match_body")}>
@@ -36,12 +36,12 @@ export function DataView({ lang, api }: { lang: Lang; api: string }) {
             <li>{t(lang, "data.match_step2")}</li>
             <li>{t(lang, "data.match_step3")}</li>
           </ol>
-          <Code label={t(lang, "data.match_address")}>{`${api}/reconcile`}</Code>
+          <Code label={t(lang, "data.match_address")}>{`${API}/reconcile`}</Code>
           <p className="text-body leading-relaxed">{t(lang, "data.match_people")}</p>
         </Section>
 
         <Section title={t(lang, "data.changes")} body={t(lang, "data.changes_body")}>
-          <External href={`${api}/changes?order=newest`}>{t(lang, "data.changes_open")}</External>
+          <Code label={t(lang, "data.changes_open")}>{`curl "${API}/changes?order=newest"`}</Code>
         </Section>
       </div>
     </RecordShell>
@@ -67,13 +67,5 @@ function Code({ label, children }: { label: string; children: string }) {
       <p className="text-chip font-bold">{label}</p>
       <code className="mt-1 block rounded-sm bg-code px-3 py-2.5 font-mono text-[13px] wrap-anywhere">{children}</code>
     </div>
-  );
-}
-
-function External({ href, children }: { href: string; children: string }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="w-fit text-button text-emphasis underline underline-offset-4">
-      {children} <span aria-hidden="true">↗</span>
-    </a>
   );
 }
