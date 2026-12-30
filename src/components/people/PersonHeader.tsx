@@ -63,7 +63,7 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
             {person.party && (
               <span className="inline-flex items-center gap-1.5">
                 {person.partySlug ? (
-                  <Link href={localePath(lang, routes.party(person.partySlug))} className="rounded-pill focus-visible:outline-2">
+                  <Link href={localePath(lang, routes.party(person.partySlug))} className="rounded-pill">
                     <PartyChip lang={lang} party={person.party} className="hover:opacity-90" />
                   </Link>
                 ) : (

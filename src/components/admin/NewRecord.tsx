@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { canEdit, offerTarget, recordPath, staff, type KindSpec, type NextOffer, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
@@ -17,8 +18,6 @@ import { leaving } from "./LeaveGuard";
 import { Crumbs, ErrorNote, kindCrumbs, useKinds, useRecordTitle, choiceClass } from "./parts";
 import { lastList } from "./remember";
 import { PageSkeleton } from "./Skeleton";
-
-const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
 
 /**
  * Add a record of a kind: editors and admins, kinds with `can_create`. Opened from a parent record (N50 rule 1), it is
@@ -78,7 +77,7 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
       <div>
         <Crumbs
           items={[
-            ...(field && parent && parentRecord.data ? [...kindCrumbs(kinds.data, parentRecord.data.kind), { label: parentTitle ?? "…", href: recordHref(parent) }] : kindCrumbs(kinds.data, kind)),
+            ...(field && parent && parentRecord.data ? [...kindCrumbs(kinds.data, parentRecord.data.kind), { label: parentTitle ?? "…", href: consoleRoutes.record(parent) }] : kindCrumbs(kinds.data, kind)),
             { label: `Add ${name.toLowerCase()}` },
           ]}
         />
@@ -121,23 +120,23 @@ export function NewRecord({ kind, parentField, parent, values, source, bulk: bul
           )}
           <div className="rounded-md border border-border bg-card px-4 pt-4 sm:px-5">
             {bulkMode && parent && bulk ? (
-              <BulkAdd mode={bulkMode} parent={parent} prefillSource={source} onDone={() => (refresh(), router.push(recordHref(parent)))} onCancel={() => router.push(recordHref(parent))} />
+              <BulkAdd mode={bulkMode} parent={parent} prefillSource={source} onDone={() => (refresh(), router.push(consoleRoutes.record(parent)))} onCancel={() => router.push(consoleRoutes.record(parent))} />
             ) : (
               <RecordForm
                 kind={spec}
                 parent={field && parent ? { id: parent, field: field.key } : undefined}
                 prefill={prefill}
                 prefillSource={source}
-                onCancel={() => router.push(field && parent ? recordHref(parent) : lastList(kindHref(kind)))}
+                onCancel={() => router.push(field && parent ? consoleRoutes.record(parent) : lastList(kindHref(kind)))}
                 onAnother={(id) => {
-                  toast.success(`${name} added. Its source and reason are kept for the next one.`, { action: { label: "Open it", onClick: () => leaving(() => router.push(recordHref(id))) } });
+                  toast.success(`${name} added. Its source and reason are kept for the next one.`, { action: { label: "Open it", onClick: () => leaving(() => router.push(consoleRoutes.record(id))) } });
                   refresh();
                 }}
                 onSaved={(id, answer) => {
                   toast.success(`${name} added. Its values show a ? until a checker verifies them.`);
                   refresh();
                   if (answer.next?.length) setSaved({ id, next: answer.next });
-                  else router.push(recordHref(id));
+                  else router.push(consoleRoutes.record(id));
                 }}
               />
             )}
@@ -161,7 +160,7 @@ export function NextOffers({ saved, kinds }: { saved: { id: string; next: NextOf
           <p className="text-muted-foreground">You may want to add these next. The form opens already filled in.</p>
         </div>
         <Button asChild variant="outline">
-          <Link href={recordHref(saved.id)}>Open the new record</Link>
+          <Link href={consoleRoutes.record(saved.id)}>Open the new record</Link>
         </Button>
       </div>
       <ul className="flex flex-col divide-y divide-line border-t border-line">

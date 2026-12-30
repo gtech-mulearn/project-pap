@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { routes, withQuery } from "./routes";
+import { consoleRoutes, routes, searchHref, withQuery } from "./routes";
 
 describe("withQuery", () => {
   it("returns the path alone without a query", () => {
@@ -40,5 +40,21 @@ describe("routes.office", () => {
   it("puts an MLA's and an MP's v6 pages under their office", () => {
     expect(routes.office("mla", "v-e-abdul-gafoor")).toBe("/mla/v-e-abdul-gafoor");
     expect(routes.office("mp", "hibi-eden", "/position")).toBe("/mp/hibi-eden/position");
+  });
+});
+
+describe("searchHref", () => {
+  it("encodes the query, and is the plain page without one", () => {
+    expect(searchHref("ward 5 & 6")).toBe("/search?q=ward+5+%26+6");
+    expect(searchHref("")).toBe("/search");
+  });
+});
+
+describe("consoleRoutes", () => {
+  it("encodes record IDs and leaves out an unset tab", () => {
+    const id = "ocd-division/country:in/ward:1";
+    expect(consoleRoutes.record(id)).toBe(`/admin/record?id=${encodeURIComponent(id)}`);
+    expect(consoleRoutes.record("a", { tab: undefined })).toBe("/admin/record?id=a");
+    expect(consoleRoutes.record("a", { edit: "1" })).toBe("/admin/record?id=a&edit=1");
   });
 });

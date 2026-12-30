@@ -33,7 +33,7 @@ export function InCharge({ lang, rungs, className }: InChargeProps) {
             </>
           );
           const rungClass =
-            "flex h-16 shrink-0 items-center gap-2.5 rounded-[18px] border-2 border-border bg-card pr-7 pl-2.5";
+            "flex h-16 shrink-0 items-center gap-2.5 rounded-row border-2 border-border bg-card pr-7 pl-2.5";
           // A section of another page needs a full load: Next looks for it while the loading screen shows, and never scrolls (#179).
           const RungLink = rung.href && /^\/.*#/.test(rung.href) ? "a" : Link;
           return (

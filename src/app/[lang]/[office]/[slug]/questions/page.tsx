@@ -5,10 +5,10 @@ import { AsOf } from "@/components/layout";
 import { PersonNiyamasabhaView } from "@/components/sections/people";
 import { pageAsOf } from "@/lib/api/as-of";
 import { isLang } from "@/lib/i18n";
-import { isOffice, loadOfficePage, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
+import { isOffice, loadOfficePage, prefetchPersonOverview } from "@/lib/person";
 import { personMeta } from "@/lib/person/meta";
 
-type Params = Promise<OfficePageParams>;
+type Params = PageProps<"/[lang]/[office]/[slug]/questions">["params"];
 
 /** ISR, like the overview: built on the first visit, then refreshed at most once a minute. */
 export const revalidate = 60;

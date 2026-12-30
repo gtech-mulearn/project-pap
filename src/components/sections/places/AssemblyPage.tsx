@@ -4,6 +4,7 @@ import { VerifyMark } from "@/components/ui/VerifyMark";
 import { ChangesLink } from "@/components/sections/changes/ChangesLink";
 import { SaveAreaButton } from "@/components/my-area";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { InCharge } from "./InCharge";
 import { LinkRow, LinkRows } from "./LinkRows";
 import { MiniHero } from "./MiniHero";
@@ -59,7 +60,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
 
   if (place.localBodies.length === 0) {
     return (
-      <div className={`${wrap} max-w-page pt-6 desk:pt-12`}>
+      <div className={cn(wrap, "max-w-page pt-6 desk:pt-12")}>
         <MiniHero lang={lang} />
         <PlaceCrumbs lang={lang} trail={placeTrail(lang, name)} className="mt-4.75" />
         <PlaceTitle lang={lang} eyebrow={place.hero.eyebrow[lang]} title={name} titleAwaiting={place.nameAwaiting} summary={place.hero.summary[lang]} />
@@ -84,7 +85,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
   return (
     <>
       <SceneHero art="palm" label={t(lang, "placePage.palm.label")} />
-      <section aria-labelledby="place-name" className={`${wrap} max-w-band pt-5 desk:pt-6.5`}>
+      <section aria-labelledby="place-name" className={cn(wrap, "max-w-band pt-5 desk:pt-6.5")}>
         <p className="text-chip text-emphasis">
           {t(lang, `district.${PILOT_DISTRICT}.name`)} › {place.hero.eyebrow[lang]}
         </p>
@@ -104,7 +105,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
         <p className="mt-5 text-lead text-copy">{lead}</p>
         <InCharge lang={lang} rungs={place.chain} className="mt-2" />
       </section>
-      <div className={`${wrap} mt-10 max-w-page desk:mt-18`}>
+      <div className={cn(wrap, "mt-10 max-w-page desk:mt-18")}>
         <TermPill lang={lang} {...menu.pill} />
         <SaveAreaButton lang={lang} area={{ path: routes.place(place.slug), name: place.name }} className="mt-4" />
         <div className="mt-6 flex flex-col gap-6 desk:mt-8 desk:flex-row desk:items-start">

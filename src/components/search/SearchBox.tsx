@@ -8,6 +8,7 @@ import { ArrowIcon } from "@/components/icons";
 import { Button, Form, FormControl, FormField, FormItem, FormLabel, Input } from "@/components/ui";
 import { useReducedMotion, useTypingText } from "@/hooks";
 import { localePath, t } from "@/lib/i18n";
+import { searchHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { LocationMark } from "./LocationMark";
 import { searchSchema } from "./search.schema";
@@ -30,7 +31,7 @@ export function SearchBox({ lang, examples, suggest = false, initialQuery, class
   const query = useWatch({ control: form.control, name: "q" });
 
   function onSubmit({ q }: SearchValues) {
-    router.push(localePath(lang, `/search?q=${encodeURIComponent(q)}`));
+    router.push(localePath(lang, searchHref(q)));
   }
 
   return (

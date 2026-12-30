@@ -5,6 +5,7 @@ import { DownloadIcon, UploadIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "./Button";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { StaffError, staff } from "@/lib/staff/client";
 import { DataTable } from "./DataTable";
@@ -162,7 +163,7 @@ function CsvImport({ kind, onClose }: { kind: string; onClose: () => void }) {
 }
 
 const recordLink = (id: string) => (
-  <Link href={`/admin/record?id=${encodeURIComponent(id)}`} className="underline" target="_blank" rel="noreferrer">
+  <Link href={consoleRoutes.record(id)} className="underline" target="_blank" rel="noreferrer">
     {id}
   </Link>
 );

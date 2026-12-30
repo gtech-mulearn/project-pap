@@ -9,8 +9,8 @@ import { isLang, localePath, t } from "@/lib/i18n";
 import { describe, pageMeta } from "@/lib/page-meta";
 import { routes, searchHref } from "@/lib/routes";
 
-type Params = Promise<{ lang: string }>;
-type SearchParams = Promise<{ q?: string | string[] }>;
+type Params = PageProps<"/[lang]/search">["params"];
+type SearchParams = PageProps<"/[lang]/search">["searchParams"];
 
 function readQuery(q: string | string[] | undefined) {
   return (Array.isArray(q) ? q[0] : q)?.trim() ?? "";

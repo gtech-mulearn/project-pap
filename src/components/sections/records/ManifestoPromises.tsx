@@ -54,7 +54,7 @@ export function ManifestoPromises({ lang, title, total, counts, rows, hrefs }: M
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           {counts.map((c) => (
             <button key={c.status} type="button" aria-pressed={filter === c.status} onClick={() => toggle(c.status)} className="flex items-center gap-1.5 text-button hover:underline">
-              <span aria-hidden="true" className={cn("size-3.5 rounded-[3px] border border-border", fills[c.status])} />
+              <span aria-hidden="true" className={cn("size-3.5 rounded-bar border border-border", fills[c.status])} />
               {c.label[lang]} {c.count}
             </button>
           ))}

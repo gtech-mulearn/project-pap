@@ -6,7 +6,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // The custom radii (globals.css --radius-*) are listed too, so "rounded-none" can replace "rounded-panel".
 const twMerge = extendTailwindMerge({
   extend: {
-    theme: { radius: ["panel", "tile", "art", "bar"], spacing: ["control", "control-sm"] },
+    theme: { radius: ["panel", "tile", "row", "art", "bar"], spacing: ["control", "control-sm"] },
     classGroups: {
       "font-size": [
         {
@@ -42,6 +42,8 @@ const twMerge = extendTailwindMerge({
             "office-title",
             "caps-label",
             "row-name",
+            "list-title",
+            "list-title-phone",
           ],
         },
       ],

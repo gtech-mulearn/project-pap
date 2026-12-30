@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "./Button";
 import { PageHeader } from "./kit";
 import { FilterTabs } from "./kit";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { StaffError, canEdit, recordPath, staff, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
@@ -262,7 +263,7 @@ function ReportList({ filters }: { filters: Filters }) {
 function AboutRecord({ id }: { id: string }) {
   const title = useRecordTitle(id);
   return (
-    <Link href={`/admin/record?id=${encodeURIComponent(id)}`} title={id} className="font-bold break-words underline underline-offset-4">
+    <Link href={consoleRoutes.record(id)} title={id} className="font-bold break-words underline underline-offset-4">
       {title ?? "Open the record"}
     </Link>
   );
@@ -543,7 +544,7 @@ function CorrectingEdit({ report, value, onChange }: { report: Report; value: st
       {picker}
       <p className="notice-warn p-3 text-note">
         The record has not been edited since this message came in.{" "}
-        <Link href={`/admin/record?id=${encodeURIComponent(recordId)}`} className="font-bold underline underline-offset-4">
+        <Link href={consoleRoutes.record(recordId)} className="font-bold underline underline-offset-4">
           Open the record
         </Link>{" "}
         and fix it first.

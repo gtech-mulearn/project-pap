@@ -4,10 +4,10 @@ import { AsOf } from "@/components/layout";
 import { PersonManifestoView } from "@/components/sections/people";
 import { pageAsOf } from "@/lib/api/as-of";
 import { isLang } from "@/lib/i18n";
-import { personPromisesQuery, isOffice, loadOfficePage, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
+import { personPromisesQuery, isOffice, loadOfficePage, prefetchPersonOverview } from "@/lib/person";
 import { personMeta } from "@/lib/person/meta";
 
-type Params = Promise<OfficePageParams>;
+type Params = PageProps<"/[lang]/[office]/[slug]/manifesto">["params"];
 
 /** ISR, like the overview: built on the first visit, then refreshed at most once a minute. */
 export const revalidate = 60;

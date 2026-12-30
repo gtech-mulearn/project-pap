@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { Button } from "./Button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { consoleRoutes } from "@/lib/routes";
 
 /** The last records opened in this browser (admin notes, guideline 2). Cleared on sign-out (AdminShell). */
 const KEY = "pap-console-recent";
@@ -60,7 +61,7 @@ export function RecentRecords() {
         <DropdownMenuLabel>Recently opened</DropdownMenuLabel>
         {list.map((r) => (
           <DropdownMenuItem key={r.id} asChild className="min-h-8 cursor-pointer">
-            <Link href={`/admin/record?id=${encodeURIComponent(r.id)}`}>
+            <Link href={consoleRoutes.record(r.id)}>
               <span className="truncate">{r.label}</span>
             </Link>
           </DropdownMenuItem>

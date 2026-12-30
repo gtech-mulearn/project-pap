@@ -4,12 +4,12 @@ import { AsOf } from "@/components/layout";
 import { BrowseView } from "@/components/sections/browse/BrowseView";
 import { PlaceError } from "@/components/sections/places";
 import { pageAsOf } from "@/lib/api/as-of";
-import { browseHref, loadBrowsePage, readCategory, readPage, type BrowsePage, type BrowseQuery } from "@/lib/browse";
+import { browseHref, loadBrowsePage, readCategory, readPage, type BrowsePage } from "@/lib/browse";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { describe, pageMeta } from "@/lib/page-meta";
 import { routes } from "@/lib/routes";
 
-type Props = { params: Promise<{ lang: string }>; searchParams: Promise<BrowseQuery> };
+type Props = PageProps<"/[lang]/browse">;
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const [{ lang }, query] = await Promise.all([params, searchParams]);

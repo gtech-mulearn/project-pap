@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { mapLocalized, t, type Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { partyFromApi, partyText } from "@/data/parties";
@@ -385,7 +386,7 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
   };
 }
 
-export async function loadWard(slug: string): Promise<Ward | null> {
+export const loadWard = cache(async (slug: string): Promise<Ward | null> => {
   const found = await findWardBySlug(slug);
   if (!found) return null;
   const { localBody, ward } = found;
@@ -432,4 +433,4 @@ export async function loadWard(slug: string): Promise<Ward | null> {
     twoSeats: seats.length === 2 && mlas.length === 2,
     people: [member, head, ...mlas, mp].filter((r): r is Representative => !!r).map((r) => ({ ...personRow(r, shared), start: officeStart(r) })),
   };
-}
+});

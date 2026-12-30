@@ -6,10 +6,10 @@ import { ResultsView } from "@/components/sections/results/ResultsView";
 import { pageAsOf } from "@/lib/api/as-of";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { describe, pageMeta } from "@/lib/page-meta";
-import { loadResultsPage, resultsHref, type ResultsPage, type ResultsQuery } from "@/lib/results";
+import { loadResultsPage, resultsHref, type ResultsPage } from "@/lib/results";
 import { routes } from "@/lib/routes";
 
-type Props = { params: Promise<{ lang: string }>; searchParams: Promise<ResultsQuery> };
+type Props = PageProps<"/[lang]/results">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;

@@ -5,7 +5,7 @@ import { RecordShell } from "@/components/sections/records/RecordShell";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { pageMeta } from "@/lib/page-meta";
 
-type Params = Promise<{ lang: string }>;
+type Params = PageProps<"/[lang]/messages">["params"];
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang } = await params;

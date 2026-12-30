@@ -17,13 +17,13 @@ export function RecordTimeline({ lang, records }: RecordTimelineProps) {
             <span aria-hidden="true" className="absolute top-4 left-0 size-5 rounded-full border-3 border-border bg-card" />
             <Link
               href={localePath(lang, routes.record(record.id))}
-              className="block rounded-[14px] border-2 border-border bg-paper p-3 hover:bg-accent desk:p-4"
+              className="block rounded-art border-2 border-border bg-paper p-3 hover:bg-accent desk:p-4"
             >
               <KindChip label={record.kind[lang]} />
               <span className="mt-2 block text-row-title">{record.title[lang]}</span>
               <span className="mt-1 block text-row-meta text-muted-foreground">{record.issuer[lang]}</span>
               {record.recordId && (
-                <code className="mt-2 inline-block rounded-[3px] bg-code px-1.5 font-mono text-[13px] font-bold">{record.recordId}</code>
+                <code className="mt-2 inline-block rounded-bar bg-code px-1.5 font-mono text-[13px] font-bold">{record.recordId}</code>
               )}
               <span className="mt-2 block text-button text-emphasis">{t(lang, "records.view")}</span>
             </Link>

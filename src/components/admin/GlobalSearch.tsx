@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { SearchIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { canAdmin, canVerify, staff, type KindSpec, type Me } from "@/lib/staff/client";
 import { inMenu, kindHref, splitLabel } from "./catalogue";
@@ -19,8 +20,6 @@ type Result = {
   matched: { field: string; label: string; text: string } | null;
 };
 type Answer = { q: string; total: number; results: Result[] };
-
-const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
 
 /** The console's own pages, by the words staff may type for them. */
 const PAGES: { href: string; label: string; may?: (me: Me) => boolean }[] = [
@@ -86,7 +85,7 @@ export function GlobalSearch({ me }: { me: Me }) {
   const pages = shown ? pagesFor(q, me, kinds.data ?? []) : [];
   const choices = [
     ...pages.map((p) => ({ key: p.href, href: p.href, label: p.label, sub: "Open the page", withdrawn: false })),
-    ...results.map((r) => ({ key: r.id, href: recordHref(r.id), label: r.label || r.id, sub: `${r.kind_label}${r.matched ? ` · ${r.matched.label}: ${r.matched.text}` : ""}`, withdrawn: r.withdrawn })),
+    ...results.map((r) => ({ key: r.id, href: consoleRoutes.record(r.id), label: r.label || r.id, sub: `${r.kind_label}${r.matched ? ` · ${r.matched.label}: ${r.matched.text}` : ""}`, withdrawn: r.withdrawn })),
   ];
   const fresh = q === text.trim() && !search.isPlaceholderData && !search.isPending;
   const at = Math.min(Math.max(active, 0), choices.length - 1);

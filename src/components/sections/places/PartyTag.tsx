@@ -1,4 +1,4 @@
-import { PartyName } from "@/components/ui/PartyName";
+import { PartyName } from "@/components/badges/PartyName";
 import { cn } from "@/lib/utils";
 import type { PartyTagProps } from "./places.types";
 

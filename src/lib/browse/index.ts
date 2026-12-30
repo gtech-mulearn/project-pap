@@ -1,5 +1,5 @@
-import type { LinkRowData, PersonData } from "@/components/sections/places/places.types";
 import { liveCopy } from "@/data/live-copy";
+import type { AssemblyConstituency, LinkRowData } from "@/data/places";
 import { joinParts, officeTerm, personRow, topicCounts } from "@/lib/api/adapters/common";
 import { statusLabel } from "@/lib/api/adapters/records";
 import { awaitsCheck, formatCount, formatPaise, localize, localizeFact, same } from "@/lib/api/format";
@@ -30,7 +30,7 @@ export type FilterOption = { value: string; label: Localized; group?: Localized 
 export type Filter = { name: FilterName; value: string; options: FilterOption[] };
 
 /** A list row and the source record (12-character hash) it is from, when the API names one. */
-export type BrowseRow = { source?: string } & ({ person: PersonData; former: boolean } | { link: LinkRowData });
+export type BrowseRow = { source?: string } & ({ person: AssemblyConstituency["people"][number]; former: boolean } | { link: LinkRowData });
 
 export type BrowsePage = {
   category: Category;
@@ -248,7 +248,7 @@ async function money(query: BrowseQuery) {
   const [{ place, placeId }, offices, yearOptions] = await Promise.all([placeFilter(query), listDepartments(), years(financialYear)]);
   const department = filter("department", query, offices.map((d) => ({ value: d.id, label: localize(d.name) })));
   const year = filter("year", query, yearOptions);
-  const status = filter("status", query, Object.entries(liveCopy.projects.status).map(([value, label]) => ({ value, label })));
+  const status = filter("status", query, Object.entries(liveCopy.projects.status).flatMap(([value, label]) => (label ? [{ value, label }] : [])));
   const page = readPage(query);
   const { data, meta } = await getWorksPage(placeId, department.value, year.value, status.value, PAGE_SIZE, (page - 1) * PAGE_SIZE);
   const totals = meta.totals as { sanctioned_paise?: number | null } | undefined;

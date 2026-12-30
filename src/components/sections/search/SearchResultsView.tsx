@@ -49,7 +49,7 @@ export function SearchResultsView({ lang, query, results, counts, tooShort, mess
       <PageCrumbs lang={lang} crumbs={[{ label: t(lang, "records.home"), href: localePath(lang, "/") }, { label: t(lang, "search.crumb") }]} />
       <SearchBox lang={lang} examples={[]} initialQuery={query} className="mt-4 max-w-135" />
 
-      <h1 className="mt-3 flex flex-wrap items-center gap-x-1.5 text-[28px] leading-tight font-bold desk:text-[42px]">
+      <h1 className="mt-3 flex flex-wrap items-center gap-x-1.5 text-list-title-phone leading-tight font-bold desk:text-list-title">
         {t(lang, "search.title", { q: query })}
         <Glyph name="pookalam" size={50} className="size-11 desk:size-12.5" />
       </h1>

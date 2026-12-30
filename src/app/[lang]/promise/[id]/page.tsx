@@ -9,7 +9,7 @@ import { isLang, localePath } from "@/lib/i18n";
 import { describe, pageMeta } from "@/lib/page-meta";
 import { routes } from "@/lib/routes";
 
-type Params = Promise<{ lang: string; id: string }>;
+type Params = PageProps<"/[lang]/promise/[id]">["params"];
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, id } = await params;
