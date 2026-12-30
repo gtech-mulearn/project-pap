@@ -182,6 +182,28 @@ export function WarningList({ warnings, className }: { warnings?: SaveWarning[];
   );
 }
 
+/** What else a write does, from its preview answer (admin notes N17). */
+export type Effect = { code: string; message: string; links?: { id: string; label: string }[] };
+
+/** The preview's `effects`: what else the change does, in the server's words. */
+export function EffectList({ effects }: { effects: Effect[] }) {
+  if (!effects.length) return null;
+  return (
+    <ul aria-label="What else happens" className="mt-2 list-disc pl-5">
+      {effects.map((e) => (
+        <li key={e.code}>
+          {e.message}
+          {e.links?.map((l) => (
+            <Link key={l.id} className="ml-2 underline" href={`/admin/record?id=${encodeURIComponent(l.id)}`} target="_blank" rel="noreferrer">
+              {l.label}
+            </Link>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** "a, b, c, d, e and 120 more": a long list of IDs stays readable. */
 export const shortList = (items: string[], shown = 5) => items.slice(0, shown).join(", ") + (items.length > shown ? ` and ${items.length - shown} more` : "");
 

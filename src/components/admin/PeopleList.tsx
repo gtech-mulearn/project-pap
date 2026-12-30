@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { CheckIcon, CircleCheckIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react";
+import { CheckIcon, CircleCheckIcon, MergeIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { canEdit, canVerify, formText, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { splitLabel } from "./catalogue";
+import { ConfirmWrite } from "./ConfirmWrite";
 import { DataTable, WIDE, WIDEST, rowClick } from "./DataTable";
 import { ROW_CHOICES, setRows, useMenuState } from "./menuState";
 import { Picker } from "./Picker";
@@ -90,7 +91,7 @@ const href = ({ q, view, sort, page }: PeopleSearch, id?: string) => {
   const p = new URLSearchParams({ ...(q && { q }), ...(view && { view }), ...(sort && { sort }), ...(page > 1 && { page: String(page) }), ...(id && { id }) });
   return `/admin/people${p.size ? `?${p}` : ""}`;
 };
-const personHref = (id: string) => `/admin/people?id=${encodeURIComponent(id)}`;
+export const personHref = (id: string) => `/admin/people?id=${encodeURIComponent(id)}`;
 export const viewFilters = ({ q, view, sort, page }: PeopleSearch): PeopleFilters => ({
   q,
   page,
@@ -313,8 +314,9 @@ function Count({ n }: { n: number | undefined }) {
 }
 
 /** One person (GET /staff/v1/people/{id}): sections, affidavits, official IDs, merges and the values still showing ?. */
-const usePerson = (id: string) =>
+export const usePerson = (id: string) =>
   useQuery({
+    enabled: !!id,
     queryKey: ["staff", "people", "one", id],
     queryFn: () => staff<Detail>(`people/${encodeURIComponent(id)}`),
   });
@@ -357,7 +359,7 @@ export function PersonBars({ id }: { id: string }) {
   );
 }
 
-function RecordRows({ rows }: { rows: Row[] }) {
+export function RecordRows({ rows }: { rows: Row[] }) {
   return (
     <ul className="divide-y divide-line">
       {rows.map((r) => (
@@ -424,6 +426,46 @@ function WaitingCard({ d }: { d: Detail }) {
   );
 }
 
+/** One entry of GET /merges?person= (§34), newest first; a reversal names the merge it `reverses`. */
+type MergeEntry = { id: string; action: string; from: string; into: string; reverses: string | null };
+
+/** Undo one merge: its ID comes from the kept person's merge history, and nothing shows when it is not there. */
+function UndoMerge({ from, into }: { from: Ref; into: Ref }) {
+  const [open, setOpen] = useState(false);
+  const history = useQuery({
+    queryKey: ["staff", "merges", into.id],
+    queryFn: () => staff<{ merges: MergeEntry[] }>(`merges?${new URLSearchParams({ person: into.id })}`).then((r) => r.merges),
+  });
+  if (history.error) return <ErrorNote error={history.error} onRetry={history.refetch} />;
+  const merge = history.data?.find((e) => e.action === "merge" && e.from === from.id && !history.data.some((r) => r.reverses === e.id));
+  if (!merge) return null;
+  const [name, kept] = [from.label || from.id, into.label || into.id];
+  return (
+    <>
+      {" · "}
+      <button type="button" aria-label={`Undo the merge of ${name}`} className="cursor-pointer underline underline-offset-4" onClick={() => setOpen(true)}>
+        Undo
+      </button>
+      {open && (
+        <ConfirmWrite
+          title={`Undo the merge of ${name}?`}
+          description="The two people show separately again, each with their own records."
+          path={`merges/${encodeURIComponent(merge.id)}/reverse`}
+          body={{}}
+          label="Undo the merge"
+          effect={
+            <>
+              <strong>{name}</strong> and <strong>{kept}</strong> will be two people again.
+            </>
+          }
+          saved="Merge undone. They are two people again."
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
 function PersonDetail({ id, back }: { id: string; back: string }) {
   const me = useMe();
   const q = usePerson(id);
@@ -459,12 +501,22 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
               </p>
             </div>
           </div>
-          <Button asChild>
-            <Link href={canEdit(me) && !p.withdrawn ? `${recordHref(p.id)}&edit=1` : recordHref(p.id)}>
-              <PencilIcon aria-hidden className="size-4" />
-              {canEdit(me) && !p.withdrawn ? "Edit record" : "Open record"}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit(me) && !p.withdrawn && !into && (
+              <Button asChild variant="outline">
+                <Link href={`/admin/merges?keep=${encodeURIComponent(p.id)}`}>
+                  <MergeIcon aria-hidden className="size-4" />
+                  Merge a duplicate
+                </Link>
+              </Button>
+            )}
+            <Button asChild>
+              <Link href={canEdit(me) && !p.withdrawn ? `${recordHref(p.id)}&edit=1` : recordHref(p.id)}>
+                <PencilIcon aria-hidden className="size-4" />
+                {canEdit(me) && !p.withdrawn ? "Edit record" : "Open record"}
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
       {d.redirected_from && <p className="notice-warn p-3 text-note">The person you opened was merged into this one.</p>}
@@ -528,6 +580,7 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
                       {m.label || m.id}
                     </Link>{" "}
                     was merged into this person
+                    {canEdit(me) && <UndoMerge from={m} into={p} />}
                   </li>
                 ))}
               </ul>
