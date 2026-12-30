@@ -1,4 +1,4 @@
-import type { Localized } from "@/lib/i18n";
+import { mapLocalized, type Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { partyFromApi, partyText } from "@/data/parties";
 import type { AssemblyConstituency, LocalBodyPlace, LokSabhaPlace, Place, Ward } from "@/data/places";
@@ -383,6 +383,7 @@ export async function loadWard(slug: string): Promise<Ward | null> {
   const member = byLevel(reps, "ward_member", ward.id)[0];
   const name = detail.name ? localizeFact(detail.name) : liveCopy.ward(ward.number);
   const lbName = localizeFact(localBody.name);
+  const number = liveCopy.ward(ward.number);
   const seats = detail.assembly_seats;
   const seat = seats.length === 1 ? index.byId.get(seats[0].id) : undefined;
 
@@ -400,6 +401,7 @@ export async function loadWard(slug: string): Promise<Ward | null> {
   return {
     slug,
     name,
+    pageTitle: mapLocalized((lang) => `${detail.name ? `${name[lang]} (${number[lang]})` : number[lang]}, ${lbName[lang]}`),
     nameAwaiting: awaitsCheck(detail.name),
     header: { eyebrow: liveCopy.placeTypes.ward, summary: joinParts(summary) },
     chain,

@@ -36,9 +36,13 @@ const aluva = {
 
 const listWorks = vi.hoisted(() => vi.fn());
 const getFunds = vi.hoisted(() => vi.fn(async (): Promise<unknown> => ({ positions: [] })));
+const WARD = `${KOCHI}/delimitation:2025/ward:1`;
+const ward = { id: WARD, name: null, assembly_seats: [], coverage: [], representatives: [] } as unknown as PlaceDetail;
+
 vi.mock("../services", () => ({
   findPlaceBySlug: async (slug: string) => (slug === "aluva" ? { id: ALUVA, type: "assembly_constituency" } : { id: KOCHI, type: "local_body" }),
-  getPlace: async (id: string) => (id === ALUVA ? aluva : detail),
+  getPlace: async (id: string) => (id === WARD ? ward : (id === ALUVA ? aluva : detail)),
+  findWardBySlug: async () => ({ localBody: detail, ward: { id: WARD, number: 1 } }),
   listChildPlaces: async () => [],
   listWorks,
   getWards: async () => [],
@@ -49,7 +53,7 @@ vi.mock("../services", () => ({
   sharedPersonSlugs: async () => new Set(),
 }));
 
-const { loadPlace } = await import("./places");
+const { loadPlace, loadWard } = await import("./places");
 
 describe("loadPlace: local body spanning several assembly seats (#68)", () => {
   it("puts the MP and every MLA in the chain, then the body's head slot", async () => {
@@ -127,5 +131,16 @@ describe("loadPlace: the works in an assembly seat (#47)", () => {
     expect(await card()).toMatchObject(neutral);
     listWorks.mockRejectedValueOnce(new Error("The data service could not be reached."));
     expect(await card()).toMatchObject(neutral);
+  });
+});
+
+describe("loadWard: the browser title (#62)", () => {
+  it("names the local body, with the ward's number, whether or not the ward has a name", async () => {
+    expect((await loadWard("kochi-corporation-ward-1"))?.pageTitle.en).toBe("Ward 1, Kochi Corporation");
+    ward.name = { value: { en: "FORT KOCHI", ml: "ഫോർട്ട് കൊച്ചി" } } as unknown as PlaceDetail["name"];
+    expect((await loadWard("kochi-corporation-ward-1"))?.pageTitle).toEqual({
+      en: "FORT KOCHI (Ward 1), Kochi Corporation",
+      ml: "ഫോർട്ട് കൊച്ചി (വാർഡ് 1), Kochi Corporation",
+    });
   });
 });
