@@ -1,3 +1,4 @@
+import type { ZodType } from "zod";
 import type { Envelope } from "./types";
 import { noteAsOf } from "./as-of";
 
@@ -70,6 +71,25 @@ const isObject = (value: unknown) => typeof value === "object" && value !== null
 
 type Query = Record<string, string | number | undefined | null>;
 
+/** `schema` is what `data` should look like; `list`: a paged answer, useless without its list and `meta`. */
+type Options = { revalidate?: number; schema?: ZodType; list?: boolean };
+
+const reported = new Set<string>();
+
+/**
+ * Logs, once per field, where an answer differs from the documented record. Only logged: the live API sends nulls its
+ * docs do not mention, on fields a page may not even show, so an error page here would hide good records.
+ */
+function reportShape(path: string, data: unknown, schema: ZodType) {
+  for (const issue of schema.safeParse(data).error?.issues ?? []) {
+    const field = issue.path.map((key) => (typeof key === "number" ? "#" : String(key))).join(".");
+    const key = `/${path.split("/")[1]} ${field}: ${issue.message}`;
+    if (reported.has(key)) continue;
+    reported.add(key);
+    console.error(`API answer differs from lib/api/types.ts: ${key} (first seen at ${path})`);
+  }
+}
+
 /**
  * Builds the request URL. Place IDs contain "/" and ":" and go into the path as they are (docs §4); query values are
  * percent-encoded. `path` starts with "/".
@@ -85,7 +105,7 @@ function buildUrl(path: string, query?: Query) {
 export async function apiGetEnvelope<T>(
   path: string,
   query?: Query,
-  revalidate = REVALIDATE_SECONDS,
+  options: Options = {},
 ): Promise<Envelope<T> & { data: T }> {
   const url = buildUrl(path, query);
   let res: Response | undefined;
@@ -94,7 +114,7 @@ export async function apiGetEnvelope<T>(
       res = await fetch(url, {
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(TIMEOUT_MS),
-        next: { revalidate },
+        next: { revalidate: options.revalidate ?? REVALIDATE_SECONDS },
       });
     } catch (err) {
       // With a saved answer, serve it now rather than wait up to 10 s more for a second try.
@@ -139,6 +159,11 @@ export async function apiGetEnvelope<T>(
       body.error?.details,
     );
   }
+  // Before the answer is kept as the last good one.
+  if (options.list && !(isObject(body.meta) && Array.isArray(body.data))) {
+    throw new ApiError(res.status, "invalid_response", "The data service answered without the documented list.", path);
+  }
+  if (options.schema) reportShape(path, body.data, options.schema);
   lastGood.delete(url); // re-insert at the end: the Map's order is the eviction order
   lastGood.set(url, { body, at: Date.now() });
   if (lastGood.size > LAST_GOOD_MAX) lastGood.delete(lastGood.keys().next().value as string);
@@ -147,14 +172,14 @@ export async function apiGetEnvelope<T>(
 }
 
 /** GET one endpoint and return its `data`. */
-export async function apiGet<T>(path: string, query?: Query, revalidate?: number): Promise<T> {
-  return (await apiGetEnvelope<T>(path, query, revalidate)).data;
+export async function apiGet<T>(path: string, query?: Query, options?: Options): Promise<T> {
+  return (await apiGetEnvelope<T>(path, query, options)).data;
 }
 
 /** Like apiGet, but a 404 is `null` (the record does not exist) instead of an error. */
-export async function apiGetOrNull<T>(path: string, query?: Query, revalidate?: number): Promise<T | null> {
+export async function apiGetOrNull<T>(path: string, query?: Query, options?: Options): Promise<T | null> {
   try {
-    return await apiGet<T>(path, query, revalidate);
+    return await apiGet<T>(path, query, options);
   } catch (err) {
     if (err instanceof ApiError && err.isNotFound) return null;
     throw err;
@@ -165,16 +190,13 @@ export async function apiGetOrNull<T>(path: string, query?: Query, revalidate?: 
  * Every row of a paged list (limit 100 per page, the API maximum): the first page gives `meta.total`, then the other
  * pages are read in parallel (one after another, the 800 ward members took eight round trips).
  */
-export async function apiGetAll<T>(path: string, query?: Query): Promise<T[]> {
+export async function apiGetAll<T>(path: string, query?: Query, schema?: ZodType): Promise<T[]> {
   const limit = 100;
-  const first = await apiGetEnvelope<T[]>(path, { ...query, limit, offset: 0 });
-  // Checked here and not for every answer: only a list needs them, and without them it would crash or look complete.
-  if (!isObject(first.meta) || !Array.isArray(first.data)) {
-    throw new ApiError(first.status, "invalid_response", "The data service answered without the documented list.", path);
-  }
+  const page = (offset: number) => apiGetEnvelope<T[]>(path, { ...query, limit, offset }, { schema, list: true });
+  const first = await page(0);
   const total = first.meta.total ?? first.data.length;
   if (first.data.length === 0 || first.data.length >= total) return first.data;
   const offsets = Array.from({ length: Math.ceil(total / limit) - 1 }, (_, i) => (i + 1) * limit);
-  const rest = await Promise.all(offsets.map((offset) => apiGetEnvelope<T[]>(path, { ...query, limit, offset })));
-  return [first, ...rest].flatMap((page) => page.data);
+  const rest = await Promise.all(offsets.map(page));
+  return [first, ...rest].flatMap(({ data }) => data);
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import type { ChainRung, Crumb, GlyphName } from "@/components/sections/places/places.types";
+import type { GlyphName } from "@/components/art";
+import type { ChainRung, Crumb } from "@/components/sections/places/places.types";
 import type {
   FundBar,
   LiveDeclaration,

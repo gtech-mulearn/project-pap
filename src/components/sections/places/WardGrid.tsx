@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { Input, Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./Avatar";
-import { Glyph } from "./Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import type { WardGridProps } from "./places.types";
 
 /**

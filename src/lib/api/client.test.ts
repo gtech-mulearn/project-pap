@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { ApiError, apiBaseUrl, apiGet, apiGetAll } from "./client";
 
 const timeout = () => Object.assign(new Error("timed out"), { name: "TimeoutError" });
@@ -54,6 +55,32 @@ describe("apiGet answers of another shape (#14)", () => {
   it.each([["no meta", { data: [] }], ["data that is not a list", { data: {}, meta: {} }]])("reports a list answer with %s", async (_, body) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(answer(200, body)));
     await expect(apiGetAll("/places/odd-list")).rejects.toMatchObject({ name: "ApiError", code: "invalid_response" });
+  });
+
+  it("reports a bad later page, not only the first", async () => {
+    const pages = [answer(200, { data: Array(100).fill({}), meta: { total: 150 } }), answer(200, { data: {}, meta: {} })];
+    vi.stubGlobal("fetch", vi.fn(async () => pages.shift()));
+    await expect(apiGetAll("/places/odd-second-page")).rejects.toMatchObject({ code: "invalid_response" });
+  });
+
+  it("does not keep a bad list as the last good answer", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(answer(200, { data: [{ id: "x" }], meta: {} })));
+    await apiGetAll("/places/kept");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(answer(200, { data: {}, meta: {} })));
+    await expect(apiGetAll("/places/kept")).rejects.toMatchObject({ code: "invalid_response" });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(timeout()));
+    expect(await apiGetAll("/places/kept")).toEqual([{ id: "x" }]);
+  });
+
+  it("logs a field of another type once, and still gives the answer", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn(async () => answer(200, { data: [{ id: 1 }, { id: 2 }], meta: {} })));
+    const schema = z.array(z.object({ id: z.string() }));
+    expect(await apiGet("/odd/field", undefined, { schema })).toEqual([{ id: 1 }, { id: 2 }]);
+    await apiGet("/odd/field", undefined, { schema });
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toContain("/odd #.id");
+    log.mockRestore();
   });
 });
 

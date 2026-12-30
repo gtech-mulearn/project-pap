@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Glyph } from "@/components/sections/places/Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import type { RecordStatus } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -39,7 +39,7 @@ export function ManifestoPromises({ lang, title, total, counts, rows, hrefs }: M
                 onClick={() => toggle(c.status)}
                 style={{ flexGrow: c.count }}
                 className={cn(
-                  "min-w-9 basis-0 text-[18px] font-bold hover:brightness-95",
+                  "min-w-9 basis-0 text-segment font-bold hover:brightness-95",
                   fills[c.status],
                   i > 0 && "border-l-2 border-border",
                   filter && filter !== c.status && "opacity-40",

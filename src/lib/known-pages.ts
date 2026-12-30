@@ -1,5 +1,5 @@
 import { ApiError, apiGet, apiGetOrNull } from "@/lib/api/client";
-import { findWard, isApiPersonId, LOK_SABHA_SUFFIX, parseWardSlug, wardSlug } from "@/lib/api/slugs";
+import { apiPlaceSlug, findWard, isApiPersonId, parseWardSlug, placeForSlug, wardSlug } from "@/lib/api/slugs";
 import type { Level, PartyListItem, PersonDetail, PlaceListItem, PromiseRecordApi, WardRow } from "@/lib/api/types";
 import { officeOf } from "@/lib/person/office";
 import { routes, type Office, type PersonTabPath } from "@/lib/routes";
@@ -143,11 +143,7 @@ export function isKnownContest(id: string): Promise<boolean | null> {
 
 /** The place a /place/[slug] or ward address names, as services findPlaceBySlug reads it: GET /places?slug=. */
 async function findPlace(slug: string): Promise<PlaceListItem | undefined> {
-  const lokSabha = slug.endsWith(LOK_SABHA_SUFFIX);
-  const places = await apiGet<PlaceListItem[]>("/places", { slug: lokSabha ? slug.slice(0, -LOK_SABHA_SUFFIX.length) : slug });
-  return lokSabha
-    ? places.find((p) => p.type === "lok_sabha_constituency")
-    : (places.find((p) => p.type === "assembly_constituency") ?? places.find((p) => p.type === "local_body"));
+  return placeForSlug(slug, await apiGet<PlaceListItem[]>("/places", { slug: apiPlaceSlug(slug) }));
 }
 
 export function isKnownPlace(slug: string): Promise<boolean | null> {

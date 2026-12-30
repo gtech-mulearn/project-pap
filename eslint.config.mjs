@@ -20,11 +20,11 @@ const layer = (files, group, message, allowTypeImports = false) => ({
 const CLASS_RULES = [
   ["-\\[#[0-9a-fA-F]{3,8}\\]", "No hex colours in class names: use a colour token of globals.css."],
   [
-    "(^|[\\s:])(text|bg|border|ring|fill|stroke|outline|from|via|to)-((white|black)(?!\\x2F)|(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|cream|zari)-[0-9]+)(?![\\w-])",
+    "(^|[\\s:])(text|bg|border(-[trblxyse])?|ring|fill|stroke|outline|from|via|to)-((white|black)(?!\\x2F)|(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|cream|zari)-[0-9]+)(?![\\w-])",
     "No palette colours in class names: use a semantic token of globals.css (a see-through white or black, as in black/15, is fine).",
   ],
   [
-    "(^|[\\s:])-?((min-|max-)?[wh]|size|[mp][xytrbl]?|gap(-[xy])?|top|right|bottom|left|inset|rounded|leading)-\\[-?[0-9.]+px\\]",
+    "(^|[\\s:])-?((min-|max-)?[wh]|size|[mp][xytrbl]?|gap(-[xy])?|top|right|bottom|left|inset|rounded|leading|text)-\\[-?[0-9.]+px\\]",
     "No pixel values in class names: use the spacing scale (1 = 4px) or a token of globals.css.",
   ],
 ].flatMap(([regex, message]) => [
@@ -42,15 +42,16 @@ const eslintConfig = [
       "no-restricted-syntax": [
         "error",
         ...CLASS_RULES,
-        { selector: "JSXAttribute[name.name='className'] > JSXExpressionContainer > TemplateLiteral", message: "Join class names with cn()." },
+        { selector: "JSXAttribute[name.name='className'] > JSXExpressionContainer TemplateLiteral[expressions.length>0]", message: "Join class names with cn()." },
       ],
     },
   },
-  layer(["src/lib/**", "src/data/**"], ["@/components", "@/components/**", "@/app/**"], "lib and data are below components and app."),
-  layer(["src/components/**"], ["@/app/**"], "components are below app."),
+  layer(["src/lib/**", "src/data/**"], ["@/components", "@/components/**", "@/hooks", "@/hooks/**", "@/app/**", "**/../components/**", "**/../app/**"], "lib and data are below components, hooks and app."),
+  layer(["src/hooks/**", "src/stores/**"], ["@/components", "@/components/**", "@/app/**", "**/../components/**", "**/../app/**"], "Hooks and stores are below components and app."),
+  layer(["src/components/{sections,admin}/**"], ["@/app/**", "**/../app/**"], "components are below app."),
   layer(
-    ["src/components/{art,badges,cards,effects,icons,navigation,people,rows}/**"],
-    ["@/app/**", "@/components/sections/**", "@/components/admin/**"],
+    ["src/components/!(sections|admin|ui)/**"],
+    ["@/app/**", "@/components/sections/**", "@/components/admin/**", "**/../app/**", "**/../sections/**", "**/../admin/**"],
     "Shared components are below sections and admin.",
   ),
   layer(

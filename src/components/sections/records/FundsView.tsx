@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PlaceSection } from "@/components/sections/places/PlaceSection";
+import { PlaceSection } from "@/components/cards/PlaceSection";
 import { RipeningCard } from "@/components/sections/places/RipeningCard";
 import { pilotLink, placeTrail } from "@/components/sections/places/trail";
 import { liveCopy } from "@/data/live-copy";

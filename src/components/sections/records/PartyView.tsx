@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PersonRow } from "@/components/sections/places/PersonRow";
-import { PlaceSection } from "@/components/sections/places/PlaceSection";
+import { PlaceSection } from "@/components/cards/PlaceSection";
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import { formatDate } from "@/lib/dates";
 import { localePath, t, type Lang } from "@/lib/i18n";

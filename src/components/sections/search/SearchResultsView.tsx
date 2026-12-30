@@ -5,7 +5,7 @@ import { useState } from "react";
 import { PageCrumbs } from "@/components/navigation";
 import { SearchBox } from "@/components/search";
 import { LinkRow, PersonRow, PlaceFootnote } from "@/components/sections/places";
-import { Glyph } from "@/components/sections/places/Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui";
 import { searchCopy, type SearchCounts, type SearchRecord } from "@/data/search";
 import { localePath, t, type Lang } from "@/lib/i18n";

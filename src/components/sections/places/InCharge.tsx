@@ -4,7 +4,7 @@ import { v6Href } from "@/lib/district";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./Avatar";
-import { Glyph } from "./Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import type { InChargeProps } from "./places.types";
 
 /**
@@ -28,7 +28,7 @@ export function InCharge({ lang, rungs, className }: InChargeProps) {
               <Avatar text={rung.avatar} photo={rung.photo} />
               <span className="min-w-0">
                 <span className="block text-caption font-bold whitespace-nowrap text-emphasis uppercase">{rung.label[lang]}</span>
-                <span className="block text-[15px] leading-tight font-bold whitespace-nowrap">{rung.name[lang]}</span>
+                <span className="block text-compact leading-tight font-bold whitespace-nowrap">{rung.name[lang]}</span>
               </span>
             </>
           );
