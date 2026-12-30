@@ -1,5 +1,6 @@
+import { cache } from "react";
 import type { Localized } from "@/lib/i18n";
-import { routes } from "@/lib/routes";
+import { routes, withQuery } from "@/lib/routes";
 import type { LocalBodyPlace } from "@/data/places";
 import type { SourceRecord } from "@/data/records";
 import type { WorkRating } from "@/lib/reader";
@@ -156,7 +157,7 @@ export async function loadManifesto(personId: string, year?: string): Promise<Li
       years.length > 1
         ? years.map((m) => ({
             label: { en: String(m.election!.year), ml: String(m.election!.year) },
-            href: `${routes.manifesto(personId)}?year=${m.election!.year}`,
+            href: withQuery(routes.manifesto(personId), { year: String(m.election!.year) }),
             current: m === chosen,
           }))
         : undefined,
@@ -185,21 +186,21 @@ export type LivePromise = {
 };
 
 /** 18 Promise. A promise outside the person's manifestos under their URL is a 404, never shown as theirs. */
-export async function loadPromise(personId: string, promiseId: string): Promise<LivePromise | null> {
+export const loadPromise = cache(async (personId: string, promiseId: string): Promise<LivePromise | null> => {
   const [person, promise] = await Promise.all([loadPerson(personId), getPromise(promiseId)]);
   if (!person || !promise) return null;
   const manifesto = (await personManifestos(person)).find((m) => m.id === promise.manifesto_id);
   if (!manifesto) return null;
   return { ...(await promiseEntry(promise)), person, front: manifesto.front ? localize(manifesto.front) : undefined };
-}
+});
 
 /** 18 Promise at its own address, whoever made it: a party's or front's promise belongs to no one person (#136). */
-export async function loadPromiseById(promiseId: string): Promise<LivePromise | null> {
+export const loadPromiseById = cache(async (promiseId: string): Promise<LivePromise | null> => {
   const promise = await getPromise(promiseId);
   if (!promise) return null;
   const [entry, issuer] = await Promise.all([promiseEntry(promise), promiseIssuer(promise.issuer)]);
   return { ...entry, issuer };
-}
+});
 
 /** The issuer's name, linked to their page when it can be found. */
 async function promiseIssuer(issuer: PromiseApi["issuer"]): Promise<LivePromise["issuer"]> {
@@ -329,7 +330,7 @@ export function amountSource(trail: WorkDetail["paper_trail"], types: string[], 
   return trail?.findLast((e) => types.includes(e.type) && e.amount_paise?.value === paise)?.amount_paise?.source ?? undefined;
 }
 
-export async function loadProject(workId: string): Promise<LiveProject | null> {
+export const loadProject = cache(async (workId: string): Promise<LiveProject | null> => {
   const work = await getWork(workId);
   if (!work) return null;
   const cards = sourcesFromCards(work.sources ?? []);
@@ -378,7 +379,7 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
     location: work.location_description ? localizeFact(work.location_description) : undefined,
     locationAwaiting: awaitsCheck(work.location_description),
   };
-}
+});
 
 /** A place's chain for another page: its "#wards" and "#local-bodies" links name sections of the place's own page (#179). */
 function chainOffPage(chain: ChainEntry[], slug: string): ChainEntry[] {

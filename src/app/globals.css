@@ -339,6 +339,7 @@
   --shadow-hard-xs: 2px 3px 0 0 var(--foreground);
   --shadow-hard-m: 4px 5px 0 0 var(--foreground);
   --shadow-hard-l: 6px 7px 0 0 var(--foreground);
+  --drop-shadow-lift: 0 5px 6px rgb(0 0 0 / 0.35); /* home map: the opened area, lifted off the map */
   --shadow-ola-leaf: 0 2px 0 rgb(90 60 25 / 0.35); /* tokens.json shadow ola-leaf */
   --shadow-badge-inset: inset 0 2px 3px rgb(0 0 0 / 0.6);
   /* Glance card hover and keyboard focus: the dark edge shadow, drawn in the ring colour. */
@@ -354,6 +355,7 @@
   --radius-xl: 28px;
   --radius-panel: 22px;
   --radius-tile: 20px;
+  --radius-row: 18px; /* a person or office row on the place and record pages */
   --radius-art: 14px; /* Foundations radius/art: the person page sky */
   --radius-bar: 3px; /* tokens.json radius/bar: status legend swatches */
 
@@ -462,6 +464,19 @@
   --text-menu-title: 17px;
   --text-menu-title--line-height: 1.2;
   --text-menu-title--font-weight: 700;
+  /* Titles of the list pages (browse, changes, results, search); size only, the line height is set beside it */
+  --text-list-title: 42px;
+  --text-list-title-phone: 28px;
+  /* More sizes without a line height of their own: it is set beside them or inherited */
+  --text-not-found-title: 40px;
+  --text-record-title-phone: 24px;
+  --text-stat-phone: 28px;
+  --text-stat-card: 30px;
+  --text-segment: 18px; /* the counts in the manifesto's status bar */
+  --text-compact: 15px; /* a name on a ladder rung, a section's "more" link */
+  --text-person-role: 13.33px;
+  --text-mono: 13px; /* record IDs and code */
+  --text-tag: 11px;
   /* Place pages (05-12) */
   --text-place-title: 96px;
   --text-place-title--line-height: 1.05;

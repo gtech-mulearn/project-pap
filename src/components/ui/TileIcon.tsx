@@ -1,6 +1,8 @@
 import Image from "next/image";
+import type { TileIconName } from "@/data/icons.types";
+import { cn } from "@/lib/utils";
 
-const icons = {
+const icons: Record<TileIconName, string> = {
   landmark: "/assets/icons/landmark.svg",
   pin: "/assets/icons/pin.svg",
   building: "/assets/icons/building.svg",
@@ -12,9 +14,7 @@ const icons = {
   clock: "/assets/icons/clock.svg",
   scale: "/assets/icons/scale.svg",
   doc: "/assets/icons/doc.svg",
-} as const;
-
-export type TileIconName = keyof typeof icons;
+};
 
 type TileIconProps = {
   icon: TileIconName;
@@ -23,11 +23,11 @@ type TileIconProps = {
   className?: string;
 };
 
-/** Figma component "Tile icon" (35:17): icon on a cream tile. */
-export function TileIcon({ icon, size, className = "" }: TileIconProps) {
+/** Figma component "Tile icon" (35:17): icon on a tile; the caller gives the tile its colour. */
+export function TileIcon({ icon, size, className }: TileIconProps) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-sm bg-page ${className}`}
+      className={cn("flex shrink-0 items-center justify-center rounded-sm", className)}
       style={{ width: size, height: size }}
       aria-hidden
     >

@@ -213,6 +213,45 @@ test.describe("person pages (#46)", () => {
   });
 });
 
+test.describe("who represents a Kochi ward (#130)", () => {
+  const TWO_SEATS = /This ward lies in two Assembly seats|രണ്ട് നിയമസഭാ മണ്ഡലങ്ങളിലായി/;
+  test.use({ serviceWorkers: "block" }); // a request made through one would not reach page.route()
+  for (const [prefix, number, name, since] of [
+    ["", "Ward 33", "PALARIVATTAM", "Since 21 Dec 2025"],
+    ["/ml", "വാർഡ് 33", "പാലാരിവട്ടം", "21 ഡിസം 2025 മുതൽ"],
+  ]) {
+    test(`${prefix}/ward/…-ward-33 names one ward member, one MLA and one MP, each with a start date and source`, async ({ page }) => {
+      // Not the pages behind the links: the mock API has no records for most of them.
+      await page.route(/[?&]_rsc=/, (route) => route.abort());
+      const response = await page.goto(`${prefix}/ward/kochi-corporation-2025-ward-33`);
+      expect(response?.status()).toBe(200);
+      const main = page.getByRole("main");
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      await expect(main.getByText(number, { exact: true })).toBeVisible();
+      await expect(main.getByText(since)).toHaveCount(1);
+      const rows = main.getByRole("region", { name }).getByRole("listitem");
+      for (const office of ["councillor", "mla", "mp"]) {
+        const row = rows.filter({ has: page.locator(`a[href^="${prefix}/${office}/"]`) });
+        await expect(row).toHaveCount(1);
+        await expect(row.locator(`a[href^="${prefix}/source/"]`)).toHaveCount(1);
+        await expect(row.getByText(/20\d\d/)).toBeVisible();
+      }
+      await expect(main.getByText(TWO_SEATS)).toHaveCount(0);
+    });
+  }
+
+  for (const [prefix, name] of [["", "STADIUM"], ["/ml", "സ്റ്റേഡിയം"]]) {
+    test(`${prefix}/ward/…-ward-34 lies in two seats: it lists both MLAs and says why`, async ({ page }) => {
+      await page.route(/[?&]_rsc=/, (route) => route.abort());
+      const response = await page.goto(`${prefix}/ward/kochi-corporation-2025-ward-34`);
+      expect(response?.status()).toBe(200);
+      const people = page.getByRole("region", { name });
+      await expect(people.locator(`li a[href^="${prefix}/mla/"]`)).toHaveCount(2);
+      await expect(people.getByText(TWO_SEATS)).toBeVisible();
+    });
+  }
+});
+
 test.describe("language switch (#55)", () => {
   // #55: a prefetch of a 404 stayed open (Next never reads its body), and the toggle's prefetch flipped the cookie.
   test("the 404 page's language switch leaves no request open", async ({ page }) => {

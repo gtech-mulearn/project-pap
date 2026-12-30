@@ -1,6 +1,6 @@
 import type { Localized } from "@/lib/i18n";
 import type { PartyRef } from "@/data/parties";
-import type { TileIconName } from "@/components/ui/TileIcon";
+import type { TileIconName } from "@/data/icons.types";
 
 /** 03 Search results: the rows (filled from the API by lib/api/adapters/search.ts) and the words of the counts. */
 

@@ -8,6 +8,7 @@ import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
 import { FilterTabs, PageHeader, SearchBox } from "./kit";
+import { consoleRoutes } from "@/lib/routes";
 import { canVerify, isoToDmy, recordPath, staff, type RecordDetail } from "@/lib/staff/client";
 import { cn } from "@/lib/utils";
 import { useMe } from "./AdminShell";
@@ -330,7 +331,7 @@ export function UnverifiedQueue({ kind }: { kind: string }) {
                           </td>
                         )}
                         <td>
-                          <Link href={`/admin/record?id=${encodeURIComponent(it.id)}`} className="font-bold break-words underline-offset-4 hover:underline">
+                          <Link href={consoleRoutes.record(it.id)} className="font-bold break-words underline-offset-4 hover:underline">
                             {it.label ?? (loading ? "Loading…" : <LinkedName record={records[i]?.data} fallback={it.id} />)}
                           </Link>
                           {!kind && <span className="block text-row-meta text-muted-foreground">{name(it.kind)}</span>}
@@ -407,7 +408,7 @@ function KindTabs({ kind }: { kind: string }) {
   const offered = counted ?? (overview.error ? (kinds.data ?? []).map((k) => ({ code: k.kind, label: k.label, waiting: null })) : []);
   const tabs = offered.filter((k) => k.waiting !== 0 || k.code === kind).sort((a, b) => (b.waiting ?? 0) - (a.waiting ?? 0));
   const main = mainTabs(tabs, kind);
-  const tab = (code: string, label: string, count: number | null | undefined) => ({ key: code || "all", label, count, current: code === kind, href: code ? `/admin/queue?kind=${encodeURIComponent(code)}` : "/admin/queue" });
+  const tab = (code: string, label: string, count: number | null | undefined) => ({ key: code || "all", label, count, current: code === kind, href: code ? consoleRoutes.queue(code) : "/admin/queue" });
   return (
     <FilterTabs label="Kind of record" wrap={all} tabs={[{ ...tab("", "All", overview.data?.totals.unverified_values), counting: overview.isPending }, ...(all ? tabs : main).map((k) => tab(k.code, splitLabel(k.label).name, k.waiting))]}>
       {main.length < tabs.length && (
@@ -602,7 +603,7 @@ export function VerifyOne({
       <ErrorNote error={verify.error} />
       <div className="flex flex-wrap items-center justify-end gap-3">
         {!onRecord && (
-          <Link href={`/admin/record?id=${encodeURIComponent(item.id)}`} className="mr-auto text-note underline underline-offset-4">
+          <Link href={consoleRoutes.record(item.id)} className="mr-auto text-note underline underline-offset-4">
             Open full record
           </Link>
         )}
@@ -702,7 +703,7 @@ export function VerifyReport({ answer, names }: { answer: VerifyAnswer; names?: 
           <ul className="max-h-64 list-disc overflow-y-auto pl-5">
             {answer.skipped.map((s) => (
               <li key={s.id}>
-                <Link href={`/admin/record?id=${encodeURIComponent(s.id)}`} className="underline">
+                <Link href={consoleRoutes.record(s.id)} className="underline">
                   {names?.get(s.id) ?? s.id}
                 </Link>
                 : {s.message}

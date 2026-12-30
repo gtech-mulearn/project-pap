@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { personProjectsQuery } from "@/lib/person";
+import { personProjectsQuery } from "@/lib/person/queries";
 
 /**
  * A person's own works. A failed load goes to the error page (#103), unless `throwOnError: false` (a page that only

@@ -1,6 +1,6 @@
 import { BounceLetters } from "@/components/effects";
 import { VerifyMark } from "@/components/ui/VerifyMark";
-import { Glyph } from "./Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import type { PlaceTitleProps } from "./places.types";
 
 /** Figma 06-12 heading: the kind of place in gold capitals, the name (letters hop under the cursor), then a summary. */

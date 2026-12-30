@@ -5,6 +5,7 @@ import { ArrowLeftRightIcon, MergeIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { consoleRoutes } from "@/lib/routes";
 import { canEdit, formText, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
 import { Button } from "./Button";
@@ -12,7 +13,7 @@ import { splitLabel } from "./catalogue";
 import { ConfirmWrite } from "./ConfirmWrite";
 import { PageHeader, Panel } from "./kit";
 import { Badge, Empty, ErrorNote, Labelled, Loading, choiceClass, searchRecords } from "./parts";
-import { RecordRows, personHref, usePerson } from "./PeopleList";
+import { RecordRows, usePerson } from "./PeopleList";
 import { SearchSelect } from "./SearchSelect";
 import { TableLoading } from "./Skeleton";
 
@@ -97,7 +98,7 @@ function PickTwo() {
           label="Merge"
           effect={<MergeEffect from={name(from)} into={name(keep)} />}
           saved="Merged. The duplicate now opens the person you kept."
-          onSaved={() => router.push(personHref(keep.id))}
+          onSaved={() => router.push(consoleRoutes.person(keep.id))}
           onClose={() => setOpen(false)}
         />
       )}
@@ -122,7 +123,7 @@ function PersonCard({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-3 rounded-sm border border-border p-3">
       <div>
-        <Link href={personHref(p.id)} target="_blank" rel="noreferrer" className="text-row-title font-bold break-words underline underline-offset-4">
+        <Link href={consoleRoutes.person(p.id)} target="_blank" rel="noreferrer" className="text-row-title font-bold break-words underline underline-offset-4">
           {p.label || p.id}
           <span className="sr-only"> (opens in a new tab)</span>
         </Link>
@@ -164,7 +165,7 @@ function Cases({ editor }: { editor: boolean }) {
                   {c.people.map((p, i) => (
                     <span key={p.id}>
                       {i > 0 && <span className="mr-2 font-normal text-muted-foreground">and</span>}
-                      <Link href={personHref(p.id)} className="underline-offset-4 hover:underline">
+                      <Link href={consoleRoutes.person(p.id)} className="underline-offset-4 hover:underline">
                         {p.name || p.id}
                       </Link>
                     </span>

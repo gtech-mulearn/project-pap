@@ -1,4 +1,4 @@
-import { Glyph } from "@/components/sections/places/Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import { formatPaise } from "@/lib/api/format";
 import { t } from "@/lib/i18n";
 import type { FundBarsProps } from "./records.types";
@@ -31,7 +31,7 @@ export function FundBars({ lang, bars }: FundBarsProps) {
                 role="img"
                 aria-label={t(lang, "placePage.verify")}
                 title={t(lang, "placePage.verify")}
-                className="flex size-5 items-center justify-center rounded-full border-2 border-border bg-verify text-[11px] font-bold"
+                className="flex size-5 items-center justify-center rounded-full border-2 border-border bg-verify text-tag font-bold"
               >
                 ?
               </span>

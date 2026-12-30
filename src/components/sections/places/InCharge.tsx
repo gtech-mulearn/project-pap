@@ -4,7 +4,7 @@ import { v6Href } from "@/lib/district";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./Avatar";
-import { Glyph } from "./Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import type { InChargeProps } from "./places.types";
 
 /**
@@ -28,12 +28,12 @@ export function InCharge({ lang, rungs, className }: InChargeProps) {
               <Avatar text={rung.avatar} photo={rung.photo} />
               <span className="min-w-0">
                 <span className="block text-caption font-bold whitespace-nowrap text-emphasis uppercase">{rung.label[lang]}</span>
-                <span className="block text-[15px] leading-tight font-bold whitespace-nowrap">{rung.name[lang]}</span>
+                <span className="block text-compact leading-tight font-bold whitespace-nowrap">{rung.name[lang]}</span>
               </span>
             </>
           );
           const rungClass =
-            "flex h-16 shrink-0 items-center gap-2.5 rounded-[18px] border-2 border-border bg-card pr-7 pl-2.5";
+            "flex h-16 shrink-0 items-center gap-2.5 rounded-row border-2 border-border bg-card pr-7 pl-2.5";
           // A section of another page needs a full load: Next looks for it while the loading screen shows, and never scrolls (#179).
           const RungLink = rung.href && /^\/.*#/.test(rung.href) ? "a" : Link;
           return (

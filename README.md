@@ -1,34 +1,31 @@
-# project-pap
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Political Accountability Platform (frontend)
 
-## Getting Started
+Public records about elected representatives in Kerala, in English and Malayalam, with the source of every value. A Next.js site that reads the PAP API, plus a staff console at `/admin`.
 
-First, run the development server:
+## Run it
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Use the Node version in `.nvmrc`, then `npm ci`.
+2. Copy `.env.example` to `.env` and fill in `PAP_API_BASE_URL`. Without it no page has data.
+3. `npm run dev`, then open http://localhost:3000. With Docker instead: [docs/DOCKER.md](docs/DOCKER.md).
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Check it
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | What it does |
+|---|---|
+| `npm run lint` | ESLint, with the layer, import and class-name rules |
+| `npm run knip` | Unused files, exports and packages, and import cycles |
+| `npm run typecheck` | Generates the route types, then TypeScript |
+| `npm test` | Unit and component tests (Vitest) |
+| `npm run test:e2e` | Playwright against a mock API; run `npm run build` first |
+| `npm run verify` | All of the above |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+CI runs the same checks on every pull request.
 
-## Learn More
+## Learn more
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- [docs/architecture.md](docs/architecture.md): folders, which may import which, and the rules for new code
+- [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md): branches, pull requests and the E2E mock API
+- [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md): history of the screens
 
 ## Deploy and roll back
 

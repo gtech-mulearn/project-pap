@@ -9,7 +9,7 @@ export function VerifyMark({ lang }: { lang?: Lang } = {}) {
   const mark = (
     <span
       aria-hidden
-      className="font-latin flex size-[18px] shrink-0 items-center justify-center overflow-hidden rounded-[9px] border-[1.5px] border-dashed border-muted-foreground text-[11px] leading-[20px] font-bold text-muted-foreground"
+      className="font-latin flex size-4.5 shrink-0 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-dashed border-muted-foreground text-tag leading-5 font-bold text-muted-foreground"
     >
       ?
     </span>

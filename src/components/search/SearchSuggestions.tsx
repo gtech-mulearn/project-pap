@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchSuggestions } from "@/hooks";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import type { SearchSuggestionsProps } from "./search.types";
 
 /** The title with the first place it contains the query marked (Figma "Kala"massery). */
@@ -18,7 +19,7 @@ export function Marked({ text, query }: { text: string; query: string }) {
   );
 }
 
-const ROW = "rounded-[14px] border border-line bg-card px-3.75 py-3";
+const ROW = "rounded-art border border-line bg-card px-3.75 py-3";
 
 /**
  * States 01a · Home · search suggestions (Figma 595:19614, phone 595:20516): up to five people and places for what is
@@ -40,7 +41,7 @@ export function SearchSuggestions({ lang, query, id }: SearchSuggestionsProps) {
       <div id={id} className="mt-4.5 max-w-135">
         <p
           role={status === "error" ? "alert" : "status"}
-          className={`${ROW} text-row-meta ${status === "error" ? "text-destructive" : "text-muted-foreground"}`}
+          className={cn(ROW, "text-row-meta", status === "error" ? "text-destructive" : "text-muted-foreground")}
         >
           {message}
         </p>
@@ -54,7 +55,7 @@ export function SearchSuggestions({ lang, query, id }: SearchSuggestionsProps) {
         <li key={s.href}>
           <Link
             href={s.href}
-            className={`flex items-start justify-between gap-4 ${ROW} hover:bg-accent focus-visible:focus-ring`}
+            className={cn("flex items-start justify-between gap-4", ROW, "hover:bg-accent focus-visible:focus-ring")}
           >
             <b className="min-w-0 text-row-title">
               <Marked text={s.title} query={matched} />

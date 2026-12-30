@@ -10,7 +10,7 @@ export function StatCards({ lang, cards, className }: StatCardsProps) {
       {cards.map((card) => (
         <li key={card.id} className="relative flex min-h-21.5 flex-col justify-center gap-0.5 rounded-md border-2 border-border bg-card px-3.5 py-3">
           <span className="pr-7 text-caption font-bold text-emphasis">{card.label}</span>
-          <span className="text-[28px] leading-tight font-bold desk:text-[30px]">{card.value}</span>
+          <span className="text-stat-phone leading-tight font-bold desk:text-stat-card">{card.value}</span>
           {card.source && (
             <Link href={card.source.href} aria-label={card.source.label} className="w-fit text-row-meta underline underline-offset-4">
               {t(lang, "records.source")}

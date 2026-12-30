@@ -1,8 +1,8 @@
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import Link from "next/link";
 import { CorporationIcon } from "@/components/icons";
-import { Glyph } from "@/components/sections/places/Glyph";
-import { PlaceSection } from "@/components/sections/places/PlaceSection";
+import { Glyph } from "@/components/art/Glyph";
+import { PlaceSection } from "@/components/cards/PlaceSection";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui";
 import { v6Href } from "@/lib/district";
 import { localePath, t, type MessageKey } from "@/lib/i18n";

@@ -1,6 +1,6 @@
 import type { Localized } from "@/lib/i18n";
 import type { PartyRef } from "@/data/parties";
-import type { TileIconName } from "@/components/ui/TileIcon";
+import type { TileIconName } from "@/data/icons.types";
 
 /** View data of the place and ward pages (filled from the API by lib/api/adapters/places.ts) and their shared copy. */
 
@@ -26,10 +26,12 @@ type Person = {
   label: Localized;
   name: Localized;
   role: Localized;
+  /** When they took office and the record that says so (ward page, #130); `text` null: no date yet. */
+  start?: { text: Localized | null; awaiting: boolean; source: string | null };
 };
 
 /** `awaiting`: the name awaits a check (the "?" mark). */
-type LocalBody = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string; awaiting?: boolean };
+export type LinkRowData = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string; awaiting?: boolean };
 
 /** Fields shared by the 04 template's screens: assembly constituency and Lok Sabha constituency. */
 type PlaceBase = {
@@ -44,7 +46,7 @@ type PlaceBase = {
   peopleTitle: Localized;
   people: Person[];
   localBodiesTitle: Localized;
-  localBodies: LocalBody[];
+  localBodies: LinkRowData[];
   /** A Lok Sabha seat: opens the MP's Projects tab (missing with no MP). An assembly seat: the list of its works (#47). */
   projects?: { icon: TileIconName; title: Localized; caption: Localized; href: string };
   /** Opens the list of the seat's election results (#115). */
@@ -70,7 +72,7 @@ export type LocalBodyPlace = {
   /** Caption under the person row. */
   peopleNote: Localized;
   /** "Wards" block (05). 06 has none. */
-  wards?: { title: Localized; rows: LocalBody[] };
+  wards?: { title: Localized; rows: LinkRowData[] };
   funds: {
     title: Localized;
     /** Head link (05 "Funds and debt ›", go:19). 06 has none. */
@@ -115,6 +117,8 @@ export type Ward = {
   peopleTitle: Localized;
   /** Body line under the Head. */
   peopleIntro: Localized;
+  /** The ward lies in two Assembly seats and lists both MLAs: the page says why (#130). */
+  twoSeats: boolean;
   /** Ward councillor → MP, in Figma order. */
   people: Person[];
 };

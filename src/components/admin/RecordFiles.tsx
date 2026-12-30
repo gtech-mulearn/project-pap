@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
 import { DateInput } from "./DateInput";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { formText, parseValue, recordPath, staff, type KindSpec } from "@/lib/staff/client";
 import { codeLabel } from "./catalogue";
@@ -67,8 +68,6 @@ const listOf = <T,>(d: unknown, keys: string[]): T[] => {
   const o = d as Record<string, unknown> | null;
   return (keys.map((k) => o?.[k]).find(Array.isArray) as T[] | undefined) ?? [];
 };
-const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
-
 /** The licence in words; an unknown licence is never shown publicly (§33). */
 export function licenceWords(code: string): string {
   if (!code || code === "unknown" || code === "not_recorded") return "Unknown: not shown publicly";
@@ -199,7 +198,7 @@ export function PhotosPanel({ parent, parentKind, images, editing }: { parent: s
               <li key={img.id ?? i} className="flex flex-col overflow-hidden rounded-md border border-border bg-card text-note">
                 <Thumb img={img} alt={description} />
                 <div className="flex flex-1 flex-col gap-1 border-t border-line p-4">
-                  <span className="font-bold">{img.id ? <Link className="underline" href={recordHref(img.id)}>{description}</Link> : description}</span>
+                  <span className="font-bold">{img.id ? <Link className="underline" href={consoleRoutes.record(img.id)}>{description}</Link> : description}</span>
                   <span className="text-row-meta text-muted-foreground">
                     {[role, readable(img.credit) && `Credit: ${readable(img.credit)}`, `Licence: ${licenceWords(licence)}`].filter(Boolean).join(" · ")}
                   </span>
@@ -369,7 +368,7 @@ export function BoundariesPanel({ place, editing }: { place: string; editing: bo
             return (
               <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-note">
                 <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
-                  <Link className="font-bold underline" href={recordHref(b.id)}>
+                  <Link className="font-bold underline" href={consoleRoutes.record(b.id)}>
                     {b.label ?? `Version ${b.version_key ?? b.id}`}
                   </Link>
                   <span className="text-row-meta text-muted-foreground">

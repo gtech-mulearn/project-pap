@@ -7,7 +7,7 @@ import { prefetchPersonOverview } from "./queries";
 export { isLocalOffice, isOffice } from "./office";
 
 /** The route params of a v6 person page: /[lang]/[office]/[slug]/…. */
-export type OfficePageParams = { lang: string; office: string; slug: string };
+type OfficePageParams = { lang: string; office: string; slug: string };
 
 /**
  * The person of an /mla, /mp, /mayor, /chairperson, /president, /councillor or /member/[slug] page, with the query

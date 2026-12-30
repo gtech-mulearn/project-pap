@@ -71,7 +71,7 @@ function Code({ label, children }: { label: string; children: string }) {
   return (
     <div>
       <p className="text-chip font-bold">{label}</p>
-      <code translate="no" className="mt-1 block rounded-sm bg-code px-3 py-2.5 font-mono text-[13px] wrap-anywhere select-all">{children}</code>
+      <code translate="no" className="mt-1 block rounded-sm bg-code px-3 py-2.5 font-mono text-mono wrap-anywhere select-all">{children}</code>
     </div>
   );
 }

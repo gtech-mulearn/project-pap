@@ -9,6 +9,7 @@ import { Button } from "./Button";
 import { FilterTabs, PageHeader, SearchBox } from "./kit";
 import { formatCount, formatPaise } from "@/lib/api/format";
 import { formatDate } from "@/lib/dates";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { canEdit, canImport, canVerify, staff, type FieldSpec } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
@@ -278,10 +279,10 @@ export function RecordFinder({ kind }: { kind: string }) {
   // Filters with no control of their own here, such as one person's records from a link.
   const loose = chips.filter(([key, words]) => key !== "q" && key !== "unverified" && !(key === "withdrawn" && words === "Withdrawn only") && !listFields.some((f) => f.key === key));
   const worked = WORKED_OUT[kind] ?? [];
-  const open = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
+  const open = (id: string) => consoleRoutes.record(id);
   const clear = () => {
     setTicked(new Map());
-    router.push(`/admin?kind=${encodeURIComponent(kind)}`, { scroll: false });
+    router.push(consoleRoutes.list(kind), { scroll: false });
   };
 
   const rows = table.data?.rows ?? [];
@@ -326,7 +327,7 @@ export function RecordFinder({ kind }: { kind: string }) {
           <CsvTransfer kind={kind} filters={filters} canImport={canImport(me)} />
           {canAdd && (
             <Button asChild>
-              <Link href={`/admin/new?kind=${encodeURIComponent(kind)}`}>
+              <Link href={consoleRoutes.create(kind)}>
                 <PlusIcon aria-hidden className="size-4" />
                 Add {label}
               </Link>

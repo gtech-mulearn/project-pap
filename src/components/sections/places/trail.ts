@@ -1,12 +1,10 @@
 import { localePath, t, type Lang, type Localized } from "@/lib/i18n";
-import { v6Href } from "@/lib/district";
+import { PILOT_DISTRICT, v6Href } from "@/lib/district";
 import type { Election } from "@/lib/elections";
 import { TERM_ELECTION, TERMS } from "@/lib/mock-data";
 import type { TermGroup } from "@/lib/mock-data.types";
+import { routes, withQuery } from "@/lib/routes";
 import type { Crumb } from "./places.types";
-
-/** The pilot district: every place the API serves lies in it. */
-export const PILOT_DISTRICT = "ernakulam";
 
 /**
  * Kerala › Ernakulam › …parents › this page.
@@ -47,7 +45,7 @@ export function earlierTerm(election: Election | null): Election | null {
 export function termMenu(lang: Lang, group: TermGroup, slug: string, election: Election | null) {
   const terms = TERMS.filter((term) => term.group === group);
   const chosen = terms.find((term) => !!election && TERM_ELECTION[term.id] === election.key) ?? terms.find((term) => term.current)!;
-  const page = localePath(lang, `/place/${slug}`);
+  const page = localePath(lang, routes.place(slug));
   return {
     chosen: chosen.id,
     pill: {
@@ -58,7 +56,7 @@ export function termMenu(lang: Lang, group: TermGroup, slug: string, election: E
           id: term.id,
           label: t(lang, `term.${term.id}.long`),
           selected: term === chosen,
-          href: term.current ? page : key ? `${page}?election=${key}` : undefined,
+          href: term.current ? page : key ? withQuery(page, { election: key }) : undefined,
         };
       }),
     },

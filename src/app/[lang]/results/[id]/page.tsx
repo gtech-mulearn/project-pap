@@ -9,7 +9,7 @@ import { describe, pageMeta } from "@/lib/page-meta";
 import { loadContest, type Contest } from "@/lib/results";
 import { routes } from "@/lib/routes";
 
-type Params = Promise<{ lang: string; id: string }>;
+type Params = PageProps<"/[lang]/results/[id]">["params"];
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, id } = await params;

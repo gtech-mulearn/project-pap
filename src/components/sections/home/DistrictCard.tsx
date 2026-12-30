@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import type { DistrictCardProps } from "./home.types";
 
 /** Figma V6/District card (map) (583:16852): opens next to the map when a district is tapped. */
-export function DistrictCard({ lang, slug, live, className }: DistrictCardProps) {
+export function DistrictCard({ lang, slug, live, onLookInside, className }: DistrictCardProps) {
   const name = t(lang, `district.${slug}.name`);
 
   return (
@@ -25,7 +25,12 @@ export function DistrictCard({ lang, slug, live, className }: DistrictCardProps)
           {live ? t(lang, "district.ernakulam.summary") : t(lang, "district.later", { name })}
         </p>
         <p className="mt-1 text-row-meta text-muted-foreground">{t(lang, `district.${slug}.landmark`)}</p>
-        <Button asChild size="wide" className="mt-4">
+        {onLookInside && (
+          <Button variant="outline" size="wide" className="mt-4" onClick={onLookInside}>
+            {t(lang, "map.lookInside")}
+          </Button>
+        )}
+        <Button asChild size="wide" className={onLookInside ? "mt-2" : "mt-4"}>
           <Link href={localePath(lang, `/district/${slug}`)}>
             {live ? t(lang, "district.explore", { name }) : t(lang, "district.open")}
           </Link>

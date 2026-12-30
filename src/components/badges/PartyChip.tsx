@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui";
-import { PartyName } from "@/components/ui/PartyName";
+import { PartyName } from "./PartyName";
 import { cn } from "@/lib/utils";
 import type { PartyChipProps } from "./badges.types";
 

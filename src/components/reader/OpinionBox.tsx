@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { PlaceSection } from "@/components/sections/places/PlaceSection";
+import { PlaceSection } from "@/components/cards/PlaceSection";
 import { t, type Lang } from "@/lib/i18n";
 import { ReaderError, errorText, reader, ratingPath, type WorkRating } from "@/lib/reader";
 import { cn } from "@/lib/utils";

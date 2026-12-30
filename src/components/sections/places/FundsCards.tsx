@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Glyph } from "./Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import type { FundsCardsProps } from "./places.types";
 
 /** Figma 07/08 funds cards: one per published figure, each with its "?" mark when it awaits verification. */
@@ -13,7 +13,7 @@ export function FundsCards({ lang, rows, className }: FundsCardsProps) {
             <Glyph name="jackfruit" size={50} className="pointer-events-none absolute -top-10 right-6" />
           )}
           <span className="pr-7 text-row-meta text-muted-foreground">{row.label[lang]}</span>
-          <span className="text-[28px] leading-tight font-bold desk:text-stat">{row.value[lang]}</span>
+          <span className="text-stat-phone leading-tight font-bold desk:text-stat">{row.value[lang]}</span>
           {row.awaitingVerification && (
             <span
               role="img"

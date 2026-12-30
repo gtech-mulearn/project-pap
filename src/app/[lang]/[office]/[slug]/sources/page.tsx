@@ -4,10 +4,10 @@ import { AsOf } from "@/components/layout";
 import { PersonSourcesView } from "@/components/sections/people";
 import { pageAsOf } from "@/lib/api/as-of";
 import { isLang } from "@/lib/i18n";
-import { personSourcesQuery, isOffice, loadOfficePage, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
+import { personSourcesQuery, isOffice, loadOfficePage, prefetchPersonOverview } from "@/lib/person";
 import { personMeta } from "@/lib/person/meta";
 
-type Params = Promise<OfficePageParams>;
+type Params = PageProps<"/[lang]/[office]/[slug]/sources">["params"];
 
 /** ISR, like the overview: built on the first visit, then refreshed at most once a minute. */
 export const revalidate = 60;

@@ -45,7 +45,7 @@ export function OlaTag({ code, className }: { code: string; className?: string }
       )}
     >
       <span aria-hidden="true" className="size-1.75 shrink-0 rounded-full bg-ola-pin" />
-      <code className="truncate font-mono text-[13px] font-bold text-ola-ink">{code}</code>
+      <code className="truncate font-mono text-mono font-bold text-ola-ink">{code}</code>
     </span>
   );
 }

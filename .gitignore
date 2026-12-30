@@ -50,3 +50,6 @@ cloudflare-env.d.ts
 # Playwright
 /test-results/
 /playwright-report/
+
+# the Ernakulam map's source files (#113): the site reads its shapes from the API
+/needed/ernakulam-ls-map/

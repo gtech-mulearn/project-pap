@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { OlaBoard } from "@/components/cards";
-import { Glyph } from "@/components/sections/places/Glyph";
-import type { GlyphName } from "@/components/sections/places/places.types";
+import { Glyph } from "@/components/art/Glyph";
+import type { GlyphName } from "@/components/art";
 import { RecordShell } from "@/components/sections/records/RecordShell";
 import { localePath, t, type Lang, type MessageKey } from "@/lib/i18n";
 import { routes } from "@/lib/routes";

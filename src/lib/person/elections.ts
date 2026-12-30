@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { partyAwaitsCheck, partyFromApi, partyText } from "@/data/parties";
 import { placeName } from "@/lib/api/adapters/common";
 import { awaitsCheck, localize } from "@/lib/api/format";
@@ -32,8 +33,8 @@ export function toPersonElections(
  * The Elections section of a person in office. The person is already read for the page (React `cache`), so this adds
  * one request, GET /contests, and only for someone who won. If it fails, the wins show without their margins.
  */
-export async function loadPersonElections(personId: string): Promise<PersonElection[]> {
+export const loadPersonElections = cache(async (personId: string): Promise<PersonElection[]> => {
   const elections = (await getPerson(personId))?.elections ?? [];
   const contests = elections.some((e) => e.declared_winner === true) ? await listContests().catch(() => []) : [];
   return toPersonElections(elections, contests);
-}
+});

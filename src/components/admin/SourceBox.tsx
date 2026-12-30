@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { Button } from "./Button";
 import { DateInput } from "./DateInput";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { formText, isoToDmy, parseValue, staff, type FieldSpec, type KindSpec, type SourceInput } from "@/lib/staff/client";
 import { optionLabel } from "./FieldInput";
@@ -412,7 +413,7 @@ function SourceCard({ value, onChange }: { value: SourceState; onChange?: () => 
       </div>
       <div className="flex items-center gap-2">
         <Button size="sm" asChild variant="ghost">
-          <Link href={`/admin/record?id=${encodeURIComponent(value.id)}`} target="_blank" rel="noreferrer">
+          <Link href={consoleRoutes.record(value.id)} target="_blank" rel="noreferrer">
             View (new tab)
           </Link>
         </Button>
