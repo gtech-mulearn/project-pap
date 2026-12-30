@@ -300,6 +300,8 @@ export type WorkDetail = Work & {
   sources?: SourceCard[];
   /** API reference §18: the places the work is in (a seat, local body or ward). */
   places?: { id: string; name: LangMap | null; type: string }[];
+  /** True when the official record names no place; null while the work has one or nobody has checked. */
+  place_not_stated?: Fact<boolean> | null;
   /** The implementing office, as written. */
   carried_out_by?: LangMap | null;
   /** Every money event (sanction, release, spend, completion), oldest first. */

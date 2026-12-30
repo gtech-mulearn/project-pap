@@ -20,6 +20,11 @@ export function DeclarationView({ lang, person, declaration }: DeclarationViewPr
   const title = t(lang, "records.declaration.title");
   const notAdded = liveCopy.notAddedYet[lang];
   const d = declaration;
+  // The totals the form states (#100). They stand beside the list and are never worked out from it.
+  const stated = [
+    d?.declaredCaseCount != null && t(lang, "records.declaration.statedPending", { n: d.declaredCaseCount }),
+    d?.declaredConvictionCount != null && t(lang, "records.declaration.statedConvictions", { n: d.declaredConvictionCount }),
+  ].filter(Boolean);
   return (
     <RecordShell
       lang={lang}
@@ -92,6 +97,12 @@ export function DeclarationView({ lang, person, declaration }: DeclarationViewPr
           </PlaceSection>
 
           <PlaceSection tone="panel" title={t(lang, "records.declaration.cases")}>
+            {stated.length > 0 && (
+              <p className="text-row-title">
+                {t(lang, "records.declaration.stated")} {stated.join(" · ")}
+                {d.declaredCountsAwaiting && <> <VerifyMark lang={lang} /></>}
+              </p>
+            )}
             {d.cases.length > 0 ? (
               <ul className="flex flex-col gap-2">
                 {d.cases.map((c, i) => (
@@ -112,8 +123,11 @@ export function DeclarationView({ lang, person, declaration }: DeclarationViewPr
               </ul>
             ) : (
               <p className="text-note text-muted-foreground">
-                {d.declaredCaseCount === 0 ? t(lang, "records.declaration.noCases") : notAdded}
+                {d.declaredCaseCount === 0 ? t(lang, "records.declaration.noCases") : stated.length > 0 ? t(lang, "records.declaration.casesNotListed") : notAdded}
               </p>
+            )}
+            {stated.length > 0 && d.cases.length > 0 && (
+              <p className="text-row-meta text-muted-foreground">{t(lang, "records.declaration.statedNote")}</p>
             )}
             <p className="text-row-meta text-muted-foreground">{t(lang, "records.declaration.casesNote")}</p>
           </PlaceSection>
