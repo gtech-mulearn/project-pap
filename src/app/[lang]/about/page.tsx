@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AboutView } from "@/components/sections/about/AboutView";
-import { pageAlternates } from "@/lib/alternates";
 import { isLang, t } from "@/lib/i18n";
+import { pageMeta } from "@/lib/page-meta";
 
 type Params = Promise<{ lang: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang } = await params;
   if (!isLang(lang)) return {};
-  return { title: `${t(lang, "footer.about")} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, "/about") };
+  return pageMeta({ lang, path: "/about", title: t(lang, "footer.about"), description: t(lang, "about.public_records_about_elected_representatives_made") });
 }
 
 /** Desktop and Phone · 22 About, route /about (English) and /ml/about (Malayalam). */

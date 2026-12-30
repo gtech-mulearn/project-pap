@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { AsOf } from "@/components/layout";
 import { PlaceError } from "@/components/sections/places";
 import { PromiseView } from "@/components/sections/records";
-import { pageAlternates } from "@/lib/alternates";
 import { loadPromiseById, type LivePromise } from "@/lib/api";
 import { pageAsOf } from "@/lib/api/as-of";
-import { isLang, localePath, t } from "@/lib/i18n";
+import { isLang, localePath } from "@/lib/i18n";
+import { describe, pageMeta } from "@/lib/page-meta";
 import { routes } from "@/lib/routes";
 
 type Params = Promise<{ lang: string; id: string }>;
@@ -15,7 +15,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { lang, id } = await params;
   if (!isLang(lang)) return {};
   const entry = await loadPromiseById(decodeURIComponent(id)).catch(() => null);
-  return entry ? { title: `${entry.promise.title[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.promiseById(decodeURIComponent(id))) } : {};
+  return entry
+    ? pageMeta({
+        lang,
+        path: routes.promiseById(decodeURIComponent(id)),
+        title: entry.promise.title[lang],
+        description: describe(entry.promise.title[lang], entry.issuer?.name[lang], entry.promise.statusLabel[lang], entry.source?.[lang]),
+      })
+    : {};
 }
 
 /** 18 Promise at its own address, route /promise/[promise ID], from GET /promises/{id}: a party's, front's or person's. */

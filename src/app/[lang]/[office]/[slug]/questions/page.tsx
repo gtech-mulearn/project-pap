@@ -3,12 +3,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AsOf } from "@/components/layout";
 import { PersonNiyamasabhaView } from "@/components/sections/people";
-import { pageAlternates } from "@/lib/alternates";
 import { pageAsOf } from "@/lib/api/as-of";
-import { pick } from "@/lib/api/format";
-import { isLang, t } from "@/lib/i18n";
+import { isLang } from "@/lib/i18n";
 import { isOffice, loadOfficePage, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
-import { routes } from "@/lib/routes";
+import { personMeta } from "@/lib/person/meta";
 
 type Params = Promise<OfficePageParams>;
 
@@ -20,7 +18,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isLang(lang) || !isOffice(office)) return {};
   const { person } = await prefetchPersonOverview(slug);
   if (!person) return {};
-  return { title: `${t(lang, "mla.niyamasabha_phase_2")} · ${pick(person.name, lang)} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.office(person.level, person.slug, "/questions")) };
+  return personMeta(lang, person, "/questions", "mla.niyamasabha_phase_2");
 }
 
 /** Desktop and Phone · 13f · MLA · Niyamasabha (Figma 595:79970, 595:80460): the Phase 2 notice only, for now. */

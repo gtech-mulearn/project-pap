@@ -5,11 +5,11 @@ import { PlaceError } from "@/components/sections/places";
 import { SourceView } from "@/components/sections/records";
 import { liveCopy } from "@/data/live-copy";
 import { recordCopy } from "@/data/records";
-import { pageAlternates } from "@/lib/alternates";
 import { loadSourceRecord, type LiveSourceRecord } from "@/lib/api";
 import { pageAsOf } from "@/lib/api/as-of";
 import { isSourceHash } from "@/lib/api/slugs";
-import { isLang, localePath, t } from "@/lib/i18n";
+import { isLang, localePath } from "@/lib/i18n";
+import { describe, pageMeta } from "@/lib/page-meta";
 import { routes } from "@/lib/routes";
 
 type Params = Promise<{ lang: string; id: string }>;
@@ -18,7 +18,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { lang, id } = await params;
   if (!isLang(lang) || !isSourceHash(id)) return {};
   const record = await loadSourceRecord(id).catch(() => null);
-  return record ? { title: `${recordCopy.title[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.record(id)) } : {};
+  if (!record) return {};
+  const title = describe(record.title[lang], recordCopy.title[lang]);
+  return pageMeta({ lang, path: routes.record(id), title, description: describe(record.title[lang], record.kind[lang], record.issuer[lang], recordCopy.intro[lang]) });
 }
 
 /**

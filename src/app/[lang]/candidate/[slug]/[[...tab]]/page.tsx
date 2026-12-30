@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { AsOf } from "@/components/layout";
+import { AsOf, JsonLd } from "@/components/layout";
 import { CandidateView } from "@/components/sections/people";
 import { PlaceError } from "@/components/sections/places";
 import { ManifestoView } from "@/components/sections/records";
-import { pageAlternates } from "@/lib/alternates";
+import { siteUrl } from "@/lib/alternates";
 import { loadManifesto, type LiveManifesto } from "@/lib/api";
 import { loadPerson, type LivePerson } from "@/lib/api/adapters/person";
 import { pageAsOf } from "@/lib/api/as-of";
 import { isSharedSlug } from "@/lib/api/services";
 import { isApiPersonId } from "@/lib/api/slugs";
 import { isLang, localePath, t } from "@/lib/i18n";
+import { describe, pageMeta } from "@/lib/page-meta";
 import { isLocalOffice } from "@/lib/person/office";
 import { findOfficeByKey, officeOf } from "@/lib/person/person";
 import { routes, type PersonTabPath } from "@/lib/routes";
@@ -27,10 +28,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { lang, slug, tab = [] } = await params;
   const id = decodeURIComponent(slug);
   if (!isLang(lang) || !isApiPersonId(id)) return {};
-  if (tab.join() === "manifesto") return { alternates: pageAlternates(lang, routes.manifesto(id)) };
-  if (tab.length > 0) return {};
+  if (tab.length > 0 && tab.join() !== "manifesto") return {};
   const person = await loadPerson(id).catch(() => null);
-  return person ? { title: `${person.name[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.person(id)) } : {};
+  if (!person) return {};
+  const name = person.name[lang];
+  if (tab.length > 0) {
+    const title = describe(t(lang, "person.tab_manifesto"), name);
+    return pageMeta({ lang, path: routes.manifesto(id), title, description: describe(title, person.eyebrow[lang]), photo: person.photo });
+  }
+  return pageMeta({ lang, path: routes.person(id), title: name, description: describe(name, person.eyebrow[lang]), photo: person.photo });
 }
 
 /**
@@ -71,6 +77,7 @@ export default async function CandidateRedirect({ params, searchParams }: { para
     return (
       <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
         <CandidateView lang={lang} person={person} />
+        <JsonLd type="Person" name={person.name[lang]} url={siteUrl(localePath(lang, routes.person(id)))} image={person.photo ?? undefined} jobTitle={person.eyebrow[lang]} />
         <AsOf lang={lang} date={pageAsOf()} />
       </main>
     );

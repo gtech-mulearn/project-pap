@@ -1,13 +1,15 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import type { Metadata } from "next";
-import { AsOf } from "@/components/layout";
+import { AsOf, JsonLd } from "@/components/layout";
 import { ReportFooter } from "@/components/reader";
 import { LocalOfficeView, PersonOverviewView, SharedSlugView } from "@/components/sections/people";
-import { pageAlternates } from "@/lib/alternates";
+import { siteUrl } from "@/lib/alternates";
 import { pageAsOf } from "@/lib/api/as-of";
 import { pick } from "@/lib/api/format";
-import { isLang, t } from "@/lib/i18n";
+import { isLang, localePath, t } from "@/lib/i18n";
+import { pageMeta } from "@/lib/page-meta";
 import { isLocalOffice, isOffice, loadOfficePage, loadSharedSlugPeople, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
+import { officeLine, personMeta } from "@/lib/person/meta";
 import { routes } from "@/lib/routes";
 
 type Params = Promise<OfficePageParams>;
@@ -18,10 +20,11 @@ export const revalidate = 60;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, office, slug } = await params;
   if (!isLang(lang) || !isOffice(office)) return {};
-  if (await loadSharedSlugPeople(slug)) return { title: `${t(lang, "person.shared_slug_title")} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.office(office, slug)) };
+  const shared = await loadSharedSlugPeople(slug);
+  if (shared) return pageMeta({ lang, path: routes.office(office, slug), title: t(lang, "person.shared_slug_title"), description: t(lang, "person.shared_slug_lead", { count: shared.length }) });
   const { person } = await prefetchPersonOverview(slug);
   if (!person) return {};
-  return { title: `${pick(person.name, lang)} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.office(person.level, person.slug)) };
+  return personMeta(lang, person);
 }
 
 /**
@@ -53,6 +56,13 @@ export default async function PersonPage({ params }: { params: Params }) {
           <PersonOverviewView lang={lang} slug={person.slug} />
         )}
       </HydrationBoundary>
+      <JsonLd
+        type="Person"
+        name={pick(person.name, lang) ?? ""}
+        url={siteUrl(localePath(lang, routes.office(person.level, person.slug)))}
+        image={person.photo ?? undefined}
+        jobTitle={officeLine(lang, person)}
+      />
       <AsOf lang={lang} date={pageAsOf()} />
     </main>
   );

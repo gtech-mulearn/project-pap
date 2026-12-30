@@ -1,24 +1,44 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AsOf } from "@/components/layout";
+import { AsOf, JsonLd } from "@/components/layout";
 import { AssemblyPage, earlierTerm, LocalBodyPage, LokSabhaPage, PlaceError } from "@/components/sections/places";
+import { liveCopy } from "@/data/live-copy";
 import type { Place } from "@/data/places";
-import { pageAlternates } from "@/lib/alternates";
+import { siteUrl } from "@/lib/alternates";
 import { electionView, findPlaceBySlug, getPlace, loadPlace, localizeFact } from "@/lib/api";
+import { officeRole } from "@/lib/api/adapters/common";
 import { pageAsOf } from "@/lib/api/as-of";
+import { localize } from "@/lib/api/format";
 import { findElection } from "@/lib/elections";
 import { isLang, localePath, t } from "@/lib/i18n";
+import { describe, pageMeta } from "@/lib/page-meta";
 import { routes } from "@/lib/routes";
 
 type Params = Promise<{ lang: string; slug: string }>;
 type SearchParams = Promise<{ election?: string | string[] }>;
 
+/** The place's name, the name with its kind ("Ernakulam Lok Sabha constituency") and who holds its own office now. */
+async function placeFacts(slug: string) {
+  const item = await findPlaceBySlug(slug).catch(() => null);
+  const detail = item ? await getPlace(item.id).catch(() => null) : null;
+  if (!detail) return null;
+  const name = localizeFact(detail.name);
+  const full = detail.type === "assembly_constituency" ? liveCopy.assemblyName(name) : detail.type === "lok_sabha_constituency" ? liveCopy.lokSabhaName(name) : name;
+  return { name, full, holder: detail.representatives.find((r) => r.for_place.id === detail.id && r.is_current !== false) };
+}
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, slug } = await params;
   if (!isLang(lang)) return {};
-  const item = await findPlaceBySlug(slug).catch(() => null);
-  const detail = item ? await getPlace(item.id).catch(() => null) : null;
-  return detail ? { title: `${localizeFact(detail.name)[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.place(slug)) } : {};
+  const place = await placeFacts(slug);
+  if (!place) return {};
+  const { name, full, holder } = place;
+  return pageMeta({
+    lang,
+    path: routes.place(slug),
+    title: name[lang],
+    description: describe(full[lang], holder && `${officeRole(holder)[lang]}: ${localize(holder.person.name)[lang]}`, t(lang, "meta.place")),
+  });
 }
 
 /**
@@ -43,6 +63,8 @@ export default async function PlacePage({ params, searchParams }: { params: Para
     return <PlaceError lang={lang} error={error} retryHref={retry} />;
   }
   if (!entry) notFound();
+  const facts = await placeFacts(slug);
+  const isSeat = entry.kind === "assembly" || entry.kind === "lok-sabha";
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
@@ -51,6 +73,7 @@ export default async function PlacePage({ params, searchParams }: { params: Para
       {(entry.kind === "municipality" || entry.kind === "corporation" || entry.kind === "panchayat") && (
         <LocalBodyPage lang={lang} kind={entry.kind} place={entry.place} />
       )}
+      {facts && <JsonLd type={isSeat ? "Place" : "GovernmentOrganization"} name={facts.full[lang]} url={siteUrl(localePath(lang, routes.place(slug)))} />}
       <AsOf lang={lang} date={pageAsOf()} />
     </main>
   );
