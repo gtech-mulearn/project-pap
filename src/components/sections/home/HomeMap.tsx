@@ -32,10 +32,11 @@ export function HomeMap({ lang, className }: HomeMapProps) {
     if (isDoubleTap(slug) && canOpen(slug)) setOpened(true);
   }
 
-  // Back from the opened map: if the focus was on one of its buttons, now gone, it returns to the district.
+  // Back from the opened map: if the focus was on one of its buttons, now gone, it returns to the district. It is then on
+  // the whole page, or on <main> in Safari, which does not focus a clicked button.
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (wasOpen.current && !open && document.activeElement === document.body) drawing.current?.querySelector<SVGElement>('[data-district="ernakulam"]')?.focus({ preventScroll: true });
+    if (wasOpen.current && !open && document.activeElement?.contains(drawing.current)) drawing.current?.querySelector<SVGElement>('[data-district="ernakulam"]')?.focus({ preventScroll: true });
     wasOpen.current = open;
   }, [open]);
 
