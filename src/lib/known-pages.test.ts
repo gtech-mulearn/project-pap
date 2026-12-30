@@ -71,6 +71,13 @@ describe("movedPlace (#54)", () => {
     expect(await movedPlace("place", "nowhere")).toBe(false);
     expect(await movedPlace("ward", "alangad")).toBe(false);
   });
+
+  it("looks for no new name when the local body still has this one: the ward is missing, not moved", async () => {
+    const asked: unknown[] = [];
+    api.answer = async (_, query) => (asked.push(query?.slug), [{ slug: "eloor", type: "local_body" }]);
+    expect(await movedPlace("ward", "eloor-ward-99")).toBe(false);
+    expect(asked).toEqual(["eloor"]);
+  });
 });
 
 describe("isKnownPlace and isKnownWard", () => {

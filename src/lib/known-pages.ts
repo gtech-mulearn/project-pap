@@ -178,6 +178,8 @@ export function movedPlace(kind: "place" | "ward", slug: string): Promise<string
     const ward = kind === "ward" ? parseWardSlug(slug) : null;
     if (kind === "ward" && !ward) return false;
     const name = ward?.localBodySlug ?? slug;
+    // The local body still has this name: the ward is missing, not moved.
+    if (ward && (await apiGet<PlaceListItem[]>("/places", { slug: name })).some((p) => p.type === "local_body")) return false;
     const found = await Promise.all(LOCAL_BODY_KINDS.map((k) => apiGet<PlaceListItem[]>("/places", { slug: `${name}-${k}` })));
     const bodies = found.flat().filter((p) => p.type === "local_body");
     if (bodies.length !== 1) return false;
