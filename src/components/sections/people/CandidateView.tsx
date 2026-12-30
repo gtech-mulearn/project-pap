@@ -17,7 +17,7 @@ import { routes } from "@/lib/routes";
  */
 export function CandidateView({ lang, person }: { lang: Lang; person: LivePerson }) {
   const offices = person.offices.flatMap((o) => (o.href ? [{ ...o, href: o.href }] : []));
-  const elections = person.elections.flatMap((e) => (e.href ? [{ ...e, icon: "ballot" as const, href: e.href }] : []));
+  const elections = person.elections.map((e) => ({ ...e, icon: "ballot" as const }));
   const links = [
     { href: routes.personDeclaration(person.id), label: liveCopy.person.declarationLink },
     { href: routes.manifesto(person.id), label: liveCopy.person.manifestoLink },

@@ -58,11 +58,12 @@ async function readRecord({ type, id }: ChangeApi): Promise<RecordLink | null> {
     }
     case "ward": {
       const ward = await getPlace(id);
-      if (!ward?.local_body?.slug || !ward.number) return null;
+      const slug = ward?.local_body?.slug && wardSlug(ward.local_body.slug, id);
+      if (!slug || !ward?.local_body || !ward.number) return null;
       const [body, number] = [localize(ward.local_body.name), liveCopy.ward(ward.number)];
       return {
         name: { en: `${number.en}, ${body.en}`, ml: `${number.ml}, ${body.ml}` },
-        href: routes.ward(wardSlug(ward.local_body.slug, ward.number)),
+        href: routes.ward(slug),
       };
     }
     default:

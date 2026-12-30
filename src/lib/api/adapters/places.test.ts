@@ -39,13 +39,14 @@ const getFunds = vi.hoisted(() => vi.fn(async (): Promise<unknown> => ({ positio
 const WARD = `${KOCHI}/delimitation:2025/ward:1`;
 const ward = { id: WARD, name: null, assembly_seats: [], coverage: [], representatives: [] } as unknown as PlaceDetail;
 
+const getWards = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []));
 vi.mock("../services", () => ({
   findPlaceBySlug: async (slug: string) => (slug === "aluva" ? { id: ALUVA, type: "assembly_constituency" } : { id: KOCHI, type: "local_body" }),
   getPlace: async (id: string) => (id === WARD ? ward : (id === ALUVA ? aluva : detail)),
   findWardBySlug: async () => ({ localBody: detail, ward: { id: WARD, number: 1 } }),
   listChildPlaces: async () => [],
   listWorks,
-  getWards: async () => [],
+  getWards,
   getComposition: async () => null,
   getFunds,
   getLoans: async () => ({ loans: [], debt: null }),
@@ -54,6 +55,15 @@ vi.mock("../services", () => ({
 }));
 
 const { loadPlace, loadWard } = await import("./places");
+
+describe("loadPlace: a local body with two delimitations (#58)", () => {
+  it("lists only the newest one's wards, at addresses with its year", async () => {
+    getWards.mockResolvedValueOnce([2020, 2025].map((year) => ({ id: `${KOCHI}/delimitation:${year}/ward:1`, number: 1, member: null, party: null })));
+    const entry = await loadPlace("kochi-corporation");
+    if (entry?.kind !== "corporation") throw new Error("not a corporation");
+    expect(entry.place.wards?.rows.map((row) => row.href)).toEqual(["/ward/kochi-corporation-2025-ward-1"]);
+  });
+});
 
 describe("loadPlace: local body spanning several assembly seats (#68)", () => {
   it("puts the MP and every MLA in the chain, then the body's head slot", async () => {
@@ -136,9 +146,9 @@ describe("loadPlace: the works in an assembly seat (#47)", () => {
 
 describe("loadWard: the browser title (#62)", () => {
   it("names the local body, with the ward's number, whether or not the ward has a name", async () => {
-    expect((await loadWard("kochi-corporation-ward-1"))?.pageTitle.en).toBe("Ward 1, Kochi Corporation");
+    expect((await loadWard("kochi-corporation-2025-ward-1"))?.pageTitle.en).toBe("Ward 1, Kochi Corporation");
     ward.name = { value: { en: "FORT KOCHI", ml: "ഫോർട്ട് കൊച്ചി" } } as unknown as PlaceDetail["name"];
-    expect((await loadWard("kochi-corporation-ward-1"))?.pageTitle).toEqual({
+    expect((await loadWard("kochi-corporation-2025-ward-1"))?.pageTitle).toEqual({
       en: "FORT KOCHI (Ward 1), Kochi Corporation",
       ml: "ഫോർട്ട് കൊച്ചി (വാർഡ് 1), Kochi Corporation",
     });

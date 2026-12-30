@@ -28,14 +28,14 @@ describe("the change log (#114)", () => {
     api.getPerson.mockResolvedValue({ name: { en: { value: "Hibi Eden" } } });
     api.getWork.mockRejectedValue(new Error("network"));
     api.getPlace.mockResolvedValue({ number: 3, local_body: { slug: "alangad-grama-panchayat", name: { en: "Alangad" } } });
-    answer([change("person", "p"), change("person", "p"), change("work", "w"), change("ward", "d"), change("office_term", "o")]);
+    answer([change("person", "p"), change("person", "p"), change("work", "w"), change("ward", "gp:1/delimitation:2025/ward:3"), change("office_term", "o")]);
     const { rows } = await loadChanges({});
     expect(api.getPerson).toHaveBeenCalledTimes(1);
     expect(rows.map((row) => row.record && [row.record.name?.en, row.record.href])).toEqual([
       ["Hibi Eden", "/candidate/p"],
       ["Hibi Eden", "/candidate/p"],
       null,
-      ["Ward 3, Alangad", "/ward/alangad-grama-panchayat-ward-3"],
+      ["Ward 3, Alangad", "/ward/alangad-grama-panchayat-2025-ward-3"],
       null,
     ]);
   });

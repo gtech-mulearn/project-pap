@@ -1,4 +1,6 @@
 import { placeCopy } from "@/data/places";
+import { SaveAreaButton } from "@/components/my-area";
+import { routes } from "@/lib/routes";
 import { t } from "@/lib/i18n";
 import { Glyph } from "./Glyph";
 import { InCharge } from "./InCharge";
@@ -37,6 +39,7 @@ export function LokSabhaPage({ lang, place, election }: LokSabhaPageProps) {
         )}
       </PlaceTitle>
       <TermPill lang={lang} {...termMenu(lang, "lokSabha", place.slug, election).pill} className="mt-5" />
+      <SaveAreaButton lang={lang} area={{ path: routes.place(place.slug), name: { en: `${place.name.en} ${t("en", "placePage.lokSabha")}`, ml: `${place.name.ml} ${t("ml", "placePage.lokSabha")}` } }} className="mt-4" />
       <InCharge lang={lang} rungs={place.chain} className="mt-5" />
       <div className="mt-8 flex flex-col gap-6 desk:mt-6 desk:flex-row desk:items-start">
         <PlaceSection id={placeCopy.localBodiesAnchor} title={place.localBodiesTitle[lang]} className="flex-1 desk:pt-6">
@@ -57,6 +60,7 @@ export function LokSabhaPage({ lang, place, election }: LokSabhaPageProps) {
               <LinkRow lang={lang} row={place.projects} />
             </>
           )}
+          <LinkRow lang={lang} row={place.results} className="mt-2.5" />
         </PlaceSection>
       </div>
       <PlaceFootnote lang={lang} changesId={place.id} />

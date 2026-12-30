@@ -9,7 +9,7 @@ const PATHS = [
   "/place/paravur",
   "/place/ernakulam-lok-sabha",
   "/place/thripunithura",
-  "/ward/alangad-ward-1",
+  "/ward/alangad-2025-ward-1",
   "/mla/v-d-satheesan",
   "/mla/v-d-satheesan/projects",
   "/mla/v-d-satheesan/sources",
@@ -53,7 +53,7 @@ const SHORT_NAME_MLA = { person: { en: "Mathew Kuzhalnadan", ml: "മാത്�
 
 for (const [path, people] of [
   ["/party/inc", [NOT_ON_RECORD, NAME_NOT_ADDED, SHORT_NAME_MLA]],
-  ["/ward/kalamassery-municipality-ward-2", [NOT_ON_RECORD, NAME_NOT_ADDED, SHORT_NAME]],
+  ["/ward/kalamassery-municipality-2025-ward-2", [NOT_ON_RECORD, NAME_NOT_ADDED, SHORT_NAME]],
   // The MP's row on an MLA's Political position tab.
   ["/mla/pap-person:01a2a130-c31c-76b9-b5e7-452e3906b82d/position", [NAME_NOT_ADDED]],
 ] as const) {

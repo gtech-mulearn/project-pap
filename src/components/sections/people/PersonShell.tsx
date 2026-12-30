@@ -7,7 +7,6 @@ import { ChangesLink } from "@/components/sections/changes/ChangesLink";
 import { localize, pick } from "@/lib/api/format";
 import { localePath, t } from "@/lib/i18n";
 import { isLocalOffice } from "@/lib/person/office";
-import { wardSlug } from "@/lib/api/slugs";
 import { routes } from "@/lib/routes";
 import { placeTrail } from "../places/trail";
 import type { PersonShellProps } from "./people.types";
@@ -57,8 +56,8 @@ export function PersonShell({ lang, person, active, children }: PersonShellProps
           crumbs={placeTrail(lang, name, [
             ...(person.mla?.seat.slug ? [{ name: localize(person.mla.seat.name), href: routes.place(person.mla.seat.slug) }] : []),
             ...(person.seat.slug ? [{ name: localize(person.seat.name), href: routes.place(person.seat.slug) }] : []),
-            ...(person.seat.slug && person.ward !== null
-              ? [{ name: wardName(person.ward), href: routes.ward(wardSlug(person.seat.slug, person.ward)) }]
+            ...(person.ward !== null && person.wardSlug
+              ? [{ name: wardName(person.ward), href: routes.ward(person.wardSlug) }]
               : []),
           ])}
         />

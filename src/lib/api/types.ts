@@ -243,6 +243,13 @@ export type PromiseApi = {
 /** "available" when data is loaded; "not_added_yet" when none is. Not the same as "nothing exists". */
 type Coverage = "available" | "not_added_yet" | (string & {});
 
+/** GET /map/pins/{pin} (docs §39). `message` says why there is no ward. */
+export type PinWards = {
+  pin: string;
+  message: LangMap | null;
+  wards: { id: string; name: LangMap | null; number: number }[];
+};
+
 /** GET /search. */
 export type SearchHit = {
   id: string;
@@ -387,6 +394,39 @@ export type Overview = {
   people_in_office: number;
   representation: Partial<Record<Level, { party: PartyRefApi; seat_count: number }[]>>;
   works_by_status: Partial<Record<WorkStatus, number>>;
+};
+
+// ---- Contests (docs §15)
+
+export type ContestTotals = Record<
+  "electors" | "votes_polled" | "valid_votes" | "rejected_votes" | "nota_votes" | "tendered_votes",
+  Fact<number> | null
+>;
+
+/** One row of GET /contests: one seat in one election. The margin is null when no winner or not every vote is recorded. */
+export type ContestListItem = ContestTotals & {
+  id: string;
+  election: { id: string; name: LangMap | null; year: number; count_on: string | null };
+  seat: PlaceRef;
+  /** The candidates' votes added up, without NOTA. */
+  valid_votes_calculated: number | null;
+  turnout_pct: number | null;
+  margin_votes: number | null;
+  margin_pct_points: number | null;
+};
+
+/** GET /contests/{id}: every candidate, in result order. */
+export type ContestDetail = ContestListItem & {
+  candidates: {
+    candidacy_id: string;
+    person: { id: string; name: LangMap };
+    party: Fact<PartyRefApi> | null;
+    votes: Fact<number> | null;
+    vote_share_pct: number | null;
+    position: number | null;
+    /** A sourced `true` for the recorded winner, a bare `false` for the others, null when no result is recorded (#74). */
+    declared_winner: Fact<true> | { value: false } | null;
+  }[];
 };
 
 // ---- People filters (docs "People filters")

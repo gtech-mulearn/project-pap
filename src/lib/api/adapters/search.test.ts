@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SearchHit } from "../types";
+import type { PinWards, SearchHit } from "../types";
 
-const api = vi.hoisted(() => ({ search: vi.fn(), listParties: vi.fn(), placeIndex: vi.fn(), sharedPersonSlugs: vi.fn() }));
+const api = vi.hoisted(() => ({ search: vi.fn(), listParties: vi.fn(), placeIndex: vi.fn(), sharedPersonSlugs: vi.fn(), getMapConfig: vi.fn(), getPinWards: vi.fn() }));
 vi.mock("../services", async (original) => ({ ...(await original<object>()), ...api }));
 
-const { loadSearch } = await import("./search");
+const { loadSearch, loadSuggestions } = await import("./search");
 
 const ac = { id: "ac:83", type: "assembly_constituency", slug: "thrikkakara", name: { value: { en: "Thrikkakara" } } };
 const hit = (type: SearchHit["type"], id: string, more: Partial<SearchHit> = {}): SearchHit => ({
@@ -74,5 +74,54 @@ describe("loadSearch (#136)", () => {
     const { results, counts } = await loadSearch("road");
     expect(results).toHaveLength(2);
     expect(counts).toEqual({ person: 0, place: 1, party: 0, promise: 0, project: 283, source: 0 });
+  });
+});
+
+describe("PIN codes (#112)", () => {
+  const GP = "ocd-division/country:in/state:kl/gp:G1";
+  const ward = (number: number, name: PinWards["wards"][number]["name"] = null) => ({ id: `${GP}/delimitation:2025/ward:${number}`, name, number });
+  const none = { en: "No ward is known for this PIN.", ml: "ഈ പിൻ കോഡിന് വാർഡ് അറിയില്ല." };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    const lb = { id: GP, type: "local_body", slug: "test-grama-panchayat", name: { value: { en: "Test Grama Panchayat" } } };
+    api.placeIndex.mockResolvedValue({ byId: new Map([[GP, lb]]) });
+    api.sharedPersonSlugs.mockResolvedValue(new Set());
+    api.getMapConfig.mockResolvedValue({ pin_search: true });
+    answer([]);
+  });
+
+  it("lists every ward of the PIN, with its local body, on the results page and in the suggestions", async () => {
+    api.getPinWards.mockResolvedValue({ pin: "682011", message: null, wards: [ward(1), ward(2, { en: "Market" })] });
+    const { results, counts, message } = await loadSearch("682 011");
+    expect(api.getPinWards).toHaveBeenCalledWith("682011");
+    expect(results.map((r) => [r.title.en, r.caption.en])).toEqual([["Ward 1", "Test Grama Panchayat"], ["Market", "Test Grama Panchayat"]]);
+    expect(results.every((r) => r.href.startsWith("/ward/test-grama-panchayat-"))).toBe(true);
+    expect([counts.place, message]).toEqual([2, undefined]);
+    expect(await loadSuggestions("682011")).toEqual(results);
+    expect(api.search).not.toHaveBeenCalled();
+  });
+
+  it("gives the API's message for a PIN with no ward", async () => {
+    api.getPinWards.mockResolvedValue({ pin: "699999", message: none, wards: [] });
+    expect(await loadSearch("699999")).toMatchObject({ results: [], message: none });
+  });
+
+  it("searches as usual while PIN search is off or its state cannot be read", async () => {
+    api.getMapConfig.mockResolvedValueOnce({ pin_search: false }).mockRejectedValueOnce(new Error("down"));
+    await loadSearch("682011");
+    await loadSearch("682011");
+    expect(api.search).toHaveBeenCalledTimes(2);
+    expect(api.getPinWards).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing about PINs for other queries", async () => {
+    for (const q of ["kalamassery", "68201", "082011", "6820111"]) await loadSearch(q);
+    expect(api.getMapConfig).not.toHaveBeenCalled();
+  });
+
+  it("fails, never \"no match\", when the PIN answer fails", async () => {
+    api.getPinWards.mockRejectedValue(new Error("down"));
+    await expect(loadSearch("682011")).rejects.toThrow("down");
   });
 });

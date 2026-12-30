@@ -36,7 +36,7 @@ function ResultRow({ lang, row, query }: { lang: Lang; row: SearchRecord; query:
  * (595:42936, 595:43142): the query in the box, "Results for …", a count, kind chips that filter the list in place,
  * then one block per kind. People, places, parties, promises, projects and source records, in the API's order.
  */
-export function SearchResultsView({ lang, query, results, counts, tooShort }: SearchResultsViewProps) {
+export function SearchResultsView({ lang, query, results, counts, tooShort, message }: SearchResultsViewProps) {
   const [shown, setShown] = useState<string>(ALL);
   const groups = KINDS.map((kind) => [kind, results.filter((r) => r.kind === kind)] as [Kind, SearchRecord[]]).filter(
     ([, rows]) => rows.length > 0,
@@ -91,7 +91,7 @@ export function SearchResultsView({ lang, query, results, counts, tooShort }: Se
           <span className="absolute -top-3 left-30 rounded-full bg-background px-2 text-xs font-bold text-emphasis">
             {t(lang, "search.noMatch.caption")}
           </span>
-          <p className="text-body">{t(lang, "search.noMatch.body")}</p>
+          <p className="text-body">{message?.[lang] || t(lang, "search.noMatch.body")}</p>
         </div>
       )}
 
