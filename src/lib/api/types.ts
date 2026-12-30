@@ -589,3 +589,46 @@ export type Observation = {
   ward: { id: string; name: LangMap | null } | null;
   sources: SourceCard[];
 };
+
+/** The levels of the public map that hold several places: Assembly seats, local bodies, wards. */
+export type MapLevel = "ac" | "local_body" | "ward";
+
+/** GET /map/config (§39): what the public map shows now. Only `enabled: false` matters while it is switched off. */
+export type MapConfig =
+  | { enabled: false }
+  | {
+      enabled: true;
+      /** Changes when a shape or a setting changes: every shape is then read again. */
+      map_version: string;
+      levels: MapLevel[];
+      /** Shown when a shape is provisional. */
+      notice: LangMap;
+    };
+
+/** A place on the map. `number` is the seat's or the ward's; `slug` is the API's own (see slugs.ts). */
+export type MapPlace = {
+  id: string;
+  type: PlaceType;
+  slug: string;
+  name: LangMap | null;
+  number: number | null;
+  local_body_type: LocalBodyType | null;
+};
+
+/** GET /map/shapes (§39): the shapes of one level inside a place, a GeoJSON FeatureCollection. */
+export type MapShapes = {
+  type: "FeatureCollection";
+  map_version: string;
+  features: {
+    type: "Feature";
+    id: string;
+    /** West, south, east, north. */
+    bbox: [number, number, number, number];
+    geometry: { type: "MultiPolygon"; coordinates: number[][][][] };
+    properties: MapPlace & { provisional: boolean; assembly_seats: { id: string; name: LangMap | null }[] };
+  }[];
+  /** Places of this level without a shape: listed, not drawn. */
+  missing: MapPlace[];
+  /** To be credited under the map. */
+  sources: { source: string; title: LangMap | null; publisher: LangMap | null; url: string | null }[];
+};

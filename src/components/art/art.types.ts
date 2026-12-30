@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import type { DistrictSlug } from "@/data";
 import type { GlanceField, GlanceValues } from "@/lib/district";
 import type { Lang, MessageKey } from "@/lib/i18n";
@@ -22,6 +23,8 @@ export type KeralaMapProps = {
   selected: DistrictSlug | null;
   onSelect: (slug: DistrictSlug) => void;
   className?: string;
+  /** The drawing; each district in it has `data-district`. */
+  ref?: Ref<SVGSVGElement>;
 };
 
 export type LandmarkProps = {
