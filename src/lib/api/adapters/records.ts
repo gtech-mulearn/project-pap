@@ -293,6 +293,8 @@ export type LiveProject = {
   siteChecks?: SiteCheck[];
   /** The work's seat or local body (API `places`; a ward's work shows its local body). */
   place?: { name: Localized; href: string; worksHref: string; chain: ChainEntry[] };
+  /** The official record names no place for the work (API `place_not_stated`), and whether that awaits a check. */
+  noPlace?: { awaiting: boolean };
   /** Where the work is (v1.2 `location_description`). */
   location?: Localized;
   locationAwaiting?: boolean;
@@ -372,6 +374,7 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
     })),
     sources: cards.length > 0 ? cards : await sourcesOf([work.title]),
     siteChecks: checks.map(siteCheck),
+    noPlace: factValue(work.place_not_stated ?? null) ? { awaiting: awaitsCheck(work.place_not_stated ?? null) } : undefined,
     location: work.location_description ? localizeFact(work.location_description) : undefined,
     locationAwaiting: awaitsCheck(work.location_description),
   };
@@ -406,8 +409,11 @@ export type LiveDeclaration = {
   /** Totals worked out by the API from the asset and liability lines (paise); null when no line of that kind. */
   money: { id: "movable" | "immovable" | "liabilities"; paise: number | null; awaiting: boolean }[];
   cases: { id: string; number: string; court: Localized | null; sections: string | null; status: Localized; courtCheck: Localized | null; awaiting?: boolean }[];
-  /** Pending cases as declared; null when the affidavit does not say. */
+  /** The totals the affidavit states, beside its list of cases; null when it does not say. The two can differ. */
   declaredCaseCount: number | null;
+  declaredConvictionCount: number | null;
+  /** One of the two totals awaits a check. */
+  declaredCountsAwaiting?: boolean;
   source: SourceRecord | null;
 };
 
@@ -484,6 +490,8 @@ export async function loadDeclaration(personId: string): Promise<{ person: LiveP
         };
       }),
       declaredCaseCount: factValue(a.declared_case_count),
+      declaredConvictionCount: factValue(a.declared_conviction_count),
+      declaredCountsAwaiting: awaitsCheck(a.declared_case_count) || awaitsCheck(a.declared_conviction_count),
       source: a.source ? sourcesFromCards([a.source])[0] : null,
     },
   };

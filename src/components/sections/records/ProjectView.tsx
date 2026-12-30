@@ -83,6 +83,13 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
               {project.locationAwaiting && <VerifyMark lang={lang} />}
             </span>
           )}
+          {/* Why the page names no place: someone checked the official record (#105). */}
+          {project.noPlace && !place && (
+            <span>
+              {t(lang, "records.project.noPlace")}
+              {project.noPlace.awaiting && <> <VerifyMark lang={lang} /></>}
+            </span>
+          )}
           <RecordBadge status={project.status} label={project.statusLabel[lang]} />
           {/* Figma: the steaming puttu perches on "In progress" only */}
           {project.status === "going" && <Glyph name="puttu-steam" size={58} className="-my-4" />}

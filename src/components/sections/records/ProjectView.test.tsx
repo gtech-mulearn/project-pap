@@ -148,3 +148,19 @@ describe("ProjectView spent and steps (#101)", () => {
     expect(screen.queryByText(/Completion reported/)).toBeNull();
   });
 });
+
+describe("ProjectView without a place (#105)", () => {
+  const noPlace = { awaiting: false };
+
+  it("says that the official record names no place", () => {
+    const { rerender } = render(<ProjectView lang="en" project={{ ...project, noPlace }} />);
+    expect(screen.getByText("The official record names no place")).toBeTruthy();
+    rerender(<ProjectView lang="ml" project={{ ...project, noPlace }} />);
+    expect(screen.getByText("ഔദ്യോഗിക രേഖയിൽ സ്ഥലം പറയുന്നില്ല")).toBeTruthy();
+  });
+
+  it("says nothing while nobody has checked the record", () => {
+    render(<ProjectView lang="en" project={project} />);
+    expect(screen.queryByText("The official record names no place")).toBeNull();
+  });
+});
