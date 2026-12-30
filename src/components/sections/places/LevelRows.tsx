@@ -20,7 +20,7 @@ export function LevelRows({ lang, people, className }: LevelRowsProps) {
             <Avatar text={person.initials} photo={person.photo} />
             <span className="min-w-0">
               <span className="block text-row-title">{person.name[lang]}</span>
-              <span className="block text-[13.33px] leading-snug text-muted-foreground">{person.role[lang]}</span>
+              <span className="block text-person-role leading-snug text-muted-foreground">{person.role[lang]}</span>
             </span>
             <span className="flex items-center gap-2">
               <PartyTag lang={lang} party={person.party} className="max-w-20" />

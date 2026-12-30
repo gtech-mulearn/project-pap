@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowIcon } from "@/components/icons";
-import { PILOT_DISTRICT } from "@/components/sections/places/trail";
+import { PILOT_DISTRICT } from "@/lib/district/paths";
 import { Button } from "@/components/ui";
 import { notFoundCopy as copy } from "@/data/not-found";
 import { localePath, type Lang } from "@/lib/i18n";
@@ -53,7 +53,7 @@ export function NotFoundView({ lang }: { lang: Lang }) {
 
       <div className="mt-8 flex max-w-140 flex-col items-center gap-3 text-center">
         <p className="text-caps-label font-bold text-emphasis uppercase">{copy.eyebrow[lang]}</p>
-        <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-balance desk:text-[40px]">
+        <h1 className="text-list-title-phone leading-tight font-extrabold tracking-[-0.02em] text-balance desk:text-not-found-title">
           {copy.title[lang]}
         </h1>
       </div>

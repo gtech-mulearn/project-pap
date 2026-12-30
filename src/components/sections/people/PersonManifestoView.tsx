@@ -2,7 +2,8 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { usePersonOverview, usePersonPromises } from "@/hooks";
-import { readPromiseFilters, type PersonOverview } from "@/lib/person";
+import type { PersonOverview } from "@/lib/person";
+import { readPromiseFilters } from "@/lib/person/promise-filters";
 import { ManifestoSection } from "./ManifestoSection";
 import { PersonShell } from "./PersonShell";
 import type { ManifestoSectionProps, PersonViewProps } from "./people.types";

@@ -10,7 +10,7 @@ import { MiniHero } from "./MiniHero";
 import { PersonRow } from "./PersonRow";
 import { PlaceCrumbs } from "./PlaceCrumbs";
 import { PlaceFootnote } from "./PlaceFootnote";
-import { PlaceSection } from "./PlaceSection";
+import { PlaceSection } from "@/components/cards/PlaceSection";
 import { PlaceTitle } from "./PlaceTitle";
 import { RipeningCard } from "./RipeningCard";
 import { TermPill } from "./TermPill";

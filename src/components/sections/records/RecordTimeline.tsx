@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Glyph } from "@/components/sections/places/Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import { localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { KindChip } from "./OlaBoard";
@@ -23,7 +23,7 @@ export function RecordTimeline({ lang, records }: RecordTimelineProps) {
               <span className="mt-2 block text-row-title">{record.title[lang]}</span>
               <span className="mt-1 block text-row-meta text-muted-foreground">{record.issuer[lang]}</span>
               {record.recordId && (
-                <code className="mt-2 inline-block rounded-bar bg-code px-1.5 font-mono text-[13px] font-bold">{record.recordId}</code>
+                <code className="mt-2 inline-block rounded-bar bg-code px-1.5 font-mono text-mono font-bold">{record.recordId}</code>
               )}
               <span className="mt-2 block text-button text-emphasis">{t(lang, "records.view")}</span>
             </Link>

@@ -151,7 +151,22 @@ export type CoinsIllustrationProps = GlanceIllustrationProps & {
 };
 
 /** Glyph names in public/art/glyphs (from needed/svg). */
-export type GlyphName = "kathakali" | "thullal1" | "thullal2" | "sadya" | "chenda" | "jackfruit" | "kannadi" | "appam";
+export type GlyphName =
+  | "kathakali"
+  | "thullal1"
+  | "thullal2"
+  | "sadya"
+  | "chenda"
+  | "jackfruit"
+  | "kannadi"
+  | "appam"
+  | "pookalam"
+  | "maveli-walk"
+  | "elathalam"
+  | "puttu-steam"
+  | "mohini1"
+  | "mohini2"
+  | "maveli-welcome";
 
 export type GlyphProps = {
   name: GlyphName;

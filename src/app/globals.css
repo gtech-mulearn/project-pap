@@ -466,6 +466,16 @@
   /* Titles of the list pages (browse, changes, results, search); size only, the line height is set beside it */
   --text-list-title: 42px;
   --text-list-title-phone: 28px;
+  /* More sizes without a line height of their own: it is set beside them or inherited */
+  --text-not-found-title: 40px;
+  --text-record-title-phone: 24px;
+  --text-stat-phone: 28px;
+  --text-stat-card: 30px;
+  --text-segment: 18px; /* the counts in the manifesto's status bar */
+  --text-compact: 15px; /* a name on a ladder rung, a section's "more" link */
+  --text-person-role: 13.33px;
+  --text-mono: 13px; /* record IDs and code */
+  --text-tag: 11px;
   /* Place pages (05-12) */
   --text-place-title: 96px;
   --text-place-title--line-height: 1.05;

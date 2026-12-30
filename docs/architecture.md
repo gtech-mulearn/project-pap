@@ -14,7 +14,7 @@
 
 ## Which folder may import which
 
-`app → sections, admin → shared components → ui → lib, data`
+`app → sections, admin → shared components → ui → lib, data` (`hooks` and `stores` sit between components and `lib`)
 
 Nothing imports upwards, and there are no import cycles. `components/ui` also takes no copy and no API code: its data comes in through props (importing a type is fine). ESLint enforces the layers (tests are exempt) and `npm run knip` finds the cycles; ESLint's own cycle rule made a lint run six times as slow.
 
@@ -25,7 +25,10 @@ Nothing imports upwards, and there are no import cycles. `components/ui` also ta
 - Server Components call the API through `lib/api`; the browser never sees its address.
 - Answers are cached for 60 seconds, across requests (`open-next.config.ts`, `lib/api/client.ts`). When the API is down, the last good answer is served for up to a day.
 - Page loaders are wrapped in React `cache`, so `generateMetadata` and the page share one run.
-- A failed request, or an answer without the documented envelope, throws `ApiError`. The page then shows an error, never an empty list or a zero.
+- A failed request, or an answer without the documented envelope or list, throws `ApiError`. The page then shows an error, never an empty list or a zero.
+- Each record type is a zod schema in `lib/api/types.ts`, and its TypeScript type is read from it. A field that differs from its schema is logged once on the server ("API answer differs from …") and the page still renders: the live API sends nulls its docs do not mention.
+- `lib/api/services.ts` is `server-only`: a browser file that imports it, also through a barrel such as `@/lib/person`, fails the build. Client code imports `@/lib/person/queries`.
+- Links need a place's slug, which the API's place references do not have, so those pages still read the full place lists. The fields that would end this are asked for in gtech-mulearn/project-pap-backend#129.
 
 ## Rules for new code
 

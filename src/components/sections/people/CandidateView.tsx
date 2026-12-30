@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LinkRows } from "@/components/sections/places/LinkRows";
-import { PlaceSection } from "@/components/sections/places/PlaceSection";
+import { PlaceSection } from "@/components/cards/PlaceSection";
 import { RecordShell } from "@/components/sections/records/RecordShell";
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import { liveCopy } from "@/data/live-copy";

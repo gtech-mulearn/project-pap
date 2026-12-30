@@ -11,13 +11,14 @@ import { MiniHero } from "./MiniHero";
 import { PersonRow } from "./PersonRow";
 import { PlaceCrumbs } from "./PlaceCrumbs";
 import { PlaceFootnote } from "./PlaceFootnote";
-import { PlaceSection } from "./PlaceSection";
+import { PlaceSection } from "@/components/cards/PlaceSection";
 import { PlaceTitle } from "./PlaceTitle";
 import { RipeningCard } from "./RipeningCard";
 import { SceneHero } from "./SceneHero";
 import { TermPill } from "./TermPill";
 import type { AssemblyPageProps } from "./places.types";
-import { PILOT_DISTRICT, pilotLink, placeTrail, termMenu } from "./trail";
+import { PILOT_DISTRICT } from "@/lib/district";
+import { pilotLink, placeTrail, termMenu } from "./trail";
 
 const wrap = "mx-auto box-content px-5 desk:px-4";
 

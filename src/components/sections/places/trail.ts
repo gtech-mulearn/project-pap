@@ -1,13 +1,10 @@
 import { localePath, t, type Lang, type Localized } from "@/lib/i18n";
-import { v6Href } from "@/lib/district";
+import { PILOT_DISTRICT, v6Href } from "@/lib/district";
 import type { Election } from "@/lib/elections";
 import { TERM_ELECTION, TERMS } from "@/lib/mock-data";
 import type { TermGroup } from "@/lib/mock-data.types";
 import { routes, withQuery } from "@/lib/routes";
 import type { Crumb } from "./places.types";
-
-/** The pilot district: every place the API serves lies in it. */
-export const PILOT_DISTRICT = "ernakulam";
 
 /**
  * Kerala › Ernakulam › …parents › this page.

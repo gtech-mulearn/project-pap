@@ -11,7 +11,7 @@ export function PromiseRow({ lang, row, href }: PromiseRowProps) {
       className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-card px-3 py-3 hover:bg-accent desk:min-h-17.5 desk:px-4"
     >
       {row.topic && (
-        <span className="shrink-0 rounded-sm bg-secondary px-2 py-1 text-[11px] font-bold uppercase">{row.topic[lang]}</span>
+        <span className="shrink-0 rounded-sm bg-secondary px-2 py-1 text-tag font-bold uppercase">{row.topic[lang]}</span>
       )}
       <span className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
         <span className="text-row-title">
