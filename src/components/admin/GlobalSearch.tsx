@@ -27,6 +27,7 @@ const PAGES: { href: string; label: string; may?: (me: Me) => boolean }[] = [
   { href: "/admin/queue", label: "To verify", may: canVerify },
   { href: "/admin/reports", label: "Reader feedback" },
   { href: "/admin/coverage", label: "Coverage register" },
+  { href: "/admin/merges", label: "Merge people" },
   { href: "/admin/accounts", label: "Staff accounts", may: canAdmin },
   { href: "/admin/help", label: "Help" },
 ];

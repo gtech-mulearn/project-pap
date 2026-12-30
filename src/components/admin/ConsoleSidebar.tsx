@@ -13,6 +13,7 @@ import {
   LayoutDashboardIcon,
   LibraryBigIcon,
   MapPinIcon,
+  MergeIcon,
   MessageSquareTextIcon,
   ScrollTextIcon,
   UserCogIcon,
@@ -158,6 +159,7 @@ function ConsoleNav({ me, rail, onNavigate }: { me: Me; rail: boolean; onNavigat
       {canVerify(me) && page("/admin/queue", "To verify", BadgeCheckIcon)}
       {page("/admin/reports", "Reader feedback", MessageSquareTextIcon)}
       {page("/admin/coverage", "Coverage register", ClipboardListIcon)}
+      {page("/admin/merges", "Merge people", MergeIcon)}
       {canAdmin(me) && page("/admin/accounts", "Staff accounts", UserCogIcon)}
       {rail ? (
         <hr className="my-2 w-7 border-t border-border" />

@@ -85,6 +85,17 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     ],
   },
   {
+    id: "merge-people",
+    title: "Merge people",
+    points: [
+      "For one person stored twice. Pick the person to keep and the duplicate, or press “Merge a duplicate” on a person's page, and compare what is recorded about each.",
+      "The same name is not enough. Compare the father's name and age in both affidavits, and name the affidavits in the reason. Never copy addresses, phone numbers or PAN.",
+      "After a merge, the duplicate's old address opens the person you kept, who also gets its offices, elections and affidavits.",
+      "Possible duplicates lists people the data loaders were unsure about. Compare them, then merge them or keep both.",
+      "Merged the wrong people? Open the person you kept and press Undo under Merges.",
+    ],
+  },
+  {
     id: "coverage",
     title: "Coverage register",
     points: [

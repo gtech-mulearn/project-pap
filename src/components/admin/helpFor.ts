@@ -4,6 +4,7 @@ export const HELP_FOR: Record<string, string> = {
   "/admin/queue": "to-verify",
   "/admin/reports": "reader-feedback",
   "/admin/coverage": "coverage",
+  "/admin/merges": "merge-people",
   "/admin/record": "record",
   "/admin/new": "adding",
   "/admin/people": "people",
