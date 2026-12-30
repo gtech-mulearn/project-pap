@@ -15,7 +15,7 @@ export const FITTED = 1.05;
 export function pinchTo({ start, total, free }: { start: number; total: number; free: boolean }): { scale: number; go: "in" | "out" | null } {
   const wanted = start * total;
   const fitted = start <= FITTED;
-  if (!free && wanted >= OPEN_AT) return { scale: OPEN_AT, go: "in" };
+  if (!free && total > 1 && wanted >= OPEN_AT) return { scale: OPEN_AT, go: "in" };
   if (fitted && wanted <= CLOSE_AT) return { scale: CLOSE_AT, go: "out" };
   return { scale: Math.min(free ? MAX_SCALE : OPEN_AT, Math.max(fitted ? CLOSE_AT : 1, wanted)), go: null };
 }
