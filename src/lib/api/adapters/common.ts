@@ -164,13 +164,15 @@ export function officeTerm(o: Pick<Office, "term" | "start_on" | "end_on" | "is_
 
 /**
  * The day someone took office ("Since 21 Dec 2025") with its source, even when their council's end year is known.
- * Without that day: the term's years, which have no source of their own.
+ * A start without its day shows its year ("From 2025"), not the term's end, which that source does not state (#219).
+ * Without a start: the term's years, which have no source of their own.
  */
 export function officeStart(rep: Pick<Representative, "start_on" | "term">): NonNullable<PersonRowData["start"]> {
   const start = factValue(rep.start_on);
-  if (start && officeDates("en", { start, term: null })) {
+  const year = start?.match(/^\d{4}/)?.[0];
+  if (year) {
     return {
-      text: both((lang) => officeDates(lang, { start, term: null }) ?? ""),
+      text: both((lang) => officeDates(lang, { start, term: { start: year, end: null } }) ?? ""),
       awaiting: awaitsCheck(rep.start_on),
       source: rep.start_on?.source ?? null,
     };
