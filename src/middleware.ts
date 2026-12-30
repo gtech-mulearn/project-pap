@@ -204,13 +204,12 @@ async function route(request: NextRequest) {
   // A visit through the offline worker (public/sw.js) is "empty" too, but still a navigation.
   const ahead = request.headers.get("sec-fetch-dest") === "empty" && request.headers.get("sec-fetch-mode") !== "navigate";
   if (!ahead && (await isKnownDeeper(pathname)) === false) return notFoundPage(request);
-  // A person by slug: to their address by ID.
+  // A person by slug: to their office's page, or their address by ID. A search for a name several people have is no move.
   const address = await candidate(pathname, ahead);
   if (address === false) return notFoundPage(request);
   if (typeof address === "string") {
-    const url = new URL(localePath(addressLang(pathname), address), request.url);
-    url.search ||= request.nextUrl.search;
-    return NextResponse.redirect(url);
+    const to = localePath(addressLang(pathname), address);
+    return address.startsWith(routes.search) ? NextResponse.redirect(new URL(to, request.url)) : moved(request, to);
   }
   const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
   if (prefix) return withLang(request, NextResponse.next({ request: { headers: langHeaders(request) } }), prefix);

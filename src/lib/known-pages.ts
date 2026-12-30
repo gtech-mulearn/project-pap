@@ -2,7 +2,7 @@ import { ApiError, apiGet, apiGetOrNull } from "@/lib/api/client";
 import { isApiPersonId, LOK_SABHA_SUFFIX, parseWardSlug, wardSlug } from "@/lib/api/slugs";
 import type { Level, PartyListItem, PersonDetail, PlaceListItem, PromiseRecordApi, WardRow } from "@/lib/api/types";
 import { officeOf } from "@/lib/person/office";
-import { routes, type Office } from "@/lib/routes";
+import { routes, type Office, type PersonTabPath } from "@/lib/routes";
 
 /**
  * For the middleware: does a person, place, ward, party, promise, project or source page have a record behind its address? The pages
@@ -68,7 +68,7 @@ const inOffice = (person: PersonDetail) => holds(person, PERSON_LEVELS);
 const hasTab = (person: PersonDetail, tab: string) => holds(person, tab === "questions" ? ["mla"] : ["mla", "mp"]);
 function pageOffice({ offices }: PersonDetail): Office | null {
   const [first] = PERSON_LEVELS.flatMap((level) => offices.filter((o) => o.is_current && o.level === level));
-  return officeOf(first);
+  return first ? officeOf(first) : null;
 }
 
 /**
@@ -97,16 +97,17 @@ export async function findDeclaration(slug: string): Promise<string> {
 }
 
 /**
- * Where /candidate/[slug]/[tab] leads, for the middleware: an address by ID, as the slug alone opens no page for someone
- * out of office (#64); true when the page itself moves it (to their /mla, /mp, … page); false when there is no such
- * page; null when the API could not be read.
+ * Where /candidate/[slug]/[tab] leads, for the middleware: their /mla, /mp, … page (#54); an address by ID for someone
+ * out of office, as the slug alone opens no page for them (#64); false when there is no such page; null when the API
+ * could not be read.
  */
-export function candidateAddress(slug: string, tab: string): Promise<string | boolean | null> {
-  return remembered<string | boolean>(`candidate-slug:${slug}/${tab}`, async () => {
+export function candidateAddress(slug: string, tab: string): Promise<string | false | null> {
+  return remembered<string | false>(`candidate-slug:${slug}/${tab}`, async () => {
     if (tab === "declaration") return findDeclaration(slug);
     const person = await personBySlug(slug);
     if (typeof person === "string") return person;
-    if (tab ? hasTab(person, tab) : inOffice(person)) return true;
+    const office = pageOffice(person);
+    if (office && (!tab || hasTab(person, tab))) return routes.office(office, slug, (tab && `/${tab}`) as PersonTabPath);
     if (tab === "manifesto") return routes.manifesto(person.id);
     return tab === "" && routes.person(person.id);
   });

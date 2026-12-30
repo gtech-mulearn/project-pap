@@ -187,14 +187,15 @@ describe("/candidate/[slug]/declaration (#61)", () => {
     ["shared, several in office: Which person?", "two-in-office", "/member/two-in-office"],
     ["shared, none in office: search", "none-in-office", "/search?q=none+in+office"],
   ])("sends a slug on, in the address's language: %s", async (_, slug, to) => {
-    expect(await visit(`/candidate/${slug}/declaration`)).toEqual([307, to]);
-    expect(await visit(`/ml/candidate/${slug}/declaration/`)).toEqual([307, `/ml${to}`]);
+    const status = to.startsWith("/search") ? 307 : 301;
+    expect(await visit(`/candidate/${slug}/declaration`)).toEqual([status, to]);
+    expect(await visit(`/ml/candidate/${slug}/declaration/`)).toEqual([status, `/ml${to}`]);
     // The address decides the language, not the cookie.
-    expect(await visit(`/candidate/${slug}/declaration`, "lang=ml")).toEqual([307, to]);
+    expect(await visit(`/candidate/${slug}/declaration`, "lang=ml")).toEqual([status, to]);
   });
 
   it("keeps the query string", async () => {
-    expect(await visit("/ml/candidate/one-match/declaration?a=1&b=x%20y")).toEqual([307, "/ml/candidate/pap-person:1/declaration?a=1&b=x%20y"]);
+    expect(await visit("/ml/candidate/one-match/declaration?a=1&b=x%20y")).toEqual([301, "/ml/candidate/pap-person:1/declaration?a=1&b=x%20y"]);
   });
 
   it("answers the 404 page for a slug nobody has, sample people included", async () => {
@@ -219,7 +220,7 @@ describe("/candidate/[slug]/declaration (#61)", () => {
 });
 
 describe("a real 404 for every address without a record (#64)", () => {
-  const person = (id: string, level: string, is_current: boolean) => ({ id, offices: [{ level, is_current }], manifestos: [{ id: "m1" }] });
+  const person = (id: string, level: string, is_current: boolean) => ({ id, offices: [{ level, role: level === "local_body_head" ? "mayor" : level, is_current }], manifestos: [{ id: "m1" }] });
   const RECORDS: Record<string, unknown> = {
     "/people/k-babu": person("pap-person:past", "mla", false),
     "/people/pap-person:past": person("pap-person:past", "mla", false),
@@ -253,13 +254,13 @@ describe("a real 404 for every address without a record (#64)", () => {
     ["/candidate/pap-person:past", "page"],
     ["/candidate/pap-person:past/manifesto", "page"],
     ["/candidate/pap-person:past/position", 404],
-    // Out of office, by name: the person's address by ID. In office, the page moves it.
+    // Out of office, by name: the person's address by ID. In office: their office's page (#54).
     ["/candidate/k-babu", "/candidate/pap-person:past"],
     ["/candidate/k-babu/manifesto?year=2021", "/candidate/pap-person:past/manifesto?year=2021"],
     ["/candidate/k-babu/funds", 404],
-    ["/candidate/the-mla", "page"],
-    ["/candidate/the-mla/questions", "page"],
-    ["/candidate/the-mayor", "page"],
+    ["/candidate/the-mla", "/mla/the-mla"],
+    ["/candidate/the-mla/questions", "/mla/the-mla/questions"],
+    ["/candidate/the-mayor", "/mayor/the-mayor"],
     ["/candidate/the-mayor/funds", 404],
     ["/candidate/pap-person:past/manifesto/pap-promise%3Aa%2Fb%231", "page"],
     ["/candidate/pap-person:past/manifesto/pap-promise%3Aother", 404], // someone else's promise
