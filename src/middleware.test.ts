@@ -233,12 +233,12 @@ describe("a real 404 for every address without a record (#64)", () => {
     "/places?slug=kochi-corporation": [{ id: "mc:1", type: "local_body" }],
     "/places?slug=nowhere": [],
   };
-  const visit = async (path: string) => {
+  const visit = async (path: string, headers = {}) => {
     vi.stubGlobal("fetch", async (url: string | URL | Request) => {
       const data = RECORDS[decodeURIComponent(String(url).split("/api/v1")[1])];
       return Response.json(data ? { data } : { data: null, error: { code: "not_found" } }, { status: data ? 200 : 404 });
     });
-    const res = await middleware(new NextRequest(`http://localhost${path}`, { headers: { cookie: "lang=en" } }));
+    const res = await middleware(new NextRequest(`http://localhost${path}`, { headers: { cookie: "lang=en", ...headers } }));
     const to = res.headers.get("location")?.replace("http://localhost", "");
     return to ?? (res.headers.get("x-middleware-rewrite")?.endsWith("/en/page-not-found") ? 404 : "page");
   };
@@ -284,10 +284,16 @@ describe("a real 404 for every address without a record (#64)", () => {
     const api = vi.fn();
     vi.stubGlobal("fetch", api);
     for (const path of ["/projects/pap-work%3Akl%2F1", "/candidate/pap-person:past", "/candidate/pap-person:past/manifesto/pap-promise%3Aother", "/places/kochi-corporation/funds"]) {
-      const res = await middleware(new NextRequest(`http://localhost${path}?_rsc=1`, { headers: { cookie: "lang=en", "sec-fetch-dest": "empty" } }));
+      const res = await middleware(new NextRequest(`http://localhost${path}?_rsc=1`, { headers: { cookie: "lang=en", "sec-fetch-dest": "empty", "sec-fetch-mode": "cors" } }));
       expect(res.headers.get("x-middleware-rewrite")).toContain(`/en${path}`);
     }
     expect(api).not.toHaveBeenCalled();
+  });
+
+  it("still checks a page opened through the offline worker, which sends it as a fetch", async () => {
+    const worker = { "sec-fetch-dest": "empty", "sec-fetch-mode": "navigate" };
+    for (const path of ["/projects/pap-work%3Agone", "/candidate/pap-person:gone", "/places/nowhere/funds"]) expect(await visit(path, worker)).toBe(404);
+    expect(await visit("/projects/pap-work%3Akl%2F1", worker)).toBe("page");
   });
 
   it("covers Malayalam addresses that English sends Home as old ones", async () => {

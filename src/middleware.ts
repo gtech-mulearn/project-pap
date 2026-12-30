@@ -187,7 +187,8 @@ async function route(request: NextRequest) {
   if (page && (await isKnown[page.kind](page.key, page.tab)) === false) return notFoundPage(request);
   // Not for the pages Next loads ahead for each link on screen (over 100 on a Projects tab): that would be an API call per
   // link, and the status matters only for a page opened by its address. Next hides its own prefetch header here.
-  const ahead = request.headers.get("sec-fetch-dest") === "empty";
+  // A visit through the offline worker (public/sw.js) is "empty" too, but still a navigation.
+  const ahead = request.headers.get("sec-fetch-dest") === "empty" && request.headers.get("sec-fetch-mode") !== "navigate";
   if (!ahead && (await isKnownDeeper(pathname)) === false) return notFoundPage(request);
   // A person by slug: to their address by ID.
   const address = await candidate(pathname, ahead);
