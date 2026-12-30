@@ -103,11 +103,12 @@ there is room.
 |---|---|
 | The map is switched off in the backend, or its settings cannot be read | The home page works exactly as today |
 | A place has no shape (15 Thrippunithura wards and the municipality's outline) | It stays in the list with "Shape not added yet" and can still be opened |
-| Kochi Corporation | It is in four seats, and the API sends it whole. The card says so. Every seat shows all 76 wards until #99 is fixed; then each seat shows only its own, with no code change |
+| Kochi Corporation | It is in four seats, and the API sends it whole. Inside a seat, only the wards in that seat are shown, the rest of the city is faded, and the card says so. The 12 wards split between two seats are shown in both (#99) |
 | Rest of Ernakulam district | Grey if a district shape is uploaded; until then, only the note in the card |
 | Shapes are loading | The current level stays, with a small loading sign |
 | Shapes fail to load | The current level stays, with a message and "Try again" |
-| Shapes change while the map is open | The API's `map_version` changes, and all shapes are loaded again |
+| Shapes change while the map is open | The API's `map_version` changes, and all shapes are loaded again. The settings are read every 5 minutes while the map is open, and at once when a shape answer has another version |
+| The map is switched off while it is open | It closes, and the drawing of Keralam comes back |
 
 Under the map: the "provisional boundary" notice from the API, and credit for every source. No download is offered.
 All text is in English and Malayalam.

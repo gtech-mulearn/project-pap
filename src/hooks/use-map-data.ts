@@ -9,9 +9,20 @@ async function read<T>(path: string, signal: AbortSignal): Promise<T> {
   return response.json();
 }
 
-/** The public map's settings. undefined until read, or when they cannot be read: the map then stays closed. */
-export function useMapConfig(): MapConfig | undefined {
-  return useQuery({ queryKey: ["map-config"], queryFn: ({ signal }) => read<MapConfig>("config", signal), staleTime: 5 * 60_000 }).data;
+const FEW_MINUTES = 5 * 60_000;
+
+/**
+ * The public map's settings, read again every few minutes while the map is `open` (API reference §39): it may change or
+ * be switched off. `config` is undefined until read, or when it cannot be read: the map then stays closed.
+ */
+export function useMapConfig(open: boolean): { config: MapConfig | undefined; reread: () => void } {
+  const { data, refetch } = useQuery({
+    queryKey: ["map-config"],
+    queryFn: ({ signal }) => read<MapConfig>("config", signal),
+    staleTime: FEW_MINUTES,
+    refetchInterval: open && FEW_MINUTES,
+  });
+  return { config: data, reread: refetch };
 }
 
 /** The shapes of the level inside a place. The last ones stay (`isPlaceholderData`) while the next are read. */

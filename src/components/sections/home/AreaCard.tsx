@@ -10,7 +10,7 @@ import type { AreaCardProps } from "./home.types";
 import { ERNAKULAM, listedPlaces, placeName } from "./map-steps";
 
 /** With the opened map: the way back up, the place's name and page, and what is inside it, for those who cannot use the map. */
-export function AreaCard({ lang, steps, shapes, state, notice, picked, onBack, onSelect, onRetry, className }: AreaCardProps) {
+export function AreaCard({ lang, steps, shapes, shared, state, notice, picked, onBack, onSelect, onRetry, className }: AreaCardProps) {
   const here = steps[steps.length - 1];
   const title = useRef<HTMLHeadingElement>(null);
   // The button that was pressed is gone: the new place's name takes the focus, and is read out.
@@ -50,6 +50,12 @@ export function AreaCard({ lang, steps, shapes, state, notice, picked, onBack, o
             {t(lang, "reader.retry")}
           </Button>
         </div>
+      )}
+      {shared && here.inside && (
+        <p className="text-row-meta">
+          {t(lang, "map.shared", { name: here.name[lang], count: shared.count })}
+          {shared.only && ` ${t(lang, "map.sharedWards", { seat: shared.only[lang] })}`}
+        </p>
       )}
       {state === "ready" && shapes && here.inside && (
         <ul className="grid grid-cols-2 gap-x-4 desk:grid-cols-1">

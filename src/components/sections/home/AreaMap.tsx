@@ -67,7 +67,7 @@ function declutter(container: HTMLElement) {
  * up. The opened area lifts: it grows from where it is, over its faded neighbours. It is a picture for screen readers
  * and the keyboard: the card's list holds the same places as buttons.
  */
-export function AreaMap({ lang, shapes, behind, area, picked, onPick, onSelect, onOut, onShown, className }: AreaMapProps) {
+export function AreaMap({ lang, shapes, behind, area, shared, picked, onPick, onSelect, onOut, onShown, className }: AreaMapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
   /** The level at its fitted size: its zoom, and how to go back to it. */
@@ -150,10 +150,10 @@ export function AreaMap({ lang, shapes, behind, area, picked, onPick, onSelect, 
     const layer = L.geoJSON(behind.features, {
       pane: BEHIND_PANE,
       interactive: false,
-      style: (feature) => ({ ...LINE, className: cn(BEHIND, feature?.id !== area && FADED) }),
+      style: (feature) => ({ ...LINE, className: cn(BEHIND, (shared || feature?.id !== area) && FADED) }),
     }).addTo(map.current!);
     return () => void layer.remove();
-  }, [behind, area]);
+  }, [behind, area, shared]);
 
   // The area being opened: it starts to lift while what is inside it is still being read.
   const opening = shapes.features.find((feature) => feature.id === area);

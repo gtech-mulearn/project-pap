@@ -41,6 +41,16 @@ export function stepInto(place: MapPlace, parent: MapStep): MapStep {
   return { ...step, path: routes.place(place.slug), inside: place.type === "local_body" ? "ward" : "local_body" };
 }
 
+/**
+ * A local body's wards, as seen from the opened seat: only those in it (Kochi Corporation lies in four seats), and in how
+ * many seats the local body lies. A ward split between two seats is in both. A ward with no seat on record stays.
+ */
+export function wardsInSeat(shapes: MapShapes, seat: string): { shapes: MapShapes; seats: number } {
+  const seatsOf = ({ properties }: MapShapes["features"][number]) => properties.assembly_seats.map(({ id }) => id);
+  const features = shapes.features.filter((ward) => seatsOf(ward).length === 0 || seatsOf(ward).includes(seat));
+  return { shapes: { ...shapes, features }, seats: new Set(shapes.features.flatMap(seatsOf)).size };
+}
+
 export type ListedPlace = MapPlace & { hasShape: boolean };
 
 /** Every place of the level, with or without a shape, by seat or ward number, then by English name. */

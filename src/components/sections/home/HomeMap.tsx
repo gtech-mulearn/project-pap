@@ -18,9 +18,11 @@ import { OPEN_AT } from "./pinch-zoom";
  */
 export function HomeMap({ lang, className }: HomeMapProps) {
   const [selected, setSelected] = useState<DistrictSlug | null>(null);
-  const config = useMapConfig();
-  const canOpen = (slug: string | null | undefined) => !!config?.enabled && slug === "ernakulam";
   const [opened, setOpened] = useState(false);
+  const { config, reread } = useMapConfig(opened);
+  const canOpen = (slug: string | null | undefined) => !!config?.enabled && slug === "ernakulam";
+  // Switched off while open: it closes, and stays closed if it is switched on again.
+  if (opened && config && !config.enabled) setOpened(false);
   const open = opened && !!config?.enabled;
   const isDoubleTap = useDoubleTap();
   const drawing = useRef<SVGSVGElement>(null);
@@ -30,10 +32,10 @@ export function HomeMap({ lang, className }: HomeMapProps) {
     if (isDoubleTap(slug) && canOpen(slug)) setOpened(true);
   }
 
-  // Back from the opened map, whose buttons are gone: the focus returns to the district.
+  // Back from the opened map: if the focus was on one of its buttons, now gone, it returns to the district.
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (wasOpen.current && !open) drawing.current?.querySelector<SVGElement>('[data-district="ernakulam"]')?.focus({ preventScroll: true });
+    if (wasOpen.current && !open && document.activeElement === document.body) drawing.current?.querySelector<SVGElement>('[data-district="ernakulam"]')?.focus({ preventScroll: true });
     wasOpen.current = open;
   }, [open]);
 
@@ -54,7 +56,7 @@ export function HomeMap({ lang, className }: HomeMapProps) {
   if (open) {
     return (
       <div className={cn("w-full max-w-143 desk:h-133", className)}>
-        <OpenMap lang={lang} config={config} onClose={() => setOpened(false)} />
+        <OpenMap lang={lang} config={config} onStale={reread} onClose={() => setOpened(false)} />
       </div>
     );
   }

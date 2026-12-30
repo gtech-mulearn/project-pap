@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MapPlace, MapShapes } from "@/lib/api/types";
-import { ERNAKULAM, listedPlaces, stepInto } from "./map-steps";
+import { ERNAKULAM, listedPlaces, stepInto, wardsInSeat } from "./map-steps";
 
 const place = (given: Partial<MapPlace>): MapPlace => ({
   id: "x", type: "assembly_constituency", slug: "paravur", name: { en: "Paravur", ml: "പറവൂർ" }, number: 78, local_body_type: null, ...given,
@@ -29,4 +29,12 @@ describe("listedPlaces", () => {
     const body = (en: string) => place({ type: "local_body", number: null, name: { en } });
     expect(listedPlaces(shapes([body("Maradu"), body("Kumbalam")], [body("Kochi")])).map((b) => b.name?.en)).toEqual(["Kochi", "Kumbalam", "Maradu"]);
   });
+});
+
+it("keeps a shared local body's wards in the opened seat, with the split ones and those without a seat on record", () => {
+  const ward = (number: number, ...seats: string[]) => ({ properties: { ...place({ type: "ward", number }), assembly_seats: seats.map((id) => ({ id, name: null })) } });
+  const kochi = { features: [ward(1, "ac:80"), ward(2, "ac:82"), ward(3, "ac:80", "ac:83"), ward(4)], missing: [] } as unknown as MapShapes;
+  const { shapes, seats } = wardsInSeat(kochi, "ac:80");
+  expect(shapes.features.map((f) => f.properties.number)).toEqual([1, 3, 4]);
+  expect(seats).toBe(3);
 });

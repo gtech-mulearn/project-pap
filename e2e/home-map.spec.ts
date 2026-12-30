@@ -106,6 +106,82 @@ test("says when the shapes cannot be read, and tries again", async ({ page }) =>
   await expect(areas(page)).toHaveCount(7);
 });
 
+/** Changes the map's answers on their way to the page. */
+async function change(page: Page, part: "config" | "shapes", edit: (data: any, url: URL) => void) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  await page.route(`**/api/map/${part}*`, async (route) => {
+    const url = new URL(route.request().url());
+    const asked = new URL(url);
+    if (part === "shapes") asked.searchParams.set("v", "c26fcf0cd3ea74e4"); // the one version the mock API has
+    const data = await (await route.fetch({ url: asked.href })).json();
+    edit(data, url);
+    await route.fulfill({ json: data });
+  });
+}
+
+for (const [path, note] of [
+  ["/", "Chendamangalam Grama Panchayat lies in 2 assembly constituencies. Only the wards in Paravur are shown here."],
+  ["/ml", "2 നിയമസഭാ മണ്ഡലങ്ങളിലായാണ്. പറവൂർ മണ്ഡലത്തിലെ വാർഡുകൾ മാത്രമാണ് ഇവിടെ കാണിക്കുന്നത്."],
+]) {
+  test(`a local body in two seats shows only the opened seat's wards, ${path}`, async ({ page }) => {
+    await change(page, "shapes", (data) => {
+      const other = { id: "ocd-division/country:in/state:kl/delimitation:2008/ac:77", name: { en: "Kalamassery" } };
+      for (const { properties: ward } of data.features) {
+        if (ward.type !== "ward") continue;
+        if (ward.number === 1) ward.assembly_seats = [other];
+        if (ward.number === 2) ward.assembly_seats.push(other);
+      }
+    });
+    await page.goto(path);
+    if (path === "/") await lookInside(page);
+    else {
+      await page.getByRole("button", { name: "എറണാകുളം", exact: true }).click();
+      await page.getByRole("button", { name: "മാപ്പിൽ ഉള്ളിലേക്ക് നോക്കുക" }).click();
+    }
+    await page.getByRole("button", { name: path === "/" ? "Paravur" : "പറവൂർ" }).click();
+    await page.getByRole("button", { name: path === "/" ? "Chendamangalam" : "ചേന്ദമംഗലം" }).click();
+    await expect(areas(page)).toHaveCount(18);
+    await expect(page.getByText(note)).toBeVisible();
+    const ward = path === "/" ? "Ward" : "വാർഡ്";
+    await expect(page.getByRole("button", { name: new RegExp(`^${ward} 2( ·|$)`) })).toBeVisible();
+    await expect(page.getByRole("button", { name: new RegExp(`^${ward} 1( ·|$)`) })).toHaveCount(0);
+  });
+}
+
+test("when the map changes while open, its shapes are read again in the new version", async ({ page }) => {
+  let version = "c26fcf0cd3ea74e4";
+  const read: string[] = [];
+  await change(page, "config", (data) => (data.map_version = version));
+  await change(page, "shapes", (data, { searchParams }) => {
+    data.map_version = version;
+    read.push(`${searchParams.get("level")} ${searchParams.get("v")}`);
+  });
+  await page.goto("/");
+  await lookInside(page);
+  await expect(areas(page)).toHaveCount(7);
+  version = "abc123";
+  await page.getByRole("button", { name: "Paravur" }).click();
+  await expect.poll(() => read).toContain("local_body abc123");
+  await expect.poll(() => read).toContain("ac abc123"); // the level behind it
+  await expect(areas(page)).toHaveCount(8);
+});
+
+test("closes when the map is switched off while open, without taking the focus from the reader", async ({ page }) => {
+  await page.clock.install();
+  let enabled = true;
+  await page.route("**/api/map/config", async (route) => (enabled ? route.continue() : route.fulfill({ json: { enabled } })));
+  await page.goto("/");
+  await lookInside(page);
+  await expect(areas(page)).toHaveCount(7);
+  const search = page.getByRole("combobox").or(page.getByRole("searchbox")).first();
+  await search.focus();
+  enabled = false;
+  await page.clock.fastForward("06:00");
+  await expect(areas(page)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Explore Ernakulam ›" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Look inside on the map" })).toHaveCount(0);
+  await expect(search).toBeFocused();
+});
+
 for (const path of ["/", "/ml"]) {
   test(`the opened map has no serious accessibility issues, ${path}`, async ({ page }) => {
     await page.goto(path);

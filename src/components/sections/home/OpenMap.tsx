@@ -1,14 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { KeralaMap } from "@/components/art";
 import { useMapShapes, useReducedMotion } from "@/hooks";
 import type { MapPlace } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { AreaCard } from "./AreaCard";
 import type { OpenMapProps } from "./home.types";
-import { ERNAKULAM, stepInto, type MapStep } from "./map-steps";
+import { ERNAKULAM, stepInto, wardsInSeat, type MapStep } from "./map-steps";
 
 /** Leaflet is read only once a district is opened. */
 const AreaMap = dynamic(() => import("./AreaMap").then((m) => m.AreaMap), { ssr: false });
@@ -27,16 +27,26 @@ function onTheDrawing(map: Element, drawing: Element) {
  * The opened Ernakulam (#113), in the drawing's place: its seats, then a seat's local bodies, then their wards. It lifts
  * off the drawing, which stays behind it, faded, and goes back down into it.
  */
-export function OpenMap({ lang, config, onClose }: OpenMapProps) {
+export function OpenMap({ lang, config, onStale, onClose }: OpenMapProps) {
   const [steps, setSteps] = useState<MapStep[]>([ERNAKULAM]);
   const [picked, setPicked] = useState<string | null>(null);
   // A ward has nothing inside it: the map stays on its local body, with the ward marked.
   const areas = steps.filter((step) => step.inside !== null);
   const area = areas[areas.length - 1];
   const above = areas.at(-2);
-  const { data, isPlaceholderData, isError, refetch, isFetching } = useMapShapes(area, config.map_version);
+  const { data: read, isPlaceholderData, isError, refetch, isFetching } = useMapShapes(area, config.map_version);
+  const seat = area.inside === "ward" && !isPlaceholderData ? above : undefined;
+  const inSeat = useMemo(() => (read && seat ? wardsInSeat(read, seat.id) : null), [read, seat]);
+  const data = inSeat?.shapes ?? read;
+  const shared = inSeat && seat && inSeat.seats > 1 ? { count: inSeat.seats, only: inSeat.shapes.features.length < read!.features.length ? seat.name : null } : null;
   const behind = useMapShapes(above ?? area, config.map_version);
   const state = isError && !isFetching ? "failed" : data && !isPlaceholderData ? "ready" : "loading";
+
+  // The map changed, or was switched off, since its settings were read.
+  const stale = isError || (!!read && !isPlaceholderData && read.map_version !== config.map_version);
+  useEffect(() => {
+    if (stale) onStale();
+  }, [stale, onStale]);
 
   const lifted = useRef<HTMLDivElement>(null);
   const drawing = useRef<SVGSVGElement>(null);
@@ -89,6 +99,7 @@ export function OpenMap({ lang, config, onClose }: OpenMapProps) {
             shapes={data}
             behind={above && behind.data}
             area={steps[steps.length - 1].id}
+            shared={!!shared?.only}
             picked={picked}
             onPick={setPicked}
             onSelect={select}
@@ -102,6 +113,7 @@ export function OpenMap({ lang, config, onClose }: OpenMapProps) {
         lang={lang}
         steps={steps}
         shapes={state === "ready" ? data : undefined}
+        shared={shared}
         state={state}
         notice={config.notice}
         picked={picked}
