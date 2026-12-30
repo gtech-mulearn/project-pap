@@ -3,6 +3,7 @@ import { ApiError, apiGet, apiGetAll, apiGetEnvelope, apiGetOrNull } from "./cli
 import { findWard, LOK_SABHA_SUFFIX, parseWardSlug } from "./slugs";
 import type { WorkRating } from "@/lib/reader";
 import type {
+  ChangeApi,
   Composition,
   ContestDetail,
   ContestListItem,
@@ -157,6 +158,11 @@ export const listProposedWorks = cache((personId: string) => apiGetAll<Work>("/w
 export const getWorksPage = cache(
   (place: string | undefined, department: string | undefined, fy: string | undefined, status: string | undefined, limit: number, offset: number) =>
     apiGetEnvelope<Work[]>("/works", { place, department, fy, status, limit, offset }),
+);
+
+/** One page of the change log, newest first (docs §23). `after`: a claim ID from `links.next`. */
+export const getChangesPage = cache((type: string, corrections: boolean, recordId: string, after: string) =>
+  apiGetEnvelope<ChangeApi[]>("/changes", { order: "newest", type, corrections: corrections ? "true" : undefined, id: recordId, after, limit: 20 }),
 );
 
 export const listDepartments = cache(() => apiGet<WorkDepartment[]>("/works/departments"));

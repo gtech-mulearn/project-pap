@@ -128,6 +128,7 @@ async function lokSabhaView(detail: PlaceDetail, slug: string, view: ElectionVie
   const assembly = seats.filter((s) => s.type === "assembly_constituency");
 
   return {
+    id: detail.id,
     slug,
     name,
     nameAwaiting: awaitsCheck(detail.name),
@@ -217,6 +218,7 @@ async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionVie
   if (pc && pcAssembly > 0) summary.push(liveCopy.oneOfIn(pcAssembly, placeName(pc)));
 
   return {
+    id: detail.id,
     slug,
     name,
     nameAwaiting: awaitsCheck(detail.name),
@@ -347,6 +349,7 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
   }
 
   return {
+    id: detail.id,
     slug,
     name,
     nameAwaiting: awaitsCheck(detail.name),
@@ -411,6 +414,7 @@ export async function loadWard(slug: string): Promise<Ward | null> {
   chain.push(member ? chainEntry(member, true) : emptyChainEntry("—", name));
 
   return {
+    id: detail.id,
     slug,
     name,
     pageTitle: mapLocalized((lang) => `${detail.name ? `${name[lang]} (${number[lang]})` : number[lang]}, ${lbName[lang]}`),

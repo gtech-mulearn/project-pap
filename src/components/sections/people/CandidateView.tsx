@@ -32,6 +32,7 @@ export function CandidateView({ lang, person }: { lang: Lang; person: LivePerson
         { label: person.name[lang] },
       ]}
       chain={person.chain.length > 0 ? person.chain : undefined}
+      changesId={person.id}
       eyebrow={person.eyebrow[lang]}
       title={person.name[lang]}
       titleAwaiting={person.nameAwaiting}

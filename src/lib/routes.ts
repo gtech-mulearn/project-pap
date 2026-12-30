@@ -37,6 +37,7 @@ export const routes = {
   search: "/search", // 02 Search results
   browse: (q?: Record<string, string | undefined>) => withQuery("/browse", q), // Browse and compare records (?category= and its filters, #137)
   projects: (q?: Record<string, string | undefined>) => routes.browse({ category: "money", ...q }), // The list of works: Browse's "Public money" (/projects redirects here, #123)
+  changes: (q?: Record<string, string | undefined>) => withQuery("/changes", q), // What changed: the change log, or one record's (?id=, #114)
   results: (q?: Record<string, string | undefined>) => withQuery("/results", q), // Election results: every seat's contest (?election=, ?place=, #115)
   result: (contest: string) => `/results/${encodeURIComponent(contest)}`, // One seat's result, with every candidate
   data: "/data", // Open data: how to use the public API (#138)

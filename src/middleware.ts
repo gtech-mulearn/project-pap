@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   candidateAddress,
+  hasChanges,
   hasFundsPage,
   isKnownCandidate,
   isKnownContest,
@@ -212,6 +213,8 @@ async function route(request: NextRequest) {
   // A visit through the offline worker (public/sw.js) is "empty" too, but still a navigation.
   const ahead = request.headers.get("sec-fetch-dest") === "empty" && request.headers.get("sec-fetch-mode") !== "navigate";
   if (!ahead && (await isKnownDeeper(pathname)) === false) return notFoundPage(request);
+  const changesOf = basePath(pathname) === routes.changes() && request.nextUrl.searchParams.get("id");
+  if (changesOf && !ahead && (await hasChanges(changesOf)) === false) return notFoundPage(request);
   // A person by slug: to their office's page, or their address by ID. A search for a name several people have is no move.
   const address = await candidate(pathname, ahead);
   if (address === false) return notFoundPage(request);

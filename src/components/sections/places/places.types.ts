@@ -104,6 +104,8 @@ export type PlaceFootnoteProps = {
   className?: string;
   /** The record the page is about, for "Report an error" (the page path is sent either way). */
   recordId?: string;
+  /** The record behind the "What changed" link (an API ID), where the page is about one. */
+  changesId?: string;
 };
 
 export type SceneHeroProps = { art: "palm" | "halwa"; label: string; className?: string };

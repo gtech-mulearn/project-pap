@@ -63,7 +63,7 @@ export function LokSabhaPage({ lang, place, election }: LokSabhaPageProps) {
           <LinkRow lang={lang} row={place.results} className="mt-2.5" />
         </PlaceSection>
       </div>
-      <PlaceFootnote lang={lang} />
+      <PlaceFootnote lang={lang} changesId={place.id} />
     </div>
   );
 }

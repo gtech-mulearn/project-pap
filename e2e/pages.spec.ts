@@ -25,6 +25,8 @@ const DECLARATION = { en: "Full declaration", ml: "പൂർണ്ണ സത്�
 const PAGES: PageType[] = [
   { path: "/about", heading: { en: "About this platform", ml: "ഈ പ്ലാറ്റ്ഫോമിനെക്കുറിച്ച്" }, noData: true },
   { path: "/data", heading: { en: "Open data", ml: "ഓപ്പൺ ഡാറ്റ" }, noData: true },
+  { path: "/changes", heading: { en: "What changed", ml: "എന്ത് മാറി" }, source: "record" },
+  { path: `/changes?id=${PROJECT}`, heading: { en: "What changed", ml: "എന്ത് മാറി" }, source: "record" }, // one record's
   { path: "/messages", heading: { en: "My messages", ml: "എന്റെ സന്ദേശങ്ങൾ" }, noData: true },
   { path: "/search?q=seena", heading: { en: "Results for “seena”", ml: "ഫലങ്ങൾ “seena”" } },
   { path: "/browse", heading: { en: "Browse records", ml: "രേഖകൾ കാണുക" }, source: "record" },
