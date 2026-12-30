@@ -280,6 +280,16 @@ describe("a real 404 for every address without a record (#64)", () => {
     expect(await visit(`/ml${path}`)).toBe(typeof answer === "string" && answer !== "page" ? `/ml${answer}` : answer);
   });
 
+  it("asks the API nothing about a link's page that Next loads ahead", async () => {
+    const api = vi.fn();
+    vi.stubGlobal("fetch", api);
+    for (const path of ["/projects/pap-work%3Akl%2F1", "/candidate/pap-person:past", "/candidate/pap-person:past/manifesto/pap-promise%3Aother", "/places/kochi-corporation/funds"]) {
+      const res = await middleware(new NextRequest(`http://localhost${path}?_rsc=1`, { headers: { cookie: "lang=en", "sec-fetch-dest": "empty" } }));
+      expect(res.headers.get("x-middleware-rewrite")).toContain(`/en${path}`);
+    }
+    expect(api).not.toHaveBeenCalled();
+  });
+
   it("covers Malayalam addresses that English sends Home as old ones", async () => {
     expect(await visit("/ml/source/not-a-hash")).toBe(404);
     expect(await visit("/ml/candidate/k-babu/nonsense")).toBe(404);

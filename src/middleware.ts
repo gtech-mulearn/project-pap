@@ -104,12 +104,13 @@ function decoded(raw: string): string {
 }
 
 /** Where /candidate/[slug or ID]/[tab] leads (candidateAddress); true for an ID on record, the page's own address. */
-async function candidate(pathname: string): Promise<string | boolean | null> {
+async function candidate(pathname: string, ahead: boolean): Promise<string | boolean | null> {
   const m = basePath(pathname).match(/^\/candidate\/([^/]+)(?:\/([^/]+))?\/?$/);
   if (!m) return null;
   const [key, tab] = [decoded(m[1]), m[2] ?? ""];
   if (!CANDIDATE_TABS.includes(tab)) return false;
-  return isApiPersonId(key) ? isKnownCandidate(key, tab) : candidateAddress(key, tab);
+  if (isApiPersonId(key)) return ahead || isKnownCandidate(key, tab);
+  return candidateAddress(key, tab);
 }
 const CANDIDATE_TABS = ["", "position", "manifesto", "projects", "funds", "sources", "questions", "declaration"];
 
@@ -184,9 +185,12 @@ async function route(request: NextRequest) {
   // the page tries, and says so.
   const page = recordPageKey(pathname);
   if (page && (await isKnown[page.kind](page.key, page.tab)) === false) return notFoundPage(request);
-  if ((await isKnownDeeper(pathname)) === false) return notFoundPage(request);
+  // Not for the pages Next loads ahead for each link on screen (over 100 on a Projects tab): that would be an API call per
+  // link, and the status matters only for a page opened by its address. Next hides its own prefetch header here.
+  const ahead = request.headers.get("sec-fetch-dest") === "empty";
+  if (!ahead && (await isKnownDeeper(pathname)) === false) return notFoundPage(request);
   // A person by slug: to their address by ID.
-  const address = await candidate(pathname);
+  const address = await candidate(pathname, ahead);
   if (address === false) return notFoundPage(request);
   if (typeof address === "string") {
     const url = new URL(localePath(addressLang(pathname), address), request.url);
