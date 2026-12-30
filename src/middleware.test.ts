@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { addressLang, isUnknownDistrict, middleware, recordPageKey, V5_ROUTES, v6PlacePath } from "./middleware";
+import { SECURITY_HEADERS } from "@/lib/security-headers";
 
 describe("V5_ROUTES", () => {
   it("leaves the MLA and MP pages to v6", () => {
@@ -235,5 +236,13 @@ describe("X-Robots-Tag (#122)", () => {
   it.each(paths)("lets the real site's %s be listed", async (path) => {
     vi.stubEnv("PAP_SITE_URL", "https://pap.example/");
     expect(await robots(`https://pap.example${path}`)).toBeNull();
+  });
+});
+
+describe("security headers (#109)", () => {
+  it.each(["/places/kalamassery", "/ml/projects", "/wards/x"])("are on the redirect from %s", async (path) => {
+    const res = await middleware(new NextRequest(`https://test.example${path}`));
+    expect(res.status).toBe(307);
+    for (const { key, value } of SECURITY_HEADERS) expect(res.headers.get(key)).toBe(value);
   });
 });
