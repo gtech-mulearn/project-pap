@@ -59,7 +59,7 @@ describe("PositionSection", () => {
   });
 
   it("lists the elections after the offices, before the other representatives (#131)", () => {
-    const election = { id: "c", year: 2026, name: { en: "Kerala Assembly 2026", ml: "" }, seat: { en: "Kalamassery", ml: "" }, party: null, partyAwaiting: false, won: true, marginVotes: null, votes: null, href: "/results/c" };
+    const election = { id: "c", year: 2026, name: { en: "Kerala Assembly 2026", ml: "" }, seat: { en: "Kalamassery", ml: "" }, party: null, partyAwaiting: false, won: true, marginVotes: null, polled: null, votes: null, href: "/results/c" };
     render(<PositionSection lang="en" person={ministerFixture} elections={[election]} />);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "MLA, Kalamassery",

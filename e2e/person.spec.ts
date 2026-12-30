@@ -172,10 +172,8 @@ test.describe("person pages (#46)", () => {
     await page.goto("/mp/hibi-eden/position");
     const cards = page.getByRole("region", { name: "Elections" }).getByRole("link");
     await expect(cards).toHaveCount(2);
-    await expect(cards.first()).toContainText("Lok Sabha 2024");
-    await expect(cards.first()).toContainText("Won by 2,50,385 votes");
-    await expect(cards.last()).toContainText("Lok Sabha 2019");
-    await expect(cards.last()).toContainText("Won by 1,69,153 votes");
+    await expect(cards.first()).toHaveAccessibleName("2024 Lok Sabha · Ernakulam · INC Total votes polled 9,11,035 Votes received 4,82,317 Won by 2,50,385");
+    await expect(cards.last()).toHaveAccessibleName("2019 Lok Sabha · Ernakulam · INC Total votes polled 9,67,203 Votes received 4,91,263 Won by 1,69,153");
     await expect(cards.first()).toHaveAttribute("href", /^\/results\/pap-contest.*2024/);
     await expect(cards.last()).toHaveAttribute("href", /^\/results\/pap-contest.*2019/);
   });

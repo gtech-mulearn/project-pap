@@ -34,8 +34,22 @@ export type PositionSectionProps = {
 export type ElectionsSectionProps = {
   lang: Lang;
   elections: PersonElection[];
-  /** One column at every width, for the narrow side column of a local body office's page. */
+  /** The phone layout at every width, for the narrow side column of a local body office's page. */
   narrow?: boolean;
+  className?: string;
+};
+
+export type ElectionRowProps = {
+  lang: Lang;
+  label: string;
+  /** null: the label alone (a win whose margin is not on record). */
+  count: number | null;
+  awaiting?: boolean;
+  /** The votes polled, 100% of the bar; null draws no bar. */
+  total: number | null;
+  /** The bar's fill. */
+  bar: string;
+  narrow: boolean;
   className?: string;
 };
 

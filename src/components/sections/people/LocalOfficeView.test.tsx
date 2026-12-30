@@ -65,7 +65,7 @@ describe("LocalOfficeView", () => {
 
   it("lists the elections below the office card, and no section without any (#131)", () => {
     overview.data = councillorFixture;
-    const election = { id: "c", year: 2021, name: { en: "Kerala Assembly 2021", ml: "" }, seat: { en: "Kalamassery", ml: "" }, party: null, partyAwaiting: false, won: false, marginVotes: null, votes: null, href: "/results/c" };
+    const election = { id: "c", year: 2021, name: { en: "Kerala Assembly 2021", ml: "" }, seat: { en: "Kalamassery", ml: "" }, party: null, partyAwaiting: false, won: false, marginVotes: null, polled: null, votes: null, href: "/results/c" };
     render(<LocalOfficeView lang="en" slug="x" elections={[election]} />);
     const position = within(screen.getByRole("complementary", { name: "Political position" }));
     expect(position.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Political position", "Councillor, Ward 12", "Elections"]);
