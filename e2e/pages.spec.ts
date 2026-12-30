@@ -33,7 +33,7 @@ const PAGES: PageType[] = [
   { path: "/place/paravur", heading: { en: "Paravur", ml: "പറവൂർ" } },
   { path: "/place/alangad", heading: { en: "Alangad Grama Panchayat", ml: "ആലങ്ങാട് ഗ്രാമപഞ്ചായത്ത്" } },
   { path: "/places/alangad/funds", heading: { en: "Funds and debt", ml: "ഫണ്ടും കടവും" } },
-  { path: "/ward/alangad-ward-1", heading: { en: "Ward 1", ml: "വാർഡ് 1" } },
+  { path: "/ward/alangad-2025-ward-1", heading: { en: "Ward 1", ml: "വാർഡ് 1" } },
   { path: "/party/inc", heading: "Indian National Congress" },
   { path: `/promise/${PROMISE}`, heading: "Minimum Income Guarantee", source: "record" },
   { path: `/projects/${PROJECT}`, heading: { en: "Completion work of Govt.Boys HSS, North Paravur", ml: "വടക്കൻ പറവൂർ ഗവ. ബോയ്സ് ഹയർ സെക്കൻഡറി സ്കൂളിന്റെ പൂർത്തീകരണ പ്രവൃത്തി" }, source: "record" },

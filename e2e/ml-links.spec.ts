@@ -18,7 +18,7 @@ const PAGES = [
   "/ml/place/ernakulam-lok-sabha",
   "/ml/place/paravur",
   "/ml/place/alangad",
-  "/ml/ward/alangad-ward-1",
+  "/ml/ward/alangad-2025-ward-1",
   "/ml/party/inc",
   "/ml/promise/pap-promise%3Asynthetic-1",
   "/ml/mla/v-d-satheesan",

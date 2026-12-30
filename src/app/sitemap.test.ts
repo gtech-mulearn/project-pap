@@ -5,7 +5,7 @@ const lists: Record<string, unknown[]> = {
   assembly_constituency: [{ type: "assembly_constituency", slug: "ernakulam" }],
   lok_sabha_constituency: [{ type: "lok_sabha_constituency", slug: "ernakulam" }],
   local_body: [{ type: "local_body", id: "gp:1", slug: "alangad-grama-panchayat" }],
-  ward: [{ type: "ward", number: 9, slug: "ward-9", local_body: { id: "gp:1" } }],
+  ward: [2020, 2025].map((year) => ({ type: "ward", id: `gp:1/delimitation:${year}/ward:9`, number: 9, slug: "ward-9", local_body: { id: "gp:1" } })),
   mla: [],
   mp: [ward({ id: "pap-person:1", slug: "hibi-eden" }, "mp", "mp")],
   local_body_head: [ward({ id: "pap-person:2", slug: "viji-jolly" }, "local_body_head", "president")],
@@ -28,7 +28,7 @@ it("lists each page once at the site's own address, with its Malayalam one", asy
   expect(paths.filter((path) => !path.startsWith("/district/"))).toEqual([
     "/", "/about", "/browse", "/data",
     "/place/ernakulam", "/place/ernakulam-lok-sabha", "/place/alangad-grama-panchayat",
-    "/ward/alangad-grama-panchayat-ward-9", "/party/inc",
+    "/ward/alangad-grama-panchayat-2020-ward-9", "/ward/alangad-grama-panchayat-2025-ward-9", "/party/inc",
     "/mp/hibi-eden", "/president/viji-jolly", "/councillor/pap-person:3", "/councillor/pap-person:4",
   ]);
   expect(new Set(paths).size).toBe(paths.length);

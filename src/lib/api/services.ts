@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { ApiError, apiGet, apiGetAll, apiGetEnvelope, apiGetOrNull } from "./client";
-import { LOK_SABHA_SUFFIX, parseWardSlug } from "./slugs";
+import { findWard, LOK_SABHA_SUFFIX, parseWardSlug } from "./slugs";
 import type { WorkRating } from "@/lib/reader";
 import type {
   Composition,
@@ -265,14 +265,13 @@ export const findPlaceBySlug = cache(async (slug: string): Promise<PlaceListItem
   return assembly.find((p) => p.slug === slug) ?? localBodies.find((p) => p.slug === slug) ?? null;
 });
 
-/** The ward behind /ward/[slug] ("<local body slug>-ward-<number>"), or null. */
+/** The ward behind /ward/[slug] ("<local body slug>-<year>-ward-<number>"; without the year, the newest), or null. */
 export const findWardBySlug = cache(async (slug: string) => {
   const parsed = parseWardSlug(slug);
   if (!parsed) return null;
   const { localBodies } = await placeIndex();
   const localBody = localBodies.find((p) => p.slug === parsed.localBodySlug);
   if (!localBody) return null;
-  // Wards that share a number are ordered by ID (docs §7): the first is used.
-  const ward = (await getWards(localBody.id)).find((w) => w.number === parsed.number);
+  const ward = findWard(await getWards(localBody.id), parsed);
   return ward ? { localBody, ward } : null;
 });

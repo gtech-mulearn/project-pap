@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * Places → 10 Ward, route /ward/[slug] with slug "<local body slug>-ward-<number>"
- * (e.g. /ward/kalamassery-municipality-ward-12), from the PAP API. Unknown ward → 404; API failure → PlaceError.
+ * (e.g. /ward/kalamassery-municipality-2025-ward-12), from the PAP API. Unknown ward → 404; API failure → PlaceError.
  */
 export default async function WardPage({ params }: { params: Params }) {
   const { lang, slug } = await params;

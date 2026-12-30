@@ -29,6 +29,7 @@ export const personFixture: PersonOverview = {
   localBodyType: null,
   wardCount: null,
   ward: null,
+  wardSlug: null,
   localBodyCount: 6,
   localBodyCounts: { gp: 4, mty: 2 },
   localBodiesAdded: true,
@@ -96,6 +97,7 @@ export const headFixture: PersonOverview = {
   localBodyType: "mty",
   wardCount: 46,
   ward: 40,
+  wardSlug: "kalamassery-municipality-2025-ward-40",
   localBodyCount: null,
   localBodyCounts: {},
   localBodiesAdded: false,
@@ -124,6 +126,7 @@ export const councillorFixture: PersonOverview = {
   head: { name: headFixture.name, slug: headFixture.slug, photo: null, party: { short: { en: "INC" } }, level: "chairperson" },
   wardCount: null,
   ward: 12,
+  wardSlug: "kalamassery-municipality-2025-ward-12",
 };
 
 /** A sitting MLA who is also a Minister: two current offices (live API values for Kalamassery). */

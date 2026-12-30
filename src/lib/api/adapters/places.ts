@@ -6,7 +6,7 @@ import { placeCopy } from "@/data/places";
 import { liveCopy, wardRoleFor } from "@/data/live-copy";
 import { ownWorks } from "@/lib/person/project-summary";
 import { awaitsCheck, factValue, formatPaise, localize, localizeFact, officeTermRange } from "../format";
-import { placeSlug, wardSlug } from "../slugs";
+import { currentWards, placeSlug, wardSlug } from "../slugs";
 import {
   findPlaceBySlug,
   findWardBySlug,
@@ -298,7 +298,7 @@ function moneyRows(funds: Funds, loans: Loans, coverage: CoverageEntry[] | undef
 async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBodyPlace> {
   const type = detail.local_body_type ?? "";
   const [wards, composition, funds, loans, index] = await Promise.all([
-    getWards(detail.id),
+    getWards(detail.id).then(currentWards),
     getComposition(detail.id),
     getFunds(detail.id),
     getLoans(detail.id),
@@ -351,17 +351,19 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
       wards.length > 0
         ? {
             title: liveCopy.wards,
-            rows: wards.map((w) => {
+            rows: wards.flatMap((w) => {
+              const address = wardSlug(slug, w.id);
+              if (!address) return [];
               const member = w.member ? localize(w.member.name) : liveCopy.notAddedYet;
               const party = w.member ? partyText(partyFromApi(w.party)) : null;
               const who = liveCopy.memberOf(wardRole, member);
-              return {
+              return [{
                 id: w.id,
                 icon: "pin" as const,
                 title: liveCopy.ward(w.number),
                 caption: party ? { en: `${who.en} · ${party.en}`, ml: `${who.ml} · ${party.ml}` } : who,
-                href: routes.ward(wardSlug(slug, w.number)),
-              };
+                href: routes.ward(address),
+              }];
             }),
           }
         : undefined,
