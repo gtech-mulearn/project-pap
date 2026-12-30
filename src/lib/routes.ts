@@ -68,4 +68,7 @@ export const consoleRoutes = {
   queue: (kind: string) => withQuery("/admin/queue", { kind }),
   create: (kind: string) => withQuery("/admin/new", { kind }),
   merge: (keep: string) => withQuery("/admin/merges", { keep }),
+  mapShapes: "/admin/map-shapes",
+  mapUpload: (id: string) => withQuery("/admin/map-shapes", { id }),
+  mapSettings: "/admin/map-settings",
 } as const;

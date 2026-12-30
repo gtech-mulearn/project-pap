@@ -12,10 +12,12 @@ import {
   LandmarkIcon,
   LayoutDashboardIcon,
   LibraryBigIcon,
+  MapIcon,
   MapPinIcon,
   MergeIcon,
   MessageSquareTextIcon,
   ScrollTextIcon,
+  SlidersHorizontalIcon,
   UserCogIcon,
   UsersIcon,
   VoteIcon,
@@ -26,6 +28,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Tooltip } from "radix-ui";
 import { useEffect, useRef, useSyncExternalStore, type ReactElement } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { consoleRoutes } from "@/lib/routes";
 import { canAdmin, canVerify, type Me } from "@/lib/staff/client";
 import { cn } from "@/lib/utils";
 import { categorise, inMenu, kindHref, splitLabel } from "./catalogue";
@@ -160,6 +163,8 @@ function ConsoleNav({ me, rail, onNavigate }: { me: Me; rail: boolean; onNavigat
       {page("/admin/reports", "Reader feedback", MessageSquareTextIcon)}
       {page("/admin/coverage", "Coverage register", ClipboardListIcon)}
       {page("/admin/merges", "Merge people", MergeIcon)}
+      {page(consoleRoutes.mapShapes, "Map shapes", MapIcon)}
+      {page(consoleRoutes.mapSettings, "Map settings", SlidersHorizontalIcon)}
       {canAdmin(me) && page("/admin/accounts", "Staff accounts", UserCogIcon)}
       {rail ? (
         <hr className="my-2 w-7 border-t border-border" />

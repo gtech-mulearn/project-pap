@@ -107,6 +107,25 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
     ],
   },
   {
+    id: "map-shapes",
+    title: "Map shapes",
+    points: [
+      "Editors upload one GeoJSON file for one level: Assembly seats, local bodies, wards, Lok Sabha seats or districts. Press Check the file first; nothing is kept until you send it.",
+      "The report lists every shape that is left out and why, and what an admin should look at. A corrected shape needs a new version name.",
+      "Uploaded shapes wait. An admin opens the upload, reads the report and the preview, and publishes all of its shapes together.",
+      "Take back removes a published file from the map. Each place shows its earlier shape again, or none; the preview counts them first.",
+    ],
+  },
+  {
+    id: "map-settings",
+    title: "Map settings",
+    points: [
+      "Admins turn the public map on or off here. It can be turned on only once shapes are published.",
+      "Change what you need, press Review changes, give a reason and confirm. Under each setting you see who changed it last, when and why.",
+      "PIN code search has its own switch and works while the map is off.",
+    ],
+  },
+  {
     id: "accounts",
     title: "Staff accounts (admins)",
     points: [

@@ -391,6 +391,7 @@ export function ReasonAction({
   busy,
   cascade,
   danger,
+  tickEach,
   onCancel,
 }: {
   label: string;
@@ -405,6 +406,8 @@ export function ReasonAction({
   busy: boolean;
   cascade?: { checked: boolean; onChange: (v: boolean) => void; children: string[] };
   danger?: boolean;
+  /** Each warning that needs accepting has a tick of its own, instead of one tick for all. */
+  tickEach?: boolean;
   onCancel: () => void;
 }) {
   const [reason, setReason] = useState("");
@@ -414,8 +417,12 @@ export function ReasonAction({
   const [checkError, setCheckError] = useState<unknown>(null);
   const [ticked, setTicked] = useState(false);
   const [warnings, setWarnings] = useState<SaveWarning[]>([]);
-  const needsTick = danger || codesToAccept(warnings).length > 0;
-  const reset = () => (setPreviewed(false), setTicked(false));
+  const [accepted, setAccepted] = useState<string[]>([]);
+  const toAccept = codesToAccept(warnings);
+  const each = !!tickEach && toAccept.length > 0;
+  const needsTick = danger || toAccept.length > 0;
+  const agreed = each ? toAccept.every((code) => accepted.includes(code)) : ticked;
+  const reset = () => (setPreviewed(false), setTicked(false), setAccepted([]));
   // A save refused for new warnings goes back to the Preview step (state adjusted during render, not in an effect).
   const [seenError, setSeenError] = useState(error);
   if (error !== seenError) {
@@ -450,7 +457,7 @@ export function ReasonAction({
       onSubmit={(e) => {
         e.preventDefault();
         if (!previewed) return void preview();
-        if (ticked || !needsTick) onSubmit(reason.trim(), codesToAccept(warnings));
+        if (agreed || !needsTick) onSubmit(reason.trim(), toAccept);
       }}
     >
       <Labelled id="action-reason" label="Reason (required)" error={problem}>
@@ -470,18 +477,32 @@ export function ReasonAction({
         <section aria-label="Preview" className="flex flex-col gap-2 rounded-sm border border-input bg-background p-3 text-note">
           <p className="font-bold">Preview: nothing is saved yet.</p>
           <div>{effect}</div>
-          <WarningList warnings={warnings} />
-          {needsTick && (
+          <WarningList warnings={each ? warnings.filter((w) => !w.needs_accepting) : warnings} />
+          {each &&
+            warnings
+              .filter((w) => w.needs_accepting)
+              .map((w) => (
+                <label key={w.code} className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-4 shrink-0 accent-foreground"
+                    checked={accepted.includes(w.code)}
+                    onChange={(e) => setAccepted(e.target.checked ? [...accepted, w.code] : accepted.filter((c) => c !== w.code))}
+                  />
+                  {w.message}
+                </label>
+              ))}
+          {needsTick && !each && (
             <label className="flex items-center gap-2">
               <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
-              {codesToAccept(warnings).length ? "I have read the warnings and checked this change." : "I have checked this change."}
+              {toAccept.length ? "I have read the warnings and checked this change." : "I have checked this change."}
             </label>
           )}
         </section>
       )}
       <div className="flex gap-2">
         {previewed ? (
-          <Button type="submit" variant={danger ? "danger" : "default"} disabled={busy || (needsTick && !ticked)}>
+          <Button type="submit" variant={danger ? "danger" : "default"} disabled={busy || (needsTick && !agreed)}>
             {busy ? busyLabel : `Confirm: ${label.charAt(0).toLowerCase()}${label.slice(1)}`}
           </Button>
         ) : (
