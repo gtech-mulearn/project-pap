@@ -9,12 +9,12 @@ export function personTrail(lang: Lang, person: RecordPerson, more: Crumb[]): Cr
   return [
     { label: t(lang, "district.kerala"), href: localePath(lang, "/") },
     ...person.parents.map((p) => ({ label: p.name[lang], href: v6Href(lang, p.href) })),
-    { label: person.name[lang], href: localePath(lang, routes.person(person.slug)) },
+    { label: person.name[lang], href: localePath(lang, routes.person(person.id)) },
     ...more,
   ];
 }
 
-/** The way back from a person's "Still ripening" card: the person's page. */
+/** The way back from a person's "Still ripening" card: the person's page, by ID (a slug finds only people in office, #64). */
 export function personLink(lang: Lang, person: RecordPerson) {
-  return { label: `${person.name[lang]} ›`, href: localePath(lang, routes.person(person.slug)) };
+  return { label: `${person.name[lang]} ›`, href: localePath(lang, routes.person(person.id)) };
 }

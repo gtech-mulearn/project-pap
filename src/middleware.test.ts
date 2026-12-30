@@ -59,7 +59,7 @@ describe("recordPageKey", () => {
     expect(recordPageKey("/party/inc")).toEqual({ kind: "party", key: "inc" });
     expect(recordPageKey("/ml/party/con-s")).toEqual({ kind: "party", key: "con-s" });
     expect(recordPageKey("/ml/promise/pap-promise%3Aeci%2Fkl%23pap-front%3Ain%2Fudf%40ml%23873")).toEqual({ kind: "promise", key: "pap-promise:eci/kl#pap-front:in/udf@ml#873" });
-    expect(recordPageKey("/ml/mp/hibi-eden/projects")).toEqual({ kind: "person", key: "hibi-eden" });
+    expect(recordPageKey("/ml/mp/hibi-eden/projects")).toEqual({ kind: "person", key: "hibi-eden", tab: "projects" });
     expect(recordPageKey("/en/councillor/siji-gireesh/")).toEqual({ kind: "person", key: "siji-gireesh" });
     expect(recordPageKey("/member/pap-person%3A01a241c1")).toEqual({ kind: "person", key: "pap-person:01a241c1" });
   });
@@ -211,12 +211,78 @@ describe("/candidate/[slug]/declaration (#61)", () => {
     }
   });
 
-  it("leaves an ID address alone, without asking the API", async () => {
-    api.mockClear();
+  it("leaves the ID address of a person on record alone", async () => {
     expect(await visit("/candidate/pap-person:now/declaration")).toBe("/en/candidate/pap-person:now/declaration");
     expect(await visit("/candidate/pap-person%3Anow/declaration")).toBe("/en/candidate/pap-person%3Anow/declaration");
     expect(await visit("/ml/candidate/pap-person:now/declaration")).toBe("next");
-    expect(api).not.toHaveBeenCalled();
+  });
+});
+
+describe("a real 404 for every address without a record (#64)", () => {
+  const person = (id: string, level: string, is_current: boolean) => ({ id, offices: [{ level, is_current }], manifestos: [{ id: "m1" }] });
+  const RECORDS: Record<string, unknown> = {
+    "/people/k-babu": person("pap-person:past", "mla", false),
+    "/people/pap-person:past": person("pap-person:past", "mla", false),
+    "/people/the-mla": person("pap-person:mla", "mla", true),
+    "/people/the-mp": person("pap-person:mp", "mp", true),
+    "/people/the-mayor": person("pap-person:mayor", "local_body_head", true),
+    "/promises/pap-promise:a/b#1": { manifesto_id: "m1" },
+    "/promises/pap-promise:other": { manifesto_id: "m2" },
+    "/works/pap-work:kl/1": {},
+    "/places?slug=paravur": [{ id: "ac:78", type: "assembly_constituency" }],
+    "/places?slug=kochi-corporation": [{ id: "mc:1", type: "local_body" }],
+    "/places?slug=nowhere": [],
+  };
+  const visit = async (path: string) => {
+    vi.stubGlobal("fetch", async (url: string | URL | Request) => {
+      const data = RECORDS[decodeURIComponent(String(url).split("/api/v1")[1])];
+      return Response.json(data ? { data } : { data: null, error: { code: "not_found" } }, { status: data ? 200 : 404 });
+    });
+    const res = await middleware(new NextRequest(`http://localhost${path}`, { headers: { cookie: "lang=en" } }));
+    const to = res.headers.get("location")?.replace("http://localhost", "");
+    return to ?? (res.headers.get("x-middleware-rewrite")?.endsWith("/en/page-not-found") ? 404 : "page");
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["/candidate/nobody", 404],
+    ["/candidate/nobody/manifesto", 404],
+    ["/candidate/pap-person:gone", 404],
+    ["/candidate/pap-person:gone/manifesto", 404],
+    ["/candidate/pap-person:gone/declaration", 404],
+    ["/candidate/pap-person:past", "page"],
+    ["/candidate/pap-person:past/manifesto", "page"],
+    ["/candidate/pap-person:past/position", 404],
+    // Out of office, by name: the person's address by ID. In office, the page moves it.
+    ["/candidate/k-babu", "/candidate/pap-person:past"],
+    ["/candidate/k-babu/manifesto?year=2021", "/candidate/pap-person:past/manifesto?year=2021"],
+    ["/candidate/k-babu/funds", 404],
+    ["/candidate/the-mla", "page"],
+    ["/candidate/the-mla/questions", "page"],
+    ["/candidate/the-mayor", "page"],
+    ["/candidate/the-mayor/funds", 404],
+    ["/candidate/pap-person:past/manifesto/pap-promise%3Aa%2Fb%231", "page"],
+    ["/candidate/pap-person:past/manifesto/pap-promise%3Aother", 404], // someone else's promise
+    ["/candidate/pap-person:past/manifesto/pap-promise%3Agone", 404],
+    ["/projects/pap-work%3Akl%2F1", "page"],
+    ["/projects/pap-work%3Agone", 404],
+    ["/places/kochi-corporation/funds", "page"],
+    ["/places/paravur/funds", 404], // a seat has no funds page
+    ["/places/nowhere/funds", 404],
+    ["/mp/the-mp/funds", "page"],
+    ["/mp/the-mp/questions", 404],
+    ["/mayor/the-mayor", "page"],
+    ["/mayor/the-mayor/position", 404],
+    ["/browse/nonsense", 404],
+    ["/about", "page"],
+  ])("%s → %s", async (path, answer) => {
+    expect(await visit(path)).toBe(answer);
+    expect(await visit(`/ml${path}`)).toBe(typeof answer === "string" && answer !== "page" ? `/ml${answer}` : answer);
+  });
+
+  it("covers Malayalam addresses that English sends Home as old ones", async () => {
+    expect(await visit("/ml/source/not-a-hash")).toBe(404);
+    expect(await visit("/ml/candidate/k-babu/nonsense")).toBe(404);
   });
 });
 
