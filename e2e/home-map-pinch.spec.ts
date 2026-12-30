@@ -54,6 +54,14 @@ async function fingers(page: Page, { x, y }: { x: number; y: number }, from: num
   await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
 
+/** One finger, 150 px up. */
+async function swipeUp(page: Page, { x, y }: { x: number; y: number }) {
+  const client = await page.context().newCDPSession(page);
+  await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 10; i++) await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 15 }] });
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
 test("a trackpad pinch goes down one level at a time, and back up", async ({ page }) => {
   await page.goto("/");
   // Far more than one level needs, on purpose.
@@ -158,12 +166,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 
       await expect(areas(page)).toHaveCount(7);
       expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1); // the page itself was not zoomed
 
-      await page.evaluate(() => window.scrollTo(0, 0));
-      const { x, y } = await middle(page, map);
-      const before = await page.evaluate(() => window.scrollY);
-      const client = await page.context().newCDPSession(page);
-      await client.send("Input.synthesizeScrollGesture", { x, y, yDistance: -150, gestureSourceType: "touch" });
-      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+      // Over the title first: that a swipe scrolls at all.
+      for (const over of [page.getByRole("heading", { level: 1 }), map]) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const at = await middle(page, over);
+        const before = await page.evaluate(() => window.scrollY);
+        await swipeUp(page, at);
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 50);
+      }
     });
   });
 }
