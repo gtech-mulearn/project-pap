@@ -377,6 +377,11 @@ export async function loadProject(workId: string): Promise<LiveProject | null> {
   };
 }
 
+/** A place's chain for another page: its "#wards" and "#local-bodies" links name sections of the place's own page (#179). */
+function chainOffPage(chain: ChainEntry[], slug: string): ChainEntry[] {
+  return chain.map((entry) => (entry.href?.startsWith("#") ? { ...entry, href: `${routes.place(slug)}${entry.href}` } : entry));
+}
+
 /** The first of a work's places with a V6 page: a seat or local body (a ward counts as its local body). */
 async function projectPlace(places: NonNullable<WorkDetail["places"]>): Promise<LiveProject["place"]> {
   const { byId } = await placeIndex();
@@ -384,7 +389,7 @@ async function projectPlace(places: NonNullable<WorkDetail["places"]>): Promise<
   if (!item) return undefined;
   const slug = placeSlug(item);
   const entry = await loadPlace(slug);
-  return entry ? { name: entry.place.name, href: routes.place(slug), worksHref: routes.projects({ place: slug }), chain: entry.place.chain } : undefined;
+  return entry ? { name: entry.place.name, href: routes.place(slug), worksHref: routes.projects({ place: slug }), chain: chainOffPage(entry.place.chain, slug) } : undefined;
 }
 
 // ---- 16 Full declaration
@@ -547,7 +552,7 @@ export async function loadFunds(slug: string): Promise<LiveFunds | null> {
   const debtFacts = loans.loans.map((l) => l.outstanding_paise);
 
   return {
-    place: entry.place,
+    place: { ...entry.place, chain: chainOffPage(entry.place.chain, slug) },
     kind: entry.kind,
     years: [...byYear].sort(([a], [b]) => a - b).map(([start, bars]) => ({ key: financialYear(start), bars })),
     debt: loans.debt?.outstanding_paise != null
