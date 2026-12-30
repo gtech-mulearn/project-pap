@@ -19,13 +19,14 @@ describe("LocalOfficeView", () => {
       ...headFixture,
       level: "mayor",
       seat: { name: { en: "Kochi Corporation", ml: "കൊച്ചി കോർപ്പറേഷൻ" }, slug: "kochi-corporation" },
+      wardSlug: "kochi-corporation-2025-ward-40",
       mla: null,
     };
     render(<LocalOfficeView lang="en" slug="x" />);
     expect(screen.getByRole("heading", { level: 1, name: "Jamal Manakkadan" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Kochi Corporation" }).getAttribute("href")).toBe("/place/kochi-corporation");
     // A head's own ward is linked from their page (issue #66): it is often the ward's only link.
-    expect(screen.getByRole("link", { name: "Ward 40" }).getAttribute("href")).toBe("/ward/kochi-corporation-ward-40");
+    expect(screen.getByRole("link", { name: "Ward 40" }).getAttribute("href")).toBe("/ward/kochi-corporation-2025-ward-40");
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.queryByRole("link", { name: /Manifesto/ })).toBeNull();
     expect(screen.getByText(/State Election Commission has not been added yet/)).toBeTruthy();
@@ -40,10 +41,10 @@ describe("LocalOfficeView", () => {
     expect(screen.getByRole("heading", { name: "പ്രസിഡന്റ്, Kalamassery Municipality" })).toBeTruthy();
     expect(screen.queryByText("ഈ പദവിയുടെ ചുമതലകൾ")).toBeNull();
     expect(screen.queryByRole("heading", { name: "പ്രൊഫൈൽ" })).toBeNull();
-    expect(screen.getByRole("link", { name: "വാർഡ് 40" }).getAttribute("href")).toBe("/ml/ward/kalamassery-municipality-ward-40");
+    expect(screen.getByRole("link", { name: "വാർഡ് 40" }).getAttribute("href")).toBe("/ml/ward/kalamassery-municipality-2025-ward-40");
     cleanup();
     // A head whose ward is not on record gets no ward crumb.
-    overview.data = { ...headFixture, level: "president", ward: null };
+    overview.data = { ...headFixture, level: "president", ward: null, wardSlug: null };
     render(<LocalOfficeView lang="en" slug="x" />);
     expect(screen.queryByRole("link", { name: /^Ward / })).toBeNull();
   });
@@ -51,7 +52,7 @@ describe("LocalOfficeView", () => {
   it("shows a ward councillor's ward in the crumbs and their duties by kind of local body", () => {
     overview.data = councillorFixture;
     render(<LocalOfficeView lang="en" slug="x" />);
-    expect(screen.getByRole("link", { name: "Ward 12" }).getAttribute("href")).toBe("/ward/kalamassery-municipality-ward-12");
+    expect(screen.getByRole("link", { name: "Ward 12" }).getAttribute("href")).toBe("/ward/kalamassery-municipality-2025-ward-12");
     expect(screen.getByRole("heading", { name: "Councillor, Ward 12" })).toBeTruthy();
     expect(screen.getByText("Kalamassery Municipality · local body election 2025")).toBeTruthy();
     expect(screen.getByText("Represents Ward 12 in the municipal council")).toBeTruthy();

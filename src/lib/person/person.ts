@@ -1,5 +1,5 @@
 import { awaitsCheck, factValue, officeTermRange, pick } from "@/lib/api/format";
-import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
+import { LOK_SABHA_SUFFIX, wardSlug } from "@/lib/api/slugs";
 import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, listProposedWorks, listWorks, officeHoldersByKey, placeIndex } from "@/lib/api/services";
 import type { LangMap, Level, ManifestoApi, Office, PersonDetail, PersonListItem, PlaceDetail, Representative, Work } from "@/lib/api/types";
 import { localBodyIdOf, localBodyTypeOf, officeRole, placeName, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
@@ -171,12 +171,11 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
   if (!person) return null;
   const mla = isLocal && seat ? await localBodyMla(seat) : null;
   // A head is a councillor first: their own ward in the same local body.
-  const ward = isWard
-    ? wardNumberOf(office.place.id)
+  const wardId = isWard
+    ? office.place.id
     : isHead
-      ? (person.offices.find((o) => o.level === "ward_member" && o.is_current && o.place.id.startsWith(`${placeId}/`))
-          ?.place.number ?? null)
-      : null;
+      ? person.offices.find((o) => o.level === "ward_member" && o.is_current && o.place.id.startsWith(`${placeId}/`))?.place.id
+      : undefined;
   const headRep = isWard
     ? seat?.representatives.find((rep) => rep.level === "local_body_head" && rep.is_current !== false && isLocalHead(rep.role))
     : undefined;
@@ -207,7 +206,8 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     head: headRep && isLocalHead(headRep.role) ? { ...personLink(headRep), level: headRep.role } : null,
     localBodyType: isLocal ? localBodyTypeOf(placeId) : null,
     wardCount: isHead ? (seat?.summary.ward_count ?? null) : null,
-    ward,
+    ward: wardId ? wardNumberOf(wardId) : null,
+    wardSlug: wardId && seat?.slug ? wardSlug(seat.slug, wardId) : null,
     // The MP ladder shows assembly seats instead of local bodies; a local body office's shows its own ladder.
     localBodyCount: isMp || isLocal ? null : (seat?.summary.local_body_count ?? null),
     localBodyCounts: isMp || isLocal ? {} : (seat?.summary.local_body_counts ?? {}),

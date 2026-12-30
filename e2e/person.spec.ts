@@ -195,7 +195,7 @@ test.describe("person pages (#46)", () => {
   });
 
   test("a ward page still names its people", async ({ page }) => {
-    const response = await page.goto("/ward/kalamassery-municipality-ward-1");
+    const response = await page.goto("/ward/kalamassery-municipality-2025-ward-1");
     expect(response?.status()).toBe(200);
     await expect(page.getByText("IN CHARGE HERE", { exact: false })).toBeVisible();
   });

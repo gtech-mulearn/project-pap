@@ -83,8 +83,8 @@ export function officeAvatar(role: string): string {
 export function placeHref(id: string, type: PlaceType | string, byId: Map<string, PlaceListItem>): string | undefined {
   if (type === "ward") {
     const lb = byId.get(localBodyIdOf(id));
-    const n = wardNumberOf(id);
-    return lb && n !== null ? routes.ward(wardSlug(lb.slug, n)) : undefined;
+    const slug = lb && wardSlug(lb.slug, id);
+    return slug ? routes.ward(slug) : undefined;
   }
   const item = byId.get(id);
   return item ? routes.place(placeSlug(item)) : undefined;

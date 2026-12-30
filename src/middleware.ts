@@ -179,7 +179,12 @@ async function route(request: NextRequest) {
   // Every place and ward has a v6 page: send the old address there, in the reader's language.
   const cookieLang: Lang = request.cookies.get(LANG_COOKIE)?.value === "ml" ? "ml" : "en";
   const place = v6PlacePath(pathname);
-  if (place) return moved(request, localePath(cookieLang, place));
+  if (place) {
+    const old = recordPageKey(place);
+    // An old ward address goes straight to the one with its year (#58).
+    const ward = old?.kind === "ward" && (await movedPlace("ward", old.key));
+    return moved(request, localePath(cookieLang, ward || place));
+  }
   const projects = pathname.match(PROJECTS_LIST);
   if (projects) {
     const lang = (projects[1] as Lang | undefined) ?? cookieLang;
@@ -194,7 +199,8 @@ async function route(request: NextRequest) {
   const known = page && (await isKnown[page.kind](page.key, page.tab));
   if (page && known === false) {
     const address = (page.kind === "place" || page.kind === "ward") && (await movedPlace(page.kind, page.key));
-    return address ? moved(request, localePath(addressLang(pathname), address)) : notFoundPage(request);
+    if (address) return moved(request, localePath(addressLang(pathname), address));
+    if (address === false) return notFoundPage(request);
   }
   // A person under another office than theirs: /mla/hibi-eden/funds → /mp/hibi-eden/funds.
   const [, office, ...rest] = basePath(pathname).split("/");

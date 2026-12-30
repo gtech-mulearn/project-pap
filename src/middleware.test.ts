@@ -337,11 +337,15 @@ describe("moved addresses (#54)", () => {
     ["/ml/mla/an-mp/funds?a=1", "/ml/mp/an-mp/funds?a=1"],
     ["/mp/an-mp", null],
     ["/place/alangad", "/place/alangad-grama-panchayat"],
-    ["/ml/ward/alangad-ward-2", "/ml/ward/alangad-grama-panchayat-ward-2"],
+    ["/ml/ward/alangad-ward-2?a=1", "/ml/ward/alangad-grama-panchayat-2025-ward-2?a=1"],
+    ["/ward/alangad-grama-panchayat-ward-2", "/ward/alangad-grama-panchayat-2025-ward-2"],
+    ["/wards/alangad-ward-2", "/ward/alangad-grama-panchayat-2025-ward-2"],
+    ["/ward/alangad-grama-panchayat-2025-ward-2", null],
   ])("%s → %s, a 301 the browser does not keep", async (path, to) => {
     vi.stubGlobal("fetch", async (url: string) => {
       const slug = new URL(url).searchParams.get("slug");
-      const places = slug === "alangad-grama-panchayat" ? [{ type: "local_body", slug }] : [];
+      if (url.includes("/wards")) return Response.json({ data: [2020, 2025].map((year) => ({ id: `gp:1/delimitation:${year}/ward:2` })) });
+      const places = slug === "alangad-grama-panchayat" ? [{ id: "gp:1", type: "local_body", slug }] : [];
       return Response.json({ data: url.includes("/people/") ? { offices: [{ level: "mp", role: "mp", is_current: true }] } : places });
     });
     const res = await middleware(new NextRequest(`http://localhost${path}`));

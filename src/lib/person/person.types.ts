@@ -60,6 +60,8 @@ export type PersonOverview = {
   wardCount: number | null;
   /** Local body offices only: the ward they were elected from (a head is a councillor first), when known. */
   ward: number | null;
+  /** That ward's page (/ward/[wardSlug]). */
+  wardSlug: string | null;
   localBodyCount: number | null;
   /** Local bodies in the seat by kind (gp, mty, mcorp). */
   localBodyCounts: Partial<Record<LocalBodyType, number>>;
