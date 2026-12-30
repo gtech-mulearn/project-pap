@@ -34,6 +34,7 @@ export function WardPage({ lang, ward }: WardPageProps) {
           </h2>
           <p className="text-note text-muted-foreground">{t(lang, "placePage.fromWard")}</p>
         </div>
+        {ward.twoSeats && <p className="mt-2 max-w-180 text-body text-copy">{t(lang, "placePage.twoSeats")}</p>}
         <LevelRows lang={lang} people={ward.people} className="mt-3" />
       </section>
       <PlaceFootnote lang={lang} changesId={ward.id} />

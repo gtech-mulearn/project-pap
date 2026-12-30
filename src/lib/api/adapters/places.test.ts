@@ -55,6 +55,7 @@ vi.mock("../services", () => ({
 }));
 
 const { loadPlace, loadWard } = await import("./places");
+const { officeStart } = await import("./common");
 
 describe("loadPlace: a local body with two delimitations (#58)", () => {
   it("lists only the newest one's wards, at addresses with its year", async () => {
@@ -152,5 +153,34 @@ describe("loadWard: the browser title (#62)", () => {
       en: "FORT KOCHI (Ward 1), Kochi Corporation",
       ml: "ഫോർട്ട് കൊച്ചി (വാർഡ് 1), Kochi Corporation",
     });
+  });
+});
+
+describe("loadWard: who represents it (#130)", () => {
+  it("shows the number above an official name, and only \"Ward\" above a number", async () => {
+    expect((await loadWard("kochi-corporation-2025-ward-1"))?.header.eyebrow.en).toBe("Ward 1");
+    ward.name = null;
+    expect((await loadWard("kochi-corporation-2025-ward-1"))?.header.eyebrow.en).toBe("Ward");
+  });
+
+  it("says a ward has two MLAs only when it lies in two Assembly seats", async () => {
+    Object.assign(ward, { assembly_seats: [seats[2]], representatives: [rep("mla", "T. J. Vinod", seats[2])] });
+    expect(await loadWard("kochi-corporation-2025-ward-1")).toMatchObject({ twoSeats: false });
+    Object.assign(ward, { assembly_seats: seats.slice(2), representatives: [rep("mla", "T. J. Vinod", seats[2]), rep("mla", "Uma Thomas", seats[3])] });
+    const split = await loadWard("kochi-corporation-2025-ward-1");
+    expect(split?.twoSeats).toBe(true);
+    expect(split?.people.map((p) => p.name.en)).toEqual(["T. J. Vinod", "Uma Thomas"]);
+    Object.assign(ward, { assembly_seats: [], representatives: [] });
+  });
+
+  it("gives the day someone took office with its source, else the term's years, else nothing", () => {
+    const start_on = { value: "2025-12-21", source: "b5979d4e9629", verified: true } as Representative["start_on"];
+    expect(officeStart({ start_on, term: "2025-2030" })).toEqual({
+      text: { en: "Since 21 Dec 2025", ml: "21 ഡിസം 2025 മുതൽ" },
+      awaiting: false,
+      source: "b5979d4e9629",
+    });
+    expect(officeStart({ start_on: null, term: "2025-2030" })).toMatchObject({ text: { en: "Term 2025 to 2030" }, source: null });
+    expect(officeStart({ start_on: null, term: null }).text).toBeNull();
   });
 });
