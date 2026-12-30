@@ -3,6 +3,7 @@ import { declarationAddress, isKnownParty, isKnownPerson, isKnownPlace, isKnownP
 import { DISTRICTS } from "@/data/districts";
 import { LANG_COOKIE, LANG_HEADER, localePath, type Lang } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
+import { SECURITY_HEADERS } from "@/lib/security-headers";
 
 // v6 serves /mla/[slug] and /mp/[slug] with their tabs. The old /candidate/[slug] address and its v6 tabs still reach
 // v6, which redirects them there, and so does /candidate/[API id] (CandidateView for anyone with no office page).
@@ -116,6 +117,8 @@ export async function middleware(request: NextRequest) {
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host;
   const site = process.env.PAP_SITE_URL;
   if (!site || new URL(site).host !== host) response.headers.set("X-Robots-Tag", "noindex");
+  // On Cloudflare a redirect from here skips the headers of next.config.ts (#109).
+  if (response.headers.has("location")) for (const { key, value } of SECURITY_HEADERS) response.headers.set(key, value);
   return response;
 }
 

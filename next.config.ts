@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
+import { SECURITY_HEADERS } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   // Emit a self-contained server in .next/standalone (only the node_modules
   // actually used), so the Docker runtime image stays small.
   output: "standalone",
+  poweredByHeader: false,
+  // On every page and /api/* answer (#109).
+  headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   // Crawlers get canonical and hreflang links in <head> (#50): Next streams metadata into <body>, where search engines
   // ignore them. Visitors keep streaming, so the loading screen is not held back. This is Next's own list plus Googlebot.
   htmlLimitedBots:
