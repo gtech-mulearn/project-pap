@@ -1,4 +1,4 @@
-// The mock PAP API for the E2E tests: answers GET /api/v1/* from fixtures.json and nothing else. It never forwards a
+// The mock PAP API for the E2E tests: answers GET /api/v1/* from fixtures.json, and tells the staff console nobody is signed in. It never forwards a
 // request. One it has no fixture for gets a 501 and is remembered, so global-setup.ts fails the run and names it.
 // A fixture holds `data` (and `meta`), or a `status` and `error` for an error answer, or `same_as`: another fixture's key.
 // Fixtures marked "synthetic" are made up for UI testing (listed in docs/GIT_WORKFLOW.md); the marker is never sent.
@@ -38,6 +38,9 @@ function findFixture(key) {
 }
 
 function answer(method, url) {
+  if (method === "GET" && url.pathname === "/staff/v1/auth/me") {
+    return { status: 401, has_error: true, data: null, meta: {}, error: { code: "unauthorised", message: "Not signed in.", details: null } };
+  }
   const key = fixtureKey(url);
   const fixture = method === "GET" && url.pathname.startsWith(`${PREFIX}/`) ? findFixture(key) : undefined;
   if (!fixture) {
