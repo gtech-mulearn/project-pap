@@ -230,6 +230,7 @@ describe("a real 404 for every address without a record (#64)", () => {
     "/promises/pap-promise:a/b#1": { manifesto_id: "m1" },
     "/promises/pap-promise:other": { manifesto_id: "m2" },
     "/works/pap-work:kl/1": {},
+    "/contests/pap-contest:kl/1#ac:78": {},
     "/places?slug=paravur": [{ id: "ac:78", type: "assembly_constituency" }],
     "/places?slug=kochi-corporation": [{ id: "mc:1", type: "local_body" }],
     "/places?slug=nowhere": [],
@@ -267,6 +268,8 @@ describe("a real 404 for every address without a record (#64)", () => {
     ["/candidate/pap-person:past/manifesto/pap-promise%3Agone", 404],
     ["/projects/pap-work%3Akl%2F1", "page"],
     ["/projects/pap-work%3Agone", 404],
+    ["/results/pap-contest%3Akl%2F1%23ac%3A78", "page"],
+    ["/results/pap-contest%3Agone", 404],
     ["/places/kochi-corporation/funds", "page"],
     ["/places/paravur/funds", 404], // a seat has no funds page
     ["/places/nowhere/funds", 404],
@@ -284,7 +287,7 @@ describe("a real 404 for every address without a record (#64)", () => {
   it("asks the API nothing about a link's page that Next loads ahead", async () => {
     const api = vi.fn();
     vi.stubGlobal("fetch", api);
-    for (const path of ["/projects/pap-work%3Akl%2F1", "/candidate/pap-person:past", "/candidate/pap-person:past/manifesto/pap-promise%3Aother", "/places/kochi-corporation/funds"]) {
+    for (const path of ["/projects/pap-work%3Akl%2F1", "/results/pap-contest%3Akl%2F1%23ac%3A78", "/candidate/pap-person:past", "/candidate/pap-person:past/manifesto/pap-promise%3Aother", "/places/kochi-corporation/funds"]) {
       const res = await middleware(new NextRequest(`http://localhost${path}?_rsc=1`, { headers: { cookie: "lang=en", "sec-fetch-dest": "empty", "sec-fetch-mode": "cors" } }));
       expect(res.headers.get("x-middleware-rewrite")).toContain(`/en${path}`);
     }

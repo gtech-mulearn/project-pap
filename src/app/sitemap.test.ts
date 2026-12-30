@@ -26,7 +26,7 @@ it("lists each page once at the site's own address, with its Malayalam one", asy
   const entries = await sitemap();
   const paths = entries.map(({ url }) => url.replace("https://pap.example", ""));
   expect(paths.filter((path) => !path.startsWith("/district/"))).toEqual([
-    "/", "/about", "/browse", "/data",
+    "/", "/about", "/browse", "/data", "/results",
     "/place/ernakulam", "/place/ernakulam-lok-sabha", "/place/alangad-grama-panchayat",
     "/ward/alangad-grama-panchayat-2020-ward-9", "/ward/alangad-grama-panchayat-2025-ward-9", "/party/inc",
     "/mp/hibi-eden", "/president/viji-jolly", "/councillor/pap-person:3", "/councillor/pap-person:4",

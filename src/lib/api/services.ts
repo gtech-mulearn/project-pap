@@ -4,6 +4,8 @@ import { findWard, LOK_SABHA_SUFFIX, parseWardSlug } from "./slugs";
 import type { WorkRating } from "@/lib/reader";
 import type {
   Composition,
+  ContestDetail,
+  ContestListItem,
   Declaration,
   DeclarationSummary,
   Funds,
@@ -65,6 +67,12 @@ export const getRepresentatives = cache((placeId: string, level?: Level, electio
 export const getWards = cache((localBodyId: string) => apiGet<WardRow[]>(`/places/${localBodyId}/wards`));
 
 export const getComposition = cache((localBodyId: string) => apiGetOrNull<Composition>(`/places/${localBodyId}/composition`));
+
+// ---- Elections (docs §15)
+
+/** Every contest with its totals, newest election first; no candidates. */
+export const listContests = cache(() => apiGet<ContestListItem[]>("/contests"));
+export const getContest = cache((contestId: string) => apiGetOrNull<ContestDetail>(`/contests/${id(contestId)}`));
 
 // ---- People (docs §8)
 

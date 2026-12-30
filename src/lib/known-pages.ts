@@ -136,6 +136,11 @@ export function isKnownWork(id: string): Promise<boolean | null> {
   return remembered(`work:${id}`, async () => (await apiGet(`/works/${encodeURIComponent(id)}`), true));
 }
 
+/** /results/[ID]: GET /contests/{id} answers 404 for an unknown contest. */
+export function isKnownContest(id: string): Promise<boolean | null> {
+  return remembered(`contest:${id}`, async () => (await apiGet(`/contests/${encodeURIComponent(id)}`), true));
+}
+
 /** The place a /place/[slug] or ward address names, as services findPlaceBySlug reads it: GET /places?slug=. */
 async function findPlace(slug: string): Promise<PlaceListItem | undefined> {
   const lokSabha = slug.endsWith(LOK_SABHA_SUFFIX);

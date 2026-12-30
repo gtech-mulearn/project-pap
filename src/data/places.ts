@@ -45,6 +45,8 @@ type PlaceBase = {
   localBodies: LocalBody[];
   /** A Lok Sabha seat: opens the MP's Projects tab (missing with no MP). An assembly seat: the list of its works (#47). */
   projects?: { icon: TileIconName; title: Localized; caption: Localized; href: string };
+  /** Opens the list of the seat's election results (#115). */
+  results: { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string };
 };
 
 /** A local body screen: 05 Municipality, 06 Corporation and 23 Grama panchayat share this shape and view. */

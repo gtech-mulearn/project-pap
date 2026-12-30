@@ -3,6 +3,7 @@ import {
   candidateAddress,
   hasFundsPage,
   isKnownCandidate,
+  isKnownContest,
   isKnownParty,
   isKnownPerson,
   isKnownPersonPromise,
@@ -64,7 +65,7 @@ export function isUnknownDistrict(pathname: string): boolean {
  * /anything/x: Next serves it from /[lang]/[office]/[slug] too, with the same 200 (#64). The sections that have pages
  * one level down; the others (/about, /browse, …) have none.
  */
-const SECTIONS = /^\/(mla|mp|mayor|chairperson|president|councillor|member|place|places|ward|party|promise|source|projects|candidate|district)\//;
+const SECTIONS = /^\/(mla|mp|mayor|chairperson|president|councillor|member|place|places|ward|party|promise|source|projects|candidate|district|results)\//;
 function isUnknownSection(pathname: string): boolean {
   const path = basePath(pathname);
   return /^\/[^/]+\/[^/]/.test(path) && !SECTIONS.test(path);
@@ -85,14 +86,15 @@ export function recordPageKey(pathname: string): { kind: "person" | "place" | "w
   return { kind: m[4] as "place" | "ward" | "party" | "promise", key: decoded(m[5]) };
 }
 
-/** /candidate/[ID]/manifesto/[promise], /projects/[ID], /places/[slug]/funds and a source that is no hash: is there such a page? */
-const DEEPER = /^\/(?:candidate\/([^/]+)\/manifesto\/([^/]+)|projects\/([^/]+)|places\/([^/]+)\/funds|source\/(?![0-9a-f]{12}\/?$)[^/]+)\/?$/i;
+/** /candidate/[ID]/manifesto/[promise], /projects/[ID], /places/[slug]/funds, /results/[ID] and a source that is no hash: is there such a page? */
+const DEEPER = /^\/(?:candidate\/([^/]+)\/manifesto\/([^/]+)|projects\/([^/]+)|places\/([^/]+)\/funds|results\/([^/]+)|source\/(?![0-9a-f]{12}\/?$)[^/]+)\/?$/i;
 async function isKnownDeeper(pathname: string): Promise<boolean | null> {
   const m = basePath(pathname).match(DEEPER);
   if (!m) return null;
-  const [, person, promise, work, funds] = m.map((part) => part && decoded(part));
+  const [, person, promise, work, funds, contest] = m.map((part) => part && decoded(part));
   if (person) return isKnownPersonPromise(person, promise);
   if (work) return isKnownWork(work);
+  if (contest) return isKnownContest(contest);
   return funds ? hasFundsPage(funds) : false;
 }
 
