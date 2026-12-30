@@ -1,0 +1,16 @@
+NOTES
+
+BOUNDARIES
+- Seat (assembly constituency) boundaries follow the Delimitation of Parliamentary and Assembly Constituencies Order, 2008.
+- Ward shapes are from the 2024-25 ward delimitation (K-SMART ward map).
+
+AREAS SPLIT OR LEFT OUT
+- Most of Thiruvankulam (shown as a dashed grey area) votes in Piravom, which is in Kottayam Lok Sabha, so it is left out of this map.
+- Wards 7 and 16 of Thrippunithura Municipality are split approximately.
+- Twelve Kochi Corporation wards cross an assembly boundary and are split approximately: 29, 31, 34, 35, 41, 42, 43, 50, 51, 55, 56, 63.
+- 119 wards were redrawn from a second copy of the K-SMART data. Their edges may be about 15 m off (about 5 m elsewhere).
+
+VOTER FIGURES
+- Registered voters (Lok Sabha and the 7 assembly seats) are from the draft electoral roll of 12 November 2026
+- For local bodies and wards, the figure is valid votes counted in the December 2025 local body election. This is lower than the number of registered voters.
+- No individual voter details are included.
