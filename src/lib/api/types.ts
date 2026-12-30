@@ -228,6 +228,13 @@ export type PromiseApi = {
 /** "available" when data is loaded; "not_added_yet" when none is. Not the same as "nothing exists". */
 type Coverage = "available" | "not_added_yet" | (string & {});
 
+/** GET /map/pins/{pin} (docs §39). `message` says why there is no ward. */
+export type PinWards = {
+  pin: string;
+  message: LangMap | null;
+  wards: { id: string; name: LangMap | null; number: number }[];
+};
+
 /** GET /search. */
 export type SearchHit = {
   id: string;

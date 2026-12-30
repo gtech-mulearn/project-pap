@@ -50,7 +50,7 @@ export default async function SearchPage({ params, searchParams }: { params: Par
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
       {/* key: a new search starts over (the box holds the new query, the "All" chip is selected). */}
-      <SearchResultsView key={query} lang={lang} query={query} results={found.results} counts={found.counts} tooShort={tooShort} />
+      <SearchResultsView key={query} lang={lang} query={query} results={found.results} counts={found.counts} tooShort={tooShort} message={found.message} />
       <AsOf lang={lang} date={pageAsOf()} />
     </main>
   );

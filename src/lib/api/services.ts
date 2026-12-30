@@ -11,6 +11,7 @@ import type {
   ManifestoDetailApi,
   PartyDetail,
   PartyListItem,
+  PinWards,
   Observation,
   Level,
   Loans,
@@ -241,6 +242,14 @@ export const getSourceRecord = cache(async (hash12: string) => {
     throw err;
   }
 });
+
+// ---- PIN codes (docs §39)
+
+/** `pin_search` is false until the wards of the PIN codes are loaded; GET /map/pins answers 404 until then. */
+export const getMapConfig = cache(() => apiGet<{ pin_search: boolean }>("/map/config"));
+
+/** The wards a 6-digit PIN code reaches: often several, as a post office serves more than one. */
+export const getPinWards = cache((pin: string) => apiGet<PinWards>(`/map/pins/${id(pin)}`));
 
 // ---- Site URLs → API records
 
