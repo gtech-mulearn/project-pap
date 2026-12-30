@@ -70,6 +70,8 @@ FROM source AS build
 # No passing checks = no marker files = no production image.
 COPY --from=lint /tmp/lint-passed /tmp/
 COPY --from=test /tmp/test-passed /tmp/
+# The media server photos come from (.env.example). Read by the build only, so it must be a build argument.
+ARG PAP_MEDIA_URL
 # Produces .next/standalone: a minimal server with only the node_modules
 # it actually uses (enabled by `output: "standalone"` in next.config.ts).
 RUN npm run build
