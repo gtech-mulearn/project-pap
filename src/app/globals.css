@@ -339,6 +339,7 @@
   --shadow-hard-xs: 2px 3px 0 0 var(--foreground);
   --shadow-hard-m: 4px 5px 0 0 var(--foreground);
   --shadow-hard-l: 6px 7px 0 0 var(--foreground);
+  --drop-shadow-lift: 0 5px 6px rgb(0 0 0 / 0.35); /* home map: the opened area, lifted off the map */
   --shadow-ola-leaf: 0 2px 0 rgb(90 60 25 / 0.35); /* tokens.json shadow ola-leaf */
   --shadow-badge-inset: inset 0 2px 3px rgb(0 0 0 / 0.6);
   /* Glance card hover and keyboard focus: the dark edge shadow, drawn in the ring colour. */

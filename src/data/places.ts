@@ -26,6 +26,8 @@ type Person = {
   label: Localized;
   name: Localized;
   role: Localized;
+  /** When they took office and the record that says so (ward page, #130); `text` null: no date yet. */
+  start?: { text: Localized | null; awaiting: boolean; source: string | null };
 };
 
 /** `awaiting`: the name awaits a check (the "?" mark). */
@@ -115,6 +117,8 @@ export type Ward = {
   peopleTitle: Localized;
   /** Body line under the Head. */
   peopleIntro: Localized;
+  /** The ward lies in two Assembly seats and lists both MLAs: the page says why (#130). */
+  twoSeats: boolean;
   /** Ward councillor → MP, in Figma order. */
   people: Person[];
 };

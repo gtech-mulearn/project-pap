@@ -35,6 +35,7 @@ import {
   localBodyFacts,
   mlaNamesBySeat,
   mlaPart,
+  officeStart,
   ofTerm,
   personHref,
   personRow,
@@ -420,7 +421,8 @@ export const loadWard = cache(async (slug: string): Promise<Ward | null> => {
     name,
     pageTitle: mapLocalized((lang) => `${detail.name ? `${name[lang]} (${number[lang]})` : number[lang]}, ${lbName[lang]}`),
     nameAwaiting: awaitsCheck(detail.name),
-    header: { eyebrow: liveCopy.placeTypes.ward, summary: joinParts(summary) },
+    // A named ward keeps its number in view: "Ward 33 / PALARIVATTAM".
+    header: { eyebrow: detail.name ? number : liveCopy.placeTypes.ward, summary: joinParts(summary) },
     chain,
     parents: [
       ...(seat ? [{ name: localizeFact(seat.name), href: routes.place(placeSlug(seat)) }] : []),
@@ -428,6 +430,7 @@ export const loadWard = cache(async (slug: string): Promise<Ward | null> => {
     ],
     peopleTitle: liveCopy.whoRepresents(name),
     peopleIntro: liveCopy.peopleIntro,
-    people: [member, head, ...mlas, mp].filter((r): r is Representative => !!r).map((r) => personRow(r, shared)),
+    twoSeats: seats.length === 2 && mlas.length === 2,
+    people: [member, head, ...mlas, mp].filter((r): r is Representative => !!r).map((r) => ({ ...personRow(r, shared), start: officeStart(r) })),
   };
 });
