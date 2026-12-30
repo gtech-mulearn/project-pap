@@ -32,7 +32,7 @@ Playwright never uses a real backend, on pull requests or before a release. `pla
 - the app asks for something `e2e/mock-api/fixtures.json` does not have (the error lists each request to add);
 - the app server tries to reach any other machine (`e2e/mock-api/block-network.mjs`).
 
-Of the 93 fixtures, 59 are dev API answers saved in December 2026, without portraits; some are cut: the ward member list to 39 of 787 rows, the people directory (`/people`) to 5, the Ernakulam MP's works to 5 of 125, and three source records to 2 of the records that cite them. Four only point to another fixture (`same_as`). The other 30 are synthetic: written or put together for UI testing only. **They are not real-world records**, whatever names, sources or `verified` values they hold. Each has `"synthetic": true` beside its `data` in `fixtures.json`; the mock API does not send that marker, so answers keep the real API's shape. Mark any new made-up fixture the same way and add it here.
+Of the 98 fixtures, 61 are dev API answers saved in December 2026, without portraits; some are cut: the ward member list to 39 of 787 rows, the people directory (`/people`) to 5, the Ernakulam MP's works to 5 of 125, and three source records to 2 of the records that cite them. Five only point to another fixture (`same_as`). The other 32 are synthetic: written or put together for UI testing only. **They are not real-world records**, whatever names, sources or `verified` values they hold. Each has `"synthetic": true` beside its `data` in `fixtures.json`; the mock API does not send that marker, so answers keep the real API's shape. Mark any new made-up fixture the same way and add it here.
 
 | Synthetic fixture | What it stands for |
 |---|---|
@@ -51,6 +51,7 @@ Of the 93 fixtures, 59 are dev API answers saved in December 2026, without portr
 | `/places/ocd-division/country:in/state:kl/delimitation:2008/ac:81` | Thripunithura constituency |
 | `/places?parent=ocd-division/country:in/state:kl/delimitation:2008/ac:81` | Thripunithura's local bodies |
 | `/places/ocd-division/country:in/state:kl/gp:221041/delimitation:2025/ward:1` | Alangad ward 1 |
+| `/works?proposed_by=pap-person:01a2a130-f4db-72db-bffd-9348e4e12333`, `/works/pap-work:synthetic-no-place` | A made-up work of the Ernakulam MP with no place on record: the list and its own page |
 | `/reader/me` | Reader sign-in state |
 | `/reader/settings` | Reader settings |
 | `/records/2caa67bcfed6` | Source record: Form 20, Paravur |

@@ -1,7 +1,7 @@
 import { awaitsCheck, factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
-import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, listWorks, officeHoldersByKey, placeIndex } from "@/lib/api/services";
-import type { LangMap, Level, ManifestoApi, Office, PersonDetail, PersonListItem, PlaceDetail, Representative } from "@/lib/api/types";
+import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, listProposedWorks, listWorks, officeHoldersByKey, placeIndex } from "@/lib/api/services";
+import type { LangMap, Level, ManifestoApi, Office, PersonDetail, PersonListItem, PlaceDetail, Representative, Work } from "@/lib/api/types";
 import { localBodyIdOf, localBodyTypeOf, officeRole, placeName, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
 import { isExecutiveLevel, isSeatOffice, officesInOrder } from "@/lib/api/adapters/offices";
 import { committeeLabel, roleLabel } from "@/data/live-copy";
@@ -88,6 +88,16 @@ export function findOfficeByKey(key: string) {
   return findOfficeAt(key, ALL_LEVELS);
 }
 
+/**
+ * A sitting MLA's or MP's own works (`ownWorks`), each once: those they proposed, which may have no place on record
+ * (#192), and those in their seat that name no proposer. The Projects tab and its number both read this.
+ */
+export async function loadOwnWorks(office: { level: string; place: { id: string }; person: { id: string } }): Promise<Work[]> {
+  const [proposed, seat] = await Promise.all([listProposedWorks(office.person.id), listWorks(office.place.id)]);
+  const unnamed = seat.works.filter((work) => !work.proposed_by);
+  return ownWorks([...proposed, ...unnamed], office.level, office.person.id);
+}
+
 /** The assembly seats inside a Lok Sabha seat: GET /places?parent=; null when none. */
 async function countAssemblySeats(lokSabhaId: string): Promise<number | null> {
   const children = await listChildPlaces(lokSabhaId);
@@ -156,7 +166,7 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     listManifestos(undefined),
     partySlugs(),
     // The same works as the Projects tab lists; a failed load only hides the number, and the tab itself says it failed.
-    isLocal ? null : listWorks(office.place.id).then(({ works }) => ownWorks(works, level, office.person.id).length || null, () => null),
+    isLocal ? null : loadOwnWorks(office).then((works) => works.length || null, () => null),
   ]);
   if (!person) return null;
   const mla = isLocal && seat ? await localBodyMla(seat) : null;

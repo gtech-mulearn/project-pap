@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/** The fake API: one sitting person, and the works in their seat. */
-const fake = vi.hoisted(() => ({ office: {} as { level: string }, works: [] as object[], fail: false }));
+type FakeWork = { id: string; proposed_by: { id: string } | null; noPlace?: boolean };
+/** The fake API: one sitting person, and the works on record, all in their seat but those with no place. */
+const fake = vi.hoisted(() => ({ office: {} as { level: string }, works: [] as FakeWork[], fail: "" }));
 vi.mock("@/lib/api/services", () => ({
   officeHoldersByKey: async () => [fake.office],
   listWorks: async () => {
-    if (fake.fail) throw new Error("The data service could not be reached.");
-    return { works: fake.works };
+    if (fake.fail === "seat") throw new Error("The data service could not be reached.");
+    return { works: fake.works.filter((w) => !w.noPlace) };
+  },
+  listProposedWorks: async (personId: string) => {
+    if (fake.fail === "proposed") throw new Error("The data service could not be reached.");
+    return fake.works.filter((w) => w.proposed_by?.id === personId);
   },
   getPerson: async () => ({ name: {}, offices: [], affidavits: [], coverage: {}, sources: [], manifestos: [] }),
   getPlace: async () => ({ representatives: [], coverage: [], summary: { work_count: 99, local_body_count: 0 } }),
@@ -38,7 +43,7 @@ const work = (id: string, group: string, proposer: string | null) => ({
   title: null,
   status: "no_record",
   fund: { id: group, group, name: { en: group } },
-  proposed_by: proposer && { id: proposer, name: { en: proposer } },
+  proposed_by: proposer ? { id: proposer, name: { en: proposer } } : null,
   sanctioned_paise: null,
 });
 
@@ -49,7 +54,7 @@ async function tab() {
 }
 
 beforeEach(() => {
-  fake.fail = false;
+  fake.fail = "";
   // An MLA's seat as the API has it, and works no record has yet: proposed by the MLA, and paid from the MLA fund.
   fake.works = [
     work("mp-named", "mp_fund", MP),
@@ -83,9 +88,17 @@ describe("whose works a Projects tab lists and counts (#47)", () => {
     expect(await tab()).toEqual({ ids: [], count: null });
   });
 
-  it("a failed load fails the tab, but only hides the number on the person's other pages", async () => {
+  it("a work they proposed that has no place on record, and each work once (#192)", async () => {
+    fake.works.push({ ...work("mp-no-place", "mp_fund", MP), noPlace: true }, { ...work("mla-no-place", "state_budget", MLA), noPlace: true });
+    fake.office = sitting("mp", MP);
+    expect(await tab()).toEqual({ ids: ["mp-named", "mp-no-place", "mp-unnamed"], count: 3 });
     fake.office = sitting("mla", MLA);
-    fake.fail = true;
+    expect(await tab()).toEqual({ ids: ["mla-proposed", "mla-no-place", "mla-unnamed"], count: 3 });
+  });
+
+  it.each(["seat", "proposed"])("a failed load (%s) fails the tab, but only hides the number on the person's other pages", async (list) => {
+    fake.office = sitting("mla", MLA);
+    fake.fail = list;
     await expect(loadPersonProjects("x")).rejects.toThrow();
     expect((await loadPersonOverview("x"))?.projectCount).toBeNull();
   });
