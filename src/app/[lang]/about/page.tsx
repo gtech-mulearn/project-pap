@@ -4,7 +4,7 @@ import { AboutView } from "@/components/sections/about/AboutView";
 import { isLang, t } from "@/lib/i18n";
 import { pageMeta } from "@/lib/page-meta";
 
-type Params = Promise<{ lang: string }>;
+type Params = PageProps<"/[lang]/about">["params"];
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang } = await params;

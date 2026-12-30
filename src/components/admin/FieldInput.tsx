@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { formatCount } from "@/lib/api/format";
+import { consoleRoutes } from "@/lib/routes";
 import { parseValue, rupeesToPaise, type FieldSpec } from "@/lib/staff/client";
 import { addedOnOwnPage, codeLabel, kindLabel } from "./catalogue";
 import { codesFor, fieldHint, narrowFor } from "./hints";
@@ -197,7 +198,7 @@ function RefInput({
       {addable && (
         <span className="text-row-meta text-muted-foreground">
           Not in the list?{" "}
-          <Link className="underline" href={`/admin/new?kind=${encodeURIComponent(targets[0])}`} target="_blank" rel="noreferrer">
+          <Link className="underline" href={consoleRoutes.create(targets[0])} target="_blank" rel="noreferrer">
             Add the {names} (new tab)
           </Link>
           , then search again.

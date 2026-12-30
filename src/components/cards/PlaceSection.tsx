@@ -2,8 +2,8 @@ import Link from "next/link";
 import { useId } from "react";
 import { Card } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { Glyph } from "./Glyph";
-import type { PlaceSectionProps } from "./places.types";
+import { Glyph } from "@/components/art/Glyph";
+import type { PlaceSectionProps } from "./cards.types";
 
 /**
  * A block of a place page: a heading, an optional "more" link on the right and its content.
@@ -27,7 +27,7 @@ export function PlaceSection({ title, id, more, glyph, tone = "plain", children,
           {title}
         </h2>
         {more && (
-          <Link href={more.href} className="shrink-0 text-[15px] font-bold text-emphasis hover:underline">
+          <Link href={more.href} className="shrink-0 text-compact font-bold text-emphasis hover:underline">
             {more.label}
           </Link>
         )}

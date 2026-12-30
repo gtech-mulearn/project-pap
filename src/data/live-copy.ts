@@ -20,18 +20,21 @@ const liveCopyElectionKinds = {
   lok_sabha: { en: "Lok Sabha election", ml: "ലോക്സഭാ തിരഞ്ഞെടുപ്പ്" },
 } satisfies Record<PastElectionKind, Localized>;
 
+/** Labels by API code. A code the copy does not know gives undefined, so every lookup needs its own fallback. */
+const byCode = <K extends string>(labels: Record<K, Localized>): Record<K, Localized> & Partial<Record<string, Localized>> => labels;
+
 const noOfficialRecord: Localized = { en: "No official record yet", ml: "ഔദ്യോഗിക രേഖ ഇതുവരെ ഇല്ല" };
 
 export const liveCopy = {
   notAddedYet: { en: "Not added yet", ml: "ഇതുവരെ ചേർത്തിട്ടില്ല" },
   /** v1.2 coverage states (§10.4): why a section is empty. `available` shows the data, so it has no text. */
-  coverage: {
+  coverage: byCode({
     partial: { en: "Some records added; more to come", ml: "ചില രേഖകൾ ചേർത്തു; കൂടുതൽ വരുന്നു" },
     missing: { en: "No official record found", ml: "ഔദ്യോഗിക രേഖ കണ്ടെത്തിയില്ല" },
     requested: { en: "Requested by RTI", ml: "വിവരാവകാശം വഴി ആവശ്യപ്പെട്ടു" },
     not_added_yet: { en: "Not added yet", ml: "ഇതുവരെ ചേർത്തിട്ടില്ല" },
     later_phase: { en: "Coming in a later phase", ml: "അടുത്ത ഘട്ടത്തിൽ വരും" },
-  } as Record<string, Localized>,
+  }),
   /** Past-election views (03 election filter → /browse and the Lok Sabha page). ML drafts: need a native check. */
   election: {
     /** "Lok Sabha election 2019" */
@@ -62,18 +65,18 @@ export const liveCopy = {
     ward_member: { en: "Ward", ml: "വാർഡ്" },
   },
   /** Local body kinds: short (chain, rows) and the page eyebrow. */
-  localBodyTypes: {
+  localBodyTypes: byCode({
     mty: { en: "Municipality", ml: "നഗരസഭ" },
     mcorp: { en: "Corporation", ml: "കോർപ്പറേഷൻ" },
     gp: { en: "Grama panchayat", ml: "ഗ്രാമപഞ്ചായത്ത്" },
-  } as Record<string, Localized>,
-  localBodyEyebrows: {
+  }),
+  localBodyEyebrows: byCode({
     mty: { en: "Municipality", ml: "നഗരസഭ" },
     mcorp: { en: "Municipal corporation", ml: "മുനിസിപ്പൽ കോർപ്പറേഷൻ" },
     gp: { en: "Grama panchayat", ml: "ഗ്രാമപഞ്ചായത്ത്" },
-  } as Record<string, Localized>,
+  }),
   localBody: { en: "Local body", ml: "തദ്ദേശ സ്ഥാപനം" },
-  roles: {
+  roles: byCode({
     standing_committee_chairperson: { en: "Chairperson", ml: "ചെയർപേഴ്സൺ" },
     standing_committee_member: { en: "Member", ml: "അംഗം" },
     mp: { en: "MP", ml: "എം.പി" },
@@ -86,13 +89,13 @@ export const liveCopy = {
     /** State government offices ("Chief Minister, Keralam"). ML: needs a native check. */
     chief_minister: { en: "Chief Minister", ml: "മുഖ്യമന്ത്രി" },
     minister: { en: "Minister", ml: "മന്ത്രി" },
-  } as Record<string, Localized>,
-  placeTypes: {
+  }),
+  placeTypes: byCode({
     lok_sabha_constituency: { en: "Lok Sabha constituency", ml: "ലോക്സഭാ മണ്ഡലം" },
     assembly_constituency: { en: "Assembly constituency", ml: "നിയമസഭാ മണ്ഡലം" },
     local_body: { en: "Local body", ml: "തദ്ദേശ സ്ഥാപനം" },
     ward: { en: "Ward", ml: "വാർഡ്" },
-  } as Record<string, Localized>,
+  }),
   ward: (n: number): Localized => ({ en: `Ward ${n}`, ml: `വാർഡ് ${n}` }),
   constituencyNo: (n: number): Localized => ({ en: `Constituency no. ${n}`, ml: `മണ്ഡലം നമ്പർ ${n}` }),
   oneOfIn: (n: number, pc: Localized): Localized => ({
@@ -126,11 +129,11 @@ export const liveCopy = {
   assemblyConstituencies: { en: "Assembly constituencies", ml: "നിയമസഭാ മണ്ഡലങ്ങൾ" },
   wards: { en: "Wards", ml: "വാർഡുകൾ" },
   whoRepresents: (name: Localized): Localized => ({ en: `Who represents ${name.en}`, ml: `${name.ml}-നെ ആര് പ്രതിനിധീകരിക്കുന്നു` }),
-  whoHeads: {
+  whoHeads: byCode({
     mty: { en: "Who heads the municipality", ml: "നഗരസഭയെ നയിക്കുന്നത്" },
     mcorp: { en: "Who heads the corporation", ml: "കോർപ്പറേഷനെ നയിക്കുന്നത്" },
     gp: { en: "Who heads the panchayat", ml: "പഞ്ചായത്തിനെ നയിക്കുന്നത്" },
-  } as Record<string, Localized>,
+  }),
   peopleIntro: { en: "From your ward up to Parliament.", ml: "നിങ്ങളുടെ വാർഡ് മുതൽ പാർലമെന്റ് വരെ." },
   localBodyNote: {
     en: "Funds are allocated through the State Finance Commission. Local body projects are not shown in this phase.",
@@ -176,28 +179,28 @@ export const liveCopy = {
     mpFundIn: (name: Localized): Localized => ({ en: `MP fund works in ${name.en}`, ml: `${name.ml}-ലെ എം.പി ഫണ്ട് പ്രവൃത്തികൾ` }),
     byMp: (works: Localized, mp: Localized): Localized => ({ en: `${works.en} · MP: ${mp.en}`, ml: `${works.ml} · എം.പി: ${mp.ml}` }),
     notAdded: { en: "Works not added yet", ml: "പ്രവൃത്തികൾ ഇതുവരെ ചേർത്തിട്ടില്ല" },
-    status: {
+    status: byCode({
       completed: { en: "Completed", ml: "പൂർത്തിയായി" },
       in_progress: { en: "In progress", ml: "നടക്കുന്നു" },
       modified: { en: "Modified", ml: "മാറ്റം വരുത്തി" },
       stalled: { en: "Stalled", ml: "നിലച്ചു" },
       dropped: { en: "Dropped", ml: "ഉപേക്ഷിച്ചു" },
       no_record: noOfficialRecord,
-    } as Record<string, Localized>,
+    }),
   },
   records: {
     received: { en: "received", ml: "ലഭിച്ചു" },
     /** v1.2 `case_status` codes (declared status and court record). */
-    caseStatus: {
+    caseStatus: byCode({
       pending: { en: "Pending", ml: "തീർപ്പാകാത്തത്" },
       charges_framed: { en: "Charges framed", ml: "കുറ്റം ചുമത്തി" },
       convicted: { en: "Convicted", ml: "ശിക്ഷിക്കപ്പെട്ടു" },
       acquitted: { en: "Acquitted", ml: "കുറ്റവിമുക്തനാക്കി" },
       discharged: { en: "Discharged", ml: "ഒഴിവാക്കി" },
       other: { en: "Other", ml: "മറ്റുള്ളവ" },
-    } as Record<string, Localized>,
+    }),
     /** v1.2 `education` codes (highest_education). */
-    education: {
+    education: byCode({
       illiterate: { en: "Not literate", ml: "സാക്ഷരനല്ല" },
       literate: { en: "Literate", ml: "സാക്ഷരൻ" },
       below_10th: { en: "Below 10th", ml: "പത്താം ക്ലാസിന് താഴെ" },
@@ -209,9 +212,9 @@ export const liveCopy = {
       post_graduate: { en: "Post graduate", ml: "ബിരുദാനന്തര ബിരുദം" },
       doctorate: { en: "Doctorate", ml: "ഡോക്ടറേറ്റ്" },
       not_given: { en: "Not given", ml: "നൽകിയിട്ടില്ല" },
-    } as Record<string, Localized>,
+    }),
     /** v1.2 `target_unit` codes of a promise's progress. */
-    units: {
+    units: byCode({
       homes: { en: "homes", ml: "വീടുകൾ" },
       households: { en: "households", ml: "കുടുംബങ്ങൾ" },
       persons: { en: "people", ml: "ആളുകൾ" },
@@ -223,9 +226,9 @@ export const liveCopy = {
       hospitals: { en: "hospitals", ml: "ആശുപത്രികൾ" },
       beds: { en: "beds", ml: "കിടക്കകൾ" },
       connections: { en: "connections", ml: "കണക്ഷനുകൾ" },
-    } as Record<string, Localized>,
+    }),
     /** v1.2 `stage` codes (a site check's stage seen). */
-    stage: {
+    stage: byCode({
       sanctioned_only: { en: "Sanctioned only", ml: "അനുമതി മാത്രം" },
       tender_stage: { en: "Tender stage", ml: "ടെൻഡർ ഘട്ടം" },
       work_started: { en: "Work started", ml: "പണി തുടങ്ങി" },
@@ -233,11 +236,11 @@ export const liveCopy = {
       completed: { en: "Completed", ml: "പൂർത്തിയായി" },
       cancelled: { en: "Cancelled", ml: "റദ്ദാക്കി" },
       not_known: { en: "Not known", ml: "അറിയില്ല" },
-    } as Record<string, Localized>,
+    }),
     /** The MPLADS scheme's name, for the Malayalam page (the API gives it in English only). */
     mpladsName: { ml: "പാർലമെന്റ് അംഗങ്ങളുടെ പ്രാദേശിക വികസന പദ്ധതി (എം.പി.ലാഡ്സ്)" },
     /** A work's paper-trail step types (API `money_event.event_type_code`, #101). */
-    step: {
+    step: byCode({
       administrative_sanction: { en: "Administrative sanction", ml: "ഭരണാനുമതി" },
       technical_sanction: { en: "Technical sanction", ml: "സാങ്കേതികാനുമതി" },
       revised_order: { en: "Revised order", ml: "പുതുക്കിയ ഉത്തരവ്" },
@@ -251,7 +254,7 @@ export const liveCopy = {
       utilisation_certificate: { en: "Utilisation certificate", ml: "വിനിയോഗ സർട്ടിഫിക്കറ്റ്" },
       stop_order: { en: "Stop order", ml: "നിർത്തിവയ്ക്കൽ ഉത്തരവ്" },
       cancellation: { en: "Cancelled", ml: "റദ്ദാക്കി" },
-    } as Record<string, Localized>,
+    }),
     manifestoPage: (title: Localized, page: number): Localized => ({
       en: `${title.en} · page ${page}`,
       ml: `${title.ml} · പേജ് ${page}`,
@@ -289,11 +292,11 @@ export const liveCopy = {
   },
   source: {
     records: plural(["record", "records"], ["രേഖ", "രേഖകൾ"]),
-    types: {
+    types: byCode({
       sec_member_record: { en: "Elected member record", ml: "തിരഞ്ഞെടുക്കപ്പെട്ട അംഗത്തിന്റെ രേഖ" },
       form_20: { en: "Form 20 (booth-wise result)", ml: "ഫോം 20 (ബൂത്ത് തിരിച്ചുള്ള ഫലം)" },
       reference_listing: { en: "Reference listing", ml: "റഫറൻസ് പട്ടിക" },
-    } as Record<string, Localized>,
+    }),
   },
   search: {
     sourceLabel: { en: "Source record", ml: "ഉറവിട രേഖ" },

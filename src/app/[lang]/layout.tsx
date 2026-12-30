@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { ReloadLoadingScreen } from "@/components/api/LoadingScreen";
 import { CursorTrail } from "@/components/effects";
 import { SiteFooter, SiteHeader, SkipLink } from "@/components/layout";
@@ -17,19 +17,13 @@ export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLang(lang)) return {};
   return { title: t(lang, "site.name"), description: t(lang, "home.lead") };
 }
 
-export default async function LangLayout({
-  children,
-  params,
-}: {
-  children: ReactNode;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function LangLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
 

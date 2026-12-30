@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { VerifyMark } from "@/components/ui/VerifyMark";
-import { Glyph } from "@/components/sections/places/Glyph";
-import { PlaceSection } from "@/components/sections/places/PlaceSection";
+import { Glyph } from "@/components/art/Glyph";
+import { PlaceSection } from "@/components/cards/PlaceSection";
 import { OpinionBox } from "@/components/reader";
 import { liveCopy } from "@/data/live-copy";
 import { formatPaise } from "@/lib/api/format";

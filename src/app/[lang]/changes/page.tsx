@@ -5,11 +5,11 @@ import { ChangesView } from "@/components/sections/changes/ChangesView";
 import { PlaceError } from "@/components/sections/places";
 import { pageAsOf } from "@/lib/api/as-of";
 import { ApiError } from "@/lib/api/client";
-import { changesHref, loadChanges, readFilters, type ChangesPage, type ChangesQuery } from "@/lib/changes";
+import { changesHref, loadChanges, readFilters, type ChangesPage } from "@/lib/changes";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { pageMeta } from "@/lib/page-meta";
 
-type Props = { params: Promise<{ lang: string }>; searchParams: Promise<ChangesQuery> };
+type Props = PageProps<"/[lang]/changes">;
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const [{ lang }, query] = await Promise.all([params, searchParams]);

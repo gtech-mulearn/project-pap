@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Glyph } from "./Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import type { RipeningCardProps } from "./places.types";
 
 /** Figma "Still ripening" card (04c, 11, 12): records that are not in yet, and where to go meanwhile. */

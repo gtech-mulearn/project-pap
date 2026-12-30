@@ -5,13 +5,13 @@ import { HomeHero, HomeMap } from "@/components/sections/home";
 import { isLang, t } from "@/lib/i18n";
 import { pageMeta } from "@/lib/page-meta";
 
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   return isLang(lang) ? pageMeta({ lang, path: "/", description: t(lang, "home.lead") }) : {};
 }
 
 /** Desktop · 01 · Home · search first (Figma 595:20290). Static: one page per language at build time. */
-export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
+export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
 

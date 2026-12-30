@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { liveCopy } from "@/data/live-copy";
 import { partyAwaitsCheck, partyFromApi, partyText } from "@/data/parties";
 import { placeHref, placeName } from "@/lib/api/adapters/common";
@@ -108,7 +109,7 @@ function figures(contest: ContestDetail): Figure[] {
 }
 
 /** One contest with every candidate in the API's result order; null when there is no such contest. */
-export async function loadContest(id: string) {
+export const loadContest = cache(async (id: string) => {
   const contest = await getContest(id);
   if (!contest) return null;
   const { seat, election } = contest;
@@ -138,5 +139,5 @@ export async function loadContest(id: string) {
     winners: candidates.filter((c) => c.won),
     figures: figures(contest),
   };
-}
+});
 export type Contest = NonNullable<Awaited<ReturnType<typeof loadContest>>>;

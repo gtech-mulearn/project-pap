@@ -58,5 +58,15 @@ export const routes = {
 } as const;
 
 export function searchHref(query: string) {
-  return `${routes.search}?q=${encodeURIComponent(query)}`;
+  return withQuery(routes.search, { q: query });
 }
+
+/** The staff console's pages (/admin). Record IDs hold ":" and "/": withQuery encodes them. */
+export const consoleRoutes = {
+  record: (id: string, q?: { tab?: string; edit?: string }) => withQuery("/admin/record", { id, ...q }),
+  person: (id: string) => withQuery("/admin/people", { id }),
+  list: (kind: string) => withQuery("/admin", { kind }),
+  queue: (kind: string) => withQuery("/admin/queue", { kind }),
+  create: (kind: string) => withQuery("/admin/new", { kind }),
+  merge: (keep: string) => withQuery("/admin/merges", { keep }),
+} as const;

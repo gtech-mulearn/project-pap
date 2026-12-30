@@ -135,7 +135,7 @@ export function ChangesView({ lang, page }: { lang: Lang; page: ChangesPage }) {
   return (
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-12">
       <PageCrumbs lang={lang} crumbs={[{ label: t(lang, "records.home"), href: localePath(lang, "/") }, { label: t(lang, "changes.title") }]} />
-      <h1 className="mt-4 text-[28px] leading-tight font-bold desk:text-[42px]">{t(lang, "changes.title")}</h1>
+      <h1 className="mt-4 text-list-title-phone leading-tight font-bold desk:text-list-title">{t(lang, "changes.title")}</h1>
       <p className="mt-1 text-body text-muted-foreground">{t(lang, "changes.lead")}</p>
       {filters.id && (
         <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-body font-bold wrap-anywhere">

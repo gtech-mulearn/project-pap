@@ -10,6 +10,7 @@ import { Button } from "./Button";
 import { PageHeader } from "./kit";
 import { formatPaise } from "@/lib/api/format";
 import { formatDate } from "@/lib/dates";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { StaffError, canEdit, canVerify, formText, recordPath, staff, type RecordDetail } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
@@ -104,7 +105,7 @@ export function RecordView({ id, edit = false }: { id: string; edit?: boolean })
     setPanel(next);
   };
 
-  const self = `/admin/record?id=${encodeURIComponent(id)}${tab === "details" ? "" : `&tab=${encodeURIComponent(tab)}`}`;
+  const self = consoleRoutes.record(id, { tab: tab === "details" ? undefined : tab });
   if (record.isPending || kinds.isPending) return <DetailSkeleton />;
   if (record.error || kinds.error) return <ErrorNote error={record.error ?? kinds.error} onRetry={() => Promise.all([record.refetch(), kinds.refetch()])} />;
 

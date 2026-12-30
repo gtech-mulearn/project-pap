@@ -12,7 +12,7 @@ import type { DistrictDetail } from "@/lib/mock-data.types";
 import { isLang, localePath } from "@/lib/i18n";
 import { pageMeta } from "@/lib/page-meta";
 
-type Params = Promise<{ lang: string; slug: string }>;
+type Params = PageProps<"/[lang]/district/[slug]">["params"];
 
 /** All 14 districts get a page: the live one (04), the rest "not live yet" (04c). Other slugs 404. */
 export const dynamicParams = false;

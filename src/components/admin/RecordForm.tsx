@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "./Button";
 import { formatPaise } from "@/lib/api/format";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
   StaffError,
@@ -449,7 +450,7 @@ export function RecordForm({
       )}
       {exists && (
         <p className="text-note">
-          <Link className="underline" href={`/admin/record?id=${encodeURIComponent(exists)}`}>
+          <Link className="underline" href={consoleRoutes.record(exists)}>
             Open the existing record
           </Link>{" "}
           (restore it if it is withdrawn).

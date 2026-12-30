@@ -10,7 +10,7 @@ import { describe, pageMeta } from "@/lib/page-meta";
 import { loadPartyPage, type PartyPage } from "@/lib/party/page";
 import { routes } from "@/lib/routes";
 
-type Params = Promise<{ lang: string; slug: string }>;
+type Params = PageProps<"/[lang]/party/[slug]">["params"];
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, slug } = await params;

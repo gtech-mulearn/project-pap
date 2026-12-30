@@ -5,6 +5,7 @@ import { Loader2Icon, XIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { cloneElement, isValidElement, useId, useState, type ReactElement, type ReactNode } from "react";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { StaffError, recordPath, staff, type KindSpec, type RecordDetail } from "@/lib/staff/client";
 import { Button } from "./Button";
@@ -143,7 +144,7 @@ function DetailValue({ value }: { value: unknown }) {
           <span key={i}>
             {i > 0 && ", "}
             {rec ? (
-              <Link className="underline" href={`/admin/record?id=${encodeURIComponent(rec.id)}`} target="_blank" rel="noreferrer">
+              <Link className="underline" href={consoleRoutes.record(rec.id)} target="_blank" rel="noreferrer">
                 {rec.label ?? rec.name ?? rec.id}
               </Link>
             ) : typeof item === "object" ? JSON.stringify(item) : String(item)}
@@ -172,7 +173,7 @@ export function WarningList({ warnings, className }: { warnings?: SaveWarning[];
         <li key={`${w.code}/${w.field ?? ""}`}>
           {w.needs_accepting ? "Warning" : "Note"}: {w.message}
           {w.links?.map((l) => (
-            <Link key={l.id} className="ml-2 underline" href={`/admin/record?id=${encodeURIComponent(l.id)}`} target="_blank" rel="noreferrer">
+            <Link key={l.id} className="ml-2 underline" href={consoleRoutes.record(l.id)} target="_blank" rel="noreferrer">
               {l.label}
             </Link>
           ))}
@@ -194,7 +195,7 @@ export function EffectList({ effects }: { effects: Effect[] }) {
         <li key={e.code}>
           {e.message}
           {e.links?.map((l) => (
-            <Link key={l.id} className="ml-2 underline" href={`/admin/record?id=${encodeURIComponent(l.id)}`} target="_blank" rel="noreferrer">
+            <Link key={l.id} className="ml-2 underline" href={consoleRoutes.record(l.id)} target="_blank" rel="noreferrer">
               {l.label}
             </Link>
           ))}

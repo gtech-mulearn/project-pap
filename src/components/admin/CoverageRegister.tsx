@@ -10,6 +10,7 @@ import { Button } from "./Button";
 import { DateInput } from "./DateInput";
 import { FilterTabs, PageHeader, SearchBox } from "./kit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { canEdit, isoToDmy, parseValue, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
@@ -579,7 +580,7 @@ function PlaceView({ place, startPeriod, back }: { place: string; startPeriod: s
           {periods.size > 1 && <Picker label="Period" pill value={period} onChange={(v) => (setPeriod(v), setTicked(new Set()), setPage(1))} options={[...periods].map(([value, label]) => ({ value, label }))} />}
           <StateGuide />
           <Button asChild variant="outline">
-            <Link href={`/admin/record?id=${encodeURIComponent(place)}`}>Open its record</Link>
+            <Link href={consoleRoutes.record(place)}>Open its record</Link>
           </Button>
       </PageHeader>
       <ErrorNote error={register.error} onRetry={register.refetch} />
@@ -643,12 +644,12 @@ function PlaceView({ place, startPeriod, back }: { place: string; startPeriod: s
                     <td className={WIDE}>
                       <span className="flex flex-col items-start gap-1">
                         {r.entry?.source && (
-                          <Link className="break-words underline underline-offset-4" href={`/admin/record?id=${encodeURIComponent(r.entry.source.id)}`}>
+                          <Link className="break-words underline underline-offset-4" href={consoleRoutes.record(r.entry.source.id)}>
                             {r.entry.source.label}
                           </Link>
                         )}
                         {r.entry?.rti_request && (
-                          <Link className="break-words underline underline-offset-4" href={`/admin/record?id=${encodeURIComponent(r.entry.rti_request.id)}`}>
+                          <Link className="break-words underline underline-offset-4" href={consoleRoutes.record(r.entry.rti_request.id)}>
                             RTI: {r.entry.rti_request.label}
                             {r.entry.rti_request.closed && " (closed)"}
                           </Link>

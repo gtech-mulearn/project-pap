@@ -21,12 +21,35 @@ vi.mock("./client", async (original) => {
 });
 
 const { ApiError } = await import("./client");
-const { isSharedSlug, officeHoldersByKey, sharedPersonSlugs } = await import("./services");
+const { findPlaceBySlug, findWardBySlug, isSharedSlug, officeHoldersByKey, sharedPersonSlugs } = await import("./services");
 
 const office = (level: string, is_current = true) => ({ level, is_current, role: level, place: { id: `p-${level}` } });
 const person = (id: string, offices: unknown[]) => ({ id, slug: "anwar-sadath", name: { en: { value: id } }, photo: null, offices });
 const shared = (ids: string[]) =>
   new ApiError(409, "shared_slug", "More than one person has this slug.", "/people/x", { people: ids.map((id) => ({ id })) });
+
+describe("places by slug", () => {
+  const AC = { id: "ac", type: "assembly_constituency", slug: "ernakulam" };
+  const PC = { id: "pc", type: "lok_sabha_constituency", slug: "ernakulam" };
+  const GP = { id: "gp", type: "local_body", slug: "alangad" };
+  const WARD = { id: "gp/delimitation:2025/ward:1", number: 1 };
+
+  it("reads only the places with the slug, and tells the two kinds of seat apart", async () => {
+    api.paths = [];
+    api.answer = async () => [PC, AC];
+    expect(await findPlaceBySlug("ernakulam")).toEqual(AC);
+    expect(await findPlaceBySlug("ernakulam-lok-sabha")).toEqual(PC);
+    expect(new Set(api.paths)).toEqual(new Set(["/places"]));
+    api.answer = async () => [];
+    expect(await findPlaceBySlug("nowhere")).toBeNull();
+  });
+
+  it("finds a ward through its local body", async () => {
+    api.answer = async (path) => (path === "/places" ? [GP] : [WARD]);
+    expect(await findWardBySlug("alangad-2025-ward-1")).toEqual({ localBody: GP, ward: WARD });
+    expect(await findWardBySlug("alangad-2025-ward-2")).toBeNull();
+  });
+});
 
 describe("officeHoldersByKey", () => {
   it("reads one person by slug, current seat offices only, head before ward member", async () => {

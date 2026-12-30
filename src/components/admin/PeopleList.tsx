@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "./Button";
 import { Avatar, FilterTabs, PageHeader, Panel, SearchBox } from "./kit";
+import { consoleRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { canEdit, canVerify, formText, staff } from "@/lib/staff/client";
 import { useMe } from "./AdminShell";
@@ -52,7 +53,6 @@ type Detail = {
 
 export type PeopleFilters = { q: string; page: number; sort: string; published: "" | "true" | "false"; complete: "" | "true" | "false"; missingMl: boolean; needsChecking: boolean };
 
-const recordHref = (id: string) => `/admin/record?id=${encodeURIComponent(id)}`;
 const num = (n: number) => n.toLocaleString("en-IN");
 
 /** The query of GET /staff/v1/people: only the filters that are set. */
@@ -91,7 +91,6 @@ const href = ({ q, view, sort, page }: PeopleSearch, id?: string) => {
   const p = new URLSearchParams({ ...(q && { q }), ...(view && { view }), ...(sort && { sort }), ...(page > 1 && { page: String(page) }), ...(id && { id }) });
   return `/admin/people${p.size ? `?${p}` : ""}`;
 };
-export const personHref = (id: string) => `/admin/people?id=${encodeURIComponent(id)}`;
 export const viewFilters = ({ q, view, sort, page }: PeopleSearch): PeopleFilters => ({
   q,
   page,
@@ -293,7 +292,7 @@ function PeopleTable({ search }: { search: PeopleSearch }) {
                   {canEdit(me) && (
                     <td className={cn(WIDE, "w-12")}>
                       {!p.withdrawn && !p.merged_into && (
-                        <Link href={`${recordHref(p.id)}&edit=1`} aria-label={`Edit ${p.label || p.id}`} title="Edit" className="inline-flex size-control-sm items-center justify-center rounded-sm hover:bg-secondary">
+                        <Link href={consoleRoutes.record(p.id, { edit: "1" })} aria-label={`Edit ${p.label || p.id}`} title="Edit" className="inline-flex size-control-sm items-center justify-center rounded-sm hover:bg-secondary">
                           <PencilIcon aria-hidden className="size-4" />
                         </Link>
                       )}
@@ -364,7 +363,7 @@ export function RecordRows({ rows }: { rows: Row[] }) {
     <ul className="divide-y divide-line">
       {rows.map((r) => (
         <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0">
-          <Link href={recordHref(r.id)} className="min-w-0 break-words underline-offset-4 hover:underline">
+          <Link href={consoleRoutes.record(r.id)} className="min-w-0 break-words underline-offset-4 hover:underline">
             {rowName(r)}
           </Link>
           {r.withdrawn ? <Badge tone="bad">Withdrawn</Badge> : !!r.verification?.not_verified && <span className="rounded-xs bg-verify px-1.5 text-row-meta font-bold text-foreground whitespace-nowrap">{r.verification.not_verified} to verify</span>}
@@ -394,7 +393,7 @@ function WaitingCard({ d }: { d: Detail }) {
           <li key={g.record} className="py-3 first:pt-0 last:pb-0">
             <div className="flex items-start justify-between gap-3">
               <p className="min-w-0">
-                <Link href={recordHref(g.record)} className="font-bold break-words underline-offset-4 hover:underline">
+                <Link href={consoleRoutes.record(g.record)} className="font-bold break-words underline-offset-4 hover:underline">
                   {nameOf(g)}
                 </Link>
                 {kinds.has(g.kind) && <span className="text-muted-foreground"> · {kinds.get(g.kind)}</span>}
@@ -504,14 +503,14 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
           <div className="flex flex-wrap items-center gap-2">
             {canEdit(me) && !p.withdrawn && !into && (
               <Button asChild variant="outline">
-                <Link href={`/admin/merges?keep=${encodeURIComponent(p.id)}`}>
+                <Link href={consoleRoutes.merge(p.id)}>
                   <MergeIcon aria-hidden className="size-4" />
                   Merge a duplicate
                 </Link>
               </Button>
             )}
             <Button asChild>
-              <Link href={canEdit(me) && !p.withdrawn ? `${recordHref(p.id)}&edit=1` : recordHref(p.id)}>
+              <Link href={canEdit(me) && !p.withdrawn ? consoleRoutes.record(p.id, { edit: "1" }) : consoleRoutes.record(p.id)}>
                 <PencilIcon aria-hidden className="size-4" />
                 {canEdit(me) && !p.withdrawn ? "Edit record" : "Open record"}
               </Link>
@@ -569,14 +568,14 @@ function PersonDetail({ id, back }: { id: string; back: string }) {
                 {into && (
                   <li>
                     Merged into{" "}
-                    <Link className="font-bold underline underline-offset-4" href={personHref(into.id)}>
+                    <Link className="font-bold underline underline-offset-4" href={consoleRoutes.person(into.id)}>
                       {into.label || into.id}
                     </Link>
                   </li>
                 )}
                 {from.map((m) => (
                   <li key={m.id}>
-                    <Link className="font-bold underline underline-offset-4" href={recordHref(m.id)}>
+                    <Link className="font-bold underline underline-offset-4" href={consoleRoutes.record(m.id)}>
                       {m.label || m.id}
                     </Link>{" "}
                     was merged into this person

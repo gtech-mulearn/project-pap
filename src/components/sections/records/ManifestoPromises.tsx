@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Glyph } from "@/components/sections/places/Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import type { RecordStatus } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -39,7 +39,7 @@ export function ManifestoPromises({ lang, title, total, counts, rows, hrefs }: M
                 onClick={() => toggle(c.status)}
                 style={{ flexGrow: c.count }}
                 className={cn(
-                  "min-w-9 basis-0 text-[18px] font-bold hover:brightness-95",
+                  "min-w-9 basis-0 text-segment font-bold hover:brightness-95",
                   fills[c.status],
                   i > 0 && "border-l-2 border-border",
                   filter && filter !== c.status && "opacity-40",
@@ -54,7 +54,7 @@ export function ManifestoPromises({ lang, title, total, counts, rows, hrefs }: M
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           {counts.map((c) => (
             <button key={c.status} type="button" aria-pressed={filter === c.status} onClick={() => toggle(c.status)} className="flex items-center gap-1.5 text-button hover:underline">
-              <span aria-hidden="true" className={cn("size-3.5 rounded-[3px] border border-border", fills[c.status])} />
+              <span aria-hidden="true" className={cn("size-3.5 rounded-bar border border-border", fills[c.status])} />
               {c.label[lang]} {c.count}
             </button>
           ))}

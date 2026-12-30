@@ -16,6 +16,17 @@ export function placeSlug(item: Pick<PlaceListItem, "type" | "slug">): string {
   return item.type === "lok_sabha_constituency" ? `${item.slug}${LOK_SABHA_SUFFIX}` : item.slug;
 }
 
+/** The API's own slug of a /place/[slug] address, for GET /places?slug=. */
+export function apiPlaceSlug(slug: string): string {
+  return slug.endsWith(LOK_SABHA_SUFFIX) ? slug.slice(0, -LOK_SABHA_SUFFIX.length) : slug;
+}
+
+/** The place a /place/[slug] address names, among those the API has with that slug. */
+export function placeForSlug<T extends Pick<PlaceListItem, "type">>(slug: string, places: T[]): T | undefined {
+  const of = (type: PlaceListItem["type"]) => places.find((p) => p.type === type);
+  return slug.endsWith(LOK_SABHA_SUFFIX) ? of("lok_sabha_constituency") : (of("assembly_constituency") ?? of("local_body"));
+}
+
 /** A ward ID's delimitation year and number: ".../delimitation:2025/ward:12" → { year: 2025, number: 12 }. */
 function wardKey(id: string): { year: number; number: number } | null {
   const m = /\/delimitation:(\d{4})\/ward:([1-9]\d*)$/.exec(id);

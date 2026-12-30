@@ -1,5 +1,5 @@
 import { BounceLetters } from "@/components/effects";
-import { Glyph } from "@/components/sections/places/Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import { InCharge } from "@/components/sections/places/InCharge";
 import { PlaceCrumbs } from "@/components/sections/places/PlaceCrumbs";
 import { PlaceFootnote } from "@/components/sections/places/PlaceFootnote";

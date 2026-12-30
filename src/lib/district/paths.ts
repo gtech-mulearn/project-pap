@@ -2,6 +2,9 @@ import { LOK_SABHA_SUFFIX } from "@/lib/api/slugs";
 import { localePath, type Lang } from "@/lib/i18n";
 import type { PlaceKind, PlaceSummary } from "@/lib/mock-data.types";
 
+/** The pilot district: every place the API serves lies in it. */
+export const PILOT_DISTRICT = "ernakulam";
+
 /** The language-free path of a place's page, by its API slug: /place/ernakulam-lok-sabha, /place/kalamassery. */
 export function placePath(place: Pick<PlaceSummary, "kind" | "slug">): string {
   const kind: PlaceKind = place.kind;

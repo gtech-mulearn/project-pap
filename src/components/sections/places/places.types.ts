@@ -1,32 +1,13 @@
 import type { ReactNode } from "react";
-import type { TileIconName } from "@/components/ui/TileIcon";
+import type { GlyphName } from "@/components/art";
 import type { PartyRef } from "@/data/parties";
-import type { AssemblyConstituency, LocalBodyPlace, LokSabhaPlace, Ward } from "@/data/places";
+import type { AssemblyConstituency, LinkRowData, LocalBodyPlace, LokSabhaPlace, Ward } from "@/data/places";
 import type { Election } from "@/lib/elections";
-import type { Lang, Localized } from "@/lib/i18n";
+import type { Lang } from "@/lib/i18n";
 
 /** One "In charge here" rung or person, as the API adapters give it. */
 export type ChainRung = AssemblyConstituency["chain"][number];
-export type PersonData = AssemblyConstituency["people"][number];
-/** `awaiting`: a value in the row awaits a check: the "?" mark follows the title. */
-export type LinkRowData = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string; awaiting?: boolean };
-
-export type GlyphName =
-  | "kathakali"
-  | "pookalam"
-  | "jackfruit"
-  | "maveli-walk"
-  | "elathalam"
-  | "sadya"
-  | "puttu-steam"
-  | "chenda"
-  | "kannadi"
-  | "mohini1"
-  | "mohini2"
-  | "maveli-welcome";
-
-/** `height` for glyphs that are not square (sadya is 220 × 132); defaults to `size`. */
-export type GlyphProps = { name: GlyphName; size: number; height?: number; className?: string };
+type PersonData = AssemblyConstituency["people"][number];
 
 export type Crumb = { label: string; href?: string };
 
@@ -62,18 +43,6 @@ export type LevelRowsProps = { lang: Lang; people: PersonData[]; className?: str
 export type LinkRowsProps = { lang: Lang; rows: LinkRowData[]; className?: string };
 
 export type LinkRowProps = { lang: Lang; row: Omit<LinkRowData, "id">; mark?: string; className?: string };
-
-export type PlaceSectionProps = {
-  title: string;
-  id?: string;
-  more?: { label: string; href: string };
-  /** A glyph perched on the section's top right corner. */
-  glyph?: { name: GlyphName; size: number };
-  /** "panel": a white panel (05 local bodies, the aside); "plain": a heading on the page (06-09). */
-  tone?: "panel" | "plain";
-  children: ReactNode;
-  className?: string;
-};
 
 type WardTile = { number: number; label: string; caption: string; href: string };
 

@@ -1,5 +1,5 @@
 import { recordCopy } from "@/data/records";
-import { Glyph } from "@/components/sections/places/Glyph";
+import { Glyph } from "@/components/art/Glyph";
 import { cn } from "@/lib/utils";
 import type { WhatMarkProps } from "./records.types";
 

@@ -8,11 +8,11 @@ import { pageAsOf } from "@/lib/api/as-of";
 import { pick } from "@/lib/api/format";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { pageMeta } from "@/lib/page-meta";
-import { isLocalOffice, isOffice, loadOfficePage, loadSharedSlugPeople, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
+import { isLocalOffice, isOffice, loadOfficePage, loadSharedSlugPeople, prefetchPersonOverview } from "@/lib/person";
 import { officeLine, personMeta } from "@/lib/person/meta";
 import { routes } from "@/lib/routes";
 
-type Params = Promise<OfficePageParams>;
+type Params = PageProps<"/[lang]/[office]/[slug]">["params"];
 
 /** ISR: built on the first visit, then refreshed at most once a minute, like the API cache (lib/api/client). */
 export const revalidate = 60;
