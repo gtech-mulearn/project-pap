@@ -178,11 +178,14 @@ export function AreaMap({ lang, shapes, behind, area, shared, picked, onPick, on
   // The area being opened: it starts to lift while what is inside it is still being read. A ward has nothing inside it.
   const opening = shapes.features.find((feature) => feature.id === area && feature.properties.type !== "ward");
   useEffect(() => {
-    const [container, current] = [box.current!, map.current!];
+    const [container, current, level] = [box.current!, map.current!, fitted.current];
     if (!opening) return;
     container.toggleAttribute("data-opening", true);
     glide(current, L.geoJSON(opening).getBounds(), !still.current);
-    return () => void container.toggleAttribute("data-opening", false);
+    return () => {
+      container.toggleAttribute("data-opening", false);
+      if (map.current) level.restore(); // not opened after all: the reader went back while it was being read
+    };
   }, [opening]);
 
   const marked = picked ?? area;

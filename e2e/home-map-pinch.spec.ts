@@ -103,6 +103,30 @@ test("tap a place, then a pinch anywhere looks inside it", async ({ page }) => {
   await expect(areas(page)).toHaveCount(8);
 });
 
+test("one long pinch opens one level, and never zooms the page, while the shapes are still being read", async ({ page }) => {
+  await page.route("**/api/map/shapes?*", async (route) => {
+    await new Promise((done) => setTimeout(done, 600));
+    await route.continue();
+  });
+  await page.goto("/");
+  const { x, y } = await ernakulam(page);
+  await page.evaluate(() => {
+    const left = ((window as unknown as { left: number[] }).left = []) as number[];
+    window.addEventListener("wheel", (event) => event.defaultPrevented || left.push(event.deltaY));
+  });
+  await page.mouse.move(x, y);
+  await page.keyboard.down("Control");
+  for (let i = 0; i < 30; i++) {
+    await page.mouse.wheel(0, -20);
+    await page.waitForTimeout(50);
+  }
+  await page.keyboard.up("Control");
+  await page.waitForTimeout(300);
+  await expect(areas(page)).toHaveCount(7);
+  await expect(page.getByRole("heading", { name: "Ernakulam", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { left: number[] }).left)).toEqual([]); // the browser would zoom the page with these
+});
+
 test("a small pinch springs back", async ({ page }) => {
   await page.goto("/");
   await trackpad(page, await ernakulam(page), 300);

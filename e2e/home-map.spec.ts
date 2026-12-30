@@ -155,6 +155,26 @@ async function change(page: Page, part: "config" | "shapes", edit: (data: any, u
   });
 }
 
+for (const answer of ["late", "failed"]) {
+  test(`going back from a seat whose shapes are ${answer} shows all the seats again`, async ({ page }) => {
+    await page.route("**/api/map/shapes?level=local_body*", async (route) => {
+      if (answer === "failed") return route.fulfill({ status: 502, json: {} });
+      await new Promise((done) => setTimeout(done, 3000));
+      await route.continue().catch(() => {}); // the page no longer waits for it
+    });
+    await page.goto("/");
+    await lookInside(page);
+    const far = label(page, "Thripunithura");
+    const before = (await far.boundingBox())!;
+    await page.getByRole("button", { name: "Paravur" }).click();
+    if (answer === "failed") await expect(page.getByText("The map could not be loaded.")).toBeVisible();
+    await expect.poll(async () => (await far.boundingBox())!.y).not.toBeCloseTo(before.y, 0);
+    await page.getByRole("button", { name: "Ernakulam", exact: true }).click();
+    await expect.poll(async () => (await far.boundingBox())!.y).toBeCloseTo(before.y, 0);
+    await expect(areas(page)).toHaveCount(7);
+  });
+}
+
 for (const [path, note] of [
   ["/", "Chendamangalam Grama Panchayat lies in 2 assembly constituencies. Only the wards in Paravur are shown here."],
   ["/ml", "2 നിയമസഭാ മണ്ഡലങ്ങളിലായാണ്. പറവൂർ മണ്ഡലത്തിലെ വാർഡുകൾ മാത്രമാണ് ഇവിടെ കാണിക്കുന്നത്."],

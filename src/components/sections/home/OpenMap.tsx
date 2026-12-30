@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KeralaMap } from "@/components/art";
-import { useMapShapes, useReducedMotion } from "@/hooks";
+import { useMapShapes, usePinch, useReducedMotion } from "@/hooks";
 import type { MapPlace } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { AreaCard } from "./AreaCard";
@@ -55,6 +55,8 @@ export function OpenMap({ lang, config, onStale, onClose }: OpenMapProps) {
   const closing = useRef(false);
   /** The drawing stays as it was until the real shapes lift off it, and comes back as they go down. */
   const [up, setUp] = useState(false);
+  // Until the map is there, the rest of the pinch that opened it is taken here: it must not zoom the page or open a seat.
+  usePinch(lifted, !up, { onPinch: () => true });
 
   function lift() {
     setUp(true);
@@ -93,7 +95,7 @@ export function OpenMap({ lang, config, onStale, onClose }: OpenMapProps) {
       >
         <KeralaMap ref={drawing} label="" districtLabel={() => ""} selected={up ? null : "ernakulam"} onSelect={nothing} />
       </div>
-      <div ref={lifted} className="relative h-108 desk:h-full desk:min-w-0 desk:flex-1">
+      <div ref={lifted} className="relative h-108 touch-pan-x touch-pan-y desk:h-full desk:min-w-0 desk:flex-1">
         {data && (
           <AreaMap
             lang={lang}
