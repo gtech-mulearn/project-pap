@@ -3,10 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { AsOf } from "@/components/layout";
 import { PlaceError } from "@/components/sections/places";
 import { SearchResultsView } from "@/components/sections/search";
-import { pageAlternates } from "@/lib/alternates";
 import { loadSearch, MIN_QUERY_LENGTH } from "@/lib/api/adapters/search";
 import { pageAsOf } from "@/lib/api/as-of";
 import { isLang, localePath, t } from "@/lib/i18n";
+import { describe, pageMeta } from "@/lib/page-meta";
 import { routes, searchHref } from "@/lib/routes";
 
 type Params = Promise<{ lang: string }>;
@@ -21,10 +21,10 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   if (!isLang(lang)) return {};
   const query = readQuery(q);
   // API reference §22: search result pages must not be indexed.
+  const title = query ? t(lang, "search.title", { q: query }) : t(lang, "search.crumb");
   return {
-    title: `${query ? t(lang, "search.title", { q: query }) : t(lang, "search.crumb")} · ${t(lang, "site.name")}`,
+    ...pageMeta({ lang, path: query ? searchHref(query) : routes.search, title, description: describe(title, t(lang, "search.label")) }),
     robots: { index: false },
-    alternates: pageAlternates(lang, query ? searchHref(query) : routes.search),
   };
 }
 

@@ -92,13 +92,13 @@ describe("terms", () => {
 describe("districtPageMeta", () => {
   it("names the live pilot as the Lok Sabha constituency, never a district (#39)", () => {
     expect(districtPageMeta("en", "ernakulam", true)).toEqual({
-      title: "Ernakulam Lok Sabha constituency (pilot area) · Kerala civic records",
+      title: "Ernakulam Lok Sabha constituency (pilot area)",
       description: "Ernakulam Lok Sabha constituency (pilot area) · Chinese fishing nets, Fort Kochi",
     });
-    expect(districtPageMeta("ml", "ernakulam", true).title).toBe("എറണാകുളം ലോക്സഭാ മണ്ഡലം (പൈലറ്റ് മേഖല) · കേരള പൊതുരേഖകൾ");
+    expect(districtPageMeta("ml", "ernakulam", true).title).toBe("എറണാകുളം ലോക്സഭാ മണ്ഡലം (പൈലറ്റ് മേഖല)");
   });
 
   it("keeps a district that is not live yet as just its name", () => {
-    expect(districtPageMeta("en", "kollam", false)).toEqual({ title: "Kollam · Kerala civic records", description: "Cashew by Ashtamudi lake" });
+    expect(districtPageMeta("en", "kollam", false)).toEqual({ title: "Kollam", description: "Kollam · Cashew by Ashtamudi lake" });
   });
 });

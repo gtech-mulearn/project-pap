@@ -4,10 +4,10 @@ import { AsOf } from "@/components/layout";
 import { PlaceError } from "@/components/sections/places";
 import { FundsView } from "@/components/sections/records";
 import { liveCopy } from "@/data/live-copy";
-import { pageAlternates } from "@/lib/alternates";
 import { findPlaceBySlug, getPlace, loadFunds, localizeFact, type LiveFunds } from "@/lib/api";
 import { pageAsOf } from "@/lib/api/as-of";
-import { isLang, localePath, t } from "@/lib/i18n";
+import { isLang, localePath } from "@/lib/i18n";
+import { describe, pageMeta } from "@/lib/page-meta";
 import { routes } from "@/lib/routes";
 
 type Params = Promise<{ lang: string; slug: string }>;
@@ -18,7 +18,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isLang(lang)) return {};
   const item = await findPlaceBySlug(slug).catch(() => null);
   const detail = item ? await getPlace(item.id).catch(() => null) : null;
-  return detail ? { title: `${liveCopy.funds.title[lang]} · ${localizeFact(detail.name)[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.placeFunds(slug)) } : {};
+  if (!detail) return {};
+  const title = describe(liveCopy.funds.title[lang], localizeFact(detail.name)[lang]);
+  return pageMeta({ lang, path: routes.placeFunds(slug), title, description: title });
 }
 
 /**

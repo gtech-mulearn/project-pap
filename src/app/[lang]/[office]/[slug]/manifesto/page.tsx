@@ -2,12 +2,10 @@ import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { AsOf } from "@/components/layout";
 import { PersonManifestoView } from "@/components/sections/people";
-import { pageAlternates } from "@/lib/alternates";
 import { pageAsOf } from "@/lib/api/as-of";
-import { pick } from "@/lib/api/format";
-import { isLang, t } from "@/lib/i18n";
+import { isLang } from "@/lib/i18n";
 import { personPromisesQuery, isOffice, loadOfficePage, prefetchPersonOverview, type OfficePageParams } from "@/lib/person";
-import { routes } from "@/lib/routes";
+import { personMeta } from "@/lib/person/meta";
 
 type Params = Promise<OfficePageParams>;
 
@@ -19,7 +17,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isLang(lang) || !isOffice(office)) return {};
   const { person } = await prefetchPersonOverview(slug);
   if (!person) return {};
-  return { title: `${t(lang, "person.tab_manifesto")} · ${pick(person.name, lang)} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.office(person.level, person.slug, "/manifesto")) };
+  return personMeta(lang, person, "/manifesto", "person.tab_manifesto");
 }
 
 /** Desktop and Phone · 13b · MLA and 14b · MP · Manifesto and promises (Figma 595:73196, 595:73684; 595:85786, 595:84977), from the live PAP API. */

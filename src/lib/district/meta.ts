@@ -5,16 +5,15 @@ import type { PlaceSummary, TermId } from "@/lib/mock-data.types";
 const ROLE = { lokSabha: "place.meta.mp", assembly: "place.meta.mla", corporation: "place.meta.mayor" } as const;
 
 /**
- * The district page's tab title and description. The pilot "district" is the Lok Sabha constituency of that name
+ * The district page's title (pageMeta adds the site's name) and description. The pilot "district" is the Lok Sabha constituency of that name
  * (loadDistrict reads it), so a live page says so and never "district"; a district not live yet is just its name.
  */
 export function districtPageMeta(lang: Lang, slug: DistrictSlug, live: boolean): { title: string; description: string } {
   const name = t(lang, `district.${slug}.name`);
   const landmark = t(lang, `district.${slug}.landmark`);
-  const site = t(lang, "site.name");
-  if (!live) return { title: `${name} · ${site}`, description: landmark };
+  if (!live) return { title: name, description: `${name} · ${landmark}` };
   const area = t(lang, "district.pilotTitle", { name });
-  return { title: `${area} · ${site}`, description: `${area} · ${landmark}` };
+  return { title: area, description: `${area} · ${landmark}` };
 }
 
 /**

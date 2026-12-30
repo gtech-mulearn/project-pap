@@ -85,6 +85,12 @@ for (const { path, heading, source, noData } of PAGES) {
       expect(english).toMatch(/^https:/);
       expect(malayalam).toBe(english.replace(/^(https:\/\/[^/]+)/, "$1/ml"));
       expect(link("canonical")).toBe(lang === "ml" ? malayalam : english);
+      // The card a shared link shows, and a description of this page, not the site's (#121).
+      const meta = (name: string) => head.split(`${name}" content="`)[1]?.split('"')[0];
+      expect(meta('property="og:title')).toBeTruthy();
+      expect(meta('property="og:image')).toMatch(/^https:/);
+      expect(meta('property="og:description')).toBe(meta('name="description'));
+      expect(meta('name="description')).not.toMatch(/^Your ward member|^നിങ്ങളുടെ വാർഡ്/);
       // The date of the records: the mock API's as_of.
       await expect(page.getByRole("main").getByText(lang === "ml" ? /^28 ഡിസം 2026 വരെയുള്ള രേഖകൾ/ : /^Records as of 28 Dec 2026/)).toHaveCount(noData ? 0 : 1);
 

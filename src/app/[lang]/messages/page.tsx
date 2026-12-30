@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MyMessages } from "@/components/reader";
 import { RecordShell } from "@/components/sections/records/RecordShell";
-import { pageAlternates } from "@/lib/alternates";
 import { isLang, localePath, t } from "@/lib/i18n";
+import { pageMeta } from "@/lib/page-meta";
 
 type Params = Promise<{ lang: string }>;
 
@@ -11,9 +11,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { lang } = await params;
   if (!isLang(lang)) return {};
   return {
-    title: `${t(lang, "reader.messages.title")} · ${t(lang, "site.name")}`,
+    ...pageMeta({ lang, path: "/messages", title: t(lang, "reader.messages.title"), description: t(lang, "reader.messages.lead") }),
     robots: { index: false },
-    alternates: pageAlternates(lang, "/messages"),
   };
 }
 
