@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import { PlaceSection } from "@/components/sections/places/PlaceSection";
 import { RipeningCard } from "@/components/sections/places/RipeningCard";
 import { liveCopy } from "@/data/live-copy";
 import { formatPaise } from "@/lib/api/format";
-import { t } from "@/lib/i18n";
+import { localePath, t } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
 import { RecordBadge } from "./RecordBadge";
 import { RecordShell } from "./RecordShell";
 import { SourceCard } from "./SourceCard";
@@ -99,11 +101,13 @@ export function DeclarationView({ lang, person, declaration }: DeclarationViewPr
           </PlaceSection>
 
           <PlaceSection tone="panel" title={t(lang, "records.declaration.cases")}>
-            {stated.length > 0 && (
+            {stated.length > 0 ? (
               <p className="text-row-title">
                 {t(lang, "records.declaration.stated")} {stated.join(" · ")}
                 {d.declaredCountsAwaiting && <> <VerifyMark lang={lang} /></>}
               </p>
+            ) : (
+              <p className="text-note text-muted-foreground">{t(lang, "records.declaration.noTotal")}</p>
             )}
             {d.cases.length > 0 ? (
               <ul className="flex flex-col gap-2">
@@ -123,9 +127,20 @@ export function DeclarationView({ lang, person, declaration }: DeclarationViewPr
                   </li>
                 ))}
               </ul>
+            ) : d.declaredCaseCount === 0 && !d.declaredConvictionCount ? (
+              <p className="text-note text-muted-foreground">{t(lang, "records.declaration.noCases")}</p>
             ) : (
+              // The API gives no reason for a missing list, so the page gives none: it links the form (#132).
               <p className="text-note text-muted-foreground">
-                {d.declaredCaseCount === 0 ? t(lang, "records.declaration.noCases") : stated.length > 0 ? t(lang, "records.declaration.casesNotListed") : notAdded}
+                {t(lang, "records.declaration.casesNotListed")}
+                {d.source && (
+                  <>
+                    {" "}
+                    <Link href={localePath(lang, routes.record(d.source.id))} className="underline underline-offset-4">
+                      {t(lang, "records.declaration.source")}
+                    </Link>
+                  </>
+                )}
               </p>
             )}
             {stated.length > 0 && d.cases.length > 0 && (
