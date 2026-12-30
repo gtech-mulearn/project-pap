@@ -37,6 +37,7 @@ export const routes = {
   search: "/search", // 02 Search results
   browse: (q?: Record<string, string | undefined>) => withQuery("/browse", q), // Browse and compare records (?category= and its filters, #137)
   projects: (q?: Record<string, string | undefined>) => routes.browse({ category: "money", ...q }), // The list of works: Browse's "Public money" (/projects redirects here, #123)
+  changes: (q?: Record<string, string | undefined>) => withQuery("/changes", q), // What changed: the change log, or one record's (?id=, #114)
   data: "/data", // Open data: how to use the public API (#138)
   place: (slug: string) => `/place/${slug}`, // Assembly or Lok Sabha constituency, municipality, corporation, panchayat
   placeFunds: (slug: string) => `/places/${slug}/funds`, // 20 Local body funds and debt (still under /places/)

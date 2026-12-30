@@ -198,6 +198,11 @@ export function isKnownPromise(id: string): Promise<boolean | null> {
   return remembered(`promise:${id}`, async () => (await apiGet(`/promises/${encodeURIComponent(id)}`), true));
 }
 
+/** /changes?id=: the log answers 404 for an unknown record, or one with nothing public. The page's own request, so it is read once. */
+export function hasChanges(id: string): Promise<boolean | null> {
+  return remembered(`changes:${id}`, async () => (await apiGet("/changes", { order: "newest", id, limit: 20 }), true));
+}
+
 /** /source/[hash12]: GET /records/{hash12} answers 404 for an unknown or hidden source. */
 export function isKnownSource(hash12: string): Promise<boolean | null> {
   const key = hash12.toLowerCase();

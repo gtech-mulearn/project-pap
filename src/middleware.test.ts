@@ -230,6 +230,7 @@ describe("a real 404 for every address without a record (#64)", () => {
     "/promises/pap-promise:a/b#1": { manifesto_id: "m1" },
     "/promises/pap-promise:other": { manifesto_id: "m2" },
     "/works/pap-work:kl/1": {},
+    "/changes?order=newest&id=pap-work:kl/1&limit=20": [],
     "/places?slug=paravur": [{ id: "ac:78", type: "assembly_constituency" }],
     "/places?slug=kochi-corporation": [{ id: "mc:1", type: "local_body" }],
     "/places?slug=nowhere": [],
@@ -241,7 +242,7 @@ describe("a real 404 for every address without a record (#64)", () => {
     });
     const res = await middleware(new NextRequest(`http://localhost${path}`, { headers: { cookie: "lang=en", ...headers } }));
     const to = res.headers.get("location")?.replace("http://localhost", "");
-    return to ?? (res.headers.get("x-middleware-rewrite")?.endsWith("/en/page-not-found") ? 404 : "page");
+    return to ?? (res.headers.get("x-middleware-rewrite")?.includes("/en/page-not-found") ? 404 : "page");
   };
   afterEach(() => vi.unstubAllGlobals());
 
@@ -274,6 +275,9 @@ describe("a real 404 for every address without a record (#64)", () => {
     ["/mp/the-mp/questions", 404],
     ["/mayor/the-mayor", "page"],
     ["/mayor/the-mayor/position", 404],
+    ["/changes", "page"],
+    ["/changes?id=pap-work%3Akl%2F1", "page"],
+    ["/changes?id=pap-work%3Agone", 404],
     ["/browse/nonsense", 404],
     ["/about", "page"],
   ])("%s → %s", async (path, answer) => {

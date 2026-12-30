@@ -1,6 +1,7 @@
 import { otherLang, t } from "@/lib/i18n";
 import { placeCopy } from "@/data/places";
 import { VerifyMark } from "@/components/ui/VerifyMark";
+import { ChangesLink } from "@/components/sections/changes/ChangesLink";
 import { InCharge } from "./InCharge";
 import { LinkRow, LinkRows } from "./LinkRows";
 import { MiniHero } from "./MiniHero";
@@ -69,7 +70,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
           />
           {side}
         </div>
-        <PlaceFootnote lang={lang} />
+        <PlaceFootnote lang={lang} changesId={place.id} />
       </div>
     );
   }
@@ -113,6 +114,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
           </PlaceSection>
           {side}
         </div>
+        <ChangesLink lang={lang} id={place.id} className="mt-8 block text-note font-bold" />
       </div>
     </>
   );

@@ -90,7 +90,7 @@ export function LocalBodyPage({ lang, kind, place }: LocalBodyPageProps) {
           </PlaceSection>
         </aside>
       </div>
-      <PlaceFootnote lang={lang} />
+      <PlaceFootnote lang={lang} changesId={place.id} />
     </div>
   );
 }

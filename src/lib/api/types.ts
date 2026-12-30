@@ -33,6 +33,21 @@ export type Envelope<T> = {
   links: { self: string; next?: string; prev?: string };
 };
 
+/** One published value added or changed (GET /changes, docs §23). `field` is the API's own name: "title.ml", "category_code". */
+export type ChangeApi = {
+  id: string;
+  type: string;
+  claim_id: string;
+  field: string;
+  /** null also when the old value was not public. */
+  old_value: unknown;
+  new_value: unknown;
+  reason: LangMap | null;
+  changed_at: string;
+  /** The source record's 12-character hash. */
+  source: string | null;
+};
+
 /** A party as embedded in other records. Independents have `id: null` and `independent: true`. */
 export type PartyRefApi = { id: string | null; short_name?: LangMap; independent?: boolean };
 

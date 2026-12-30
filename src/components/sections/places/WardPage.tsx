@@ -33,7 +33,7 @@ export function WardPage({ lang, ward }: WardPageProps) {
         </div>
         <LevelRows lang={lang} people={ward.people} className="mt-3" />
       </section>
-      <PlaceFootnote lang={lang} />
+      <PlaceFootnote lang={lang} changesId={ward.id} />
     </div>
   );
 }

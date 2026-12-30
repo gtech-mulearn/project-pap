@@ -37,6 +37,7 @@ export function PartyView({ lang, party }: { lang: Lang; party: PartyPage }) {
       titleAwaiting={party.nameAwaiting}
       summary={title !== party.short ? t(lang, "party.short_name", { short: party.short }) : undefined}
       recordId={party.id}
+      changesId={party.id}
     >
       <div className="mt-8 flex flex-col gap-3 desk:mt-10">
         <PlaceSection tone="panel" title={t(lang, isFront ? "party.members" : "party.fronts")}>

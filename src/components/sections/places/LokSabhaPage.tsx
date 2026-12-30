@@ -59,7 +59,7 @@ export function LokSabhaPage({ lang, place, election }: LokSabhaPageProps) {
           )}
         </PlaceSection>
       </div>
-      <PlaceFootnote lang={lang} />
+      <PlaceFootnote lang={lang} changesId={place.id} />
     </div>
   );
 }
