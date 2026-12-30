@@ -30,7 +30,7 @@ export function SourceView({ lang, record, usedOn }: SourceViewProps) {
         <OlaBoard>
           <KindChip label={record.kind[lang]} />
           <h2 className="mt-3 text-[24px] leading-tight font-bold desk:text-record-title">{record.title[lang]}</h2>
-          <p className="mt-2 text-body text-muted-foreground">{record.issuer[lang]}</p>
+          <p className="mt-2 text-body text-copy">{record.issuer[lang]}</p>
           {record.recordId && <OlaTag code={record.recordId} className="mt-4" />}
           {facts.length > 0 && (
             <dl className="mt-4 grid grid-cols-2 gap-2 desk:grid-cols-3">

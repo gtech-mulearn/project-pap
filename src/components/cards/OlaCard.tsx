@@ -16,14 +16,14 @@ export function OlaCard({ href, tag, title, issuer, reference, action, className
       <span className="-my-1 mx-1 flex flex-1 flex-col items-start gap-2 wrap-anywhere border-2 border-border bg-ola-card py-6 pr-4 pl-11 group-hover:bg-ola-leaf">
         {tag && <Badge variant="ola" className="max-w-full whitespace-normal">{tag}</Badge>}
         <span className="text-row-title leading-relaxed">{title}</span>
-        {issuer && <span className="text-row-meta text-muted-foreground">{issuer}</span>}
+        {issuer && <span className="text-row-meta text-copy">{issuer}</span>}
         {reference && (
           <span className="-ml-8 mt-1 inline-flex items-center gap-2.5 rounded-full border-2 border-border bg-ola-leaf py-1 pr-4 pl-2.5 font-mono text-row-meta font-bold text-ola-ink shadow-ola-leaf">
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-foreground" />
             {reference}
           </span>
         )}
-        <span className="mt-1 text-row-title text-emphasis">{action}</span>
+        <span className="mt-1 text-row-title text-ola-ink">{action}</span>
       </span>
       <span aria-hidden="true" className="relative z-10">
         <OlaBoard />
