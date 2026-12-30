@@ -1,8 +1,6 @@
 import { awaitsCheck, factValue } from "@/lib/api/format";
-import { listWorks } from "@/lib/api/services";
 import type { Work } from "@/lib/api/types";
-import { findOffice } from "./person";
-import { ownWorks } from "./project-summary";
+import { findOffice, loadOwnWorks } from "./person";
 import type { PersonProject } from "./person.types";
 
 /** An API work row in the shape the Projects tab draws. */
@@ -17,12 +15,8 @@ export function toPersonProject(work: Work): PersonProject {
   };
 }
 
-/**
- * A sitting MLA's or MP's own works in their seat (`ownWorks`). The seat's other works are on its page (#47).
- */
+/** A sitting MLA's or MP's own works (`loadOwnWorks`). The other works in their seat are on its page (#47). */
 export async function loadPersonProjects(slug: string): Promise<PersonProject[]> {
   const office = await findOffice(slug);
-  if (!office) return [];
-  const { works } = await listWorks(office.place.id);
-  return ownWorks(works, office.level, office.person.id).map(toPersonProject);
+  return office ? (await loadOwnWorks(office)).map(toPersonProject) : [];
 }

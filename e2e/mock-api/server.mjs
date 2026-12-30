@@ -33,7 +33,9 @@ function placesBySlug(slug) {
 
 function findFixture(key) {
   const slug = key.match(/^\/places\?slug=([^&]+)$/)?.[1];
-  const fixture = slug ? placesBySlug(slug) : fixtures[key];
+  // A person whose proposed works have no fixture proposed none, as every MLA in the real API.
+  const none = key.startsWith("/works?proposed_by=") ? { data: [] } : undefined;
+  const fixture = slug ? placesBySlug(slug) : (fixtures[key] ?? none);
   return fixture?.same_as ? fixtures[fixture.same_as] : fixture;
 }
 

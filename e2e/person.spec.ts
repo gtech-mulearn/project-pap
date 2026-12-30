@@ -107,6 +107,22 @@ test.describe("person pages (#46)", () => {
     await expect(promiseRows(page)).toHaveCount(25);
   });
 
+  for (const [lang, prefix, title] of [
+    ["English", "", "Test work with no place (synthetic)"],
+    ["Malayalam", "/ml", "സ്ഥലം രേഖപ്പെടുത്താത്ത പരീക്ഷണ പ്രവൃത്തി (സാങ്കൽപ്പികം)"],
+  ]) {
+    test(`an MP's Projects tab counts and opens a work with no place, in ${lang} (#192)`, async ({ page }) => {
+      await page.goto(`${prefix}/mp/hibi-eden/projects`);
+      const rows = page.locator(`main li a[href^="${prefix}/projects/"]`);
+      await expect(rows.filter({ hasText: title })).toHaveCount(1);
+      const count = await rows.count();
+      await expect(page.locator(`main nav a[href="${prefix}/mp/hibi-eden/projects"]`)).toContainText(String(count));
+      await expect(page.getByRole("heading", { level: 2, name: `· ${count}` })).toBeVisible();
+      await rows.filter({ hasText: title }).click();
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    });
+  }
+
   test("a slug a duplicate record also has still opens the one person in office", async ({ page }) => {
     for (const [path, name] of [["/mla/anwar-sadath", "Anwar Sadath"], ["/mp/hibi-eden", "Hibi Eden"]] as const) {
       const response = await page.goto(path);
