@@ -20,7 +20,8 @@ const contentPolicy = [
 export const SECURITY_HEADERS = [
   { key: "Content-Security-Policy", value: contentPolicy },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  // One day, this host only: browsers cannot be told to forget it early. Raise it, here and in public/_headers, once https works well on the real domain (#198).
+  { key: "Strict-Transport-Security", value: "max-age=86400" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
