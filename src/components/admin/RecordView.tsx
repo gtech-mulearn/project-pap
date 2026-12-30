@@ -18,7 +18,7 @@ import { codeLabel, fieldLabels, ownSection, splitLabel } from "./catalogue";
 import { PersonBars } from "./PeopleList";
 import { rememberRecent } from "./RecentRecords";
 import { DataTable, WIDE } from "./DataTable";
-import { ErrorNote, Popup, ReasonAction, kindCrumbs, recordTitle, shortList, useKinds, withAccepted } from "./parts";
+import { EffectList, ErrorNote, Popup, ReasonAction, kindCrumbs, recordTitle, shortList, useKinds, withAccepted, type Effect } from "./parts";
 import { RecordForm } from "./lazy";
 import { WORKED_OUT, workedText } from "./RecordFinder";
 import { BOUNDARY_KINDS, BoundariesPanel, ObservationDocs, PHOTO_ROLES, PhotosPanel, type ImageRow } from "./RecordFiles";
@@ -28,8 +28,6 @@ import { DetailSkeleton, TableLoading } from "./Skeleton";
 
 /** The pop-up that is open: a reason-only write, or the values to verify. */
 type Panel = null | "withdraw" | "restore" | "verify" | { clear: string };
-/** What else a write does, from its preview answer (admin notes N17). */
-type Effect = { code: string; message: string; links?: { id: string; label: string }[] };
 
 /** An uploaded source's ID holds its file hash; its first 12 characters are the source's short ID (§33). */
 const UPLOADED = "pap-src:sha256:";
@@ -494,24 +492,5 @@ function WorkedOut({ kind, row }: { kind: string; row: Record<string, unknown> }
         );
       })}
     </dl>
-  );
-}
-
-/** The preview's `effects`: what else the change does, in the server's words. */
-function EffectList({ effects }: { effects: Effect[] }) {
-  if (!effects.length) return null;
-  return (
-    <ul aria-label="What else happens" className="mt-2 list-disc pl-5">
-      {effects.map((e) => (
-        <li key={e.code}>
-          {e.message}
-          {e.links?.map((l) => (
-            <Link key={l.id} className="ml-2 underline" href={`/admin/record?id=${encodeURIComponent(l.id)}`} target="_blank" rel="noreferrer">
-              {l.label}
-            </Link>
-          ))}
-        </li>
-      ))}
-    </ul>
   );
 }
