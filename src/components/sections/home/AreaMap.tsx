@@ -109,6 +109,7 @@ export function AreaMap({ lang, shapes, behind, area, shared, picked, onPick, on
     });
     created.createPane(BEHIND_PANE).style.zIndex = "300"; // under the areas (400)
     map.current = created;
+    fitted.current.zoom = 0; // a new map has no view yet (React makes two in development)
     return () => {
       map.current = null;
       created.remove();
@@ -130,7 +131,9 @@ export function AreaMap({ lang, shapes, behind, area, shared, picked, onPick, on
       },
     });
     const bounds = layer.getBounds();
-    const settle = () => declutter(layer);
+    const settle = () => {
+      if (pinchStart.current === null) declutter(layer); // too slow for every move of a pinch
+    };
     placeLabels.current = settle;
     const fit = (move: boolean) => {
       current.stop();
@@ -172,8 +175,8 @@ export function AreaMap({ lang, shapes, behind, area, shared, picked, onPick, on
     return () => void layer.remove();
   }, [behind, area, shared]);
 
-  // The area being opened: it starts to lift while what is inside it is still being read.
-  const opening = shapes.features.find((feature) => feature.id === area);
+  // The area being opened: it starts to lift while what is inside it is still being read. A ward has nothing inside it.
+  const opening = shapes.features.find((feature) => feature.id === area && feature.properties.type !== "ward");
   useEffect(() => {
     const [container, current] = [box.current!, map.current!];
     if (!opening) return;

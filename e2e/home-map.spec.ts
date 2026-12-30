@@ -119,6 +119,30 @@ test("says when the shapes cannot be read, and tries again", async ({ page }) =>
   await expect(areas(page)).toHaveCount(7);
 });
 
+test("keeps the level above on the map when the next one cannot be read", async ({ page }) => {
+  await page.route("**/api/map/shapes?level=local_body*", (route) => route.fulfill({ status: 502, json: {} }));
+  await page.goto("/");
+  await lookInside(page);
+  await page.getByRole("button", { name: "Paravur" }).click();
+  await expect(page.getByText("The map could not be loaded.")).toBeVisible();
+  await expect(areas(page)).toHaveCount(7);
+  await page.unroute("**/api/map/shapes?level=local_body*");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(areas(page)).toHaveCount(8);
+});
+
+test("opening a ward marks it, and the map stays at its size", async ({ page }) => {
+  await page.goto("/");
+  await lookInside(page);
+  await page.getByRole("button", { name: "Paravur" }).click();
+  await page.getByRole("button", { name: "Chendamangalam" }).click();
+  await expect(areas(page)).toHaveCount(19);
+  const before = (await areas(page).first().boundingBox())!.width;
+  await page.getByRole("button", { name: /^Ward 5 ·/ }).click();
+  await expect(page.locator("path[data-selected]")).toHaveCount(1);
+  expect((await areas(page).first().boundingBox())!.width).toBeCloseTo(before, 0);
+});
+
 /** Changes the map's answers on their way to the page. */
 async function change(page: Page, part: "config" | "shapes", edit: (data: any, url: URL) => void) { // eslint-disable-line @typescript-eslint/no-explicit-any
   await page.route(`**/api/map/${part}*`, async (route) => {

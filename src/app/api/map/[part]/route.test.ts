@@ -22,6 +22,12 @@ it("passes the settings on, also while the map is off", async () => {
   expect(await res.json()).toMatchObject({ enabled: false });
 });
 
+it("reads the settings anew each time, so that switching the map off is seen at once", async () => {
+  const fetch = api(200, { enabled: true });
+  await get("config");
+  expect(fetch).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ next: { revalidate: 0 } }));
+});
+
 it("asks the API for one level inside a place, and lets the browser keep that version", async () => {
   const fetch = api(200, { map_version: "ab12", features: [], missing: [], sources: [] });
   const res = await get("shapes", { level: "local_body", within: SEAT, v: "ab12" });

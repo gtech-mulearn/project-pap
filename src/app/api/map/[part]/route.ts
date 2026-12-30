@@ -21,7 +21,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ part
   const { part } = await params;
   const query = new URL(request.url).searchParams;
   try {
-    if (part === "config") return answer(await apiGet<MapConfig>("/map/config"));
+    // Not kept on our server: a map that is switched off must close at the next reading.
+    if (part === "config") return answer(await apiGet<MapConfig>("/map/config", undefined, 0));
     if (part !== "shapes") return answer({ error: "not_found" }, 404);
 
     const [level, within, v] = [query.get("level") ?? "", query.get("within") ?? "", query.get("v") ?? ""];

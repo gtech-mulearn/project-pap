@@ -37,9 +37,10 @@ export function OpenMap({ lang, config, onStale, onClose }: OpenMapProps) {
   const { data: read, isPlaceholderData, isError, refetch, isFetching } = useMapShapes(area, config.map_version);
   const seat = area.inside === "ward" && !isPlaceholderData ? above : undefined;
   const inSeat = useMemo(() => (read && seat ? wardsInSeat(read, seat.id) : null), [read, seat]);
-  const data = inSeat?.shapes ?? read;
   const shared = inSeat && seat && inSeat.seats > 1 ? { count: inSeat.seats, only: inSeat.shapes.features.length < read!.features.length ? seat.name : null } : null;
   const behind = useMapShapes(above ?? area, config.map_version);
+  // When a level cannot be read, the one above it stays on the map.
+  const data = inSeat?.shapes ?? read ?? (above && behind.data);
   const state = isError && !isFetching ? "failed" : data && !isPlaceholderData ? "ready" : "loading";
 
   // The map changed, or was switched off, since its settings were read.
