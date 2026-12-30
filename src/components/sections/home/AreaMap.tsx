@@ -4,10 +4,10 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
 import { useDoubleTap, usePinch, useReducedMotion } from "@/hooks";
-import { localize } from "@/lib/api/format";
 import type { MapPlace, MapShapes } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import type { AreaMapProps } from "./home.types";
+import { mapLabel } from "./map-steps";
 import { FITTED, pinchTo } from "./pinch-zoom";
 
 type Feature = MapShapes["features"][number];
@@ -50,15 +50,29 @@ function glide(map: L.Map, bounds: L.LatLngBounds, move: boolean) {
   map.once("moveend", () => container.toggleAttribute("data-moving", false));
 }
 
-/** Hides each label that would cover an earlier one. */
-function declutter(container: HTMLElement) {
+/** Where a label may move, in px from its place: the nearest first. */
+const STEPS = [-48, -36, -24, -12, 0, 12, 24, 36, 48];
+const NUDGES = STEPS.flatMap((x) => STEPS.map((y) => [x, y])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+
+/** Moves each label that would cover an earlier one, with its middle still in its own area; hides it when there is no room. */
+function declutter(layer: L.GeoJSON) {
   const kept: DOMRect[] = [];
-  for (const label of container.querySelectorAll<HTMLElement>(".leaflet-tooltip")) {
-    const box = (label.firstElementChild ?? label).getBoundingClientRect();
-    const covers = kept.some((k) => box.left < k.right && box.right > k.left && box.top < k.bottom && box.bottom > k.top);
-    label.style.visibility = covers ? "hidden" : "";
-    if (!covers) kept.push(box);
-  }
+  layer.eachLayer((area) => {
+    const label = area.getTooltip()!.getElement()!;
+    const shape = (area as L.Polygon).getElement() as SVGPathElement;
+    label.style.translate = "";
+    const box = label.firstElementChild!.getBoundingClientRect();
+    const toShape = shape.getScreenCTM()!.inverse();
+    const free = NUDGES.map(([x, y]) => new DOMRect(box.x + x, box.y + y, box.width, box.height)).find(
+      (at) =>
+        !kept.some((k) => at.left < k.right && at.right > k.left && at.top < k.bottom && at.bottom > k.top) &&
+        (at.x === box.x && at.y === box.y || shape.isPointInFill(new DOMPoint(at.x + at.width / 2, at.y + at.height / 2).matrixTransform(toShape))),
+    );
+    label.style.visibility = free ? "" : "hidden";
+    if (!free) return;
+    label.style.translate = `${free.x - box.x}px ${free.y - box.y}px`;
+    kept.push(free);
+  });
 }
 
 /**
@@ -72,6 +86,8 @@ export function AreaMap({ lang, shapes, behind, area, shared, picked, onPick, on
   const map = useRef<L.Map>(null);
   /** The level at its fitted size: its zoom, and how to go back to it. */
   const fitted = useRef({ zoom: 0, restore: () => {} });
+  /** Puts the labels of the level where they do not cover each other. */
+  const placeLabels = useRef(() => {});
   const placeOf = useRef(new WeakMap<Element, Feature["properties"]>());
   const pinchStart = useRef<number | null>(null);
   const isDoubleTap = useDoubleTap();
@@ -107,14 +123,15 @@ export function AreaMap({ lang, shapes, behind, area, shared, picked, onPick, on
       style: { ...LINE, className: AREA },
       onEachFeature: ({ properties }: Feature, area) => {
         const text = document.createElement("span"); // as text: a name never becomes HTML
-        text.textContent = properties.type === "ward" ? String(properties.number) : localize(properties.name)[lang];
+        text.textContent = mapLabel(properties)[lang];
         area.bindTooltip(text, { permanent: true, direction: "center", className: LABEL, opacity: 1 });
         area.on("click", () => tap.current(properties));
         area.on("add", () => places.set((area as L.Polygon).getElement()!, properties));
       },
     });
     const bounds = layer.getBounds();
-    const settle = () => declutter(container);
+    const settle = () => declutter(layer);
+    placeLabels.current = settle;
     const fit = (move: boolean) => {
       current.stop();
       current.invalidateSize({ animate: false });
@@ -123,13 +140,13 @@ export function AreaMap({ lang, shapes, behind, area, shared, picked, onPick, on
       glide(current, bounds, move && !still.current);
     };
     fitted.current.restore = () => fit(true);
-    current.on("moveend", settle);
     const keepInView = () => void current.panInsideBounds(bounds, { animate: false });
     current.on("dragend", keepInView);
     // Labels are placed when their layer is added, so the first level needs a view before it; the others glide to theirs.
     const first = fitted.current.zoom === 0;
     if (first) current.fitBounds(bounds, { animate: false });
     layer.addTo(current);
+    current.on("moveend", settle);
     fit(!first);
     let size = `${container.clientWidth}x${container.clientHeight}`;
     const resized = new ResizeObserver(() => {
@@ -207,7 +224,7 @@ export function AreaMap({ lang, shapes, behind, area, shared, picked, onPick, on
       if (!wards || scale <= FITTED) return fitted.current.restore();
       // A finger must still scroll the page, so only a mouse or trackpad drags the enlarged map.
       if (window.matchMedia("(pointer: fine)").matches) current.dragging.enable();
-      declutter(box.current!);
+      placeLabels.current();
     },
   });
 

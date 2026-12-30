@@ -31,6 +31,14 @@ export function placeName(place: MapPlace): Localized {
   return mapLocalized((lang) => [t(lang, "person.ward_rung", { ward: place.number ?? "" }), name[lang]].filter(Boolean).join(" · "));
 }
 
+const KIND = / (Grama Panchayat|Municipality|Corporation|ഗ്രാമപഞ്ചായത്ത്|നഗരസഭ|കോർപ്പറേഷൻ)$/;
+
+/** What is written on the map, where there is little room: "Paravur", "Chendamangalam" without "Grama Panchayat", or a ward's number. */
+export function mapLabel(place: MapPlace): Localized {
+  const name = localize(place.name);
+  return mapLocalized((lang) => (place.type === "ward" ? String(place.number) : name[lang].replace(KIND, "")));
+}
+
 /** The step a tapped place opens, inside `parent` (a ward's address needs its local body's slug). */
 export function stepInto(place: MapPlace, parent: MapStep): MapStep {
   const step = { id: place.id, slug: place.slug, name: placeName(place) };

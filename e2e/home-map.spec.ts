@@ -42,6 +42,19 @@ for (const width of [390, 768, 1440]) {
   });
 }
 
+for (const width of [390, 1440]) {
+  test(`writes every local body's name on the map, ${width} px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await lookInside(page);
+    await page.getByRole("button", { name: "Paravur" }).click();
+    const names = page.locator(".leaflet-tooltip").filter({ visible: true });
+    await expect.poll(async () => (await names.allTextContents()).sort()).toEqual([
+      "Chendamangalam", "Chittattukara", "Ezhikkara", "Kottuvally", "North Paravur", "Puthenvelikkara", "Vadakkekara", "Varappuzha",
+    ]);
+  });
+}
+
 test("a tap chooses an area, and a double tap opens it", async ({ page }) => {
   await page.goto("/");
   const drawn = page.locator('[data-district="ernakulam"]');

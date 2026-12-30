@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MapPlace, MapShapes } from "@/lib/api/types";
-import { ERNAKULAM, listedPlaces, stepInto, wardsInSeat } from "./map-steps";
+import { ERNAKULAM, listedPlaces, mapLabel, stepInto, wardsInSeat } from "./map-steps";
 
 const place = (given: Partial<MapPlace>): MapPlace => ({
   id: "x", type: "assembly_constituency", slug: "paravur", name: { en: "Paravur", ml: "പറവൂർ" }, number: 78, local_body_type: null, ...given,
@@ -13,6 +13,12 @@ it("goes from the district to a ward's page, one level at a time", () => {
   expect(body).toMatchObject({ path: "/place/eloor-municipality", inside: "ward" });
   const ward = stepInto(place({ type: "ward", id: "gp:1/delimitation:2025/ward:5", slug: "ward-5", number: 5, name: { en: "Kizhakkumpuram" } }), body);
   expect(ward).toMatchObject({ path: "/ward/eloor-municipality-2025-ward-5", inside: null, name: { en: "Ward 5 · Kizhakkumpuram" } });
+});
+
+it("writes short names on the map", () => {
+  const body = place({ type: "local_body", name: { en: "North Paravur Municipality", ml: "വടക്കൻ പറവൂർ നഗരസഭ" } });
+  expect(mapLabel(body)).toEqual({ en: "North Paravur", ml: "വടക്കൻ പറവൂർ" });
+  expect(mapLabel(place({ type: "ward", number: 5 }))).toEqual({ en: "5", ml: "5" });
 });
 
 describe("listedPlaces", () => {
