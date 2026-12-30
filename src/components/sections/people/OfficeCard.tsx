@@ -21,7 +21,7 @@ export function OfficeCard({ lang, id, title, body, duties = [], office, showDat
           {title}
         </h2>
         {body && (
-          <p className="mt-4 text-note text-muted-foreground">
+          <p className="mt-4 text-note text-copy">
             {body}
             {office?.awaiting?.portfolio && <VerifyMark lang={lang} />}
           </p>
@@ -42,7 +42,7 @@ export function OfficeCard({ lang, id, title, body, duties = [], office, showDat
             </ul>
           </>
         )}
-        {office && <OfficeSources lang={lang} sources={office.sources} className="mt-4" />}
+        {office && <OfficeSources lang={lang} sources={office.sources} className="mt-4 text-copy" />}
       </section>
     </Card>
   );
