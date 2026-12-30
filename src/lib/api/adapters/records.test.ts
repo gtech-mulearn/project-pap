@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({
   getPlace: vi.fn(),
   getFunds: vi.fn(),
   getLoans: vi.fn(),
+  listAffidavits: vi.fn(),
+  getAffidavit: vi.fn(),
 }));
 vi.mock("../services", async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock("./person", () => ({ loadPerson: async (id: string) => ({ id, slug: "hibi-eden", name: { en: "Hibi Eden", ml: "" }, parents: [], chain: [] }) }));
@@ -20,7 +22,7 @@ const chain = [{ avatar: "HE", href: "/mp/hibi-eden" }, { avatar: "—" }, { ava
 vi.mock("./places", () => ({ loadPlace: async () => ({ kind: "corporation", place: { name: { en: "Kochi", ml: "" }, chain } }) }));
 vi.mock("./source", async (original) => ({ ...(await original<object>()), loadSourceRecord: async (hash: string) => ({ hash }) }));
 
-const { amountSource, loadFunds, loadManifesto, loadProject, loadPromise, loadPromiseById } = await import("./records");
+const { amountSource, loadDeclaration, loadFunds, loadManifesto, loadProject, loadPromise, loadPromiseById } = await import("./records");
 
 const manifesto = (id: string, via: "own" | "party" | "front", year: number) => ({
   id,
@@ -311,5 +313,28 @@ describe("a local body's four fund amounts (#135)", () => {
 
     api.getPlace.mockResolvedValue({ coverage: [entry("fund_totals", "available")] });
     expect((await loadFunds("kochi-corporation"))?.missing).toEqual({ funds: null, loans: null });
+  });
+});
+
+describe("whose money a declaration shows (#117)", () => {
+  const line = (owner: string | null) => ({ id: `l-${owner}`, kind: "movable", type: null, owner, amount_paise: null, description: null, is_subtotal: false });
+  const ownOnly = async (assets: (string | null)[], liabilities: (string | null)[] = []) => {
+    api.listAffidavits.mockResolvedValue([{ id: "a" }]);
+    api.getAffidavit.mockResolvedValue({
+      totals: { movable_paise: null, immovable_paise: null, assets_paise: null, liabilities_paise: null },
+      assets: assets.map(line),
+      liabilities: liabilities.map(line),
+      education: [],
+      cases: [],
+    });
+    return (await loadDeclaration("x"))?.declaration?.moneyOwnOnly;
+  };
+
+  it("is the candidate's own only when every line says so", async () => {
+    expect(await ownOnly(["self", "self"], ["self"])).toBe(true);
+    expect(await ownOnly(["self", "spouse"])).toBe(false);
+    expect(await ownOnly(["self"], ["dependant"])).toBe(false);
+    expect(await ownOnly(["self", null])).toBe(false);
+    expect(await ownOnly([])).toBe(false);
   });
 });

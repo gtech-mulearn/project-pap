@@ -264,7 +264,7 @@
   "records.declaration.movable": "ജംഗമ സ്വത്ത്",
   "records.declaration.immovable": "സ്ഥാവര സ്വത്ത്",
   "records.declaration.liabilities": "ബാധ്യതകൾ",
-  "records.declaration.moneyNote": "സ്വന്തം, ജീവിതപങ്കാളി, ആശ്രിതർ എന്നിവരുടേത്, പ്രഖ്യാപിച്ചതുപോലെ.",
+  "records.declaration.moneyNote": "സ്ഥാനാർഥിയുടേത് മാത്രം, പ്രഖ്യാപിച്ചതുപോലെ.",
   "records.declaration.cases": "ക്രിമിനൽ കേസുകൾ",
   "records.declaration.case": "കേസ് {n} · {number}",
   "records.declaration.casesNote": "സ്ഥാനാർഥി പ്രഖ്യാപിച്ചതുപോലെ. തീർപ്പാകാത്ത കേസ് ശിക്ഷയല്ല.",

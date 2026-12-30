@@ -315,7 +315,7 @@
   "records.declaration.movable": "Movable assets",
   "records.declaration.immovable": "Immovable assets",
   "records.declaration.liabilities": "Liabilities",
-  "records.declaration.moneyNote": "Self, spouse and dependants, as declared.",
+  "records.declaration.moneyNote": "Candidate's own only, as declared.",
   "records.declaration.cases": "Criminal cases",
   "records.declaration.case": "Case {n} · {number}",
   "records.declaration.casesNote": "As declared by the candidate. A pending case is not a conviction.",

@@ -20,6 +20,7 @@ const declaration: LiveDeclaration = {
   education: [],
   highestEducation: null,
   money: [],
+  moneyOwnOnly: true,
   cases: [],
   declaredCaseCount: 6,
   declaredConvictionCount: 0,
@@ -27,6 +28,23 @@ const declaration: LiveDeclaration = {
 };
 const show = (over: Partial<LiveDeclaration>, lang: "en" | "ml" = "en") =>
   render(<DeclarationView lang={lang} person={person} declaration={{ ...declaration, ...over }} />);
+
+describe("DeclarationView money note (#117)", () => {
+  it("says the figures are the candidate's own when every line is, in Malayalam too", () => {
+    show({});
+    expect(screen.getByText("Candidate's own only, as declared.")).toBeTruthy();
+    expect(screen.queryByText(/spouse/)).toBeNull();
+    cleanup();
+    show({}, "ml");
+    expect(screen.getByText("സ്ഥാനാർഥിയുടേത് മാത്രം, പ്രഖ്യാപിച്ചതുപോലെ.")).toBeTruthy();
+  });
+
+  it("does not call them the candidate's own when a line is someone else's", () => {
+    show({ moneyOwnOnly: false });
+    expect(screen.getByText("As declared")).toBeTruthy();
+    expect(screen.queryByText(/own only/)).toBeNull();
+  });
+});
 
 describe("DeclarationView case totals (#100)", () => {
   it("shows the totals the form states when its list of cases is not on record", () => {
