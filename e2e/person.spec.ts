@@ -7,6 +7,7 @@ import { test } from "./hydrated-test";
 const expect = baseExpect.configure({ timeout: 15_000 });
 test.describe.configure({ timeout: 120_000 });
 const MANIFESTO = "/mp/hibi-eden/manifesto";
+const CLEAR = { en: "Clear filters", ml: "ഫിൽട്ടറുകൾ നീക്കുക" };
 
 const promiseRows = (page: Page) => page.locator('section[aria-labelledby="promises"] li');
 const showMore = (page: Page) => page.getByRole("button", { name: "Show more" });
@@ -17,6 +18,33 @@ async function termTotal(page: Page) {
   await expect(heading).toBeVisible();
   return Number((await heading.innerText()).match(/\d+/)![0]);
 }
+
+// React used to drop some clicks (patches/next+15.5.29.patch): the page answered but never opened. One click each, no retry.
+test.describe("a click always opens the page (#177)", () => {
+  test.use({ serviceWorkers: "block" }); // a request made through one would not reach page.route()
+  const TABS = ["manifesto", "projects", "position"].map((tab) => `/mp/hibi-eden/${tab}`);
+
+  for (const prefix of ["", "/ml"]) {
+    test(`${prefix}/mp/hibi-eden: tab after tab, then Clear filters`, async ({ page }) => {
+      // Pages loaded ahead of a click: only the tabs, as the mock API has no records for most others.
+      await page.route("**/*", (route) => {
+        const ahead = route.request().headers()["next-router-prefetch"];
+        return ahead && !TABS.some((tab) => new URL(route.request().url()).pathname === prefix + tab) ? route.abort() : route.fallback();
+      });
+      await page.goto(`${prefix}/mp/hibi-eden/position`);
+      for (const tab of [...TABS, ...TABS]) {
+        await page.getByRole("main").locator(`nav a[href="${prefix}${tab}"]`).click();
+        await expect(page).toHaveURL(prefix + tab);
+      }
+
+      for (let i = 0; i < 3; i++) {
+        await page.goto(`${prefix}/browse?category=money&year=2025`);
+        await page.getByRole("link", { name: prefix ? CLEAR.ml : CLEAR.en, exact: true }).click();
+        await expect(page).toHaveURL(`${prefix}/browse?category=money`);
+      }
+    });
+  }
+});
 
 test.describe("person pages (#46)", () => {
   test("the Manifesto tab shows 25 promises, then the rest a page at a time", async ({ page }) => {
