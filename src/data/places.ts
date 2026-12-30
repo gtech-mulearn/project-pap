@@ -96,6 +96,8 @@ export type Place =
 export type Ward = {
   slug: string;
   name: Localized;
+  /** Browser title: the name with its number and local body, as ward names and numbers repeat (#62). */
+  pageTitle: Localized;
   /** The name awaits a check (the "?" mark beside the title). */
   nameAwaiting?: boolean;
   header: { eyebrow: Localized; summary: Localized };
