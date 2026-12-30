@@ -1,12 +1,15 @@
+/** Where the API's photos are. PAP_MEDIA_URL replaces it, set when the site is built (.env.example). */
+const DEFAULT_MEDIA_URL = "https://pap-media.devwithpranav.in";
+
 /**
- * What a page may load. Report-only for now: the browser logs what the policy would block and blocks nothing.
+ * What a page may load; the browser blocks anything else (#194).
  * Next and the loading screen use inline scripts and styles; photos come from the API's media server.
  */
 const contentPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  `img-src 'self' ${new URL(process.env.PAP_MEDIA_URL || DEFAULT_MEDIA_URL).origin}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -15,7 +18,7 @@ const contentPolicy = [
 
 /** Sent on every page and /api/* answer (#109). Files Cloudflare serves itself get theirs from public/_headers. */
 export const SECURITY_HEADERS = [
-  { key: "Content-Security-Policy-Report-Only", value: contentPolicy },
+  { key: "Content-Security-Policy", value: contentPolicy },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
   { key: "X-Content-Type-Options", value: "nosniff" },

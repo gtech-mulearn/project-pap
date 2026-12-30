@@ -7,7 +7,11 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   // On every page and /api/* answer (#109).
-  headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
+  headers: async () => [
+    { source: "/:path*", headers: SECURITY_HEADERS },
+    // A stored staff file keeps the API's own, stricter policy, which the rule above would replace (#194).
+    { source: "/api/staff/documents/:id/file", headers: [{ key: "Content-Security-Policy", value: "sandbox" }] },
+  ],
   // Crawlers get canonical and hreflang links in <head> (#50): Next streams metadata into <body>, where search engines
   // ignore them. Visitors keep streaming, so the loading screen is not held back. This is Next's own list plus Googlebot.
   htmlLimitedBots:
