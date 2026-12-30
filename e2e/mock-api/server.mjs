@@ -84,6 +84,11 @@ function answer(method, url) {
 const port = Number(process.argv[2]);
 createServer((request, response) => {
   const url = new URL(request.url, `http://127.0.0.1:${port}`);
+  // A stored staff file: not JSON, and with the API's own policy (headers.spec.ts).
+  if (request.method === "GET" && /^\/staff\/v1\/documents\/[^/]+\/file$/.test(url.pathname)) {
+    response.writeHead(200, { "Content-Type": "application/pdf", "Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff" });
+    return response.end("%PDF-1.4");
+  }
   const body = url.pathname === "/__status" ? { answered: [...answered], unhandled: [...unhandled] } : answer(request.method, url);
   response.writeHead(body.status ?? 200, { "Content-Type": "application/json" });
   response.end(JSON.stringify(body));
