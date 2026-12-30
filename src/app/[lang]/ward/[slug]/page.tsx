@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { lang, slug } = await params;
   if (!isLang(lang)) return {};
   const ward = await loadWard(slug).catch(() => null);
-  return ward ? { title: `${ward.name[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.ward(slug)) } : {};
+  return ward ? { title: `${ward.pageTitle[lang]} · ${t(lang, "site.name")}`, alternates: pageAlternates(lang, routes.ward(slug)) } : {};
 }
 
 /**
