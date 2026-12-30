@@ -535,6 +535,9 @@ export type Observation = {
   sources: SourceCard[];
 };
 
+/** The levels of the public map that hold several places: Assembly seats, local bodies, wards. */
+export type MapLevel = "ac" | "local_body" | "ward";
+
 /** GET /map/config (§39): what the public map shows now. Only `enabled: false` matters while it is switched off. */
 export type MapConfig =
   | { enabled: false }
@@ -542,13 +545,13 @@ export type MapConfig =
       enabled: true;
       /** Changes when a shape or a setting changes: every shape is then read again. */
       map_version: string;
-      levels: ("ac" | "local_body" | "ward")[];
+      levels: MapLevel[];
       /** Shown when a shape is provisional. */
       notice: LangMap;
     };
 
 /** A place on the map. `number` is the seat's or the ward's; `slug` is the API's own (see slugs.ts). */
-type MapPlace = {
+export type MapPlace = {
   id: string;
   type: PlaceType;
   slug: string;

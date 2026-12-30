@@ -71,23 +71,23 @@ Pinching out puts the area back down into its place.
 The map keeps the space it has on the home page today. Nothing else on the page moves.
 
 ```
-Laptop                                         Phone
-┌───────────────────────┬────────────────────┐ ┌──────────────┐
-│ Who runs your street? │                    │ │ Title, search│
-│                       │   ╭────────────╮   │ │              │
-│ [ Search            ] │   │  ERNAKULAM │   │ │ ╭──────────╮ │
-│                       │   │   lifted,  │   │ │ │  lifted  │ │
-│                       │   │  7 seats   │   │ │ │   area   │ │
-│                       │   ╰────────────╯   │ │ ╰──────────╯ │
-│                       │ Card: path, name,  │ │ Card: path,  │
-│                       │ link, list         │ │ name, link   │
-└───────────────────────┴────────────────────┘ └──────────────┘
+Laptop                                               Phone
+┌───────────────────────┬──────────────────────────┐ ┌──────────────┐
+│                       │  ╭─────────╮             │ │ Title, search│
+│ Who runs your street? │  │ERNAKULAM│  Card:      │ │ ╭──────────╮ │
+│                       │  │ lifted, │  path, name,│ │ │  lifted  │ │
+│ [ Search            ] │  │ 7 seats │  link, list │ │ │   area   │ │
+│                       │  ╰─────────╯             │ │ ╰──────────╯ │
+└───────────────────────┴──────────────────────────┘ │ Card         │
+                                                     └──────────────┘
 ```
+
+On a laptop the card is beside the map, as today's district card is: the areas are tall, so they get more room.
 
 | Screen | Size of the lifted area |
 |---|---|
 | Phone, and tablet under 900 px | The full width of the page column |
-| Tablet and laptop, 900 px and wider | The map's space on the right, 572 px wide |
+| Tablet and laptop, 900 px and wider | The map's space on the right: 572 px, of which the card takes 256 px |
 
 900 px is the site's existing breakpoint. The list in the card scrolls inside the card, so the page does not grow.
 Small wards: the reader can pinch further inside a local body, and ward numbers that would overlap are hidden until

@@ -1,0 +1,50 @@
+import { localize } from "@/lib/api/format";
+import { wardSlug } from "@/lib/api/slugs";
+import type { MapLevel, MapPlace, MapShapes } from "@/lib/api/types";
+import { LANGS, mapLocalized, t, type Localized } from "@/lib/i18n";
+import { routes } from "@/lib/routes";
+
+/** One opened place of the home page map: Ernakulam, then a seat, a local body and a ward. */
+export type MapStep = {
+  id: string;
+  slug: string;
+  name: Localized;
+  /** Its page, language-free. */
+  path: string;
+  /** What the map shows inside it; null for a ward, the last step. */
+  inside: MapLevel | null;
+};
+
+/** The pilot: the district's name and page, and the seats of Ernakulam Lok Sabha, the only ones with shapes. */
+export const ERNAKULAM: MapStep = {
+  id: "ocd-division/country:in/state:kl/delimitation:2008/pc:12",
+  slug: "ernakulam",
+  name: mapLocalized((lang) => t(lang, "district.ernakulam.name")),
+  path: "/district/ernakulam",
+  inside: "ac",
+};
+
+/** A place's name as listed: "Paravur", "Ward 5 · Kizhakkumpuram", or "Ward 5" without a name on record. */
+export function placeName(place: MapPlace): Localized {
+  const name = localize(place.name);
+  if (place.type !== "ward") return name;
+  return mapLocalized((lang) => [t(lang, "person.ward_rung", { ward: place.number ?? "" }), name[lang]].filter(Boolean).join(" · "));
+}
+
+/** The step a tapped place opens, inside `parent` (a ward's address needs its local body's slug). */
+export function stepInto(place: MapPlace, parent: MapStep): MapStep {
+  const step = { id: place.id, slug: place.slug, name: placeName(place) };
+  if (place.type === "ward") return { ...step, path: routes.ward(wardSlug(parent.slug, place.number ?? 0)), inside: null };
+  return { ...step, path: routes.place(place.slug), inside: place.type === "local_body" ? "ward" : "local_body" };
+}
+
+export type ListedPlace = MapPlace & { hasShape: boolean };
+
+/** Every place of the level, with or without a shape, by seat or ward number, then by English name. */
+export function listedPlaces(shapes: MapShapes): ListedPlace[] {
+  const [en] = LANGS;
+  return [
+    ...shapes.features.map(({ properties }) => ({ ...properties, hasShape: true })),
+    ...shapes.missing.map((place) => ({ ...place, hasShape: false })),
+  ].sort((a, b) => (a.number ?? 0) - (b.number ?? 0) || localize(a.name)[en].localeCompare(localize(b.name)[en], en));
+}
