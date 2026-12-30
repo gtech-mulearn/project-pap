@@ -170,7 +170,19 @@ describe("loadWard: who represents it (#130)", () => {
     const split = await loadWard("kochi-corporation-2025-ward-1");
     expect(split?.twoSeats).toBe(true);
     expect(split?.people.map((p) => p.name.en)).toEqual(["T. J. Vinod", "Uma Thomas"]);
+    // One MLA for the two seats (the other is vacant): no "two MLAs" note.
+    Object.assign(ward, { representatives: [rep("mla", "T. J. Vinod", seats[2])] });
+    expect(await loadWard("kochi-corporation-2025-ward-1")).toMatchObject({ twoSeats: false, people: [{ name: { en: "T. J. Vinod" } }] });
     Object.assign(ward, { assembly_seats: [], representatives: [] });
+  });
+
+  it.each(["2025", "2025-12"])("keeps the source and the \"?\" of a start date without a full day: %s (#219)", (value) => {
+    const start_on = { value, source: "b5979d4e9629", verified: false } as Representative["start_on"];
+    for (const term of ["2025-2030", null]) {
+      const { text, ...rest } = officeStart({ start_on, term });
+      expect(text?.en).toBe("From 2025");
+      expect(rest).toEqual({ awaiting: true, source: "b5979d4e9629" });
+    }
   });
 
   it("gives the day someone took office with its source, else the term's years, else nothing", () => {

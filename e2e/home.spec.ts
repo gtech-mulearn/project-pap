@@ -57,7 +57,8 @@ for (const { path, lang, other, otherLang } of pages) {
   });
 }
 
-test("tapping a district opens its card, and Explore links to the district", async ({ page }) => {
+test("while the public map is off, tapping Ernakulam opens its card, and Explore links to the district", async ({ page }) => {
+  await page.route("**/api/map/config", (route) => route.fulfill({ json: { enabled: false } }));
   await page.goto("/");
   await page.getByRole("button", { name: "Ernakulam" }).click();
   const explore = page.getByRole("link", { name: "Explore Ernakulam ›" });
