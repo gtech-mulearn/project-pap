@@ -10,9 +10,9 @@ export function SourceCard({ lang, record, className }: SourceCardProps) {
     <OlaBoard className={className}>
       <KindChip label={record.kind[lang]} />
       <p className="mt-2 text-row-title">{record.title[lang]}</p>
-      <p className="mt-1 text-row-meta text-muted-foreground">{record.issuer[lang]}</p>
+      <p className="mt-1 text-row-meta text-copy">{record.issuer[lang]}</p>
       {record.recordId && <OlaTag code={record.recordId} className="mt-3" />}
-      <Link href={localePath(lang, routes.record(record.id))} className="mt-2 block w-fit text-button text-emphasis hover:underline">
+      <Link href={localePath(lang, routes.record(record.id))} className="mt-2 block w-fit text-button text-ola-ink hover:underline">
         {t(lang, "records.view")}
       </Link>
     </OlaBoard>
