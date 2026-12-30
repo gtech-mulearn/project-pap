@@ -16,7 +16,8 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("../services", async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock("./person", () => ({ loadPerson: async (id: string) => ({ id, slug: "hibi-eden", name: { en: "Hibi Eden", ml: "" }, parents: [], chain: [] }) }));
-vi.mock("./places", () => ({ loadPlace: async () => ({ kind: "corporation", place: {} }) }));
+const chain = [{ avatar: "HE", href: "/mp/hibi-eden" }, { avatar: "—" }, { avatar: "76", href: "#wards" }];
+vi.mock("./places", () => ({ loadPlace: async () => ({ kind: "corporation", place: { name: { en: "Kochi", ml: "" }, chain } }) }));
 vi.mock("./source", async (original) => ({ ...(await original<object>()), loadSourceRecord: async (hash: string) => ({ hash }) }));
 
 const { amountSource, loadFunds, loadManifesto, loadProject, loadPromise, loadPromiseById } = await import("./records");
@@ -130,6 +131,25 @@ describe("who approved a work (#95)", () => {
     const project = await loadProject("pap-work:kl/mplads/ws-mp352-2025-2026-163423");
     expect(project?.steps?.approved).toBeNull();
     expect(project?.steps?.carried).toEqual({ en: "District Collector, Ernakulam", ml: "ജില്ലാ കളക്ടർ, എറണാകുളം" });
+  });
+});
+
+describe("the In charge here links away from the place page (#179)", () => {
+  const links = ["/mp/hibi-eden", undefined, "/place/kochi-corporation#wards"];
+
+  it("open the place page's section from a project page", async () => {
+    api.getWork.mockResolvedValue({ id: "w", title: null, status: "no_record", places: [{ id: "lb", type: "local_body" }], site_checks: [], sources: [], paper_trail: [] });
+    api.getWorkRating.mockResolvedValue(null);
+    api.placeIndex.mockResolvedValue({ byId: new Map([["lb", { id: "lb", slug: "kochi-corporation" }]]) });
+    expect((await loadProject("w"))?.place?.chain.map((c) => c.href)).toEqual(links);
+  });
+
+  it("open the place page's section from its funds page", async () => {
+    api.findPlaceBySlug.mockResolvedValue({ id: "lb" });
+    api.getFunds.mockResolvedValue({ positions: [] });
+    api.getLoans.mockResolvedValue({ loans: [], debt: null });
+    api.getPlace.mockResolvedValue({ coverage: [] });
+    expect((await loadFunds("kochi-corporation"))?.place.chain.map((c) => c.href)).toEqual(links);
   });
 });
 
