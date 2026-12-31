@@ -9,6 +9,7 @@ import {
   composition,
   contestDetail,
   contestListItem,
+  contributionApi,
   declaration,
   declarationSummary,
   funds,
@@ -177,6 +178,11 @@ export const getWorksPage = cache(
 /** One page of the change log, newest first (docs §23). `after`: a claim ID from `links.next`. */
 export const getChangesPage = cache((type: string, corrections: boolean, recordId: string, after: string) =>
   getEnvelope(z.array(changeApi), "/changes", { order: "newest", type, corrections: corrections ? "true" : undefined, id: recordId, after, limit: 20 }),
+);
+
+/** One page of what was done to the facts, newest first. `after`: a contribution ID from `links.next`. */
+export const getContributionsPage = cache((action: string, after: string) =>
+  getEnvelope(z.array(contributionApi), "/contributions", { order: "newest", action, after, limit: 20 }),
 );
 
 export const listDepartments = cache(() => get(z.array(workDepartment), "/works/departments"));

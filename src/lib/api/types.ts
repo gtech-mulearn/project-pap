@@ -108,6 +108,16 @@ export const changeApi = z.object({
 });
 export type ChangeApi = z.infer<typeof changeApi>;
 
+/** One fact collected, corrected or checked (GET /contributions). The API names nobody. */
+export const contributionApi = z.object({
+  id: z.string(),
+  action: z.string(),
+  field: z.string(),
+  on: z.string(),
+  record: z.object({ id: z.string(), type: z.string() }),
+});
+export type ContributionApi = z.infer<typeof contributionApi>;
+
 /** A party as embedded in other records. Independents have `id: null` and `independent: true`. */
 const partyRefApi = z.object({
   id: z.string().nullable(),

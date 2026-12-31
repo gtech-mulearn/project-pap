@@ -52,7 +52,7 @@ Of the 114 fixtures, 69 are dev API answers saved in December 2026, without port
 | `/places?parent=ocd-division/country:in/state:kl/delimitation:2008/ac:81` | Thripunithura's local bodies |
 | `/places/ocd-division/country:in/state:kl/gp:221041/delimitation:2025/ward:1` | Alangad ward 1 |
 | `/works?proposed_by=pap-person:01a2a130-f4db-72db-bffd-9348e4e12333`, `/works/pap-work:synthetic-no-place` | A made-up work of the Ernakulam MP with no place on record: the list and its own page |
-| `/contributions?order=newest`, `/contributions?after=synthetic-contribution-3&order=newest`, `/contributions?action=corrected&order=newest` | Made-up entries of the contributions list, about recorded records: two pages, and the corrections |
+| `/contributions?order=newest`, `/contributions?after=synthetic-contribution-3&order=newest`, `/contributions?action=corrected&order=newest`, `/contributions?after=nonsense&order=newest` | Made-up entries of the contributions list, about recorded records: two pages, the corrections, and the answer to a place that is not in the list |
 | `/map/config`, `/map/shapes?…` | The home page map (#113), as if it were switched on: the 7 seats, the local bodies of Paravur and Thripunithura (two without a shape), and Chendamangalam's wards. Names and IDs are the real API's; the lines are the K-SMART draft, rounded to about 11 m |
 | `/reader/me` | Reader sign-in state |
 | `/reader/settings` | Reader settings |

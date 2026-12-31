@@ -433,7 +433,7 @@
   "contributions.corrected": "തിരുത്തിയത്",
   "contributions.checked": "പരിശോധിച്ചത്",
   "contributions.none": "ഇവിടെ ഇതുവരെ ഒന്നും ചേർത്തിട്ടില്ല.",
-  "contributions.failed": "കൂടുതൽ ലോഡ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
+  "contributions.lost": "പട്ടികയിലെ ഈ സ്ഥാനം കണ്ടെത്തിയില്ല. ഏറ്റവും പുതിയതിലേക്ക് മടങ്ങുക.",
   "data.address_note": "{name} എന്നതിന് പകരം API-യുടെ വിലാസം നൽകുക. API പൊതുജനങ്ങൾക്കായി തുറക്കുമ്പോൾ വിലാസം ഇവിടെ പ്രസിദ്ധീകരിക്കും.",
   "about.about": "വിവരം",
   "about.candidate_profiles": "സ്ഥാനാർഥി പ്രൊഫൈലുകൾ",

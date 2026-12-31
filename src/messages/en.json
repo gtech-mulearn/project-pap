@@ -484,7 +484,7 @@
   "contributions.corrected": "Corrected",
   "contributions.checked": "Checked",
   "contributions.none": "Nothing is listed here yet.",
-  "contributions.failed": "More could not be loaded. Please try again.",
+  "contributions.lost": "This place in the list was not found. Go back to the newest.",
   "data.address_note": "Put the API's address in place of {name}. We will publish it here when the API opens to the public.",
   "about.about": "ABOUT",
   "about.candidate_profiles": "Candidate profiles",
