@@ -201,7 +201,7 @@ export function MapSettings() {
           ))}
         </div>,
       )}
-      {box("use_location", "Use my location", NOT_USED, tick("use_location", "Offer readers a button that finds their ward from their position"))}
+      {box("use_location", "Use my location", "The pin in the home page search box. It also needs the map to be on.", tick("use_location", "Offer readers a button that finds their ward from their position"))}
       {box(
         "start_place",
         "Starting place",

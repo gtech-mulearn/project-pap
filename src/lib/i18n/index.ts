@@ -13,10 +13,6 @@ export function isLang(value: string): value is Lang {
   return (LANGS as readonly string[]).includes(value);
 }
 
-export function otherLang(lang: Lang): Lang {
-  return lang === "en" ? "ml" : "en";
-}
-
 /** The message for `key` in `lang`, with `{name}` placeholders filled from `vars`. */
 export function t(lang: Lang, key: MessageKey, vars?: MessageVars): string {
   const message = catalogs[lang][key] ?? catalogs.en[key];

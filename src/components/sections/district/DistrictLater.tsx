@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui";
 import { RipeningCard, SceneHero } from "@/components/sections/places";
-import { localePath, otherLang, t } from "@/lib/i18n";
+import { localePath, t } from "@/lib/i18n";
 import { DistrictPicker } from "./DistrictPicker";
 import type { DistrictSectionProps } from "./district.types";
 
@@ -32,9 +32,6 @@ export function DistrictLater({ lang, slug }: DistrictSectionProps) {
         >
           {name}
         </h1>
-        <p lang={otherLang(lang)} className="text-place-ml-phone text-emphasis desk:-mt-2 desk:text-place-ml">
-          {t(otherLang(lang), `district.${slug}.name`)}
-        </p>
         <p className="mt-2 text-district-caption text-muted-foreground">
           {t(lang, `district.${slug}.landmark`)}
           {art && (
