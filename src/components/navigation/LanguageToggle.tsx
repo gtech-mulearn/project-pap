@@ -2,14 +2,18 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { Button } from "@/components/ui";
-import { LANGS, basePath, localePath, t } from "@/lib/i18n";
+import { LANG_COOKIE, LANGS, basePath, localePath, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { LanguageToggleProps } from "./navigation.types";
 
 function Toggle({ lang, className, query }: LanguageToggleProps & { query: string }) {
   const path = basePath(usePathname());
+  // The old addresses redirect to the language of the page read last (src/middleware.ts).
+  useEffect(() => {
+    document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
+  }, [lang]);
 
   return (
     <nav
@@ -26,8 +30,7 @@ function Toggle({ lang, className, query }: LanguageToggleProps & { query: strin
         >
           <Link
             href={`${localePath(option, path)}${query ? `?${query}` : ""}`}
-            // No prefetch (#55): on a 404 page Next never reads the 404 prefetch's body, so the request stays open,
-            // and a prefetch of the other language ran the middleware, which wrote that language's cookie.
+            // No prefetch (#55): on a 404 page Next never reads the 404 prefetch's body, so the request stays open.
             prefetch={false}
             hrefLang={option}
             lang={option}

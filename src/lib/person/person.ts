@@ -1,6 +1,6 @@
 import { awaitsCheck, factValue, officeTermRange, pick } from "@/lib/api/format";
 import { LOK_SABHA_SUFFIX, wardSlug } from "@/lib/api/slugs";
-import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, listProposedWorks, listWorks, officeHoldersByKey, placeIndex } from "@/lib/api/services";
+import { countWorks, getPerson, getPlace, listChildPlaces, listManifestos, listPeople, listProposedWorks, listWorks, officeHoldersByKey, placeIndex } from "@/lib/api/services";
 import type { LangMap, Level, ManifestoApi, Office, PersonDetail, PersonListItem, PlaceDetail, Representative, Work } from "@/lib/api/types";
 import { localBodyIdOf, localBodyTypeOf, officeRole, placeName, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
 import { isExecutiveLevel, isSeatOffice, officesInOrder } from "@/lib/api/adapters/offices";
@@ -8,7 +8,7 @@ import { committeeLabel, roleLabel } from "@/data/live-copy";
 import { partyAwaitsCheck, partyFromApi } from "@/data/parties";
 import { partySlugs } from "@/lib/party/page";
 import { isLocalHead, isWardOffice, officeOf } from "./office";
-import { ownWorks } from "./project-summary";
+import { OFFICE_FUND, ownWorks } from "./project-summary";
 
 export { officeOf } from "./office";
 import type { CurrentOffice, PersonLink, PersonOverview } from "./person.types";
@@ -88,14 +88,39 @@ export function findOfficeByKey(key: string) {
   return findOfficeAt(key, ALL_LEVELS);
 }
 
+type SeatOffice = { level: string; place: { id: string }; person: { id: string } };
+
+/**
+ * Whether their seat may hold works of theirs that name no proposer: the works from their office's fund there are not
+ * all proposed by them. Two counts instead of the seat's whole list (#227).
+ */
+async function seatMayAddWorks({ level, place, person }: SeatOffice): Promise<boolean> {
+  const seat = { place: place.id, fund: OFFICE_FUND[level] };
+  const [all, theirs] = await Promise.all([countWorks(seat), countWorks({ ...seat, proposedBy: person.id })]);
+  return all === undefined || all !== theirs;
+}
+
 /**
  * A sitting MLA's or MP's own works (`ownWorks`), each once: those they proposed, which may have no place on record
- * (#192), and those in their seat that name no proposer. The Projects tab and its number both read this.
+ * (#192), and those in their seat that name no proposer.
  */
-export async function loadOwnWorks(office: { level: string; place: { id: string }; person: { id: string } }): Promise<Work[]> {
-  const [proposed, seat] = await Promise.all([listProposedWorks(office.person.id), listWorks(office.place.id)]);
-  const unnamed = seat.works.filter((work) => !work.proposed_by);
+export async function loadOwnWorks(office: SeatOffice): Promise<Work[]> {
+  const [proposed, seat] = await Promise.all([
+    listProposedWorks(office.person.id),
+    seatMayAddWorks(office).then((may) => (may ? listWorks(office.place.id) : null)),
+  ]);
+  const unnamed = seat?.works.filter((work) => !work.proposed_by) ?? [];
   return ownWorks([...proposed, ...unnamed], office.level, office.person.id);
+}
+
+/** How many works `loadOwnWorks` lists; the list itself is read only when the API's counts cannot say (#227). */
+async function countOwnWorks(office: SeatOffice): Promise<number> {
+  const [proposed, seatMayAdd] = await Promise.all([
+    // An MP's are MP fund works only (`ownWorks`).
+    countWorks({ proposedBy: office.person.id, fund: office.level === "mp" ? OFFICE_FUND.mp : undefined }),
+    seatMayAddWorks(office),
+  ]);
+  return proposed === undefined || seatMayAdd ? (await loadOwnWorks(office)).length : proposed;
 }
 
 /** The assembly seats inside a Lok Sabha seat: GET /places?parent=; null when none. */
@@ -166,7 +191,7 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     listManifestos(undefined),
     partySlugs(),
     // The same works as the Projects tab lists; a failed load only hides the number, and the tab itself says it failed.
-    isLocal ? null : loadOwnWorks(office).then((works) => works.length || null, () => null),
+    isLocal ? null : countOwnWorks(office).then((count) => count || null, () => null),
   ]);
   if (!person) return null;
   const mla = isLocal && seat ? await localBodyMla(seat) : null;

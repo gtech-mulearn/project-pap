@@ -4,7 +4,7 @@ import { MP_FUND } from "./fund-summary";
 import type { PersonProject } from "./person.types";
 
 /** The fund group whose works are an office's own. */
-const OFFICE_FUND: Partial<Record<string, string>> = { mla: "mla_fund", mp: MP_FUND };
+export const OFFICE_FUND: Partial<Record<string, string>> = { mla: "mla_fund", mp: MP_FUND };
 
 /**
  * The works that are this office holder's (#47): those the API says they proposed, and, when it names no proposer,

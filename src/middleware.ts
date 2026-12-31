@@ -127,7 +127,7 @@ const isKnown = { person: isKnownPerson, place: isKnownPlace, ward: isKnownWard,
 function notFoundPage(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = "/en/page-not-found";
-  return withLang(request, NextResponse.rewrite(url, { request: { headers: langHeaders(request) } }), addressLang(request.nextUrl.pathname));
+  return NextResponse.rewrite(url, { request: { headers: langHeaders(request) } });
 }
 
 /**
@@ -152,19 +152,6 @@ function langHeaders(request: NextRequest) {
   return headers;
 }
 
-/**
- * The old addresses redirect to the language in the cookie, so every page writes the language it shows. Only when it
- * changes: a cookie written on a Server Action's answer makes Next re-render the page, which reset the Manifesto
- * tab's "Show more" list to its first page.
- * Prefetches run this too: a prefetched link to the other language flips the cookie, so such links need prefetch={false} (#55).
- */
-function withLang(request: NextRequest, response: NextResponse, lang: Lang) {
-  if (request.cookies.get(LANG_COOKIE)?.value !== lang) {
-    response.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
-  }
-  return response;
-}
-
 /** Every page asks search engines not to list it, unless it is served from the real site's address, PAP_SITE_URL (#122). */
 export async function middleware(request: NextRequest) {
   const response = await route(request);
@@ -179,7 +166,8 @@ export async function middleware(request: NextRequest) {
 /** English is served at the bare path: "/" and "/why" render the /en pages. Malayalam lives under /ml. */
 async function route(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  // Every place and ward has a v6 page: send the old address there, in the reader's language.
+  // Every place and ward has a v6 page: send the old address there, in the reader's language (LanguageToggle saves it;
+  // a cookie set here would keep every page out of the CDN's cache, #227).
   const cookieLang: Lang = request.cookies.get(LANG_COOKIE)?.value === "ml" ? "ml" : "en";
   const place = v6PlacePath(pathname);
   if (place) {
@@ -222,12 +210,11 @@ async function route(request: NextRequest) {
     const to = localePath(addressLang(pathname), address);
     return address.startsWith(routes.search) ? NextResponse.redirect(new URL(to, request.url)) : moved(request, to);
   }
-  const prefix = pathname.match(/^\/(en|ml)(?=\/|$)/)?.[1] as Lang | undefined;
-  if (prefix) return withLang(request, NextResponse.next({ request: { headers: langHeaders(request) } }), prefix);
+  if (/^\/(en|ml)(?=\/|$)/.test(pathname)) return NextResponse.next({ request: { headers: langHeaders(request) } });
 
   const url = request.nextUrl.clone();
   url.pathname = pathname === "/" ? "/en" : `/en${pathname}`;
-  return withLang(request, NextResponse.rewrite(url, { request: { headers: langHeaders(request) } }), "en");
+  return NextResponse.rewrite(url, { request: { headers: langHeaders(request) } });
 }
 
 export const config = {
