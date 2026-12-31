@@ -84,6 +84,18 @@ describe("PersonHeader", () => {
     expect(screen.getByText("മന്ത്രി · കേരളം")).toBeTruthy();
   });
 
+  it("puts the Chief Minister's office, with its own date, above the seat", () => {
+    const [mla, minister] = ministerFixture.offices;
+    const chief = { ...minister, level: "chief_minister", role: { en: "Chief Minister", ml: "മുഖ്യമന്ത്രി" } };
+    const { container } = render(<PersonHeader lang="en" person={{ ...ministerFixture, offices: [mla, chief] }} />);
+    const text = container.textContent ?? "";
+    const order = ["Chief Minister · Keralam", "Since 18 May 2026", "MLA · Kalamassery", "Since 5 May 2026"].map((s) => text.indexOf(s));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(screen.getAllByText("Chief Minister · Keralam")).toHaveLength(1);
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
   it("links the source of each office when there are several", () => {
     const [mla, minister] = ministerFixture.offices;
     const offices = [mla, { ...minister, sources: [{ id: "abc123def456", title: null }] }];
