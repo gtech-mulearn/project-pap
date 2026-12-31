@@ -22,6 +22,12 @@ export function SiteFooter({ lang }: SiteFooterProps) {
           {/* Why this exists (02) and the Design system link (23) come back when those V6 pages are built. */}
           <nav className="flex flex-wrap items-center gap-x-4.5 gap-y-2 font-bold">
             <Link href={localePath(lang, routes.browse())}>{t(lang, "footer.browse")}</Link>
+            <Link href={localePath(lang, routes.results())} prefetch={false}>
+              {t(lang, "results.title")}
+            </Link>
+            <Link href={localePath(lang, routes.changes())} prefetch={false}>
+              {t(lang, "changes.title")}
+            </Link>
             <Link href={localePath(lang, routes.data)}>{t(lang, "data.title")}</Link>
             <Link href={localePath(lang, routes.contributions())} prefetch={false}>
               {t(lang, "contributions.title")}

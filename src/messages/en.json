@@ -1,6 +1,10 @@
 {
   "site.name": "Kerala civic records",
   "a11y.skipToContent": "Skip to content",
+  "nav.menu": "Menu",
+  "nav.home": "Home",
+  "nav.browse": "Browse",
+  "nav.results": "Results",
   "loading.records": "Loading public records",
   "offline.savedCopy": "No internet. This is a copy saved on {date}.",
   "lang.label": "Language",
@@ -23,6 +27,7 @@
   "search.label": "Search a name, ward or place",
   "search.submit": "Search",
   "search.suggestions": "Suggestions",
+  "search.suggestionCount": "Suggestions: {count}",
   "search.loading": "Looking for matches…",
   "search.noResults": "No person or place matches “{q}”",
   "search.error": "Search is not working right now. Please try again in a moment.",
