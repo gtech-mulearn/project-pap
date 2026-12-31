@@ -9,5 +9,6 @@ export { useMediaQuery } from "./use-media-query";
 export { useMyLocation } from "./use-my-location";
 export { usePinch } from "./use-pinch";
 export { useReducedMotion } from "./use-reduced-motion";
+export { useTapOutside } from "./use-tap-outside";
 export { useTypingText } from "./use-typing-text";
 export { useSearchSuggestions } from "./use-search-suggestions";

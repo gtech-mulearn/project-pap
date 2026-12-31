@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { KeralaMap } from "@/components/art";
 import { isLiveDistrict, type DistrictSlug } from "@/data";
-import { useDoubleTap, useMapConfig, usePinch } from "@/hooks";
+import { useDoubleTap, useMapConfig, usePinch, useTapOutside } from "@/hooks";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { DistrictCard } from "./DistrictCard";
@@ -27,10 +27,19 @@ export function HomeMap({ lang, className }: HomeMapProps) {
   const isDoubleTap = useDoubleTap();
   const drawing = useRef<SVGSVGElement>(null);
 
+  function close() {
+    setOpened(false);
+    setSelected(null);
+  }
+
   function choose(slug: DistrictSlug) {
     setSelected(slug);
     if (isDoubleTap(slug) && canOpen(slug)) setOpened(true);
   }
+
+  useTapOutside("[data-district], [data-map-card]", () => {
+    if (!open) setSelected(null);
+  });
 
   // Back from the opened map: if the focus was on one of its buttons, now gone, it returns to the district. It is then on
   // the whole page, or on <main> in Safari, which does not focus a clicked button.
@@ -57,7 +66,7 @@ export function HomeMap({ lang, className }: HomeMapProps) {
   if (open) {
     return (
       <div className={cn("w-full max-w-143 desk:h-133", className)}>
-        <OpenMap lang={lang} config={config} onStale={reread} onClose={() => setOpened(false)} />
+        <OpenMap lang={lang} config={config} onStale={reread} onClose={close} />
       </div>
     );
   }
@@ -72,7 +81,7 @@ export function HomeMap({ lang, className }: HomeMapProps) {
         onSelect={choose}
         className={cn("select-none desk:absolute desk:top-25 desk:left-2", config?.enabled && "touch-pan-x touch-pan-y")}
       />
-      <div aria-live="polite" className={cn("desk:absolute", selected ? "desk:top-33 desk:left-69" : "desk:top-53 desk:left-67")}>
+      <div data-map-card aria-live="polite" className={cn("desk:absolute", selected ? "desk:top-33 desk:left-69" : "desk:top-53 desk:left-67")}>
         {selected ? (
           <DistrictCard key={selected} lang={lang} slug={selected} live={isLiveDistrict(selected)} onLookInside={canOpen(selected) ? () => setOpened(true) : undefined} />
         ) : (
