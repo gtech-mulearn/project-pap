@@ -85,6 +85,14 @@ describe("officeHoldersByKey", () => {
       return person(path.endsWith("a") ? "pap-person:a" : "pap-person:b", [office("ward_member")]);
     };
     expect(await isSharedSlug("seena")).toBe(true);
-    expect(await sharedPersonSlugs(["seena", null, "seena"])).toEqual(new Set(["seena"]));
+    expect(await sharedPersonSlugs([{ slug: "seena" }, null, { slug: "seena" }])).toEqual(new Set(["seena"]));
+  });
+
+  it("takes the row's own word on a shared slug, and asks only about rows without it (#228)", async () => {
+    api.paths = [];
+    api.answer = async () => person("pap-person:c", [office("mla")]);
+    const rows = [{ slug: "sindhu", slug_is_shared: true }, { slug: "hibi-eden", slug_is_shared: false }, { slug: "old-answer" }];
+    expect(await sharedPersonSlugs(rows)).toEqual(new Set(["sindhu"]));
+    expect(api.paths).toEqual(["/people/old-answer"]);
   });
 });
