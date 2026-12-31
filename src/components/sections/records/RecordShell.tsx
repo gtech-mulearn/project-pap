@@ -4,11 +4,19 @@ import { InCharge } from "@/components/sections/places/InCharge";
 import { PlaceCrumbs } from "@/components/sections/places/PlaceCrumbs";
 import { PlaceFootnote } from "@/components/sections/places/PlaceFootnote";
 import { VerifyMark } from "@/components/ui/VerifyMark";
+import { cn } from "@/lib/utils";
 import type { RecordShellProps } from "./records.types";
+
+/** The giant size suits a short title; a long one (works are named in whole sentences) steps down to keep to a few lines. */
+function titleSize(title: string) {
+  if (title.length <= 40) return "text-place-title-phone desk:text-place-title";
+  if (title.length <= 80) return "text-person-name-phone font-bold desk:text-person-name";
+  return "text-list-title-phone leading-tight font-bold tracking-[-0.02em] desk:text-list-title";
+}
 
 /**
  * The frame of every V6 record page (Figma 16-21): back and breadcrumb, "In charge here", the gold eyebrow, the
- * giant title (letters hop under the cursor), the line under it, the page's content and the footnote.
+ * title (giant when short; letters hop under the cursor), the line under it, the page's content and the footnote.
  */
 export function RecordShell({ lang, trail, chain, eyebrow, title, titleAwaiting, glyph, summary, recordId, changesId, children }: RecordShellProps) {
   return (
@@ -18,7 +26,7 @@ export function RecordShell({ lang, trail, chain, eyebrow, title, titleAwaiting,
       <div className="mt-6 desk:mt-8">
         <p className="text-chip text-emphasis uppercase">{eyebrow}</p>
         {/* the browser sets "Drinking water pipeline, phase 1" ~10px wider than Figma: borrow the side padding, only where a margin lies beyond it */}
-        <h1 className="mt-1 flex flex-wrap items-center gap-x-4 text-place-title-phone desk:text-place-title min-[1272px]:-mr-4">
+        <h1 className={cn("mt-1 flex flex-wrap items-center gap-x-4 min-[1272px]:-mr-4", titleSize(title))}>
           <BounceLetters text={title} />
           {titleAwaiting && <VerifyMark lang={lang} />}
           {glyph && <Glyph name={glyph} size={150} className="size-17 desk:-my-5 desk:size-37.5" />}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
 import ml from "@/messages/ml.json";
-import { basePath, isLang, localePath, otherLang, t } from ".";
+import { basePath, isLang, localePath, t } from ".";
 
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
@@ -56,6 +56,5 @@ describe("paths", () => {
   it("recognises the two languages", () => {
     expect(isLang("ml")).toBe(true);
     expect(isLang("fr")).toBe(false);
-    expect(otherLang("en")).toBe("ml");
   });
 });

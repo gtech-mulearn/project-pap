@@ -7,6 +7,7 @@ import { pick } from "@/lib/api/format";
 import { localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
+import { ElectionsSection } from "./ElectionsSection";
 import { OfficeCard } from "./OfficeCard";
 import type { PositionSectionProps } from "./people.types";
 
@@ -14,13 +15,14 @@ import type { PositionSectionProps } from "./people.types";
 const STATE_DUTIES = { chief_minister: "person.duty_chief_minister", minister: "person.duty_minister" } as const;
 
 /**
- * Figma 13a (MLA) and 14a (MP) div#tabp: what the office does, then the other offices for the same area.
+ * Figma 13a (MLA) and 14a (MP) div#tabp: what the office does, the person's elections (#131, not in
+ * Figma), then the other offices for the same area.
  * A person with several current offices gets one card for each, the page's own first, with its records
  * and dates (the page's own dates are in the header).
  * The duties are the same for every MLA and every MP, so they come from the catalog, not the API.
  * On an MP's page Figma also shows one MLA of the seat; it is left out, as nothing says which of the MLAs to show.
  */
-export function PositionSection({ lang, person }: PositionSectionProps) {
+export function PositionSection({ lang, person, elections }: PositionSectionProps) {
   const seat = pick(person.seat.name, lang) ?? "";
   const { mp, lokSabha, localBodyCount, localBodyCounts: kinds, assemblyCount } = person;
   const isMp = person.level === "mp";
@@ -75,6 +77,8 @@ export function PositionSection({ lang, person }: PositionSectionProps) {
           />
         );
       })}
+
+      <ElectionsSection lang={lang} elections={elections} className="mt-6" />
 
       {hasOthers && (
         <section aria-labelledby="others" className="mt-6 flex flex-col gap-2">

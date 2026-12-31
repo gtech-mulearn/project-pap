@@ -168,6 +168,16 @@ test.describe("person pages (#46)", () => {
     await expect(main.getByRole("link", { name: "Council of Ministers, Kerala (16th KLA)" })).toHaveCount(2);
   });
 
+  test("a person with two elections shows both, newest first, each linking its result (#131)", async ({ page }) => {
+    await page.goto("/mp/hibi-eden/position");
+    const cards = page.getByRole("region", { name: "Elections" }).getByRole("link");
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toHaveAccessibleName("2024 Lok Sabha · Ernakulam · INC Total votes polled 9,11,035 Votes received 4,82,317 Won by 2,50,385");
+    await expect(cards.last()).toHaveAccessibleName("2019 Lok Sabha · Ernakulam · INC Total votes polled 9,67,203 Votes received 4,91,263 Won by 1,69,153");
+    await expect(cards.first()).toHaveAttribute("href", /^\/results\/pap-contest.*2024/);
+    await expect(cards.last()).toHaveAttribute("href", /^\/results\/pap-contest.*2019/);
+  });
+
   test("a name two people in office share asks which person, and each links by ID", async ({ page }) => {
     const response = await page.goto("/member/seena");
     expect(response?.status()).toBe(200);

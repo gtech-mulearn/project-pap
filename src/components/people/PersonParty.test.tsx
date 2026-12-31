@@ -54,7 +54,7 @@ describe("the party on a person's page", () => {
     expect(screen.getByText("Party not on record")).toBeTruthy();
     expect(screen.queryByText("?")).toBeNull();
     cleanup();
-    render(<PositionSection lang="en" person={person} />);
+    render(<PositionSection lang="en" person={person} elections={[]} />);
     expect(screen.getByText("Party not on record")).toBeTruthy();
     expect(screen.queryByText("?")).toBeNull();
   });
@@ -65,7 +65,7 @@ describe("the party on a person's page", () => {
       render(<PersonHeader lang="en" person={person} />);
       expect(screen.getAllByText("?")).toHaveLength(1);
       cleanup();
-      render(<PositionSection lang="en" person={person} />);
+      render(<PositionSection lang="en" person={person} elections={[]} />);
       expect(screen.getAllByText("?")).toHaveLength(1);
       cleanup();
     }

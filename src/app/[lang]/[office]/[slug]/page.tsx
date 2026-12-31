@@ -8,7 +8,7 @@ import { pageAsOf } from "@/lib/api/as-of";
 import { pick } from "@/lib/api/format";
 import { isLang, localePath, t } from "@/lib/i18n";
 import { pageMeta } from "@/lib/page-meta";
-import { isLocalOffice, isOffice, loadOfficePage, loadSharedSlugPeople, prefetchPersonOverview } from "@/lib/person";
+import { isLocalOffice, isOffice, loadOfficePage, loadPersonElections, loadSharedSlugPeople, prefetchPersonOverview } from "@/lib/person";
 import { officeLine, personMeta } from "@/lib/person/meta";
 import { routes } from "@/lib/routes";
 
@@ -46,12 +46,14 @@ export default async function PersonPage({ params }: { params: Params }) {
     );
   }
   const { lang, queryClient, person } = await loadOfficePage(page, "");
+  // An MLA's or MP's elections are on their Position tab.
+  const elections = isLocalOffice(person.level) ? await loadPersonElections(person.id) : [];
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
       <HydrationBoundary state={dehydrate(queryClient)}>
         {isLocalOffice(person.level) ? (
-          <LocalOfficeView lang={lang} slug={person.slug} />
+          <LocalOfficeView lang={lang} slug={person.slug} elections={elections} />
         ) : (
           <PersonOverviewView lang={lang} slug={person.slug} />
         )}

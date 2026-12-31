@@ -3,12 +3,15 @@ import type { PersonTabId } from "@/components/navigation";
 import type { Lang, Localized } from "@/lib/i18n";
 import type { GlyphName } from "@/components/art";
 import type { PromiseStatus } from "@/lib/api/types";
-import type { CurrentOffice, PersonFund, PersonOverview, PersonProject, PersonPromisePage, PersonSource, PromiseFilters } from "@/lib/person";
+import type { CurrentOffice, PersonElection, PersonFund, PersonOverview, PersonProject, PersonPromisePage, PersonSource, PromiseFilters } from "@/lib/person";
 
 export type PersonViewProps = {
   lang: Lang;
   slug: string;
 };
+
+/** The pages that also list the person's elections: the Position tab and a local body office's page. */
+export type PersonElectionsViewProps = PersonViewProps & { elections: PersonElection[] };
 
 export type PersonShellProps = {
   lang: Lang;
@@ -25,6 +28,29 @@ export type ProfileSectionProps = {
 export type PositionSectionProps = {
   lang: Lang;
   person: PersonOverview;
+  elections: PersonElection[];
+};
+
+export type ElectionsSectionProps = {
+  lang: Lang;
+  elections: PersonElection[];
+  /** The phone layout at every width, for the narrow side column of a local body office's page. */
+  narrow?: boolean;
+  className?: string;
+};
+
+export type ElectionRowProps = {
+  lang: Lang;
+  label: string;
+  /** null: the label alone (a win whose margin is not on record). */
+  count: number | null;
+  awaiting?: boolean;
+  /** The votes polled, 100% of the bar; null draws no bar. */
+  total: number | null;
+  /** The bar's fill. */
+  bar: string;
+  narrow: boolean;
+  className?: string;
 };
 
 export type ManifestoSectionProps = {
