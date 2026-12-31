@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { useMyLocation } from "@/hooks";
 import type { Lang } from "@/lib/i18n";
 import type { searchSchema } from "./search.schema";
 
@@ -24,5 +25,14 @@ export type SearchSuggestionsProps = {
 };
 
 export type LocationMarkProps = {
-  className?: string;
+  lang: Lang;
+  /** Already looking for the location. */
+  busy: boolean;
+  /** Gets the version of the shapes to look in. */
+  onLocate: (mapVersion: string) => void;
+};
+
+export type LocationResultProps = {
+  lang: Lang;
+  location: Pick<ReturnType<typeof useMyLocation>, "isPending" | "error" | "data">;
 };

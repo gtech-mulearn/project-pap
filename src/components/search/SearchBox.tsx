@@ -6,11 +6,13 @@ import { useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ArrowIcon } from "@/components/icons";
 import { Button, Form, FormControl, FormField, FormItem, FormLabel, Input } from "@/components/ui";
-import { useReducedMotion, useTypingText } from "@/hooks";
+import { useMyLocation, useReducedMotion, useTypingText } from "@/hooks";
 import { localePath, t } from "@/lib/i18n";
+import type { MapStep } from "@/lib/map-steps";
 import { searchHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { LocationMark } from "./LocationMark";
+import { LocationResult } from "./LocationResult";
 import { searchSchema } from "./search.schema";
 import { SearchSuggestions } from "./SearchSuggestions";
 import type { SearchBoxProps, SearchValues } from "./search.types";
@@ -30,8 +32,28 @@ export function SearchBox({ lang, examples, suggest = false, initialQuery, class
   });
   const query = useWatch({ control: form.control, name: "q" });
 
+  const location = useMyLocation();
+  /** What the box is filled with: "Ward 67 · Thoppumpady, Kochi Corporation". Empty outside the covered area. */
+  const placeText = (steps: MapStep[]) => (steps.length > 1 ? steps.slice(-2).reverse().map((step) => step.name[lang]).join(", ") : "");
+  const steps = location.data?.steps ?? [];
+  // The box still says the found place: once edited, it is an ordinary search again.
+  const atPlace = query !== "" && query === placeText(steps);
+
+  function onLocate(mapVersion: string) {
+    form.setValue("q", "");
+    location.mutate(mapVersion, {
+      onSuccess: (found) => {
+        const text = placeText(found.steps);
+        if (!text || form.getValues("q")) return; // not over what was typed meanwhile
+        form.setValue("q", text);
+        form.setFocus("q"); // Enter then opens the place, and does not press the pin again
+      },
+    });
+  }
+
   function onSubmit({ q }: SearchValues) {
-    router.push(localePath(lang, searchHref(q)));
+    // Straight to its page: ward names and numbers repeat between local bodies, so a search could miss it.
+    router.push(localePath(lang, (atPlace && steps.at(-1)?.path) || searchHref(q)));
   }
 
   return (
@@ -45,7 +67,7 @@ export function SearchBox({ lang, examples, suggest = false, initialQuery, class
             initialQuery === undefined ? "pl-2" : "pl-3.5",
           )}
         >
-          {initialQuery === undefined && <LocationMark />}
+          {initialQuery === undefined && <LocationMark lang={lang} busy={location.isPending} onLocate={onLocate} />}
           <FormField
             control={form.control}
             name="q"
@@ -59,7 +81,7 @@ export function SearchBox({ lang, examples, suggest = false, initialQuery, class
                     autoComplete="off"
                     placeholder={animate ? `${typed}|` : typed}
                     // The list is only rendered once something is typed (SearchSuggestions is null while idle).
-                    aria-controls={suggest && query.trim() ? listId : undefined}
+                    aria-controls={suggest && query.trim() && !atPlace ? listId : undefined}
                     {...field}
                   />
                 </FormControl>
@@ -70,7 +92,13 @@ export function SearchBox({ lang, examples, suggest = false, initialQuery, class
             <ArrowIcon className="size-6" />
           </Button>
         </form>
-        {suggest && <SearchSuggestions lang={lang} query={query} id={listId} />}
+        {/* Typing puts the suggestions in its place. */}
+        {(!query.trim() || atPlace) && !location.isIdle && (
+          <div className="mt-4.5 max-w-135">
+            <LocationResult lang={lang} location={location} />
+          </div>
+        )}
+        {suggest && <SearchSuggestions lang={lang} query={atPlace ? "" : query} id={listId} />}
       </div>
     </Form>
   );

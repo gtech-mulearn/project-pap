@@ -7,7 +7,7 @@ import { useDoubleTap, usePinch, useReducedMotion } from "@/hooks";
 import type { MapPlace, MapShapes } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import type { AreaMapProps } from "./home.types";
-import { mapLabel } from "./map-steps";
+import { mapLabel } from "@/lib/map-steps";
 import { FITTED, pinchTo } from "./pinch-zoom";
 
 type Feature = MapShapes["features"][number];

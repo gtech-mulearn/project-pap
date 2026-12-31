@@ -6,6 +6,7 @@ export { usePersonPromises } from "./use-person-promises";
 export { useDoubleTap } from "./use-double-tap";
 export { useMapConfig, useMapShapes } from "./use-map-data";
 export { useMediaQuery } from "./use-media-query";
+export { useMyLocation } from "./use-my-location";
 export { usePinch } from "./use-pinch";
 export { useReducedMotion } from "./use-reduced-motion";
 export { useTypingText } from "./use-typing-text";

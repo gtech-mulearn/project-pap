@@ -24,5 +24,6 @@ export const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=86400" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // The location only for "use my location" on Home: the browser still asks the reader first.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
 ];

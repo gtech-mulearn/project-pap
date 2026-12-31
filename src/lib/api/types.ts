@@ -877,6 +877,8 @@ export type MapConfig =
       /** Changes when a shape or a setting changes: every shape is then read again. */
       map_version: string;
       levels: MapLevel[];
+      /** "Use my location" may be offered. */
+      use_location: boolean;
       /** Shown when a shape is provisional. */
       notice: LangMap;
     };

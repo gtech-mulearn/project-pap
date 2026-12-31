@@ -8,7 +8,7 @@ import type { MapPlace } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { AreaCard } from "./AreaCard";
 import type { OpenMapProps } from "./home.types";
-import { ERNAKULAM, stepInto, wardsInSeat, type MapStep } from "./map-steps";
+import { ERNAKULAM, stepInto, wardsInSeat, type MapStep } from "@/lib/map-steps";
 
 /** Leaflet is read only once a district is opened. */
 const AreaMap = dynamic(() => import("./AreaMap").then((m) => m.AreaMap), { ssr: false });
