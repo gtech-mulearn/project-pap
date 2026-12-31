@@ -4,10 +4,11 @@ import { usePersonOverview } from "@/hooks";
 import { pick } from "@/lib/api/format";
 import { t, type Lang } from "@/lib/i18n";
 import type { PersonOverview } from "@/lib/person";
+import { ElectionsSection } from "./ElectionsSection";
 import { OfficeCard } from "./OfficeCard";
 import { PersonShell } from "./PersonShell";
 import { ProfileSection } from "./ProfileSection";
-import type { PersonViewProps } from "./people.types";
+import type { PersonElectionsViewProps } from "./people.types";
 
 /**
  * The office card of a local body office (Figma 15 to 15c). Figma gives a president's card no body or duties.
@@ -47,7 +48,7 @@ function localOffice(lang: Lang, { level, seat, term, ward, localBodyType }: Per
  * position.
  * Left out while the API has no data for them: contact details, and "Explore the record" (manifesto, funds and debt).
  */
-export function LocalOfficeView({ lang, slug }: PersonViewProps) {
+export function LocalOfficeView({ lang, slug, elections }: PersonElectionsViewProps) {
   const { data: person } = usePersonOverview(slug);
   if (!person) return null;
   const office = localOffice(lang, person);
@@ -71,6 +72,7 @@ export function LocalOfficeView({ lang, slug }: PersonViewProps) {
             glyph="thullal2"
             className="mt-20"
           />
+          <ElectionsSection lang={lang} elections={elections} narrow className="mt-6" />
         </aside>
       </div>
     </PersonShell>

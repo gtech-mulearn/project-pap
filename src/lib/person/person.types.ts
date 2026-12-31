@@ -85,6 +85,32 @@ export type PersonOverview = {
   awaiting?: { name: boolean; party: boolean; term: boolean };
 };
 
+/** A number of votes on record (never 0); `awaiting`: it awaits a check (the "?" mark). */
+export type ElectionCount = { count: number; awaiting: boolean };
+
+/** One election a person stood in, as the Elections section shows it (#131). */
+export type PersonElection = {
+  /** The contest's API ID. */
+  id: string;
+  year: number;
+  /** Without the year when it ends with it: the card shows the year itself. */
+  name: Localized;
+  seat: Localized;
+  party: Localized | null;
+  /** The party awaits a check (the "?" mark). */
+  partyAwaiting: boolean;
+  /** Only a recorded win: false also stands for "no result on record", so it never means "lost". */
+  won: boolean;
+  /** The winner's margin from GET /contests; null when it is not on record or did not load. */
+  marginVotes: number | null;
+  /** Every vote polled for the seat, from GET /contests: the scale of the bars. */
+  polled: ElectionCount | null;
+  /** The person's own votes. */
+  votes: ElectionCount | null;
+  /** The seat's result, with the sources of the votes. */
+  href: string;
+};
+
 /** One manifesto promise as the Manifesto tab (Figma 13b) shows it. */
 export type PersonPromise = {
   id: string;
