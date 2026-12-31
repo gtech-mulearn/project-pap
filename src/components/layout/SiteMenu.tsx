@@ -75,7 +75,7 @@ export function SiteMenu({ lang }: { lang: Lang }) {
               <SearchIcon aria-hidden className="size-5" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-90">
+          <PopoverContent align="end" aria-label={t(lang, "search.submit")} className="w-90">
             <MenuSearch lang={lang} />
           </PopoverContent>
         </Popover>
@@ -86,7 +86,7 @@ export function SiteMenu({ lang }: { lang: Lang }) {
             <MenuIcon aria-hidden className="size-5" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="flex w-80 flex-col gap-4 desk:hidden">
+        <PopoverContent align="end" aria-label={t(lang, "nav.menu")} className="flex w-80 flex-col gap-4 desk:hidden">
           <MenuLinks lang={lang} className="flex flex-col" onFollow={() => setOpen(false)} />
           <MenuSearch lang={lang} />
         </PopoverContent>
