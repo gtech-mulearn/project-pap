@@ -25,6 +25,7 @@ function MenuLinks({ lang, className, onFollow }: { lang: Lang; className: strin
         {ITEMS.map(({ path, label }) => {
           // One seat's result (/results/…) is still under Results.
           const current = here === path || (path !== routes.home && here.startsWith(`${path}/`));
+          // Tighter from 900 to 1023px: the Malayalam site name needs the room.
           return (
             <li key={path}>
               <Link
@@ -32,7 +33,7 @@ function MenuLinks({ lang, className, onFollow }: { lang: Lang; className: strin
                 prefetch={false}
                 aria-current={current ? "page" : undefined}
                 onClick={onFollow}
-                className={cn("flex min-h-11 items-center rounded-full px-3 text-chip", current ? "bg-foreground text-background" : "hover:bg-accent")}
+                className={cn("flex min-h-11 items-center rounded-full px-3 text-chip desk:max-lg:px-2", current ? "bg-foreground text-background" : "hover:bg-accent")}
               >
                 {t(lang, label)}
               </Link>
