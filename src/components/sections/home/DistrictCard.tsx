@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Landmark } from "@/components/art";
 import { LiveTag } from "@/components/badges";
 import { Button, Card } from "@/components/ui";
-import { localePath, otherLang, t } from "@/lib/i18n";
+import { localePath, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { DistrictCardProps } from "./home.types";
 
@@ -18,9 +18,6 @@ export function DistrictCard({ lang, slug, live, onLookInside, className }: Dist
       {live && <LiveTag className="absolute top-1.5 left-3 -rotate-2">{t(lang, "district.live")}</LiveTag>}
       <div className="flex flex-col px-4.5 pt-3">
         <h2 className="text-district-name">{name}</h2>
-        <p lang={otherLang(lang)} className="text-ml-name text-emphasis">
-          {t(otherLang(lang), `district.${slug}.name`)}
-        </p>
         <p className="mt-2 text-button">
           {live ? t(lang, "district.ernakulam.summary") : t(lang, "district.later", { name })}
         </p>
