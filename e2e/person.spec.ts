@@ -19,7 +19,7 @@ async function termTotal(page: Page) {
   return Number((await heading.innerText()).match(/\d+/)![0]);
 }
 
-// React used to drop some clicks (patches/next+15.5.29.patch): the page answered but never opened. One click each, no retry.
+// React used to drop some clicks (patches/next+15.5.31.patch): the page answered but never opened. One click each, no retry.
 test.describe("a click always opens the page (#177)", () => {
   test.use({ serviceWorkers: "block" }); // a request made through one would not reach page.route()
   const TABS = ["manifesto", "projects", "position"].map((tab) => `/mp/hibi-eden/${tab}`);

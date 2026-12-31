@@ -30,7 +30,7 @@ for (const { lang, prefix, year, status, inProgress, carriedOut, apply, count, p
     await expect(page.getByRole("combobox", { name: carriedOut })).toBeVisible();
 
     await page.getByRole("combobox", { name: year }).selectOption("2025");
-    // The first click after a full load: React used to drop it at times (patches/next+15.5.29.patch).
+    // The first click after a full load: React used to drop it at times (patches/next+15.5.31.patch).
     await page.getByRole("button", { name: apply }).click();
     await expect(page).toHaveURL(/year=2025/);
     await expect(main.getByText(`${count}${inYear}`)).toBeVisible();

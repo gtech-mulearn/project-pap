@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   // A changed patch must rebuild what it patches (#177): webpack takes a package as unchanged while its version is the
   // same, so a build with an older cache shipped React without its fix. Remove this together with the patch.
   webpack: (config) => {
-    if (config.cache) config.cache.version += readFileSync("patches/next+15.5.29.patch", "utf8");
+    if (config.cache) config.cache.version += readFileSync("patches/next+15.5.31.patch", "utf8");
     return config;
   },
   experimental: {

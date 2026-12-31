@@ -22,6 +22,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A job of its own: a notice published today must show on a pull request, but not hide the result of its tests.
+  audit:
+    name: Security notices (npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js (version from .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: High and critical notices in package-lock.json
+        run: npm audit --audit-level=high
+
   check:
     name: Lint, type-check, test and build
     runs-on: ubuntu-latest
