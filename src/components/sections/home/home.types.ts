@@ -1,7 +1,7 @@
 import type { DistrictSlug } from "@/data";
 import type { MapConfig, MapPlace, MapShapes } from "@/lib/api/types";
 import type { Lang, Localized } from "@/lib/i18n";
-import type { MapStep } from "./map-steps";
+import type { MapStep } from "@/lib/map-steps";
 
 export type HomeHeroProps = {
   lang: Lang;

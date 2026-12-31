@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import type { MapConfig, MapLevel, MapShapes } from "@/lib/api/types";
 
 async function read<T>(path: string, signal: AbortSignal): Promise<T> {
@@ -25,14 +25,18 @@ export function useMapConfig(open: boolean): { config: MapConfig | undefined; re
   return { config: data, reread: refetch };
 }
 
-/** The shapes of the level inside a place. The last ones stay (`isPlaceholderData`) while the next are read. */
-export function useMapShapes({ id: within, inside }: { id: string; inside: MapLevel | null }, version: string) {
+/** The shapes of the level inside a place, as the map and "use my location" both keep them. */
+export function mapShapesQuery({ id: within, inside }: { id: string; inside: MapLevel | null }, version: string) {
   const level = inside ?? "ward";
-  return useQuery({
+  return queryOptions({
     queryKey: ["map-shapes", version, level, within],
     queryFn: ({ signal }) => read<MapShapes>(`shapes?${new URLSearchParams({ level, within, v: version })}`, signal),
     staleTime: Infinity, // a changed shape comes with a new version
-    placeholderData: keepPreviousData,
     retry: 1,
   });
+}
+
+/** The shapes of the level inside a place. The last ones stay (`isPlaceholderData`) while the next are read. */
+export function useMapShapes(area: { id: string; inside: MapLevel | null }, version: string) {
+  return useQuery({ ...mapShapesQuery(area, version), placeholderData: keepPreviousData });
 }

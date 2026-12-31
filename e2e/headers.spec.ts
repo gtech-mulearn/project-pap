@@ -10,7 +10,7 @@ for (const path of ["/", "/ml/mp/hibi-eden", "/places/alangad", "/no-such-page",
     expect(headers["strict-transport-security"]).toBe("max-age=86400");
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
-    expect(headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=()");
+    expect(headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(self)");
     expect(headers["x-powered-by"]).toBeUndefined();
   });
 }

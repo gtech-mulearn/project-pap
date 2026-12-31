@@ -19,7 +19,8 @@ export function Marked({ text, query }: { text: string; query: string }) {
   );
 }
 
-const ROW = "rounded-art border border-line bg-card px-3.75 py-3";
+/** A row under the Home search box. */
+export const ROW = "rounded-art border border-line bg-card px-3.75 py-3";
 
 /**
  * States 01a · Home · search suggestions (Figma 595:19614, phone 595:20516): up to five people and places for what is
