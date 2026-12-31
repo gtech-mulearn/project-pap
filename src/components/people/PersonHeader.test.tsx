@@ -72,14 +72,13 @@ describe("PersonHeader", () => {
     expect(screen.getByText("വാർഡ് 12, Kalamassery Municipality")).toBeTruthy();
   });
 
-  it("lists every current office with its own dates, the page's own first", () => {
+  it("puts a Minister's office, with its own date, above the seat", () => {
     const { container, rerender } = render(<PersonHeader lang="en" person={ministerFixture} />);
-    expect(screen.getAllByText(/Since/).map((e) => e.textContent)).toEqual(["Since 5 May 2026", "Since 18 May 2026"]);
-    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "Minister · KeralamSince 18 May 2026Source: Council of Ministers, Kerala (16th KLA)",
-    ]);
+    expect(screen.getAllByText(/Since/).map((e) => e.textContent)).toEqual(["Since 18 May 2026", "Since 5 May 2026"]);
+    expect(screen.queryByRole("list")).toBeNull();
     const text = container.textContent ?? "";
-    expect(text.indexOf("MLA · Kalamassery")).toBeLessThan(text.indexOf("Minister · Keralam"));
+    expect(text.indexOf("Minister · Keralam")).toBeLessThan(text.indexOf("Since 18 May 2026"));
+    expect(text.indexOf("MLA · Kalamassery")).toBeGreaterThan(text.indexOf("Since 18 May 2026"));
     rerender(<PersonHeader lang="ml" person={ministerFixture} />);
     expect(screen.getByText("മന്ത്രി · കേരളം")).toBeTruthy();
   });
@@ -117,7 +116,8 @@ describe("PersonHeader", () => {
     expect(screen.queryByRole("list")).toBeNull();
     const minister = office("minister", "minister", "Keralam", null, "state");
     rerender(<PersonHeader lang="en" person={{ ...headFixture, offices: currentOffices({ offices: [ward, chair, minister] }, chair) }} />);
-    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Minister · KeralamTerm 2025 to 2030"]);
+    expect(screen.getByText("Minister · Keralam")).toBeTruthy();
+    expect(screen.queryByText("Councillor · Ward 40")).toBeNull();
   });
 
   it("lists nothing more for a person with one office", () => {
