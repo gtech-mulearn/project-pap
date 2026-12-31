@@ -75,8 +75,8 @@ test("a district outside the pilot says so", async ({ page }) => {
 
 test("search goes to the results page", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("searchbox", { name: "Search a name, ward or place" }).fill("Kalamassery");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("main").getByLabel("Search a name, ward or place").fill("Kalamassery");
+  await page.getByRole("main").getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL("/search?q=Kalamassery");
 });
 

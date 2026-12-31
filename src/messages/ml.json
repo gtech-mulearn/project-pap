@@ -1,5 +1,9 @@
 {
   "site.name": "കേരള പൊതുരേഖകൾ",
+  "nav.menu": "മെനു",
+  "nav.home": "ഹോം",
+  "nav.browse": "രേഖകൾ",
+  "nav.results": "ഫലങ്ങൾ",
   "loading.records": "പൊതുരേഖകൾ ലോഡ് ചെയ്യുന്നു",
   "offline.savedCopy": "ഇന്റർനെറ്റ് ഇല്ല. {date}-ന് സേവ് ചെയ്ത പകർപ്പാണിത്.",
   "home.title": "നിങ്ങളുടെ നാട് ആരുടെ കയ്യിൽ?",

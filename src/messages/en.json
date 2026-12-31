@@ -1,6 +1,10 @@
 {
   "site.name": "Kerala civic records",
   "a11y.skipToContent": "Skip to content",
+  "nav.menu": "Menu",
+  "nav.home": "Home",
+  "nav.browse": "Browse",
+  "nav.results": "Results",
   "loading.records": "Loading public records",
   "offline.savedCopy": "No internet. This is a copy saved on {date}.",
   "lang.label": "Language",
