@@ -52,6 +52,7 @@
   "map.label": "Map of Keralam with its 14 districts",
   "locate.button": "Use my location",
   "locate.loading": "Finding your area… If your browser asks, allow it to use your location.",
+  "locate.privacy": "Your exact location stays on your device. We only load the map for your area.",
   "locate.title": "Your location is in",
   "locate.state": "State",
   "locate.localBody": "Local body",

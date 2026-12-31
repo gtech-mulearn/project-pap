@@ -28,6 +28,13 @@ test("fills the box with the reader's ward, lists its places, and makes room for
   await expect(found).toHaveCount(0);
 });
 
+test("says what happens to the location while the browser asks for it", async ({ page }) => {
+  await page.addInitScript(() => { navigator.geolocation.getCurrentPosition = () => {}; }); // not answered yet
+  await page.goto("/");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByText("Your exact location stays on your device.")).toBeVisible();
+});
+
 test("Enter opens the found ward, and searches once the text is edited", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(IN_WARD_6);

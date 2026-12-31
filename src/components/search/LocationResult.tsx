@@ -21,7 +21,15 @@ function distance(metres: number, lang: LocationResultProps["lang"]) {
 
 /** Under the Home search box after "use my location": the places the reader is in, from the state to the ward, or why not. */
 export function LocationResult({ lang, location: { isPending, error, data } }: LocationResultProps) {
-  if (isPending) return <p role="status" className={cn(ROW, "text-row-meta text-muted-foreground")}>{t(lang, "locate.loading")}</p>;
+  if (isPending) {
+    return (
+      <div role="status" className={cn(ROW, "flex flex-col gap-1.5 text-row-meta text-muted-foreground")}>
+        <p>{t(lang, "locate.loading")}</p>
+        {/* Shown while the browser asks: the reader knows it before allowing. */}
+        <p>{t(lang, "locate.privacy")}</p>
+      </div>
+    );
+  }
   if (error) return <p role="alert" className={cn(ROW, "text-row-meta text-destructive")}>{t(lang, problem(error))}</p>;
   if (!data) return null;
 
@@ -58,7 +66,7 @@ export function LocationResult({ lang, location: { isPending, error, data } }: L
           const look = cn("flex items-start justify-between gap-4", ROW);
           return (
             <li key={label}>
-              {/* No prefetch: the server learns of a place only when its page is opened. */}
+              {/* No prefetch: the server must not learn the ward before its page is opened (reading the shapes tells it the local body). */}
               {path ? <Link href={localePath(lang, path)} prefetch={false} className={cn(look, "hover:bg-accent focus-visible:focus-ring")}>{row}</Link> : <div className={look}>{row}</div>}
             </li>
           );
@@ -67,6 +75,7 @@ export function LocationResult({ lang, location: { isPending, error, data } }: L
       {!ward && <p className="text-row-meta">{t(lang, "locate.noWard")}</p>}
       {rough}
       <p className="text-row-meta text-muted-foreground">{t(lang, "locate.provisional")}</p>
+      <p className="text-row-meta text-muted-foreground">{t(lang, "locate.privacy")}</p>
     </section>
   );
 }
