@@ -13,7 +13,7 @@ import { PlaceSection } from "@/components/cards/PlaceSection";
 import { PlaceTitle } from "./PlaceTitle";
 import { TermPill } from "./TermPill";
 import type { LokSabhaPageProps } from "./places.types";
-import { placeTrail, termMenu } from "./trail";
+import { heroArt, placeTrail, termMenu } from "./trail";
 
 /**
  * Desktop and Phone · 06 · Lok Sabha (Figma 595:54712, 595:55206): the boxed hero, the MP and the seat's MLAs,
@@ -25,8 +25,8 @@ export function LokSabhaPage({ lang, place, election }: LokSabhaPageProps) {
 
   return (
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-12">
-      <MiniHero lang={lang} />
-      <PlaceCrumbs lang={lang} trail={placeTrail(lang, name)} className="mt-4.75" />
+      <MiniHero lang={lang} art={heroArt(place.district)} />
+      <PlaceCrumbs lang={lang} trail={placeTrail(lang, name, place.district)} className="mt-4.75" />
       <PlaceTitle lang={lang} eyebrow={place.hero.eyebrow[lang]} title={name} titleAwaiting={place.nameAwaiting} summary={place.hero.summary[lang]}>
         {place.hero.facts.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-2">

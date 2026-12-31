@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PlaceSection } from "@/components/cards/PlaceSection";
 import { RipeningCard } from "@/components/sections/places/RipeningCard";
-import { pilotLink, placeTrail } from "@/components/sections/places/trail";
+import { districtLink, placeTrail } from "@/components/sections/places/trail";
 import { liveCopy } from "@/data/live-copy";
 import { Card } from "@/components/ui";
 import { FundTable } from "@/components/rows/FundTable";
@@ -43,7 +43,7 @@ export function FundsView({ lang, funds, year, scheme }: FundsViewProps) {
           lang={lang}
           className="mt-16"
           body={[t(lang, "placePage.notAdded", { what: t(lang, "records.funds.what") }), ...reasons].filter(Boolean).join(" ")}
-          link={pilotLink(lang)}
+          link={districtLink(lang, place.district)}
         />
       </Shell>
     );
@@ -146,7 +146,7 @@ function Shell({ lang, funds, name, title, children }: Omit<FundsViewProps, "yea
   return (
     <RecordShell
       lang={lang}
-      trail={placeTrail(lang, title, [...(place.parent ? [place.parent] : []), { name: place.name, href: routes.place(place.slug) }])}
+      trail={placeTrail(lang, title, place.district, [...(place.parent ? [place.parent] : []), { name: place.name, href: routes.place(place.slug) }])}
       chain={place.chain}
       eyebrow={title}
       title={title}

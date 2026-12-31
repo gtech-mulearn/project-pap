@@ -33,6 +33,9 @@ type Person = {
 /** `awaiting`: the name awaits a check (the "?" mark). */
 export type LinkRowData = { id: string; icon: TileIconName; title: Localized; caption: Localized; href: string; awaiting?: boolean };
 
+/** The one district a place lies in. */
+export type PlaceDistrict = { name: Localized; slug?: string };
+
 /** Fields shared by the 04 template's screens: assembly constituency and Lok Sabha constituency. */
 type PlaceBase = {
   /** The API ID. */
@@ -41,6 +44,8 @@ type PlaceBase = {
   name: Localized;
   /** The name awaits a check (the "?" mark beside the title). */
   nameAwaiting?: boolean;
+  /** null for a seat that spans several districts (#246). */
+  district: PlaceDistrict | null;
   hero: { eyebrow: Localized; summary: Localized; facts: Localized[] };
   chain: ChainEntry[];
   peopleTitle: Localized;
@@ -63,6 +68,7 @@ export type LocalBodyPlace = {
   nameAwaiting?: boolean;
   /** The API has no Malayalam name, so `name.ml` is the English one: the Malayalam page says so. */
   nameMlMissing?: boolean;
+  district: PlaceDistrict | null;
   header: { eyebrow: Localized; summary: Localized };
   chain: ChainEntry[];
   /** Breadcrumb item between the district and this page (05: the assembly constituency, go:04). 06 has none. */
@@ -82,7 +88,10 @@ export type LocalBodyPlace = {
 };
 
 /** 04 Assembly constituency. */
-export type AssemblyConstituency = PlaceBase;
+export type AssemblyConstituency = PlaceBase & {
+  /** "MLA: Not added yet", when `people` has no MLA (#246). */
+  missing?: Localized;
+};
 
 /** Lok Sabha constituency (04 template, plain hero). */
 export type LokSabhaPlace = PlaceBase & {
@@ -110,6 +119,7 @@ export type Ward = {
   pageTitle: Localized;
   /** The name awaits a check (the "?" mark beside the title). */
   nameAwaiting?: boolean;
+  district: PlaceDistrict | null;
   header: { eyebrow: Localized; summary: Localized };
   chain: ChainEntry[];
   /** Breadcrumb items between the district and this page (constituency go:04, local body go:05). */

@@ -239,6 +239,8 @@ const coverageEntry = z.object({
 });
 export type CoverageEntry = z.infer<typeof coverageEntry>;
 
+const districtRef = z.object({ id: z.string(), name: langMap, slug: z.string().optional() });
+
 /** GET /places/{id}. */
 export const placeDetail = placeListItem.omit({ local_body_count: true, ward_count: true }).extend({
   local_body: z.object({
@@ -272,11 +274,10 @@ export const placeDetail = placeListItem.omit({ local_body_count: true, ward_cou
     last_checked_at: z.string().nullable(),
   }),
   updated_at: z.string(),
-  /** v1.2: a local body's or ward's district (null until districts are loaded). Absent on older answers. */
-  district: z.object({
-    id: z.string(),
-    name: langMap,
-  }).nullish(),
+  /** The one district the place lies in; null for a seat that spans several. Absent on older answers. */
+  district: districtRef.nullish(),
+  /** Every district the place lies in. */
+  districts: z.array(districtRef).optional(),
   /** v1.2: the latest 5 ward sabha visits in the place's wards. */
   ward_sabha_visits: z.array(observation).optional(),
   /** v1.2 coverage register: why a section is empty (10.4). */

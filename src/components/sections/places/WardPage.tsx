@@ -22,7 +22,7 @@ export function WardPage({ lang, ward }: WardPageProps) {
 
   return (
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-14">
-      <PlaceCrumbs lang={lang} trail={placeTrail(lang, name, ward.parents)} />
+      <PlaceCrumbs lang={lang} trail={placeTrail(lang, name, ward.district, ward.parents)} />
       <PlaceTitle lang={lang} eyebrow={ward.header.eyebrow[lang]} title={name} titleAwaiting={ward.nameAwaiting} summary={ward.header.summary[lang]} glyph="elathalam" />
       <TermPill lang={lang} term={t(lang, `term.${CURRENT_TERMS.council}.long`)} className="mt-5" />
       <SaveAreaButton lang={lang} area={{ path: routes.ward(ward.slug), name: ward.pageTitle }} className="mt-4" />

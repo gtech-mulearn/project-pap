@@ -16,7 +16,7 @@ import { RipeningCard } from "./RipeningCard";
 import { TermPill } from "./TermPill";
 import { WardGrid } from "./WardGrid";
 import type { LocalBodyPageProps } from "./places.types";
-import { isNotAdded, pilotLink, placeTrail, termMenu } from "./trail";
+import { districtLink, heroArt, isNotAdded, placeTrail, termMenu } from "./trail";
 
 /**
  * Desktop and Phone · 07 Municipality, 08 Corporation and 09 Panchayat (Figma 595:59875, 595:56643, 595:61565 and
@@ -42,7 +42,7 @@ export function LocalBodyPage({ lang, kind, place }: LocalBodyPageProps) {
           <p className="text-note text-muted-foreground">{t(lang, "placePage.fundsNote")}</p>
         </>
       ) : (
-        <RipeningCard lang={lang} body={t(lang, "placePage.notAdded", { what: place.funds.title[lang] })} link={pilotLink(lang)} />
+        <RipeningCard lang={lang} body={t(lang, "placePage.notAdded", { what: place.funds.title[lang] })} link={districtLink(lang, place.district)} />
       )}
     </PlaceSection>
   );
@@ -63,13 +63,13 @@ export function LocalBodyPage({ lang, kind, place }: LocalBodyPageProps) {
       />
     </PlaceSection>
   ) : (
-    <RipeningCard lang={lang} body={t(lang, "placePage.notAdded", { what: liveCopy.wards[lang] })} link={pilotLink(lang)} />
+    <RipeningCard lang={lang} body={t(lang, "placePage.notAdded", { what: liveCopy.wards[lang] })} link={districtLink(lang, place.district)} />
   );
 
   return (
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-12">
-      <MiniHero lang={lang} />
-      <PlaceCrumbs lang={lang} trail={placeTrail(lang, name, place.parent ? [place.parent] : [])} className="mt-4.75" />
+      <MiniHero lang={lang} art={heroArt(place.district)} />
+      <PlaceCrumbs lang={lang} trail={placeTrail(lang, name, place.district, place.parent ? [place.parent] : [])} className="mt-4.75" />
       <PlaceTitle lang={lang} eyebrow={place.header.eyebrow[lang]} title={name} titleAwaiting={place.nameAwaiting} summary={place.header.summary[lang]}>
         {lang === "ml" && place.nameMlMissing && <p className="mt-2 text-note text-copy">{t(lang, "placePage.nameMlNotAdded")}</p>}
       </PlaceTitle>
