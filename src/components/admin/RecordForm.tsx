@@ -333,9 +333,9 @@ export function RecordForm({
     } catch (err) {
       setPreview(null);
       setError(err);
-      // The refusal is told above the buttons: bring it into view.
-      requestAnimationFrame(() => formRef.current?.querySelector("[role='alert']")?.scrollIntoView({ block: "center" }));
       if (editing && err instanceof StaffError && err.code === "changed_meanwhile") setConflict(await staff<RecordDetail>(recordPath(record.id)).catch(() => null));
+      // The refusal is told above the buttons: bring it into view, once a conflict's choices are there too.
+      requestAnimationFrame(() => formRef.current?.querySelector("[role='alert']")?.scrollIntoView({ block: "center" }));
       if (err instanceof StaffError) {
         const found = err.fieldErrors;
         // A refused source detail comes as a 400 whose message names it (`source.title_ml`, details null): show it in the Source box.
