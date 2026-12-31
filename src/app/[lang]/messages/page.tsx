@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { QueryProvider } from "@/components/providers";
 import { MyMessages } from "@/components/reader";
 import { RecordShell } from "@/components/sections/records/RecordShell";
 import { isLang, localePath, t } from "@/lib/i18n";
@@ -33,7 +34,9 @@ export default async function MessagesPage({ params }: { params: Params }) {
         summary={<span>{t(lang, "reader.messages.lead")}</span>}
       >
         <div className="mt-8 desk:mt-10">
-          <MyMessages lang={lang} />
+          <QueryProvider>
+            <MyMessages lang={lang} />
+          </QueryProvider>
         </div>
       </RecordShell>
     </main>
