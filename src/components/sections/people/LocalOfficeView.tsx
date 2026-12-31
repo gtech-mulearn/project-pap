@@ -8,7 +8,7 @@ import { ElectionsSection } from "./ElectionsSection";
 import { OfficeCard } from "./OfficeCard";
 import { PersonShell } from "./PersonShell";
 import { ProfileSection } from "./ProfileSection";
-import type { PersonElectionsViewProps } from "./people.types";
+import type { PersonElectionsViewProps, PersonProfileViewProps } from "./people.types";
 
 /**
  * The office card of a local body office (Figma 15 to 15c). Figma gives a president's card no body or duties.
@@ -48,7 +48,7 @@ function localOffice(lang: Lang, { level, seat, term, ward, localBodyType }: Per
  * position.
  * Left out while the API has no data for them: contact details, and "Explore the record" (manifesto, funds and debt).
  */
-export function LocalOfficeView({ lang, slug, elections }: PersonElectionsViewProps) {
+export function LocalOfficeView({ lang, slug, elections, declaration }: PersonElectionsViewProps & PersonProfileViewProps) {
   const { data: person } = usePersonOverview(slug);
   if (!person) return null;
   const office = localOffice(lang, person);
@@ -57,7 +57,7 @@ export function LocalOfficeView({ lang, slug, elections }: PersonElectionsViewPr
       <div className="flex flex-col desk:flex-row desk:items-start desk:gap-7">
         <div className="min-w-0 desk:flex-1">
           {/* Figma 15c gives a president no Profile; the other offices have one. */}
-          {person.level !== "president" && <ProfileSection lang={lang} person={person} />}
+          {person.level !== "president" && <ProfileSection lang={lang} person={person} declaration={declaration} />}
         </div>
         <aside aria-labelledby="position" className="mt-10 flex flex-col desk:mt-12 desk:w-95 desk:shrink-0">
           <h2 id="position" className="text-section-heading">

@@ -7,7 +7,7 @@ import type { WorkRating } from "@/lib/reader";
 import { partySlugs } from "@/lib/party/page";
 import { frontOf } from "@/lib/person/promises";
 import { MP_FUND } from "@/lib/person/fund-summary";
-import { liveCopy } from "@/data/live-copy";
+import { liveCopy, occupationLabel } from "@/data/live-copy";
 import { awaitsCheck, factValue, localize, localizeFact } from "../format";
 import { fundAmounts, type FundAmount } from "../fund-amounts";
 import {
@@ -447,9 +447,11 @@ export async function loadDeclaration(personId: string): Promise<{ person: LiveP
   const name = factValue(a.name_in_affidavit);
   const occupation = factValue(a.occupation);
   const personal: LiveDeclaration["personal"] = [];
-  if (name) personal.push({ id: "name", value: { value: { en: name, ml: name }, awaiting: awaitsCheck(a.name_in_affidavit) } });
+  // The form gives the name in English only: the Malayalam page shows the person's own Malayalam name, when on record.
+  const nameMl = person.name.ml !== person.name.en ? person.name.ml : name;
+  if (name) personal.push({ id: "name", value: { value: { en: name, ml: nameMl || name }, awaiting: awaitsCheck(a.name_in_affidavit) } });
   if (age !== null) personal.push({ id: "age", value: { value: { en: String(age), ml: String(age) }, awaiting: awaitsCheck(a.age) } });
-  if (occupation) personal.push({ id: "occupation", value: { value: localize(occupation), awaiting: awaitsCheck(a.occupation) } });
+  if (occupation) personal.push({ id: "occupation", value: { value: localize(occupationLabel(occupation)), awaiting: awaitsCheck(a.occupation) } });
   const highest = factValue(a.highest_education);
 
   return {

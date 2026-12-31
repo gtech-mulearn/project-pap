@@ -10,7 +10,7 @@ import type { PersonTabsProps } from "./navigation.types";
  */
 export function PersonTabs({ lang, office, slug, active, counts = {}, omit = [], className }: PersonTabsProps) {
   const tabs = [
-    { id: "overview", label: t(lang, "mla.overview"), path: "" },
+    { id: "overview", label: t(lang, "mla.profile"), path: "" },
     { id: "position", label: t(lang, "mla.political_position"), path: "/position" },
     { id: "manifesto", label: t(lang, "person.tab_manifesto"), path: "/manifesto" },
     { id: "projects", label: t(lang, "person.tab_projects"), path: "/projects" },

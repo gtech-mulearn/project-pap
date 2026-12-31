@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { PersonTabId } from "@/components/navigation";
 import type { Lang, Localized } from "@/lib/i18n";
 import type { GlyphName } from "@/components/art";
+import type { LiveDeclaration } from "@/lib/api";
 import type { PromiseStatus } from "@/lib/api/types";
 import type { CurrentOffice, PersonElection, PersonFund, PersonOverview, PersonProject, PersonPromisePage, PersonSource, PromiseFilters } from "@/lib/person";
 
@@ -9,6 +10,9 @@ export type PersonViewProps = {
   lang: Lang;
   slug: string;
 };
+
+/** The pages with the Profile section: the affidavit it shows, null while none is loaded. */
+export type PersonProfileViewProps = PersonViewProps & { declaration: LiveDeclaration | null };
 
 /** The pages that also list the person's elections: the Position tab and a local body office's page. */
 export type PersonElectionsViewProps = PersonViewProps & { elections: PersonElection[] };
@@ -23,6 +27,7 @@ export type PersonShellProps = {
 export type ProfileSectionProps = {
   lang: Lang;
   person: PersonOverview;
+  declaration: LiveDeclaration | null;
 };
 
 export type PositionSectionProps = {

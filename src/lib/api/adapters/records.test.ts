@@ -17,7 +17,8 @@ const api = vi.hoisted(() => ({
   getAffidavit: vi.fn(),
 }));
 vi.mock("../services", async (original) => ({ ...(await original<object>()), ...api }));
-vi.mock("./person", () => ({ loadPerson: async (id: string) => ({ id, slug: "hibi-eden", name: { en: "Hibi Eden", ml: "" }, parents: [], chain: [] }) }));
+const loadPerson = vi.hoisted(() => vi.fn<(id: string) => Promise<object>>(async (id) => ({ id, slug: "hibi-eden", name: { en: "Hibi Eden", ml: "" }, parents: [], chain: [] })));
+vi.mock("./person", () => ({ loadPerson }));
 const chain = [{ avatar: "HE", href: "/mp/hibi-eden" }, { avatar: "—" }, { avatar: "76", href: "#wards" }];
 vi.mock("./places", () => ({ loadPlace: async () => ({ kind: "corporation", place: { name: { en: "Kochi", ml: "" }, chain } }) }));
 vi.mock("./source", async (original) => ({ ...(await original<object>()), loadSourceRecord: async (hash: string) => ({ hash }) }));
@@ -336,5 +337,36 @@ describe("whose money a declaration shows (#117)", () => {
     expect(await ownOnly(["self"], ["dependant"])).toBe(false);
     expect(await ownOnly(["self", null])).toBe(false);
     expect(await ownOnly([])).toBe(false);
+  });
+});
+
+describe("the name and occupation of a declaration in Malayalam", () => {
+  const fact = (value: unknown) => ({ value, claim_id: "c", source: "s", verified: true });
+  const personal = async (occupation: object, name: object = { en: "V. E. Abdul Gafoor", ml: "വി. ഇ. അബ്ദുൽ ഗഫൂർ" }) => {
+    loadPerson.mockResolvedValueOnce({ id: "x", name, declarationId: "a" });
+    api.getAffidavit.mockResolvedValue({
+      name_in_affidavit: fact("Abdul Gafoor V.E"),
+      occupation: fact(occupation),
+      assets: [],
+      liabilities: [],
+      totals: { movable_paise: null, immovable_paise: null, liabilities_paise: null },
+      education: [],
+      cases: [],
+    });
+    return (await loadDeclaration("x"))?.declaration?.personal.map((row) => row.value.value);
+  };
+
+  it("shows the Malayalam name on record and the occupation's Malayalam, however it is typed", async () => {
+    for (const en of ["Lawyer", "Lawyer.", "LAWYER"]) {
+      expect(await personal({ en })).toEqual([{ en: "Abdul Gafoor V.E", ml: "വി. ഇ. അബ്ദുൽ ഗഫൂർ" }, { en, ml: "അഭിഭാഷകവൃത്തി" }]);
+    }
+  });
+
+  it("keeps the API's own Malayalam, and the declared text when there is none", async () => {
+    expect((await personal({ en: "Lawyer", ml: "വക്കീൽ" }))?.[1].ml).toBe("വക്കീൽ");
+    expect(await personal({ en: "Potter" }, { en: "Abdul", ml: "Abdul" })).toEqual([
+      { en: "Abdul Gafoor V.E", ml: "Abdul Gafoor V.E" },
+      { en: "Potter", ml: "Potter" },
+    ]);
   });
 });

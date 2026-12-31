@@ -66,6 +66,7 @@ export type FundBarsProps = { lang: Lang; bars: FundBar[] };
 
 export type WhatMarkProps = { lang: Lang; className?: string };
 
+export type DeclarationDetailsProps = { lang: Lang; declaration: LiveDeclaration; className?: string };
 export type DeclarationViewProps = { lang: Lang; person: LivePerson; declaration: LiveDeclaration | null };
 export type ManifestoViewProps = { lang: Lang; manifesto: LiveManifesto };
 export type PromiseViewProps = { lang: Lang; entry: LivePromise };
