@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { PartyChip } from "@/components/badges";
 import { VerifyMark } from "@/components/ui/VerifyMark";
+import { isExecutiveLevel } from "@/lib/api/adapters/offices";
 import { pick } from "@/lib/api/format";
 import { localePath, t, type Lang } from "@/lib/i18n";
-import type { PersonOverview } from "@/lib/person";
+import type { CurrentOffice, PersonOverview } from "@/lib/person";
 import { localBodyCaption, officeDates } from "@/lib/person/office";
 import { routes } from "@/lib/routes";
 import { initials } from "@/lib/text";
@@ -26,13 +27,49 @@ function officeLines(lang: Lang, { level, ward, seat }: PersonOverview) {
 }
 
 /**
+ * An office's name in caps: a Minister's names their departments ("Minister for Fisheries …"), any other its place
+ * ("Chief Minister · Keralam"), as does a Minister's with no departments on record.
+ */
+function OfficeTitle({ lang, office, className }: { lang: Lang; office: CurrentOffice; className: string }) {
+  const role = pick(office.role, lang);
+  const departments = office.level === "minister" ? pick(office.portfolio, lang) : null;
+  // The API's text is usually the whole title; the role is added when it lists the departments only.
+  const isWholeTitle = departments && /minister|മന്ത്രി/i.test(departments);
+  return (
+    <p className={cn("text-emphasis uppercase", className)}>
+      {isWholeTitle ? departments : `${role} · ${departments ?? pick(office.place, lang)}`}
+      {departments && office.awaiting?.portfolio && <VerifyMark lang={lang} />}
+    </p>
+  );
+}
+
+/** An office's own dates, then the records behind it. */
+function OfficeTerm({ lang, office }: { lang: Lang; office: CurrentOffice }) {
+  const dates = officeDates(lang, office);
+  return (
+    <>
+      {dates && (
+        <p className="flex items-center gap-1.5 text-body font-bold text-copy">
+          {dates}
+          {office.awaiting?.start && <VerifyMark lang={lang} />}
+        </p>
+      )}
+      <OfficeSources lang={lang} sources={office.sources} />
+    </>
+  );
+}
+
+/**
  * Figma V6/Person header (558:8352), left part: avatar, office, the page's one h1, role, term and party; then every
  * other office they hold now, each with its own dates. Each "Since" date names its source.
+ * A Chief Minister's or Minister's office leads, larger, above their seat.
  */
 export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
   const name = pick(person.name, lang) ?? "";
   const [eyebrow, role] = officeLines(lang, person);
   const [main, ...others] = person.offices;
+  const ministry = others.find((o) => isExecutiveLevel(o.level));
+  const listed = others.filter((o) => o !== ministry);
   const mainDates = main && officeDates(lang, main);
   // One office: only the record behind its "Since …" date. Several: every record of each office, as each is listed.
   const sinceSource = main?.start && !main.term?.end ? main.sources.filter((s) => s.id === main.startSourceId) : [];
@@ -46,12 +83,24 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
         fallback={initials(pick(person.name, "en") ?? "")}
       />
       <div className="flex min-w-0 flex-col">
-        <p className="text-eyebrow text-emphasis uppercase">{eyebrow}</p>
+        {ministry ? (
+          <OfficeTitle lang={lang} office={ministry} className="text-office-title" />
+        ) : (
+          <p className="text-eyebrow text-emphasis uppercase">{eyebrow}</p>
+        )}
         <h1 className="flex flex-wrap items-center gap-x-2.5 text-person-name-phone wrap-anywhere desk:text-person-name">
           {name}
           {person.awaiting?.name && <VerifyMark lang={lang} />}
         </h1>
-        <p className="mt-2 text-body font-bold text-copy">{role}</p>
+        {ministry && (
+          <>
+            <div className="mt-2">
+              <OfficeTerm lang={lang} office={ministry} />
+            </div>
+            <p className="mt-3 text-eyebrow text-emphasis uppercase">{eyebrow}</p>
+          </>
+        )}
+        <p className={cn("text-body font-bold text-copy", !ministry && "mt-2")}>{role}</p>
         {(mainDates || person.party) && (
           <p className="mt-1 flex flex-wrap items-center gap-2.5 text-body font-bold text-copy">
             {mainDates && (
@@ -75,25 +124,14 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
           </p>
         )}
         <OfficeSources lang={lang} sources={others.length > 0 ? main.sources : sinceSource} className="mt-1" />
-        {others.length > 0 && (
+        {listed.length > 0 && (
           <ul className="mt-3 flex flex-col gap-2">
-            {others.map((office, i) => {
-              const dates = officeDates(lang, office);
-              return (
-                <li key={i}>
-                  <p className="text-eyebrow text-emphasis uppercase">
-                    {pick(office.role, lang)} · {pick(office.place, lang)}
-                  </p>
-                  {dates && (
-                    <p className="flex items-center gap-1.5 text-body font-bold text-copy">
-                      {dates}
-                      {office.awaiting?.start && <VerifyMark lang={lang} />}
-                    </p>
-                  )}
-                  <OfficeSources lang={lang} sources={office.sources} />
-                </li>
-              );
-            })}
+            {listed.map((office, i) => (
+              <li key={i}>
+                <OfficeTitle lang={lang} office={office} className="text-eyebrow" />
+                <OfficeTerm lang={lang} office={office} />
+              </li>
+            ))}
           </ul>
         )}
       </div>

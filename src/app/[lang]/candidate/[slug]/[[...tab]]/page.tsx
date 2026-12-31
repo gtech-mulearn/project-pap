@@ -5,7 +5,7 @@ import { CandidateView } from "@/components/sections/people";
 import { PlaceError } from "@/components/sections/places";
 import { ManifestoView } from "@/components/sections/records";
 import { siteUrl } from "@/lib/alternates";
-import { loadManifesto, type LiveManifesto } from "@/lib/api";
+import { loadManifesto, loadProfileDeclaration, type LiveManifesto } from "@/lib/api";
 import { loadPerson, type LivePerson } from "@/lib/api/adapters/person";
 import { pageAsOf } from "@/lib/api/as-of";
 import { isSharedSlug } from "@/lib/api/services";
@@ -74,9 +74,10 @@ export default async function CandidateRedirect({ params, searchParams }: { para
       return <PlaceError lang={lang} error={error} retryHref={localePath(lang, routes.person(id))} />;
     }
     if (!person) notFound();
+    const declaration = await loadProfileDeclaration(id);
     return (
       <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
-        <CandidateView lang={lang} person={person} />
+        <CandidateView lang={lang} person={person} declaration={declaration} />
         <JsonLd type="Person" name={person.name[lang]} url={siteUrl(localePath(lang, routes.person(id)))} image={person.photo ?? undefined} jobTitle={person.eyebrow[lang]} />
         <AsOf lang={lang} date={pageAsOf()} />
       </main>

@@ -14,6 +14,7 @@ export {
   loadDeclaration,
   loadFunds,
   loadManifesto,
+  loadProfileDeclaration,
   loadProject,
   loadPromise,
   loadPromiseById,
@@ -24,6 +25,7 @@ export {
   type LiveProject,
   type LivePromise,
   type ManifestoRow,
+  type ProfileDeclaration,
   type RecordPerson,
   type RecordStatus,
 } from "./adapters/records";

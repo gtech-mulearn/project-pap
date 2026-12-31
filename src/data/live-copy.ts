@@ -1,5 +1,5 @@
 import { mapLocalized, type Lang, type Localized } from "@/lib/i18n";
-import type { PastElectionKind } from "@/lib/api/types";
+import type { LangMap, PastElectionKind } from "@/lib/api/types";
 
 /**
  * Copy for pages filled from the PAP API (places, wards, people, browse, search, projects, source records).
@@ -286,7 +286,6 @@ export const liveCopy = {
       ml: "സത്യവാങ്മൂലം ഇതുവരെ ചേർത്തിട്ടില്ല.",
     },
     declarationsAdded: (n: number): Localized => ({ en: `${n} declarations added.`, ml: `${n} സത്യവാങ്മൂലങ്ങൾ ചേർത്തു.` }),
-    declarationLink: { en: "Full declaration ›", ml: "പൂർണ്ണ സത്യവാങ്മൂലം ›" },
     manifestoLink: { en: "Manifesto ›", ml: "പ്രകടനപത്രിക ›" },
     nameSource: { en: "Name from the official record ›", ml: "പേര് ഔദ്യോഗിക രേഖയിൽ നിന്ന് ›" },
   },
@@ -336,6 +335,26 @@ const COMMITTEES: Record<string, Localized> = {
 export function committeeLabel(code: string): Localized {
   const name = COMMITTEES[code] ?? { en: code.replace(/_/g, " "), ml: code.replace(/_/g, " ") };
   return { en: `${name.en} standing committee`, ml: `${name.ml} സ്ഥിരം സമിതി` };
+}
+
+/** Malayalam for the occupations declared in affidavits, which the API sends in English only. Our translation: needs a native check. */
+const OCCUPATIONS: Partial<Record<string, string>> = {
+  advocate: "അഭിഭാഷകവൃത്തി",
+  business: "ബിസിനസ്",
+  "business,consultant": "ബിസിനസ്, കൺസൾട്ടൻസി",
+  "insurance agent": "ഇൻഷുറൻസ് ഏജന്റ്",
+  lawyer: "അഭിഭാഷകവൃത്തി",
+  "member of legislative assembly": "നിയമസഭാംഗം",
+  mla: "എം.എൽ.എ",
+  pensioner: "പെൻഷണർ",
+  "proprietor of indane lpg gas agency service, ayarkunnam": "ഇൻഡേൻ എൽ.പി.ജി ഗ്യാസ് ഏജൻസി ഉടമ, അയർക്കുന്നം",
+  "social worker": "സാമൂഹിക പ്രവർത്തനം",
+};
+
+/** An occupation with its Malayalam filled in. The API's own Malayalam wins; one not in the list stays as declared. */
+export function occupationLabel(occupation: LangMap): LangMap {
+  const ml = occupation.ml || OCCUPATIONS[(occupation.en ?? "").trim().replace(/\.$/, "").toLowerCase()];
+  return ml ? { ...occupation, ml } : occupation;
 }
 
 export function roleLabel(role: string): Localized {
