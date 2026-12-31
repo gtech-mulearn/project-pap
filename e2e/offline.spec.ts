@@ -55,6 +55,12 @@ test("pictures further down a phone page show offline, without scrolling to them
   const failed: string[] = [];
   await page.goto("/ml/mla/v-d-satheesan");
   await waitUntilSaved(page, "/ml/mla/v-d-satheesan");
+  // Fonts too, also one that arrives after the page is saved.
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return performance.getEntriesByType("resource").map((entry) => new URL(entry.name).pathname).filter((path) => path.endsWith(".woff2"));
+  });
+  expect(fonts.length).toBeGreaterThan(0);
   const pictures = await page.locator('img[src^="/art/"], img[src^="/assets/"]').evaluateAll((images) => images.map((image) => image.getAttribute("src")!));
   expect(pictures.length).toBeGreaterThan(0);
   const missing = () =>
@@ -62,7 +68,7 @@ test("pictures further down a phone page show offline, without scrolling to them
       const cache = await caches.open("pap-files-v1");
       const found = await Promise.all(all.map((src) => cache.match(src)));
       return all.filter((_, i) => !found[i]);
-    }, pictures);
+    }, [...pictures, ...fonts]);
   await expect.poll(missing, { timeout: 15_000 }).toEqual([]);
 
   await context.setOffline(true);
@@ -70,7 +76,10 @@ test("pictures further down a phone page show offline, without scrolling to them
   await page.reload();
   await page.mouse.wheel(0, 20_000);
   await expect(page.getByRole("contentinfo")).toBeInViewport();
-  expect(failed.filter((path) => /^\/(art|assets|_next\/static)\//.test(path))).toEqual([]);
+  // Not a font the page did not use online: where there is no Arial (Linux, Android), the browser tries one more, and
+  // then shows the device's own.
+  const used = (path: string) => !path.endsWith(".woff2") || fonts.includes(path);
+  expect(failed.filter((path) => /^\/(art|assets|_next\/static)\//.test(path) && used(path))).toEqual([]);
 });
 
 test("a page opened by a link click is saved too", async ({ page, context }) => {

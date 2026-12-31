@@ -122,6 +122,7 @@ test("a report opens as a dialog: Escape closes it, focus goes back, the draft s
     return route.abort(); // the answer is lost
   });
   await page.goto("/mp/hibi-eden");
+  await page.getByRole("contentinfo").last().scrollIntoViewIfNeeded(); // the link loads when the reader comes near it (#239)
   const link = page.getByRole("button", { name: "Report an error" }).first();
   await link.focus();
   await page.keyboard.press("Enter");

@@ -22,6 +22,7 @@ import {
   type NextOffer,
   type RecordDetail,
 } from "@/lib/staff/client";
+import { BIRTH_DATE, BirthDateSource, useBirthDate } from "./BirthDateSource";
 import { fieldLabels, splitLabel } from "./catalogue";
 import { DataTable } from "./DataTable";
 import { FieldInput, groupRupees, optionLabel } from "./FieldInput";
@@ -110,13 +111,16 @@ export function RecordForm({
         : kind.fields.filter((f) => f.key !== parent?.field).map((f) => (f.required_on_create ? { ...f, required: true } : f)),
     [kind, editing, parent?.field, record],
   );
-  const shown = useMemo(() => new Map(record?.fields.map((f) => [f.key, f.shown]) ?? []), [record]);
+  /** The record as someone else saved it meanwhile, once the editor has taken it in (#232): the values this form now corrects. */
+  const [newer, setNewer] = useState<RecordDetail | null>(null);
+  const current = newer ?? record;
+  const shown = useMemo(() => new Map(current?.fields.map((f) => [f.key, f.shown]) ?? []), [current]);
   const labels = useMemo(() => fieldLabels(kind.fields), [kind]);
   const original = useMemo(() => Object.fromEntries(fields.map((f) => [f.key, asText(f, shown.get(f.key)?.value)])), [fields, shown]);
 
   // A new record starts with any required code that has only one choice (currency_code: INR) already picked.
   // Read once: the form is opened afresh for each record (and `prefill` comes from the page's address).
-  const [initial] = useState<Record<string, string>>(() =>
+  const [initial, setInitial] = useState<Record<string, string>>(() =>
     editing
       ? original
       : Object.fromEntries(
@@ -145,6 +149,8 @@ export function RecordForm({
   const [forceNew, setForceNew] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
+  /** The record read again after a 409 changed_meanwhile, until the editor chooses whose values to use. */
+  const [conflict, setConflict] = useState<RecordDetail | null>(null);
   const [preview, setPreview] = useState<WriteAnswer | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -202,10 +208,34 @@ export function RecordForm({
   const touch = () => {
     setPreview(null);
     setError(null);
+    setConflict(null);
+  };
+
+  /** The fields someone else changed while this form was open: their value now. */
+  const theirs = fields.flatMap((f) => {
+    const now = conflict?.fields.find((x) => x.key === f.key)?.shown;
+    return conflict && now?.claim_id !== shown.get(f.key)?.claim_id ? [{ field: f, value: now?.value }] : [];
+  });
+  /** Takes the newer record in. What was typed and the reason stay; `keepTheirs` drops what was typed over their values. */
+  const loadNewer = (keepTheirs: boolean) => {
+    if (!conflict) return;
+    const now = Object.fromEntries(fields.map((f) => [f.key, asText(f, conflict.fields.find((x) => x.key === f.key)?.shown?.value)]));
+    const dropped = new Set(keepTheirs ? theirs.map((c) => c.field.key) : []);
+    setValues((v) => Object.fromEntries(fields.map((f) => [f.key, !dropped.has(f.key) && (v[f.key] ?? "").trim() !== original[f.key].trim() ? v[f.key] : now[f.key]])));
+    setInitial(now);
+    setNewer(conflict);
+    setProblems({});
+    touch();
   };
 
   const [allFields, setAllFields] = useState(false);
-  const visible = fields.filter((f) => fieldApplies(kind.kind, f.key, values));
+  const changed = (f: FieldSpec) => (values[f.key] ?? "").trim() !== (original[f.key] ?? "").trim();
+  // A date of birth is offered only on the edit form of an MP or MLA, or where one is stored already.
+  const birthField = kind.kind === "person" ? fields.find((f) => f.key === BIRTH_DATE) : undefined;
+  const birthTyped = !!birthField && editing && !!(values[BIRTH_DATE] ?? "").trim() && changed(birthField);
+  const birth = useBirthDate(birthField && record?.id, birthTyped);
+  const applies = (f: FieldSpec) => (f !== birthField || birth.allowed || !!original[BIRTH_DATE]) && fieldApplies(kind.kind, f.key, values);
+  const visible = fields.filter(applies);
   const optional = visible.filter((f) => !f.required);
   /** Optional fields that were filled in or refused at some point: they stay on screen, also while they are emptied to be typed again. */
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
@@ -213,7 +243,13 @@ export function RecordForm({
   if (opening.length) setOpened(new Set([...opened, ...opening.map((f) => f.key)]));
   // A new record asks for what it needs first: a long list of optional fields starts folded, but never one that is or was filled in.
   const folded = editing || allFields || optional.length <= OPTIONAL_SHOWN + 1 ? [] : optional.slice(OPTIONAL_SHOWN).filter((f) => !opened.has(f.key));
-  const applies = (f: FieldSpec) => fieldApplies(kind.kind, f.key, values);
+
+  const chooseSource = (s: SourceState) => {
+    setSource(s);
+    setSourceTouched(true);
+    forget("source");
+    touch();
+  };
 
   /** The request body, or the problems found before sending. */
   const build = (): { body?: Record<string, unknown>; problems: Record<string, string> } => {
@@ -274,6 +310,7 @@ export function RecordForm({
     }
     setBusy(true);
     setError(null);
+    setConflict(null);
     try {
       const path = editing
         ? recordPath(record.id)
@@ -309,7 +346,8 @@ export function RecordForm({
     } catch (err) {
       setPreview(null);
       setError(err);
-      // The refusal is told above the buttons: bring it into view.
+      if (editing && err instanceof StaffError && err.code === "changed_meanwhile") setConflict(await staff<RecordDetail>(recordPath(record.id)).catch(() => null));
+      // The refusal is told above the buttons: bring it into view, once a conflict's choices are there too.
       requestAnimationFrame(() => formRef.current?.querySelector("[role='alert']")?.scrollIntoView({ block: "center" }));
       if (err instanceof StaffError) {
         const found = err.fieldErrors;
@@ -411,6 +449,19 @@ export function RecordForm({
           ),
       )}
 
+      {birthTyped && birth.allowed && (
+        <BirthDateSource
+          choices={birth.choices}
+          failed={birth.failed}
+          source={activeSource}
+          others={visible.filter((f) => f !== birthField && changed(f)).map((f) => f.label)}
+          onPick={(s) => {
+            chooseSource(s);
+            forget(BIRTH_DATE);
+          }}
+        />
+      )}
+
       {!citesItself && (
         <SourceBox
           value={activeSource}
@@ -418,12 +469,7 @@ export function RecordForm({
           editing={editing}
           reason={reason}
           problem={problems.source}
-          onChange={(s) => {
-            setSource(s);
-            setSourceTouched(true);
-            forget("source");
-            touch();
-          }}
+          onChange={chooseSource}
         />
       )}
 
@@ -441,7 +487,29 @@ export function RecordForm({
       </Labelled>
 
       {problems.form && <p className="text-note text-destructive">{problems.form}</p>}
-      <ErrorNote error={error} labels={labels} />
+      {conflict ? (
+        <div role="alert" className="flex flex-col gap-2 rounded-sm border border-l-4 border-destructive bg-card p-3 text-note">
+          {theirs.length === 0 && <p className="font-bold">Somebody changed this record while you were editing.</p>}
+          {theirs.map(({ field, value }) => (
+            <p key={field.key} className="font-bold [overflow-wrap:anywhere]">
+              Somebody changed {field.label} from “<Value field={field} value={shown.get(field.key)?.value} />” to “<Value field={field} value={value} />” while you were editing.
+            </p>
+          ))}
+          <p>Nothing was saved. Your other changes and your reason stay in the form.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={() => loadNewer(false)}>
+              {theirs.length === 0 ? "Load the new values" : "Use mine"}
+            </Button>
+            {theirs.length > 0 && (
+              <Button type="button" size="sm" variant="outline" onClick={() => loadNewer(true)}>
+                Keep theirs
+              </Button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <ErrorNote error={error} labels={labels} />
+      )}
       {duplicate && (
         <label className="flex cursor-pointer items-center gap-2 text-note">
           <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={forceNew} onChange={(e) => (setForceNew(e.target.checked), touch())} />
@@ -456,7 +524,7 @@ export function RecordForm({
           (restore it if it is withdrawn).
         </p>
       )}
-      {error instanceof StaffError && error.code === "changed_meanwhile" && (
+      {!conflict && !busy && error instanceof StaffError && error.code === "changed_meanwhile" && (
         <p className="text-note">Someone else changed this record while you were editing. Reload the page to see the new values, then edit again.</p>
       )}
 

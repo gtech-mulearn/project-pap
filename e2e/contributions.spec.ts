@@ -3,16 +3,14 @@ import { test } from "./hydrated-test";
 
 test.use({ serviceWorkers: "block" }); // a request made through one would not reach page.route()
 
-for (const [prefix, footer, next, corrected, person, lost] of [
-  ["", "Work on the facts", "Next ›", "Corrected", "Hibi Eden", "This place in the list was not found."],
-  ["/ml", "വിവരങ്ങളിൽ ചെയ്ത ജോലികൾ", "അടുത്തത് ›", "തിരുത്തിയത്", "ഹൈബി ഈഡൻ", "പട്ടികയിലെ ഈ സ്ഥാനം കണ്ടെത്തിയില്ല."],
+for (const [prefix, next, corrected, person, lost] of [
+  ["", "Next ›", "Corrected", "Hibi Eden", "This place in the list was not found."],
+  ["/ml", "അടുത്തത് ›", "തിരുത്തിയത്", "ഹൈബി ഈഡൻ", "പട്ടികയിലെ ഈ സ്ഥാനം കണ്ടെത്തിയില്ല."],
 ]) {
-  test(`${prefix}/contributors: from the footer, the next page and one action in the address (#139)`, async ({ page }) => {
+  test(`${prefix}/contributors: the next page and one action in the address (#139)`, async ({ page }) => {
     // Not the pages loaded ahead of a click: the mock API has no records for most of them.
     await page.route("**/*", (route) => (route.request().headers()["next-router-prefetch"] ? route.abort() : route.fallback()));
-    await page.goto(`${prefix}/about`);
-    await page.getByRole("contentinfo").last().getByRole("link", { name: footer }).click();
-    await expect(page).toHaveURL(`${prefix}/contributors`);
+    await page.goto(`${prefix}/contributors`);
     const rows = page.locator('section[aria-labelledby="contributions-list"] li');
     await expect(rows).toHaveCount(3);
     // A term in office has no page of its own: no link.

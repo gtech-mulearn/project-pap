@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AsOf } from "@/components/layout";
+import { QueryProvider } from "@/components/providers";
 import { PlaceError } from "@/components/sections/places";
 import { ProjectView } from "@/components/sections/records";
 import { loadProject, type LiveProject } from "@/lib/api";
@@ -40,9 +41,11 @@ export default async function ProjectPage({ params }: { params: Params }) {
   if (!project) notFound();
 
   return (
-    <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
-      <ProjectView lang={lang} project={project} />
-      <AsOf lang={lang} date={pageAsOf()} />
-    </main>
+    <QueryProvider>
+      <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
+        <ProjectView lang={lang} project={project} />
+        <AsOf lang={lang} date={pageAsOf()} />
+      </main>
+    </QueryProvider>
   );
 }

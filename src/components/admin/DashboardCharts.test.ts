@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { groupProgress, shareText, stateChoices } from "./Dashboard";
+import { countedAt, groupProgress, shareText, stateChoices } from "./Dashboard";
 import { endLabels, linePath, niceMax } from "./DashboardCharts";
 
 describe("dashboard charts", () => {
+  it("says when the figures were read, and says another time after a refresh (#233)", () => {
+    const read = new Date(2026, 11, 31, 14, 5).getTime();
+    expect(countedAt(read)).toMatch(/^Counted at 2:05\spm$/i);
+    expect(countedAt(read + 60_000)).toMatch(/^Counted at 2:06\spm$/i);
+  });
+
   it("rounds an axis top up to 1, 2 or 5 times a power of ten", () => {
     expect(niceMax(0)).toBe(1);
     expect(niceMax(7)).toBe(10);

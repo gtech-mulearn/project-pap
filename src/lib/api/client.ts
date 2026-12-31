@@ -196,7 +196,8 @@ export async function apiGetOrNull<T>(path: string, query?: Query, options?: Opt
 
 /**
  * Every row of a paged list (limit 100 per page, the API maximum): the first page gives `meta.total`, then the other
- * pages are read in parallel (one after another, the 800 ward members took eight round trips).
+ * pages are read six at a time (one after another, the 800 ward members took eight round trips). Six, because a Worker
+ * queues the requests above that, and TIMEOUT_MS runs in the queue too: with 24 pages at once, the last can time out before they are sent (#231).
  */
 export async function apiGetAll<T>(path: string, query?: Query, schema?: ZodType): Promise<T[]> {
   const limit = 100;
@@ -205,6 +206,7 @@ export async function apiGetAll<T>(path: string, query?: Query, schema?: ZodType
   const total = first.meta.total ?? first.data.length;
   if (first.data.length === 0 || first.data.length >= total) return first.data;
   const offsets = Array.from({ length: Math.ceil(total / limit) - 1 }, (_, i) => (i + 1) * limit);
-  const rest = await Promise.all(offsets.map(page));
+  const rest: Awaited<ReturnType<typeof page>>[] = [];
+  while (offsets.length > 0) rest.push(...(await Promise.all(offsets.splice(0, 6).map(page))));
   return [first, ...rest].flatMap(({ data }) => data);
 }
