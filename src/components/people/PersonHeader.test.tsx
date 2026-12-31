@@ -77,15 +77,21 @@ describe("PersonHeader", () => {
     expect(screen.getAllByText(/Since/).map((e) => e.textContent)).toEqual(["Since 18 May 2026", "Since 5 May 2026"]);
     expect(screen.queryByRole("list")).toBeNull();
     const text = container.textContent ?? "";
-    expect(text.indexOf("Minister · Keralam")).toBeLessThan(text.indexOf("Since 18 May 2026"));
+    const title = "Minister for Fisheries, Harbour Engineering and Social Justice";
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(text.indexOf(title)).toBeLessThan(text.indexOf("Since 18 May 2026"));
     expect(text.indexOf("MLA · Kalamassery")).toBeGreaterThan(text.indexOf("Since 18 May 2026"));
-    rerender(<PersonHeader lang="ml" person={ministerFixture} />);
+    const [mla, minister] = ministerFixture.offices;
+    const withDepartments = (portfolio: typeof minister.portfolio) => ({ ...ministerFixture, offices: [mla, { ...minister, portfolio }] });
+    rerender(<PersonHeader lang="ml" person={withDepartments(null)} />);
     expect(screen.getByText("മന്ത്രി · കേരളം")).toBeTruthy();
+    rerender(<PersonHeader lang="en" person={withDepartments({ en: "Fisheries" })} />);
+    expect(screen.getByText("Minister · Fisheries")).toBeTruthy();
   });
 
   it("puts the Chief Minister's office, with its own date, above the seat", () => {
     const [mla, minister] = ministerFixture.offices;
-    const chief = { ...minister, level: "chief_minister", role: { en: "Chief Minister", ml: "മുഖ്യമന്ത്രി" } };
+    const chief = { ...minister, level: "chief_minister", role: { en: "Chief Minister", ml: "മുഖ്യമന്ത്രി" }, portfolio: { en: "Finance, Law" } };
     const { container } = render(<PersonHeader lang="en" person={{ ...ministerFixture, offices: [mla, chief] }} />);
     const text = container.textContent ?? "";
     const order = ["Chief Minister · Keralam", "Since 18 May 2026", "MLA · Kalamassery", "Since 5 May 2026"].map((s) => text.indexOf(s));

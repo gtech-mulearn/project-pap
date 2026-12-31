@@ -26,6 +26,23 @@ function officeLines(lang: Lang, { level, ward, seat }: PersonOverview) {
   return [t(lang, `person.${level}_eyebrow`, vars), t(lang, `person.${level}_role`, vars)];
 }
 
+/**
+ * An office's name in caps: a Minister's names their departments ("Minister for Fisheries …"), any other its place
+ * ("Chief Minister · Keralam"), as does a Minister's with no departments on record.
+ */
+function OfficeTitle({ lang, office, className }: { lang: Lang; office: CurrentOffice; className: string }) {
+  const role = pick(office.role, lang);
+  const departments = office.level === "minister" ? pick(office.portfolio, lang) : null;
+  // The API's text is usually the whole title; the role is added when it lists the departments only.
+  const isWholeTitle = departments && /minister|മന്ത്രി/i.test(departments);
+  return (
+    <p className={cn("text-emphasis uppercase", className)}>
+      {isWholeTitle ? departments : `${role} · ${departments ?? pick(office.place, lang)}`}
+      {departments && office.awaiting?.portfolio && <VerifyMark lang={lang} />}
+    </p>
+  );
+}
+
 /** An office's own dates, then the records behind it. */
 function OfficeTerm({ lang, office }: { lang: Lang; office: CurrentOffice }) {
   const dates = officeDates(lang, office);
@@ -53,7 +70,6 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
   const [main, ...others] = person.offices;
   const ministry = others.find((o) => isExecutiveLevel(o.level));
   const listed = others.filter((o) => o !== ministry);
-  const officeName = (o: CurrentOffice) => `${pick(o.role, lang)} · ${pick(o.place, lang)}`;
   const mainDates = main && officeDates(lang, main);
   // One office: only the record behind its "Since …" date. Several: every record of each office, as each is listed.
   const sinceSource = main?.start && !main.term?.end ? main.sources.filter((s) => s.id === main.startSourceId) : [];
@@ -68,7 +84,7 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
       />
       <div className="flex min-w-0 flex-col">
         {ministry ? (
-          <p className="text-office-title text-emphasis uppercase">{officeName(ministry)}</p>
+          <OfficeTitle lang={lang} office={ministry} className="text-office-title" />
         ) : (
           <p className="text-eyebrow text-emphasis uppercase">{eyebrow}</p>
         )}
@@ -112,7 +128,7 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
           <ul className="mt-3 flex flex-col gap-2">
             {listed.map((office, i) => (
               <li key={i}>
-                <p className="text-eyebrow text-emphasis uppercase">{officeName(office)}</p>
+                <OfficeTitle lang={lang} office={office} className="text-eyebrow" />
                 <OfficeTerm lang={lang} office={office} />
               </li>
             ))}
