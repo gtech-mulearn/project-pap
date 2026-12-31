@@ -65,6 +65,12 @@ Pinching out puts the area back down into its place.
   point opens the level above.
 - One pinch moves one level at most, so nobody jumps from Keralam to a ward by accident.
 - A double tap opens an area too. A ward has nothing inside it, so one tap shows it in the card.
+- **Changed on 31 December 2026 (Akshay):** the card no longer shows the list. It shows the place chosen on the map, with an
+  "Explore …" button to its page. The list stays for the keyboard and screen readers, and is seen only while the keyboard is in it.
+- **Also changed that day (Akshay):** the card shows only once a place is tapped. A tap anywhere outside the map takes it away.
+- **And (Akshay):** of the card only the "Explore …" button is seen, with a dotted arrow from it to the tapped area. It is near the area: at its
+  height just off the map on a laptop, and under it on a phone. The path, the
+  notes and the source are there for the keyboard and screen readers.
 - The names in the card's list open with one click, and Ernakulam's card has a "Look inside on the map" button. They are
   the way for people who cannot pinch, or who use a keyboard or a screen reader. An accessible page needs this because there are no zoom buttons.
 - Readers who ask their device for less motion get a direct change with no animation.

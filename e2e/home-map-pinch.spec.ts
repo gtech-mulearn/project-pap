@@ -69,6 +69,7 @@ test("a trackpad pinch goes down one level at a time, and back up", async ({ pag
   await expect(areas(page)).toHaveCount(7);
   await trackpad(page, await middle(page, label(page, "Paravur")), 300);
   await expect(areas(page)).toHaveCount(8);
+  await expect(page.locator("[data-map-card]")).toHaveCSS("opacity", "0"); // nothing was tapped
   await trackpad(page, await middle(page, label(page, "Chendamangalam")), 300);
   await expect(areas(page)).toHaveCount(19);
 
@@ -87,7 +88,7 @@ test("a trackpad pinch goes down one level at a time, and back up", async ({ pag
   await trackpad(page, map, -300);
   await expect(areas(page)).toHaveCount(7);
   await trackpad(page, map, -300);
-  await expect(page.getByRole("button", { name: "Look inside on the map" })).toBeVisible();
+  await expect(page.getByText("Tap a district on the map")).toBeVisible();
 });
 
 test("tap a place, then a pinch anywhere looks inside it", async ({ page }) => {
@@ -142,6 +143,7 @@ test("works with Safari's own pinch events", async ({ page }) => {
   await page.goto("/");
   await safari(page, await ernakulam(page), 1.6);
   await expect(areas(page)).toHaveCount(7);
+  await expect(page.locator("[data-map-card]")).toHaveCSS("opacity", "0"); // nothing was tapped
   await label(page, "Paravur").waitFor();
   await safari(page, await middle(page, label(page, "Paravur")), 1.6);
   await expect(areas(page)).toHaveCount(8);
@@ -174,7 +176,7 @@ test("while the public map is off, a pinch on the drawing is left to the browser
   expect(taken).toBe(false);
 });
 
-for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 }]) {
+for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 900 }]) {
   test.describe(`touch screen, ${viewport.width} px wide`, () => {
     test.use({ viewport, hasTouch: true, isMobile: true });
 

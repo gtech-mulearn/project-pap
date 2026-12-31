@@ -3,9 +3,10 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KeralaMap } from "@/components/art";
-import { useMapShapes, usePinch, useReducedMotion } from "@/hooks";
+import { useMapShapes, usePinch, useReducedMotion, useTapOutside } from "@/hooks";
 import type { MapPlace } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { AreaArrow } from "./AreaArrow";
 import { AreaCard } from "./AreaCard";
 import type { OpenMapProps } from "./home.types";
 import { ERNAKULAM, stepInto, wardsInSeat, type MapStep } from "@/lib/map-steps";
@@ -82,6 +83,8 @@ export function OpenMap({ lang, config, onStale, onClose }: OpenMapProps) {
     if (state === "ready") goTo([...areas, stepInto(place, area)]); // while loading, the map still shows the level before
   }
 
+  useTapOutside("path.leaflet-interactive, [data-map-card]", () => goTo(areas));
+
   const back = (kept: number) => (kept === 0 ? void close() : goTo(steps.slice(0, kept)));
 
   return (
@@ -125,6 +128,7 @@ export function OpenMap({ lang, config, onStale, onClose }: OpenMapProps) {
         onRetry={() => void refetch()}
         className="relative max-h-80 desk:max-h-full desk:w-64"
       />
+      {(picked || area !== steps[steps.length - 1]) && <AreaArrow />}
     </div>
   );
 }
