@@ -1,18 +1,19 @@
 import { Anek_Latin, Anek_Malayalam, Roboto_Mono } from "next/font/google";
 import { cn } from "@/lib/utils";
 
+// "optional": a font that arrives late waits for the next page, as changing it on screen moved the text (#239).
 const anekLatin = Anek_Latin({
   subsets: ["latin"],
   weight: ["400", "700", "800"],
   variable: "--font-anek-latin",
-  display: "swap",
+  display: "optional",
 });
 
 const anekMalayalam = Anek_Malayalam({
   subsets: ["malayalam"],
   weight: ["400", "700", "800"],
   variable: "--font-anek-malayalam",
-  display: "swap",
+  display: "optional",
 });
 
 // Only the source reference codes use it, so it is not preloaded on every page.

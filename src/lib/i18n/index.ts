@@ -1,13 +1,19 @@
-import en from "@/messages/en.json";
-import ml from "@/messages/ml.json";
+import { loaded } from "@/messages/all";
+import shared from "@/messages/shared.json";
 import type { Lang, MessageKey, MessageVars, Messages } from "./i18n.types";
 
 export type { Lang, MessageKey, MessageVars } from "./i18n.types";
 
 export const LANGS = ["en", "ml"] as const satisfies readonly Lang[];
 
-// A Malayalam key missing from ml.json falls back to English (i18n README).
-const catalogs: { en: Messages; ml: Partial<Messages> } = { en, ml };
+// A browser has the texts of its page's language only (#239). shared.json is in every page: the texts that are the same
+// in both languages (Malayalam falls back to English), and those a page needs in the other language too.
+const catalogs: Record<Lang, Partial<Messages>> = { en: { ...shared.en, ...loaded.en }, ml: { ...shared.ml, ...loaded.ml } };
+
+/** Adds the texts of a language in the browser (MessagesProvider). */
+export function addMessages(lang: Lang, messages: Partial<Messages>) {
+  Object.assign(catalogs[lang], messages);
+}
 
 export function isLang(value: string): value is Lang {
   return (LANGS as readonly string[]).includes(value);
@@ -15,7 +21,7 @@ export function isLang(value: string): value is Lang {
 
 /** The message for `key` in `lang`, with `{name}` placeholders filled from `vars`. */
 export function t(lang: Lang, key: MessageKey, vars?: MessageVars): string {
-  const message = catalogs[lang][key] ?? catalogs.en[key];
+  const message = catalogs[lang][key] ?? catalogs.en[key] ?? key;
   if (!vars) return message;
   return message.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in vars ? String(vars[name]) : match,

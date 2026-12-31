@@ -1,11 +1,27 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
-import type { MessageType, ReaderSettings } from "@/lib/reader";
+import { errorText, type MessageType, type ReaderSettings } from "@/lib/reader";
 import { cn } from "@/lib/utils";
 import { useFeature } from "./hooks";
-import { MessageForm } from "./MessageForm";
+
+const MessageForm = dynamic(
+  () =>
+    import("./MessageForm").then(
+      (m) => m.MessageForm,
+      () => FormFailed,
+    ),
+  { ssr: false },
+);
+function FormFailed() {
+  return (
+    <p role="alert" className="text-note font-bold text-destructive">
+      {errorText(null)}
+    </p>
+  );
+}
 
 const FEATURE: Record<MessageType, keyof ReaderSettings["features"]> = {
   comment: "comments",

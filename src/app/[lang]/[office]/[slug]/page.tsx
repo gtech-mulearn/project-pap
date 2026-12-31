@@ -39,7 +39,8 @@ export default async function PersonPage({ params }: { params: Params }) {
   const shared = isLang(page.lang) && isOffice(page.office) ? await loadSharedSlugPeople(page.slug) : null;
   if (shared && isLang(page.lang)) {
     return (
-      <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
+      // A screen high: the page is short, and the footer would jump up when it replaces the loading screen (#239).
+      <main id="main" tabIndex={-1} className="min-h-dvh flex-1 pb-12 desk:pb-20">
         <SharedSlugView lang={page.lang} people={shared} />
         <ReportFooter lang={page.lang} />
         <AsOf lang={page.lang} date={pageAsOf()} />

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { toast } from "sonner";
 import { Button } from "@/components/ui";
 import { localePath, t, type Lang } from "@/lib/i18n";
+import { toast } from "@/lib/toast";
 import { storeArea, useSavedArea } from "./saved-area";
 
 /** On Home: the saved area's link and a way to remove it. Nothing is drawn while no area is saved. */

@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { NextConfig } from "next";
 import { SECURITY_HEADERS } from "./src/lib/security-headers";
+
+/** The folders of src/components whose index file also exports heavy browser code. */
+const INDEX_FILES = ["art", "cards", "effects", "layout", "my-area", "navigation", "providers", "reader", "ui", "sections/people", "sections/places", "sections/records"];
 
 const nextConfig: NextConfig = {
   // Emit a self-contained server in .next/standalone (only the node_modules
@@ -21,7 +25,9 @@ const nextConfig: NextConfig = {
     /Googlebot|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i,
   // A changed patch must rebuild what it patches (#177): webpack takes a package as unchanged while its version is the
   // same, so a build with an older cache shipped React without its fix. Remove this together with the patch.
-  webpack: (config) => {
+  webpack: (config, { isServer, webpack }) => {
+    // The browser gets the texts of the page's language only (#239): MessagesProvider adds them.
+    if (!isServer) config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^@\/messages\/all$/, resolve("src/messages/browser.ts")));
     if (config.cache) config.cache.version += readFileSync("patches/next+15.5.29.patch", "utf8");
     return config;
   },
@@ -29,7 +35,8 @@ const nextConfig: NextConfig = {
     webpackBuildWorker: true, // Next's default, which a `webpack` setting would turn off
     // shadcn/ui imports from the "radix-ui" umbrella package; without this, every page that renders one primitive
     // (e.g. Button's Slot in the header pill) ships the whole Radix library to the browser (+80 kB).
-    optimizePackageImports: ["radix-ui"],
+    // The same for our own index files (#239): with one Badge from components/ui, About also loaded the forms and selects.
+    optimizePackageImports: ["radix-ui", ...INDEX_FILES.map((folder) => `@/components/${folder}`)],
     // Styled 404 for unknown URLs (src/app/global-not-found.tsx); the app has two root layouts.
     globalNotFound: true,
   },
