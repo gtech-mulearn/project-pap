@@ -44,7 +44,7 @@ export type BrowsePage = {
   pages: number;
 };
 
-/** Each person row may need one more API read (a shared slug), and a Worker allows 50 per request. */
+/** Without `slug_is_shared` each person row needs one more API read, and a Worker allows 50 per request. */
 const PAGE_SIZE = 20;
 
 export type BrowseQuery = Partial<Record<FilterName | "category" | "page", string | string[]>>;
@@ -115,7 +115,7 @@ async function people(query: BrowseQuery) {
   const partyId = onlyParties.find((p) => p.slug === party.value)?.id ?? party.value;
   const page = readPage(query);
   const { data, meta } = await getPeoplePage(placeId, partyId, year.value, PAGE_SIZE, (page - 1) * PAGE_SIZE);
-  const shared = await sharedPersonSlugs(data.map((holder) => holder.person.slug));
+  const shared = await sharedPersonSlugs(data.map((holder) => holder.person));
   return {
     filters: [place, party, year],
     rows: data.map((holder) => personItem(holder, shared)),
