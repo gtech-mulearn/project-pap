@@ -17,17 +17,16 @@ const WEB_LINK = /^https?:\/\/\S+$/i;
 /** Switched off while the form was open (§25): load the switches again so the form goes away. */
 const SWITCHED_OFF = new Set(["feature_off", "channel_off", "sending_closed", "unavailable"]);
 
-type MessageFormProps = { lang: Lang; type: MessageType; targetId?: string; onClose: () => void };
+type MessageFormProps = { lang: Lang; type: MessageType; targetId?: string; text: string; setText: (text: string) => void; onClose: () => void };
 
 /**
  * A private message to staff (POST /reader/messages): a comment on a work, an error report or a right of reply.
  * The reader verifies only when the API asks (401/403), and what they typed stays. One submission key per draft, so a
  * double tap or a retry after a lost answer stores one message.
  */
-export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps) {
+export function MessageForm({ lang, type, targetId, text, setText, onClose }: MessageFormProps) {
   const qc = useQueryClient();
   const pathname = usePathname();
-  const [text, setText] = useState("");
   const [issue, setIssue] = useState<(typeof ISSUE_KINDS)[number]>("number_wrong");
   const [role, setRole] = useState<(typeof SENDER_ROLES)[number]>("representative");
   const [url, setUrl] = useState("");
@@ -105,7 +104,7 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
   }
 
   return (
-    <div className="flex max-w-2xl flex-col gap-3 rounded-md border-2 border-border bg-card p-4">
+    <div className="flex flex-col gap-3">
       <form onSubmit={send} className="flex flex-col gap-3" noValidate>
         <p className="text-row-meta text-muted-foreground">{t(lang, "reader.form.private")}</p>
         {type === "error" && (

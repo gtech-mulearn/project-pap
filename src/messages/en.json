@@ -23,6 +23,7 @@
   "search.label": "Search a name, ward or place",
   "search.submit": "Search",
   "search.suggestions": "Suggestions",
+  "search.suggestionCount": "Suggestions: {count}",
   "search.loading": "Looking for matches…",
   "search.noResults": "No person or place matches “{q}”",
   "search.error": "Search is not working right now. Please try again in a moment.",

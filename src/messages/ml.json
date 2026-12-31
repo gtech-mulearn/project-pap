@@ -19,6 +19,7 @@
   "search.label": "പേര്, വാർഡ് അല്ലെങ്കിൽ സ്ഥലം തിരയുക",
   "search.submit": "തിരയൽ",
   "search.suggestions": "നിർദ്ദേശങ്ങൾ",
+  "search.suggestionCount": "നിർദ്ദേശങ്ങൾ: {count}",
   "search.loading": "തിരയുന്നു…",
   "search.noResults": "“{q}” എന്നതിന് ആളോ സ്ഥലമോ കണ്ടെത്തിയില്ല",
   "search.error": "തിരയൽ ഇപ്പോൾ പ്രവർത്തിക്കുന്നില്ല. അൽപ്പസമയത്തിനുശേഷം വീണ്ടും ശ്രമിക്കുക.",
