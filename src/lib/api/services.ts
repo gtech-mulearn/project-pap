@@ -169,6 +169,12 @@ export const listWorks = cache(async (placeId: string) => {
 /** Every work a person proposed (all pages), with or without a place on record (#192). */
 export const listProposedWorks = cache((personId: string) => getAll(work, "/works", { proposed_by: personId }));
 
+/** How many works match, without reading them: `meta.total` of a one-row page. */
+export const countWorks = async (filter: { proposedBy?: string; place?: string; fund?: string }) => {
+  const { meta } = await getEnvelope(z.array(work), "/works", { proposed_by: filter.proposedBy, place: filter.place, fund: filter.fund, limit: 1 });
+  return meta.total;
+};
+
 /** One page of works; `fy` is the first year of the financial year. `meta.totals` counts every matching work. */
 export const getWorksPage = cache(
   (place: string | undefined, department: string | undefined, fy: string | undefined, status: string | undefined, limit: number, offset: number) =>

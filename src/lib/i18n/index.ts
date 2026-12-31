@@ -34,7 +34,7 @@ export function basePath(pathname: string): string {
   return rest === "" ? "/" : rest;
 }
 
-/** Cookie the old pages use to remember the visitor's language. */
+/** Remembers the language of the page read last (LanguageToggle), for the old addresses' redirects (middleware). */
 export const LANG_COOKIE = "lang";
 /** Set by the middleware on every page request: the language of the address (/ml/… is Malayalam, the rest English). */
 export const LANG_HEADER = "x-pap-lang";

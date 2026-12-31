@@ -11,7 +11,7 @@ const answered = new Set();
 const unhandled = new Set();
 
 /** Parameters applied to a fixture's rows; the promise and works lists have more. */
-const MORE_FILTERS = { [`${PREFIX}/promises`]: ["topic", "place"], [`${PREFIX}/works`]: ["fy"] };
+const MORE_FILTERS = { [`${PREFIX}/promises`]: ["topic", "place"], [`${PREFIX}/works`]: ["fy", "fund"] };
 const rowFilters = (url) => ["limit", "offset", "status", ...(MORE_FILTERS[url.pathname] ?? [])];
 
 /** "/places?type=local_body": decoded, parameters sorted, without the row filters. */
@@ -35,6 +35,9 @@ function findFixture(key) {
   const slug = key.match(/^\/places\?slug=([^&]+)$/)?.[1];
   // A person whose proposed works have no fixture proposed none, as every MLA in the real API.
   const none = key.startsWith("/works?proposed_by=") ? { data: [] } : undefined;
+  // The works in a place that one person proposed.
+  const [, inPlace, proposer] = key.match(/^(\/works\?place=[^&]+)&proposed_by=(.+)$/) ?? [];
+  if (inPlace && fixtures[inPlace]) return { data: fixtures[inPlace].data.filter((row) => row.proposed_by?.id === proposer) };
   const fixture = slug ? placesBySlug(slug) : (fixtures[key] ?? none);
   return fixture?.same_as ? fixtures[fixture.same_as] : fixture;
 }
@@ -67,6 +70,8 @@ function answer(method, url) {
   const fy = url.pathname === `${PREFIX}/works` && url.searchParams.get("fy");
   if (fy) data = data.filter((row) => String(row.financial_year_start) === fy);
   if (status) data = data.filter((row) => row.status === status);
+  const fund = url.pathname === `${PREFIX}/works` && url.searchParams.get("fund");
+  if (fund) data = data.filter((row) => row.fund?.group === fund);
   if (url.pathname === `${PREFIX}/works` && (fy || status)) {
     const amounts = data.flatMap((row) => row.sanctioned_paise ?? []);
     fixtureMeta = { totals: { sanctioned_paise: amounts.length > 0 ? amounts.reduce((a, b) => a + b) : null, works_left_out: 0 } };

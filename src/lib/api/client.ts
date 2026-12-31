@@ -1,5 +1,6 @@
 import type { ZodType } from "zod";
 import type { Envelope } from "./types";
+import { noteApiFailure } from "@/lib/page-cache";
 import { noteAsOf } from "./as-of";
 
 /**
@@ -102,11 +103,18 @@ function buildUrl(path: string, query?: Query) {
 }
 
 /** GET one endpoint and return the whole envelope (data plus meta). Throws ApiError on any failure. */
-export async function apiGetEnvelope<T>(
-  path: string,
-  query?: Query,
-  options: Options = {},
-): Promise<Envelope<T> & { data: T }> {
+export async function apiGetEnvelope<T>(path: string, query?: Query, options: Options = {}): Promise<Envelope<T> & { data: T }> {
+  try {
+    return await request<T>(path, query, options);
+  } catch (err) {
+    // A 4xx is an answer about the record; anything else means the page lacks data it should have.
+    const answered = err instanceof ApiError && err.code !== "invalid_response" && err.status >= 400 && err.status < 500 && err.status !== 429;
+    if (!answered) noteApiFailure();
+    throw err;
+  }
+}
+
+async function request<T>(path: string, query: Query | undefined, options: Options): Promise<Envelope<T> & { data: T }> {
   const url = buildUrl(path, query);
   let res: Response | undefined;
   for (let attempt = 1; !res; attempt++) {

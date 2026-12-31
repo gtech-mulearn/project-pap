@@ -99,11 +99,10 @@ describe("language cookie", () => {
   const visit = (path: string, cookie?: string) =>
     middleware(new NextRequest(`http://localhost${path}`, cookie ? { headers: { cookie } } : undefined));
 
-  it("writes the address's language when the cookie differs, and not when it already matches", async () => {
-    expect((await visit("/ml/about")).cookies.get("lang")?.value).toBe("ml");
-    expect((await visit("/about", "lang=ml")).cookies.get("lang")?.value).toBe("en");
-    // A cookie on a Server Action's answer re-renders the page (it reset the Manifesto tab's "Show more").
-    expect((await visit("/about", "lang=en")).headers.get("set-cookie")).toBeNull();
+  it("is never set here, as the CDN does not keep a page that sets a cookie (#227)", async () => {
+    for (const [path, cookie] of [["/ml/about"], ["/about", "lang=ml"], ["/anything/x"]]) {
+      expect((await visit(path, cookie)).headers.get("set-cookie")).toBeNull();
+    }
   });
 });
 

@@ -4,7 +4,11 @@
 	"name": "project-pap",
 	// Keep variables set in the dashboard; a deploy deletes them otherwise.
 	"keep_vars": true,
-	"main": ".open-next/worker.js",
+	"main": "worker.mjs",
+	// Cloudflare keeps public pages in front of the Worker (#227). What it may keep: src/lib/page-cache.ts.
+	"cache": {
+		"enabled": true
+	},
 	"compatibility_date": "2026-11-20",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"assets": {
