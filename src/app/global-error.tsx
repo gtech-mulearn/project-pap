@@ -2,8 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { SiteFooter, SiteHeader, SkipLink } from "@/components/layout";
+import { MessagesProvider } from "@/components/providers";
 import { PlaceError } from "@/components/sections/places/PlaceError";
-import { liveCopy } from "@/data/live-copy";
+import { errorCopy } from "@/data/error-copy";
 import { t, toLang } from "@/lib/i18n";
 import { v6FontClasses } from "./[lang]/fonts";
 import "./globals.css";
@@ -15,11 +16,13 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   return (
     <html lang={lang} className={v6FontClasses}>
       <body className="flex min-h-dvh flex-col">
-        <title>{`${liveCopy.error.title[lang]} · ${t(lang, "site.name")}`}</title>
-        <SkipLink lang={lang} targetId="main" />
-        <SiteHeader lang={lang} />
-        <PlaceError lang={lang} error={error} retryHref={pathname} />
-        <SiteFooter lang={lang} />
+        <MessagesProvider lang={lang}>
+          <title>{`${errorCopy.title[lang]} · ${t(lang, "site.name")}`}</title>
+          <SkipLink lang={lang} targetId="main" />
+          <SiteHeader lang={lang} />
+          <PlaceError lang={lang} error={error} retryHref={pathname} />
+          <SiteFooter lang={lang} />
+        </MessagesProvider>
       </body>
     </html>
   );

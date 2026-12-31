@@ -335,7 +335,7 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
   if (seats.length === 1) summary.push(liveCopy.inAssembly(placeName(seats[0])));
   else if (seats.length > 1) summary.push(liveCopy.spansAssembly(seats.length));
 
-  const shared = await sharedPersonSlugs([head?.person.slug]);
+  const shared = await sharedPersonSlugs([head?.person]);
   const chain: ChainEntry[] = [];
   if (mp) chain.push(chainEntry(mp));
   // Every MLA the API lists: a body spanning several assembly seats has one per seat, in the API's order (#68).
@@ -408,7 +408,7 @@ export const loadWard = cache(async (slug: string): Promise<Ward | null> => {
   for (const s of seats) summary.push(liveCopy.assemblyName(placeName(s)));
   if (detail.lok_sabha_seat) summary.push(liveCopy.lokSabhaName(placeName(detail.lok_sabha_seat)));
 
-  const shared = await sharedPersonSlugs([head?.person.slug]);
+  const shared = await sharedPersonSlugs([head?.person]);
   const chain: ChainEntry[] = [];
   if (mp) chain.push(chainEntry(mp));
   if (mlas.length === 1) chain.push(chainEntry(mlas[0]));

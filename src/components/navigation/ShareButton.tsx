@@ -1,9 +1,9 @@
 "use client";
 
-import { toast } from "sonner";
 import { ShareIcon } from "@/components/icons";
 import { Button } from "@/components/ui";
 import { t } from "@/lib/i18n";
+import { toast } from "@/lib/toast";
 import type { ShareButtonProps } from "./navigation.types";
 
 /** Figma V6/Share button (564:8323): the phone's share sheet, or copy the link and say so (Figma V6/Toast). */

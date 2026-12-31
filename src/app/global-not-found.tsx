@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteFooter, SiteHeader, SkipLink } from "@/components/layout";
 import { NotFoundView } from "@/components/not-found/NotFoundView";
+import { MessagesProvider } from "@/components/providers";
 import { notFoundCopy } from "@/data/not-found";
 import { site } from "@/data/site";
 import { getLang } from "@/lib/get-lang";
@@ -20,10 +21,12 @@ export default async function GlobalNotFound() {
   return (
     <html lang={lang} className={v6FontClasses}>
       <body className="flex min-h-dvh flex-col">
-        <SkipLink lang={lang} targetId="main" />
-        <SiteHeader lang={lang} />
-        <NotFoundView lang={lang} />
-        <SiteFooter lang={lang} />
+        <MessagesProvider lang={lang}>
+          <SkipLink lang={lang} targetId="main" />
+          <SiteHeader lang={lang} />
+          <NotFoundView lang={lang} />
+          <SiteFooter lang={lang} />
+        </MessagesProvider>
       </body>
     </html>
   );

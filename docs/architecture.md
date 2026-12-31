@@ -10,7 +10,7 @@
 | `src/components/ui` | shadcn/ui primitives and their variants |
 | `src/lib` | API client and adapters (`lib/api`), loaders (`browse`, `changes`, `party`, `person`, `results`), URLs (`routes.ts`), i18n and formatting |
 | `src/data` | Copy in both languages, keyed by API code, and the shapes of the place and search pages |
-| `src/messages` | The message catalogue, `en.json` and `ml.json`, read with `t()` |
+| `src/messages` | The message catalogue, read with `t()`: `en.json` and `ml.json`, where a page loads only its own language, and `shared.json` for texts a page needs in both |
 
 ## Which folder may import which
 
@@ -25,6 +25,7 @@ Nothing imports upwards, and there are no import cycles. `components/ui` also ta
 - Server Components call the API through `lib/api`; the browser never sees its address.
 - Answers are cached for 60 seconds, across requests (`open-next.config.ts`, `lib/api/client.ts`). When the API is down, the last good answer is served for up to a day.
 - Cloudflare keeps public pages for 60 seconds in front of the site, and an older copy for up to 5 more minutes while a new one is made (`cache` in `wrangler.jsonc`, rules in `lib/page-cache.ts`, #227). A page that did not load all its data is never kept. If the site fails, the last good copy is shown for up to a day. A page must not depend on the reader: no cookies, no request headers. A new deployment starts with an empty cache. Only the deployed site has this cache: look for `cf-cache-status` in the answer.
+- `/sitemap.xml` is an index of five parts (`lib/sitemap-parts.ts`), `/sitemap-places.xml` and so on, served from a copy in Cloudflare KV (`SITEMAPS` in `wrangler.jsonc`, #231). An hourly trigger in `worker.mjs` rebuilds one part at a time; a failed rebuild keeps the old copy. Without KV (Docker, `next dev`) a part is built on each request.
 - Page loaders are wrapped in React `cache`, so `generateMetadata` and the page share one run.
 - A failed request, or an answer without the documented envelope or list, throws `ApiError`. The page then shows an error, never an empty list or a zero.
 - Each record type is a zod schema in `lib/api/types.ts`, and its TypeScript type is read from it. A field that differs from its schema is logged once on the server ("API answer differs from …") and the page still renders: the live API sends nulls its docs do not mention.

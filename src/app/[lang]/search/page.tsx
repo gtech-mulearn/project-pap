@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AsOf } from "@/components/layout";
+import { QueryProvider } from "@/components/providers";
 import { PlaceError } from "@/components/sections/places";
 import { SearchResultsView } from "@/components/sections/search";
 import { loadSearch, MIN_QUERY_LENGTH } from "@/lib/api/adapters/search";
@@ -48,10 +49,12 @@ export default async function SearchPage({ params, searchParams }: { params: Par
   }
 
   return (
-    <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
-      {/* key: a new search starts over (the box holds the new query, the "All" chip is selected). */}
-      <SearchResultsView key={query} lang={lang} query={query} results={found.results} counts={found.counts} tooShort={tooShort} message={found.message} />
-      <AsOf lang={lang} date={pageAsOf()} />
-    </main>
+    <QueryProvider>
+      <main id="main" tabIndex={-1} className="flex-1 pb-8 desk:pb-12">
+        {/* key: a new search starts over (the box holds the new query, the "All" chip is selected). */}
+        <SearchResultsView key={query} lang={lang} query={query} results={found.results} counts={found.counts} tooShort={tooShort} message={found.message} />
+        <AsOf lang={lang} date={pageAsOf()} />
+      </main>
+    </QueryProvider>
   );
 }

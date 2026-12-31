@@ -1,4 +1,4 @@
-import { liveCopy } from "@/data/live-copy";
+import { errorCopy } from "@/data/error-copy";
 import { ApiError } from "@/lib/api/client";
 import type { Lang } from "@/lib/i18n";
 
@@ -16,15 +16,15 @@ export function PlaceError({ lang, error, retryHref }: { lang: Lang; error: unkn
     <main id="main" tabIndex={-1} data-load-error className="flex-1 px-5 pt-10 pb-12 desk:px-4">
       <div className="mx-auto max-w-page">
         <div role="alert">
-          <p className="text-chip text-emphasis uppercase">{liveCopy.error.eyebrow[lang]}</p>
-          <h1 className="mt-1 text-section-title">{liveCopy.error.title[lang]}</h1>
-          <p className="mt-2 max-w-[64ch] text-body text-copy">{liveCopy.error.description[lang]}</p>
+          <p className="text-chip text-emphasis uppercase">{errorCopy.eyebrow[lang]}</p>
+          <h1 className="mt-1 text-section-title">{errorCopy.title[lang]}</h1>
+          <p className="mt-2 max-w-[64ch] text-body text-copy">{errorCopy.description[lang]}</p>
           <p className="mt-2 text-row-meta text-muted-foreground">
-            {liveCopy.error.details[lang]}: {code}
+            {errorCopy.details[lang]}: {code}
           </p>
         </div>
         <a href={retryHref} className="mt-5 inline-flex h-11 items-center rounded-full border-2 border-border bg-card px-5 text-button hover:bg-accent">
-          {liveCopy.error.retry[lang]}
+          {errorCopy.retry[lang]}
         </a>
       </div>
     </main>

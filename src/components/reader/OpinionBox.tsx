@@ -2,11 +2,11 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { PlaceSection } from "@/components/cards/PlaceSection";
 import { t, type Lang } from "@/lib/i18n";
 import { ReaderError, errorText, reader, ratingPath, type WorkRating } from "@/lib/reader";
 import { cn } from "@/lib/utils";
+import { toast } from "@/lib/toast";
 import { FeedbackLink } from "./FeedbackLink";
 import { SETTINGS_KEY, useFeature, useReaderMe } from "./hooks";
 import { VerifyStep } from "./VerifyStep";
@@ -55,7 +55,7 @@ export function OpinionBox({ lang, workId, initial }: OpinionBoxProps) {
       );
       qc.setQueryData(key, next);
       setWaiting(undefined);
-      toast.success(t(lang, score === null ? "reader.rate.removed" : "reader.rate.saved"));
+      toast(t(lang, score === null ? "reader.rate.removed" : "reader.rate.saved"), "success");
     } catch (err) {
       if (err instanceof ReaderError && err.needsVerify) {
         setWaiting(score);
