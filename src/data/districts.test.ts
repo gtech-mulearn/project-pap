@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
+import shared from "@/messages/shared.json";
 import { DISTRICTS, isLiveDistrict } from ".";
 
 describe("DISTRICTS", () => {
@@ -15,9 +16,10 @@ describe("DISTRICTS", () => {
   });
 
   it("has a name and a landmark caption for every district", () => {
+    const texts = { ...en, ...shared.en };
     for (const { slug } of DISTRICTS) {
-      expect(en).toHaveProperty([`district.${slug}.name`]);
-      expect(en).toHaveProperty([`district.${slug}.landmark`]);
+      expect(texts).toHaveProperty([`district.${slug}.name`]);
+      expect(texts).toHaveProperty([`district.${slug}.landmark`]);
     }
   });
 });

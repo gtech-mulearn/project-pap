@@ -10,7 +10,7 @@
 | `src/components/ui` | shadcn/ui primitives and their variants |
 | `src/lib` | API client and adapters (`lib/api`), loaders (`browse`, `changes`, `party`, `person`, `results`), URLs (`routes.ts`), i18n and formatting |
 | `src/data` | Copy in both languages, keyed by API code, and the shapes of the place and search pages |
-| `src/messages` | The message catalogue, `en.json` and `ml.json`, read with `t()` |
+| `src/messages` | The message catalogue, read with `t()`: `en.json` and `ml.json`, where a page loads only its own language, and `shared.json` for texts a page needs in both |
 
 ## Which folder may import which
 

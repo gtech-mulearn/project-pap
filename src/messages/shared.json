@@ -1,0 +1,43 @@
+{
+  "en": {
+    "a11y.skipToContent": "Skip to content",
+    "lang.label": "Language",
+    "lang.en": "English",
+    "lang.ml": "മലയാളം",
+    "search.example.whoIsYourMp": "Who is your MP",
+    "search.example.whoIsYourMla": "Who is your MLA",
+    "map.label": "Map of Keralam with its 14 districts",
+    "district.ernakulam.name": "Ernakulam",
+    "district.breadcrumb": "Where you are",
+    "district.artLabel": "Bring in the catch",
+    "terms.label": "Terms for {name}",
+    "terms.summary": "{assembly} · {lokSabha} · {council}",
+    "place.meta.mp": "MP: {name}",
+    "place.meta.mla": "MLA: {name}",
+    "place.meta.mayor": "Mayor: {name}",
+    "place.meta.assemblyCount": "{count} assembly constituencies",
+    "place.meta.localBodies": "{count} local bodies",
+    "glance.title": "{name} at a glance",
+    "glance.reps.label": "representatives: {mp} MP, {mla} MLAs",
+    "glance.works.label": "MLA and MP works in {seats} seats",
+    "glance.reps.value": "{count}",
+    "glance.reps.mp": "{count} MP",
+    "glance.reps.mla": "{count} MLAs",
+    "glance.works.value": "{count}",
+    "glance.works.back2": "across {count} seats",
+    "glance.works.back3": "of {name}",
+    "glance.rupee": "₹",
+    "glance.crore": "CRORE",
+    "glance.funds.value": "{amount}",
+    "glance.funds.back1": "{count} MLAs",
+    "glance.funds.back2": "{amount} Cr",
+    "glance.funds.back3": "+ MP {amount} Cr",
+    "glance.plan.value": "{amount}",
+    "glance.plan.back3": "{count} seats",
+    "person.ward_rung": "Ward {ward}"
+  },
+  "ml": {
+    "person.ward_rung": "വാർഡ് {ward}",
+    "district.ernakulam.name": "എറണാകുളം"
+  }
+}
