@@ -13,14 +13,30 @@ import { splitLabel } from "./catalogue";
 import { ConfirmWrite } from "./ConfirmWrite";
 import { PageHeader, Panel } from "./kit";
 import { Badge, Empty, ErrorNote, Labelled, Loading, choiceClass, searchRecords } from "./parts";
-import { RecordRows, usePerson } from "./PeopleList";
-import { SearchSelect } from "./SearchSelect";
+import { RecordRows, personLine, readPerson, shortId, usePerson } from "./PeopleList";
+import { SearchSelect, type Option } from "./SearchSelect";
 import { TableLoading } from "./Skeleton";
 
 /** One "maybe the same person" question (GET /merge-queue, §34): the first person is the one the loader added. */
 type Case = { id: string; people: { id: string; name: string | null }[]; queued_at: string; signals: string[] };
 
 const signalText = (code: string) => code.charAt(0).toUpperCase() + code.slice(1).replace(/_/g, " ");
+
+/**
+ * People by name, each with what the API says of them and the end of their ID. The API's list names no office, so the
+ * people who share a name with another are read too (#253): only those, as a list has up to 50.
+ */
+async function searchPeople(q: string): Promise<Option[]> {
+  const found = await searchRecords(["person"], q, () => "Person");
+  const name = (o: Option) => o.label.trim().toLowerCase();
+  return Promise.all(
+    found.map(async (o) => {
+      const twin = found.some((x) => x !== o && name(x) === name(o));
+      const line = twin ? await readPerson(o.value).then(personLine, () => null) : null;
+      return { ...o, hint: line ?? [o.hint, shortId(o.value)].filter(Boolean).join(" · ") };
+    }),
+  );
+}
 
 /**
  * Merging people stored twice (§34, issue #69): the loaders' open questions, and any two people an editor picks. The
@@ -51,25 +67,27 @@ function PickTwo() {
     const next = new URLSearchParams({ ...(keep && { keep }), ...(from && { from }) });
     window.history.replaceState(null, "", `/admin/merges${next.size ? `?${next}` : ""}`);
   };
-  const keep = usePerson(keepId).data?.record;
-  const from = usePerson(fromId).data?.record;
+  const keepData = usePerson(keepId).data;
+  const fromData = usePerson(fromId).data;
+  const keep = keepData?.record;
+  const from = fromData?.record;
   // An ID that was merged earlier answers with the person kept, so two different IDs can already be one person.
   const same = !!keep && keep.id === from?.id;
   const name = (p: typeof keep) => p?.label || p?.id || "";
-  const search = (q: string) => searchRecords(["person"], q, () => "Person");
+  const full = (d: typeof keepData) => (d ? `${name(d.record)} (${personLine(d)})` : "");
 
   return (
     <Panel title="Merge two records" note="The same name is not enough: compare the father's name and age in both affidavits first.">
       <div className="grid items-start gap-4 md:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-3">
           <Labelled id="merge-keep" label="Person to keep">
-            <SearchSelect id="merge-keep" value={keepId} selectedLabel={name(keep) || undefined} searchKey="person" search={search} onChange={(id) => pick(id, fromId)} placeholder="Type a name" />
+            <SearchSelect id="merge-keep" value={keepId} selectedLabel={name(keep) || undefined} searchKey="person" search={searchPeople} onChange={(id) => pick(id, fromId)} placeholder="Type a name" />
           </Labelled>
           {keepId && <PersonCard id={keepId} />}
         </div>
         <div className="flex min-w-0 flex-col gap-3">
           <Labelled id="merge-from" label="Duplicate to merge into them">
-            <SearchSelect id="merge-from" value={fromId} selectedLabel={name(from) || undefined} searchKey="person" search={search} onChange={(id) => pick(keepId, id)} placeholder="Type a name" />
+            <SearchSelect id="merge-from" value={fromId} selectedLabel={name(from) || undefined} searchKey="person" search={searchPeople} onChange={(id) => pick(keepId, id)} placeholder="Type a name" />
           </Labelled>
           {fromId && <PersonCard id={fromId} />}
         </div>
@@ -91,12 +109,12 @@ function PickTwo() {
       </div>
       {open && keep && from && (
         <ConfirmWrite
-          title={`Merge ${name(from)} into ${name(keep)}?`}
+          title={`Keep ${full(keepData)}. Merge in ${full(fromData)}?`}
           description="Say in the reason what shows they are one person, such as both affidavits. Leave out addresses, phone numbers and PAN."
           path="merges"
           body={{ from_person_id: from.id, into_person_id: keep.id }}
           label="Merge"
-          effect={<MergeEffect from={name(from)} into={name(keep)} />}
+          effect={<MergeEffect from={full(fromData)} into={full(keepData)} />}
           saved="Merged. The duplicate now opens the person you kept."
           onSaved={() => router.push(consoleRoutes.person(keep.id))}
           onClose={() => setOpen(false)}
@@ -123,6 +141,7 @@ function PersonCard({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-3 rounded-sm border border-border p-3">
       <div>
+        <p className="text-row-meta text-muted-foreground">{personLine(q.data)}</p>
         <Link href={consoleRoutes.person(p.id)} target="_blank" rel="noreferrer" className="text-row-title font-bold break-words underline underline-offset-4">
           {p.label || p.id}
           <span className="sr-only"> (opens in a new tab)</span>
@@ -168,6 +187,7 @@ function Cases({ editor }: { editor: boolean }) {
                       <Link href={consoleRoutes.person(p.id)} className="underline-offset-4 hover:underline">
                         {p.name || p.id}
                       </Link>
+                      {p.name && <span className="ml-1 font-normal text-muted-foreground">({shortId(p.id)})</span>}
                     </span>
                   ))}
                 </p>
@@ -191,7 +211,7 @@ function Cases({ editor }: { editor: boolean }) {
 function Decide({ item, onClose }: { item: Case; onClose: () => void }) {
   const [added, ...others] = item.people;
   const [choice, setChoice] = useState("");
-  const nameOf = (p: Case["people"][number]) => p.name || p.id;
+  const nameOf = (p: Case["people"][number]) => (p.name ? `${p.name} (${shortId(p.id)})` : p.id);
   const match = others.find((p) => p.id === choice);
   const options = [
     ...others.map((p, i) => ({ value: p.id, label: others.length > 1 ? `Same person as ${nameOf(p)} (already on record, ${i + 1})` : "Same person: merge them" })),

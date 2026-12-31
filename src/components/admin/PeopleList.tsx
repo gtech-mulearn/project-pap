@@ -312,12 +312,25 @@ function Count({ n }: { n: number | undefined }) {
   return <td className={cn(WIDEST, "text-right tabular-nums", !n && "text-muted-foreground")}>{n ?? "–"}</td>;
 }
 
+/** The end of an ID: enough to tell two records with the same name apart. */
+export const shortId = (id: string) => `ID …${id.slice(-6)}`;
+
+/** Who a person is besides their name (#253): "MLA, Aluva · INC · ID …f50da3". */
+export function personLine(d: Pick<Detail, "record" | "sections">): string {
+  const rows = d.sections.flatMap((s) => s.rows.filter((r) => !r.withdrawn).map((r) => ({ kind: s.kind, r })));
+  const offices = rows.filter(({ kind, r }) => kind === "office_term" && !r.values?.end_on?.value).map(({ r }) => rowName(r));
+  const parties = rows.flatMap(({ r }) => r.values?.party_id?.label ?? []);
+  return [offices.join("; ") || "no office now", ...new Set(parties), shortId(d.record.id)].join(" · ");
+}
+
+export const readPerson = (id: string) => staff<Detail>(`people/${encodeURIComponent(id)}`);
+
 /** One person (GET /staff/v1/people/{id}): sections, affidavits, official IDs, merges and the values still showing ?. */
 export const usePerson = (id: string) =>
   useQuery({
     enabled: !!id,
     queryKey: ["staff", "people", "one", id],
-    queryFn: () => staff<Detail>(`people/${encodeURIComponent(id)}`),
+    queryFn: () => readPerson(id),
   });
 
 function DetailsMeter({ c }: { c: Completeness }) {
