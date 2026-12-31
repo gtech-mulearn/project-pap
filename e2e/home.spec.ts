@@ -5,7 +5,7 @@ import { test } from "./hydrated-test";
 /** True while a letter is moving (mid-bounce). */
 const moved = (el: Element) => getComputedStyle(el).transform !== "none";
 
-const TITLE = { en: "Who runs your street?", ml: "നിങ്ങളുടെ തെരുവ് ആരുടെ കയ്യിൽ?" } as const;
+const TITLE = { en: "Who runs your street?", ml: "നിങ്ങളുടെ നാട് ആരുടെ കയ്യിൽ?" } as const;
 
 const pages = [
   { path: "/", lang: "en", other: "/ml", otherLang: "ml" },
