@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckIcon, CircleIcon, CopyIcon, DownloadIcon, KeyRoundIcon, LogInIcon, ShieldCheckIcon, SmartphoneIcon } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
@@ -138,11 +139,13 @@ function EnrolMfa({ onDone }: { onDone: () => void }) {
           void run(async () => setCodes((await staff<{ recovery_codes: string[] }>("auth/me/mfa/confirm", { method: "POST", body: { code: code.trim() } })).recovery_codes));
         }}
       >
-        {/* shortcut: no QR image (it needs a QR encoder dependency); the link opens the app on a phone and the key can be typed. */}
         <div className="flex flex-col gap-2 text-note">
           <p>
-            <strong>1. Add PAP to your authenticator app.</strong> Choose “Enter a setup key” in the app and type this key:
+            <strong>1. Add PAP to your authenticator app.</strong> Choose “Scan a QR code” in the app and point your phone at this:
           </p>
+          {/* Drawn here, never by an outside service: it holds the key. */}
+          <QRCodeSVG className="self-center rounded-md" value={setup.otpauth_uri} size={200} marginSize={4} title="QR code to scan with your authenticator app" />
+          <p>Cannot scan it? Choose “Enter a setup key” in the app and type this key:</p>
           <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-background py-2 pr-2 pl-4">
             <code className="font-mono break-all">{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
             <CopyButton text={setup.secret} what="Key" />
