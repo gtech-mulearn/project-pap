@@ -60,6 +60,9 @@ export function groupProgress(sections: Overview["sections"]): GroupProgress[] {
 /** "99.9%", never rounded up to 100% while a value still waits. */
 export const shareText = (share: number | null) => (share === null ? "–" : `${share < 100 ? Math.min(99.9, Math.round(share * 10) / 10) : 100}%`);
 
+/** When the figures were read. The API's `as_of` is only a date, so it has no time to show (#233). */
+export const countedAt = (readAt: number) => `Counted at ${new Date(readAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}`;
+
 /** GET /overview; To verify reads its counts per kind too (the same query, so it is not asked twice). */
 export function useOverview(days = RANGES[0], state = "") {
   return useQuery({
@@ -83,7 +86,7 @@ export function Dashboard() {
   const o = overview.data;
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Dashboard" description={<span role="status">{overview.isFetching ? "Counting…" : o ? `Counted at ${new Date(o.as_of).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}</span>}>
+      <PageHeader title="Dashboard" description={<span role="status">{overview.isFetching ? "Counting…" : o ? countedAt(overview.dataUpdatedAt) : ""}</span>}>
           <label htmlFor="dash-state" className="text-note font-bold">
             State
           </label>
