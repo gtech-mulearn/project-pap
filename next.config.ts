@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // actually used), so the Docker runtime image stays small.
   output: "standalone",
   poweredByHeader: false,
+  // The sitemap's parts sit at the site root (lib/sitemap-parts.ts), where no route folder can have a name like this (#231).
+  rewrites: async () => [{ source: "/sitemap-:part(\\w+).xml", destination: "/sitemap/:part.xml" }],
   // On every page and /api/* answer (#109).
   headers: async () => [
     { source: "/:path*", headers: SECURITY_HEADERS },

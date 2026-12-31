@@ -170,6 +170,9 @@ export const listWorks = cache(async (placeId: string) => {
   return { works, total: first.meta.total ?? works.length, sanctionedPaise: totals?.sanctioned_paise ?? null };
 });
 
+/** Every work on record (all pages), for the sitemap: no page reads this many. */
+export const listAllWorks = cache(() => getAll(work, "/works"));
+
 /** Every work a person proposed (all pages), with or without a place on record (#192). */
 export const listProposedWorks = cache((personId: string) => getAll(work, "/works", { proposed_by: personId }));
 
