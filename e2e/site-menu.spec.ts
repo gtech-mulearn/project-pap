@@ -6,7 +6,7 @@ for (const [prefix, menu, here, search] of [["", "Menu", "About", "Search"], ["/
     await page.goto(`${prefix}/about`);
     const header = page.getByRole("banner");
     const links = page.getByRole("navigation", { name: menu, exact: true }).getByRole("link");
-    const paths = [prefix || "/", `${prefix}/browse`, `${prefix}/results`, `${prefix}/changes`, `${prefix}/about`];
+    const paths = [prefix || "/", `${prefix}/browse`, `${prefix}/results`, `${prefix}/about`];
     expect(await links.evaluateAll((all) => all.map((a) => a.getAttribute("href")))).toEqual(paths);
     await expect(links.and(page.locator("[aria-current=page]"))).toHaveText([here]);
 
@@ -28,7 +28,7 @@ for (const [prefix, menu, here, search] of [["", "Menu", "About", "Search"], ["/
     await header.getByRole("button", { name: menu }).focus();
     await page.keyboard.press("Enter");
     const panel = page.getByRole("dialog", { name: menu });
-    await expect(panel.getByRole("link")).toHaveCount(5);
+    await expect(panel.getByRole("link")).toHaveCount(4);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);

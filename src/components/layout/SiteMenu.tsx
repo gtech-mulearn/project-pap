@@ -13,7 +13,6 @@ const ITEMS: { path: string; label: MessageKey }[] = [
   { path: routes.home, label: "nav.home" },
   { path: routes.browse(), label: "nav.browse" },
   { path: routes.results(), label: "nav.results" },
-  { path: routes.changes(), label: "changes.title" },
   { path: "/about", label: "footer.about" },
 ];
 
