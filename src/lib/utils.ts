@@ -21,7 +21,6 @@ const twMerge = extendTailwindMerge({
             "ml-body",
             "row-title",
             "button",
-            "ml-name",
             "chip",
             "note",
             "badge",

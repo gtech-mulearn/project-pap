@@ -1,6 +1,7 @@
 {
   "site.name": "Kerala civic records",
   "a11y.skipToContent": "Skip to content",
+  "loading.records": "Loading public records",
   "offline.savedCopy": "No internet. This is a copy saved on {date}.",
   "lang.label": "Language",
   "lang.en": "English",

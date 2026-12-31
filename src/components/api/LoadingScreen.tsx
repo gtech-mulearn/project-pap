@@ -1,7 +1,9 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 import { MaveliRunner } from "@/components/art";
+import { t, toLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const RELOAD_ID = "reload-loading-screen";
@@ -43,9 +45,10 @@ function useHoldMainLoader(on: boolean) {
 
 /**
  * States 01c · Loading screen (Figma 595:22919, needed/ screen recording): Maveli runs right on a scrolling dashed
- * road, kicking up dust, over the line in both languages and a double gold rule. Covers the whole screen.
+ * road, kicking up dust, over one line in the page's language and a double gold rule. Covers the whole screen.
  */
 function Screen({ className, ...props }: ComponentProps<"div">) {
+  const { lang } = useParams<{ lang?: string }>();
   return (
     <div
       role="status"
@@ -64,14 +67,7 @@ function Screen({ className, ...props }: ComponentProps<"div">) {
         className="-mt-1 h-1 w-65 bg-maveli-road motion-safe:animate-maveli-road"
       />
 
-      <p className="mt-6 flex flex-col items-center gap-2.75 text-center">
-        <b lang="en" className="text-loader-title text-foreground">
-          Loading public records
-        </b>
-        <span lang="ml" className="text-district-caption text-muted-foreground">
-          പൊതുരേഖകൾ ലോഡ് ചെയ്യുന്നു
-        </span>
-      </p>
+      <p className="mt-6 text-center text-loader-title text-foreground">{t(toLang(lang), "loading.records")}</p>
       <span
         aria-hidden="true"
         className="mt-4 h-2 w-80 max-w-full border-y-[2.5px] border-(--kasavu-gold)"

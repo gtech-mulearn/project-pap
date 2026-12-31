@@ -1,4 +1,4 @@
-import { otherLang, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { placeCopy } from "@/data/places";
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import { ChangesLink } from "@/components/sections/changes/ChangesLink";
@@ -94,12 +94,6 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
           {name}
           {place.nameAwaiting && <VerifyMark lang={lang} />}
         </h1>
-        {/* The name in the other language; the API sometimes has only one, then it is not repeated. */}
-        {place.name[otherLang(lang)] !== name && (
-          <p lang={otherLang(lang)} className="text-place-ml-phone text-emphasis desk:-mt-2 desk:text-place-ml">
-            {place.name[otherLang(lang)]}
-          </p>
-        )}
         <p className="mt-2 text-district-caption text-muted-foreground">
           {t(lang, "placePage.palm.caption")} · <b className="font-bold text-foreground">{t(lang, "placePage.palm.hint")}</b>
         </p>
