@@ -2,11 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useId } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ArrowIcon } from "@/components/icons";
 import { Button, Form, FormControl, FormField, FormItem, FormLabel, Input } from "@/components/ui";
-import { useMyLocation, useReducedMotion, useTypingText } from "@/hooks";
+import { useMyLocation, useReducedMotion, useSearchSuggestions, useTypingText } from "@/hooks";
 import { localePath, t } from "@/lib/i18n";
 import type { MapStep } from "@/lib/map-steps";
 import { searchHref } from "@/lib/routes";
@@ -38,6 +38,34 @@ export function SearchBox({ lang, examples, suggest = false, initialQuery, class
   const steps = location.data?.steps ?? [];
   // The box still says the found place: once edited, it is an ordinary search again.
   const atPlace = query !== "" && query === placeText(steps);
+
+  // The suggestions, as a combobox's list (WAI-ARIA): the arrow keys pick one, Enter opens it, Escape closes the list.
+  const suggested = useSearchSuggestions(suggest && !atPlace ? query : "", lang);
+  /** What was in the box when Escape closed its list; typing on opens it again. */
+  const [closedAt, setClosedAt] = useState<string | null>(null);
+  const open = suggested.status !== "idle" && closedAt !== query;
+  const listed = open && suggested.status === "ready";
+  /** By address, as a newer answer can replace the list under the reader. */
+  const [activeHref, setActiveHref] = useState<string | null>(null);
+  const active = listed ? suggested.suggestions.findIndex((s) => s.href === activeHref) : -1;
+
+  function onKeyDown(event: KeyboardEvent) {
+    const { suggestions } = suggested;
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && suggestions.length > 0) {
+      event.preventDefault();
+      // Past either end it starts again from the other; at(-1) is the last.
+      const next = event.key === "ArrowDown" ? (active + 1) % suggestions.length : Math.max(active, 0) - 1;
+      setClosedAt(null);
+      setActiveHref(suggestions.at(next)!.href);
+    } else if (event.key === "Enter" && active >= 0) {
+      event.preventDefault();
+      router.push(suggestions[active].href);
+    } else if (event.key === "Escape" && open) {
+      event.preventDefault(); // the browser would empty a search box
+      setClosedAt(query);
+      setActiveHref(null);
+    }
+  }
 
   function onLocate(mapVersion: string) {
     form.setValue("q", "");
@@ -80,9 +108,20 @@ export function SearchBox({ lang, examples, suggest = false, initialQuery, class
                     type="search"
                     autoComplete="off"
                     placeholder={animate ? `${typed}|` : typed}
-                    // The list is only rendered once something is typed (SearchSuggestions is null while idle).
-                    aria-controls={suggest && query.trim() && !atPlace ? listId : undefined}
+                    {...(suggest && {
+                      role: "combobox",
+                      "aria-autocomplete": "list" as const,
+                      "aria-expanded": listed,
+                      "aria-controls": listed ? listId : undefined,
+                      "aria-activedescendant": active >= 0 ? `${listId}-${active}` : undefined,
+                      onKeyDown,
+                    })}
                     {...field}
+                    onChange={(event) => {
+                      setClosedAt(null);
+                      setActiveHref(null);
+                      field.onChange(event);
+                    }}
                   />
                 </FormControl>
               </FormItem>
@@ -98,7 +137,12 @@ export function SearchBox({ lang, examples, suggest = false, initialQuery, class
             <LocationResult lang={lang} location={location} />
           </div>
         )}
-        {suggest && <SearchSuggestions lang={lang} query={atPlace ? "" : query} id={listId} />}
+        {suggest && (
+          <p role="status" className="sr-only">
+            {listed && t(lang, "search.suggestionCount", { count: suggested.suggestions.length })}
+          </p>
+        )}
+        {open && <SearchSuggestions lang={lang} query={query} found={suggested} id={listId} active={active} />}
       </div>
     </Form>
   );
