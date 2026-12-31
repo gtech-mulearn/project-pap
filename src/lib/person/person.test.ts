@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CoverageEntry, Fact, Office, PersonListItem } from "@/lib/api/types";
+import type { CoverageEntry, Fact, LangMap, Office, PersonListItem } from "@/lib/api/types";
 import { countMlas, countSources, currentOffices, hasLocalBodies, sourceIds } from "./person";
 
 describe("countSources", () => {
@@ -81,6 +81,20 @@ describe("currentOffices (#49)", () => {
     expect(first.startSourceId).toBe("s-2026-05-05");
     expect(second).toMatchObject({ role: { en: "Chief Minister" }, start: "2026-05-18", portfolio: { en: "Finance, Law" } });
     expect(second.sources).toEqual([{ id: "s-2026-05-18", title: { en: "Council of Ministers" } }]);
+  });
+
+  it("gives a portfolio its Malayalam, unless the API sends it or a department is not known", () => {
+    const ml = (portfolio: LangMap) =>
+      currentOffices({ offices: [mla, office("minister", "Keralam", "2026-05-18", { portfolio: fact(portfolio, "s") })] }, mla)[1].portfolio?.ml;
+    expect(ml({ en: "Minister for Fisheries, Harbour Engineering and Social Justice" })).toBe(
+      "മത്സ്യബന്ധനം, ഹാർബർ എൻജിനീയറിങ്, സാമൂഹിക നീതി വകുപ്പ് മന്ത്രി",
+    );
+    // A department with "and" in its own name is one department.
+    expect(ml({ en: "Finance, Law, General Administration, Planning and Economic Affairs and other departments" })).toBe(
+      "ധനകാര്യം, നിയമം, പൊതുഭരണം, ആസൂത്രണ സാമ്പത്തിക കാര്യം, മറ്റ് വകുപ്പുകൾ",
+    );
+    expect(ml({ en: "Minister for Law", ml: "നിയമ മന്ത്രി" })).toBe("നിയമ മന്ത്രി");
+    expect(ml({ en: "Minister for Law and Unknown Affairs" })).toBeUndefined();
   });
 
   it("gives an end year only when the API sends one (#59)", () => {

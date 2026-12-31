@@ -85,6 +85,12 @@ describe("PersonHeader", () => {
     const withDepartments = (portfolio: typeof minister.portfolio) => ({ ...ministerFixture, offices: [mla, { ...minister, portfolio }] });
     rerender(<PersonHeader lang="ml" person={withDepartments(null)} />);
     expect(screen.getByText("മന്ത്രി · കേരളം")).toBeTruthy();
+    // Departments with no Malayalam yet: the whole title as sent, not only "Minister".
+    rerender(<PersonHeader lang="ml" person={ministerFixture} />);
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.queryByText("മന്ത്രി · കേരളം")).toBeNull();
+    rerender(<PersonHeader lang="ml" person={withDepartments({ en: "Fisheries", ml: "ഫിഷറീസ്" })} />);
+    expect(screen.getByText("മന്ത്രി · ഫിഷറീസ്")).toBeTruthy();
     rerender(<PersonHeader lang="en" person={withDepartments({ en: "Fisheries" })} />);
     expect(screen.getByText("Minister · Fisheries")).toBeTruthy();
   });

@@ -4,6 +4,7 @@ import { getPerson, getPlace, listChildPlaces, listManifestos, listPeople, listP
 import type { LangMap, Level, ManifestoApi, Office, PersonDetail, PersonListItem, PlaceDetail, Representative, Work } from "@/lib/api/types";
 import { localBodyIdOf, localBodyTypeOf, officeRole, placeName, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
 import { isExecutiveLevel, isSeatOffice, officesInOrder } from "@/lib/api/adapters/offices";
+import { portfolioLabel } from "@/data/departments";
 import { committeeLabel, roleLabel } from "@/data/live-copy";
 import { partyAwaitsCheck, partyFromApi } from "@/data/parties";
 import { partySlugs } from "@/lib/party/page";
@@ -52,7 +53,7 @@ export function currentOffices(person: Pick<PersonDetail, "offices" | "sources">
       place: o.committee ? committeeLabel(o.committee) : placeName(o.place, o.place.type),
       start: factValue(o.start_on),
       term: splitTerm(officeTermRange(o.term, factValue(o.start_on), o.end_on)),
-      portfolio: factValue(portfolio),
+      portfolio: portfolioLabel(factValue(portfolio)),
       sources: sourceIds([o.start_on, portfolio, o.party]).map((id) => ({ id, title: titles.get(id) ?? null })),
       startSourceId: o.start_on?.source ?? null,
       awaiting: { start: awaitsCheck(o.start_on), portfolio: awaitsCheck(portfolio) },

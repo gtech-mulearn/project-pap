@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { Localized } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { partyAwaitsCheck, partyFromApi, partyText, type PartyRef } from "@/data/parties";
+import { portfolioLabel } from "@/data/departments";
 import { committeeLabel, liveCopy, roleLabel } from "@/data/live-copy";
 import type { TileIconName } from "@/data/icons.types";
 import { awaitsCheck, factValue, formatCount, localize } from "../format";
@@ -59,7 +60,7 @@ function officeRow(o: Office, i: number, index: Awaited<ReturnType<typeof placeI
   const r = seat ? officeRole({ level: seat.level, role: o.role, for_place: o.place }) : roleLabel(o.role);
   // A standing committee post (v1.2 `committee`): "Chairperson, Works standing committee".
   const at = o.committee ? committeeLabel(o.committee) : placeName(o.place, o.place.type);
-  const pf = factValue(o.portfolio);
+  const pf = portfolioLabel(factValue(o.portfolio));
   const party = o.party ? partyText(partyFromApi(o.party.value)) : null;
   const term = officeTerm(o);
   const executive = !seat;
@@ -131,7 +132,7 @@ export const loadPerson = cache(async (personId: string): Promise<LivePerson | n
   const role = officeName ? (office!.is_current ? officeName : liveCopy.person.former(officeName)) : liveCopy.person.candidate;
   const where = office ? placeName(office.place, office.place.type) : null;
   // A past office's portfolio is not shown in the header (it would read as current)
-  const portfolio = office?.is_current ? factValue(office.portfolio) : null;
+  const portfolio = office?.is_current ? portfolioLabel(factValue(office.portfolio)) : null;
   const term = office ? officeTerm(office) : null;
   const executivePortfolios = new Set(
     person.offices.filter((o) => isExecutiveLevel(o.level) && o.portfolio?.value).map((o) => localize(factValue(o.portfolio)).en),
