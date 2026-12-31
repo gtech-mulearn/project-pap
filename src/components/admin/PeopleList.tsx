@@ -35,11 +35,11 @@ type Person = Ref & {
   counts?: { profile_links: number; office_terms: number; candidacies: number };
   values?: Values;
 };
-type Values = Record<string, { value: unknown; label?: string | null }>;
+type Values = Record<string, { value: unknown; label?: string | null; source?: string | null }>;
 type Table = { rows: Person[]; total: number; page: number; pages: number };
 type Row = Ref & { withdrawn?: boolean; verification?: Counts; values?: Values };
 type Waiting = { claim_id: string; record: string; record_label: string | null; kind: string; field_label: string; value: unknown; value_label: string | null };
-type Detail = {
+export type PersonRecord = {
   published: boolean;
   redirected_from?: string;
   completeness: Completeness;
@@ -317,7 +317,7 @@ export const usePerson = (id: string) =>
   useQuery({
     enabled: !!id,
     queryKey: ["staff", "people", "one", id],
-    queryFn: () => staff<Detail>(`people/${encodeURIComponent(id)}`),
+    queryFn: () => staff<PersonRecord>(`people/${encodeURIComponent(id)}`),
   });
 
 function DetailsMeter({ c }: { c: Completeness }) {
@@ -374,7 +374,7 @@ export function RecordRows({ rows }: { rows: Row[] }) {
 }
 
 const GROUPS_SHOWN = 4;
-function WaitingCard({ d }: { d: Detail }) {
+function WaitingCard({ d }: { d: PersonRecord }) {
   const me = useMe();
   const [all, setAll] = useState(false);
   /** The record whose Verify button was pressed. */

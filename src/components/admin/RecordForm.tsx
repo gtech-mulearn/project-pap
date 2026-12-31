@@ -22,6 +22,7 @@ import {
   type NextOffer,
   type RecordDetail,
 } from "@/lib/staff/client";
+import { BIRTH_DATE, BirthDateSource, useBirthDate } from "./BirthDateSource";
 import { fieldLabels, splitLabel } from "./catalogue";
 import { DataTable } from "./DataTable";
 import { FieldInput, groupRupees, optionLabel } from "./FieldInput";
@@ -228,7 +229,13 @@ export function RecordForm({
   };
 
   const [allFields, setAllFields] = useState(false);
-  const visible = fields.filter((f) => fieldApplies(kind.kind, f.key, values));
+  const changed = (f: FieldSpec) => (values[f.key] ?? "").trim() !== (original[f.key] ?? "").trim();
+  // A date of birth is offered only on the edit form of an MP or MLA, or where one is stored already.
+  const birthField = kind.kind === "person" ? fields.find((f) => f.key === BIRTH_DATE) : undefined;
+  const birthTyped = !!birthField && editing && !!(values[BIRTH_DATE] ?? "").trim() && changed(birthField);
+  const birth = useBirthDate(birthField && record?.id, birthTyped);
+  const applies = (f: FieldSpec) => (f !== birthField || birth.allowed || !!original[BIRTH_DATE]) && fieldApplies(kind.kind, f.key, values);
+  const visible = fields.filter(applies);
   const optional = visible.filter((f) => !f.required);
   /** Optional fields that were filled in or refused at some point: they stay on screen, also while they are emptied to be typed again. */
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
@@ -236,7 +243,13 @@ export function RecordForm({
   if (opening.length) setOpened(new Set([...opened, ...opening.map((f) => f.key)]));
   // A new record asks for what it needs first: a long list of optional fields starts folded, but never one that is or was filled in.
   const folded = editing || allFields || optional.length <= OPTIONAL_SHOWN + 1 ? [] : optional.slice(OPTIONAL_SHOWN).filter((f) => !opened.has(f.key));
-  const applies = (f: FieldSpec) => fieldApplies(kind.kind, f.key, values);
+
+  const chooseSource = (s: SourceState) => {
+    setSource(s);
+    setSourceTouched(true);
+    forget("source");
+    touch();
+  };
 
   /** The request body, or the problems found before sending. */
   const build = (): { body?: Record<string, unknown>; problems: Record<string, string> } => {
@@ -436,6 +449,19 @@ export function RecordForm({
           ),
       )}
 
+      {birthTyped && birth.allowed && (
+        <BirthDateSource
+          choices={birth.choices}
+          failed={birth.failed}
+          source={activeSource}
+          others={visible.filter((f) => f !== birthField && changed(f)).map((f) => f.label)}
+          onPick={(s) => {
+            chooseSource(s);
+            forget(BIRTH_DATE);
+          }}
+        />
+      )}
+
       {!citesItself && (
         <SourceBox
           value={activeSource}
@@ -443,12 +469,7 @@ export function RecordForm({
           editing={editing}
           reason={reason}
           problem={problems.source}
-          onChange={(s) => {
-            setSource(s);
-            setSourceTouched(true);
-            forget("source");
-            touch();
-          }}
+          onChange={chooseSource}
         />
       )}
 
