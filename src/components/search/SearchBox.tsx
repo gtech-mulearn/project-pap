@@ -118,6 +118,7 @@ export function SearchBox({ lang, examples, suggest = false, initialQuery, class
                     })}
                     {...field}
                     onChange={(event) => {
+                      setClosedAt(null);
                       setActiveHref(null);
                       field.onChange(event);
                     }}

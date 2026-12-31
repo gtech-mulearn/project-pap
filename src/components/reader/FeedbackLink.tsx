@@ -6,7 +6,7 @@ import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import type { MessageType, ReaderSettings } from "@/lib/reader";
 import { cn } from "@/lib/utils";
 import { useFeature } from "./hooks";
-import { MessageForm } from "./MessageForm";
+import { MessageForm, type MessageDraft } from "./MessageForm";
 
 const FEATURE: Record<MessageType, keyof ReaderSettings["features"]> = {
   comment: "comments",
@@ -30,16 +30,31 @@ type FeedbackLinkProps = {
 export function FeedbackLink({ lang, type, targetId, className }: FeedbackLinkProps) {
   const on = useFeature(FEATURE[type]);
   const [open, setOpen] = useState(false);
-  // Kept here, so that closing the pop-up by mistake loses no writing.
-  const [text, setText] = useState("");
+  // Kept here, so that closing the pop-up by mistake loses nothing, and sending again after it stores one message.
+  const [draft, setDraft] = useState<MessageDraft | null>(null);
   if (!on) return null;
+
+  function onOpenChange(next: boolean) {
+    setDraft((d) => d ?? { text: "", issue: "number_wrong", role: "representative", url: "", key: crypto.randomUUID() });
+    setOpen(next);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger className={cn("block w-fit text-left text-note font-bold text-emphasis hover:underline", className)}>
         {t(lang, LABEL[type])}
       </DialogTrigger>
       <DialogContent title={t(lang, LABEL[type])} closeLabel={t(lang, "reader.form.close")}>
-        <MessageForm lang={lang} type={type} targetId={targetId} text={text} setText={setText} onClose={() => setOpen(false)} />
+        {draft && (
+          <MessageForm
+            lang={lang}
+            type={type}
+            targetId={targetId}
+            draft={draft}
+            onChange={(changed) => setDraft((d) => d && { ...d, ...changed })}
+            onClose={() => setOpen(false)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

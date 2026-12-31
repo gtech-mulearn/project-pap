@@ -96,6 +96,14 @@ test("the suggestions work from the keyboard, and their number is announced (#23
   await expect(box).toHaveValue("Aluva");
   await expect(box).toHaveAttribute("aria-expanded", "false");
 
+  // The same text typed again opens the list again.
+  await box.press("Backspace");
+  await box.press("a");
+  await expect(box).toHaveValue("Aluva");
+  await expect(options).toHaveCount(2);
+  await box.press("Escape");
+  await expect(options).toHaveCount(0);
+
   await box.press("ArrowDown");
   await box.press("ArrowDown");
   await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
@@ -105,9 +113,14 @@ test("the suggestions work from the keyboard, and their number is announced (#23
   await expect(page).toHaveURL(rows[1].href);
 });
 
-test("a report opens as a dialog: Escape closes it, focus goes back, the text stays (#235)", async ({ page }) => {
+test("a report opens as a dialog: Escape closes it, focus goes back, the draft stays (#235)", async ({ page }) => {
   // Not the pages loaded ahead of a click: the mock API has no records for them.
   await page.route("**/*", (route) => (route.request().headers()["next-router-prefetch"] ? route.abort() : route.fallback()));
+  const sent: unknown[] = [];
+  await page.route("**/api/reader/messages", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.abort(); // the answer is lost
+  });
   await page.goto("/mp/hibi-eden");
   const link = page.getByRole("button", { name: "Report an error" }).first();
   await link.focus();
@@ -116,11 +129,19 @@ test("a report opens as a dialog: Escape closes it, focus goes back, the text st
   await expect(dialog).toBeVisible();
   await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await dialog.getByRole("textbox").first().fill("The year is wrong");
+  await dialog.getByRole("combobox").selectOption("translation");
+  await dialog.getByRole("textbox").last().fill("https://example.org/a.pdf");
+  await dialog.getByRole("button", { name: "Send" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(link).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(dialog.getByRole("textbox").first()).toHaveValue("The year is wrong");
+  await dialog.getByRole("button", { name: "Send" }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[0]).toMatchObject({ issue_kind: "translation", document_url: "https://example.org/a.pdf" });
+  expect(sent[1]).toEqual(sent[0]); // the submission key too, so it is stored once
 });
 
 test.describe("reduced motion", () => {
