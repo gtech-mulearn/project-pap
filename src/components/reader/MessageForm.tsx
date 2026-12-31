@@ -17,21 +17,33 @@ const WEB_LINK = /^https?:\/\/\S+$/i;
 /** Switched off while the form was open (§25): load the switches again so the form goes away. */
 const SWITCHED_OFF = new Set(["feature_off", "channel_off", "sending_closed", "unavailable"]);
 
-type MessageFormProps = { lang: Lang; type: MessageType; targetId?: string; onClose: () => void };
+export type MessageDraft = {
+  text: string;
+  issue: (typeof ISSUE_KINDS)[number];
+  role: (typeof SENDER_ROLES)[number];
+  url: string;
+  /** The submission key. */
+  key: string;
+};
+
+type MessageFormProps = {
+  lang: Lang;
+  type: MessageType;
+  targetId?: string;
+  draft: MessageDraft;
+  onChange: (changed: Partial<MessageDraft>) => void;
+  onClose: () => void;
+};
 
 /**
  * A private message to staff (POST /reader/messages): a comment on a work, an error report or a right of reply.
  * The reader verifies only when the API asks (401/403), and what they typed stays. One submission key per draft, so a
  * double tap or a retry after a lost answer stores one message.
  */
-export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps) {
+export function MessageForm({ lang, type, targetId, draft, onChange, onClose }: MessageFormProps) {
   const qc = useQueryClient();
   const pathname = usePathname();
-  const [text, setText] = useState("");
-  const [issue, setIssue] = useState<(typeof ISSUE_KINDS)[number]>("number_wrong");
-  const [role, setRole] = useState<(typeof SENDER_ROLES)[number]>("representative");
-  const [url, setUrl] = useState("");
-  const [key, setKey] = useState(() => crypto.randomUUID());
+  const { text, issue, role, url, key } = draft;
   const [busy, setBusy] = useState(false);
   // `field`: the request field the error is about (the API's details.field), shown by that field.
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
@@ -68,14 +80,12 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
       });
       setSent(true);
       setVerifying(false);
-      setText("");
-      setUrl("");
-      setKey(crypto.randomUUID());
+      onChange({ text: "", url: "", key: crypto.randomUUID() });
     } catch (err) {
       if (err instanceof ReaderError && err.needsVerify) {
         setVerifying(true);
       } else {
-        if (err instanceof ReaderError && err.code === "exists") setKey(crypto.randomUUID());
+        if (err instanceof ReaderError && err.code === "exists") onChange({ key: crypto.randomUUID() });
         if (err instanceof ReaderError && SWITCHED_OFF.has(err.code))
           void qc.invalidateQueries({ queryKey: SETTINGS_KEY });
         setError({ text: errorText(err), field: err instanceof ReaderError ? err.field : undefined });
@@ -105,7 +115,7 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
   }
 
   return (
-    <div className="flex max-w-2xl flex-col gap-3 rounded-md border-2 border-border bg-card p-4">
+    <div className="flex flex-col gap-3">
       <form onSubmit={send} className="flex flex-col gap-3" noValidate>
         <p className="text-row-meta text-muted-foreground">{t(lang, "reader.form.private")}</p>
         {type === "error" && (
@@ -113,7 +123,7 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
             <span className="text-row-meta font-bold">{t(lang, "reader.form.issue")}</span>
             <select
               value={issue}
-              onChange={(e) => setIssue(e.target.value as typeof issue)}
+              onChange={(e) => onChange({ issue: e.target.value as typeof issue })}
               aria-invalid={invalid("issue_kind")}
               className={cn(fieldClass, "h-11")}
             >
@@ -131,7 +141,7 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
             <span className="text-row-meta font-bold">{t(lang, "reader.form.role")}</span>
             <select
               value={role}
-              onChange={(e) => setRole(e.target.value as typeof role)}
+              onChange={(e) => onChange({ role: e.target.value as typeof role })}
               aria-invalid={invalid("sender_role")}
               className={cn(fieldClass, "h-11")}
             >
@@ -148,7 +158,7 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
           <span className="text-row-meta font-bold">{t(lang, "reader.form.text")}</span>
           <textarea
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => onChange({ text: e.target.value })}
             maxLength={MAX_TEXT}
             rows={4}
             required
@@ -172,7 +182,7 @@ export function MessageForm({ lang, type, targetId, onClose }: MessageFormProps)
               type="url"
               inputMode="url"
               value={url}
-              onChange={(e) => setUrl(e.target.value)}
+              onChange={(e) => onChange({ url: e.target.value })}
               required={needsUrl}
               aria-invalid={invalid("document_url")}
               placeholder="https://"
