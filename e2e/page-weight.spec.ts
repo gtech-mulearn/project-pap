@@ -62,6 +62,16 @@ for (const path of ["/", ...PAGES.map((page) => page.path)].flatMap(inBoth)) {
   }
 }
 
+for (const path of inBoth("/member/seena")) {
+  test(`${path}, a short page, keeps the footer below the screen, where the loading screen put it`, async ({ page }) => {
+    // A slow API shows the loading screen first. The test above sees that jump only when the mock API happens to be slow.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    await expect(page.locator("h1")).toBeVisible(); // the page has replaced the loading screen
+    expect((await page.getByRole("contentinfo").boundingBox())!.y).toBeGreaterThanOrEqual(844);
+  });
+}
+
 test.describe("parts that load late (#239)", () => {
   test('a page stays when "Report an error" cannot be downloaded', async ({ page }) => {
     let late = false;
