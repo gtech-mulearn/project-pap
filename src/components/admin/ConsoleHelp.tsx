@@ -38,7 +38,7 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
       "Use the tabs (To verify, Verified, Withdrawn), search, filter, or click a column heading to sort. The table narrows as you type. The address keeps your choices, so you can share or bookmark a filtered table.",
       "Back, and the kind’s name at the top of a record, return to the table as you left it: same filters, same page. The side menu opens it afresh.",
       "Click a row to view the record, or its pencil to open it ready to change.",
-      "Export CSV downloads every row that matches the filters. Import CSV checks a file first and saves nothing until you confirm.",
+      "Export CSV downloads every row that matches the filters. Import takes an Excel or CSV file: download the template from its pop-up, fill it in, and preview it. You see each value before and after; nothing is saved until you approve and then confirm.",
       "Checkers press Verify on a row to see its waiting values beside their source, or tick several rows and verify them together, after a preview. “Then next” goes to the next waiting row without closing the box; Skip leaves one waiting.",
     ],
   },
@@ -104,6 +104,36 @@ const PAGES: { id: string; title: string; points: string[] }[] = [
       "Click a place to see all its datasets. Press Update on one, or tick several, to set their state after a preview.",
       "A lighter state comes from a bigger place around it, because this place has no entry of its own.",
       "“Requested by RTI” needs an RTI request; file a new one from the form when you update one place.",
+    ],
+  },
+  {
+    id: "map-shapes",
+    title: "Map shapes",
+    points: [
+      "Editors upload one GeoJSON file for one level: Assembly seats, local bodies, wards, Lok Sabha seats or districts. Press Check the file first; nothing is kept until you send it.",
+      "The report lists every shape that is left out and why, and what an admin should look at. A corrected shape needs a new version name.",
+      "Uploaded shapes wait. An admin opens the upload, reads the report and the preview, and publishes all of its shapes together.",
+      "Take back removes a published file from the map. Each place shows its earlier shape again, or none; the preview counts them first.",
+    ],
+  },
+  {
+    id: "map-settings",
+    title: "Map settings",
+    points: [
+      "Admins turn the public map on or off here. It can be turned on only once shapes are published.",
+      "Change what you need, press Review changes, give a reason and confirm. Under each setting you see who changed it last, when and why.",
+      "PIN code search has its own switch and works while the map is off.",
+    ],
+  },
+  {
+    id: "live-import",
+    title: "Live data import (admins)",
+    points: [
+      "Load data reads the latest version of a connected spreadsheet and compares it with the database. The status bar shows the step, the percentage and the tab being read. It saves nothing, and you can leave the page while it works.",
+      "The tabs sort every record: New, Updated (the value now beside the new one), Unchanged, Invalid (with the reason and how to fix it), Duplicates, Missing fields and Missing records. A missing record is only listed; an import never deletes anything.",
+      "First confirmation: review the records, tick the box and press Approve and continue. Second confirmation: check the final counts, tick the box and press Import. Do both within an hour.",
+      "The data is checked again before saving. If someone changed a record after your review, nothing is saved: load again and review the new preview.",
+      "Past imports keeps who imported what and when. Report downloads the full list of what was added, changed and left out.",
     ],
   },
   {

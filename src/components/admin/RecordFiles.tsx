@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileTextIcon, ImageIcon, MapIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "./Button";
 import { DateInput } from "./DateInput";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { formText, parseValue, recordPath, staff, type KindSpec } from "@/lib/staff/client";
 import { codeLabel } from "./catalogue";
 import { optionLabel } from "./FieldInput";
+import { fitPaths } from "./mapData";
 import { Picker } from "./Picker";
 import { Badge, Empty, ErrorNote, Labelled, REASON_MAX, fileClass, inputClass, useKinds } from "./parts";
 import { Box, RowButtons, RowEdit, RowReason, readable } from "./RecordSections";
@@ -319,17 +320,7 @@ export function shapePath(geo: unknown, size = 200): string | null {
   let g = geo as { type?: string; geometry?: unknown; features?: unknown[]; coordinates?: unknown } | null;
   if (g?.type === "FeatureCollection") g = g.features?.length === 1 ? (g.features[0] as typeof g) : null;
   if (g?.type === "Feature") g = g.geometry as typeof g;
-  const polygons = g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? (g.coordinates as unknown[]) : null;
-  const rings = (polygons ?? []).flatMap((p) => (Array.isArray(p) ? p : [])).filter((r): r is number[][] => Array.isArray(r) && r.length >= 3 && r.every((pt) => Array.isArray(pt) && pt.length >= 2 && pt.every(Number.isFinite)));
-  if (!rings.length) return null;
-  const points = rings.flat();
-  const lats = points.map((p) => p[1]);
-  const k = Math.cos(((Math.min(...lats) + Math.max(...lats)) / 2) * (Math.PI / 180));
-  const xs = points.map((p) => p[0] * k);
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...lats), Math.max(...lats)];
-  const scale = (size - 10) / Math.max(maxX - minX, maxY - minY, 1e-9);
-  const at = (p: number[]) => `${(5 + (p[0] * k - minX) * scale).toFixed(1)} ${(5 + (maxY - p[1]) * scale).toFixed(1)}`;
-  return rings.map((r) => `M${r.map(at).join("L")}Z`).join("");
+  return fitPaths([g], size)[0] || null;
 }
 
 /** The Boundaries tab of a place (N36): its versions (GET /records/{id}/boundaries) and, in edit mode, a new version from a GeoJSON file. */
@@ -337,6 +328,8 @@ export function BoundariesPanel({ place, editing }: { place: string; editing: bo
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ["staff", "record", place, "boundaries"], queryFn: () => staff<unknown>(recordPath(place, "/boundaries")) });
   const [adding, setAdding] = useState(false);
+  /** The upload just sent: an admin publishes it on the Map shapes page. */
+  const [waiting, setWaiting] = useState<string | null>(null);
   const [open, setOpen] = useState<{ row: BoundaryRow; what: "withdraw" | "restore" } | null>(null);
   const reload = () => queryClient.invalidateQueries({ queryKey: ["staff"] });
   if (q.isPending) return <TableLoading rows={3} />;
@@ -355,8 +348,16 @@ export function BoundariesPanel({ place, editing }: { place: string; editing: bo
       </div>
       {adding && (
         <Box title="Upload a boundary version" onClose={() => setAdding(false)}>
-          <BoundaryUpload place={place} onSaved={async () => (toast.success("Boundary added."), setAdding(false), await reload())} />
+          <BoundaryUpload place={place} onSaved={async (upload) => (setWaiting(upload), setAdding(false), await reload())} />
         </Box>
+      )}
+      {waiting && (
+        <p role="status" className="notice-warn p-3 text-note">
+          <strong>Waiting for an admin.</strong> The boundary shows on the site once it is published.{" "}
+          <Link className="underline underline-offset-4" href={consoleRoutes.mapUpload(waiting)}>
+            Open the upload
+          </Link>
+        </p>
       )}
       {open && <RowReason row={{ id: open.row.id, label: open.row.label ?? `Boundary ${open.row.version_key ?? ""}` }} what={open.what} onCancel={() => setOpen(null)} onDone={async () => (setOpen(null), await reload())} />}
       {rows.length === 0 ? (
@@ -394,7 +395,7 @@ export function BoundariesPanel({ place, editing }: { place: string; editing: bo
 }
 
 /** POST /records/{id}/boundaries (§33): a GeoJSON file up to 20 MB, its version key and date, provisional or not, and its source. */
-function BoundaryUpload({ place, onSaved }: { place: string; onSaved: () => Promise<void> }) {
+function BoundaryUpload({ place, onSaved }: { place: string; onSaved: (upload: string) => Promise<void> }) {
   const [file, setFile] = useState<File | null>(null);
   const [shape, setShape] = useState<string | null | undefined>(undefined);
   const [versionKey, setVersionKey] = useState("");
@@ -403,7 +404,8 @@ function BoundaryUpload({ place, onSaved }: { place: string; onSaved: () => Prom
   const [source, setSource] = useState(() => emptySource("link"));
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  const up = useUpload(onSaved);
+  const sent = useRef("");
+  const up = useUpload(() => onSaved(sent.current));
   const change = (f: () => void) => (f(), up.setChecked(false));
 
   const pick = async (f: File | null) => {
@@ -435,7 +437,9 @@ function BoundaryUpload({ place, onSaved }: { place: string; onSaved: () => Prom
     if (on.value) form.append("version_on", String(on.value));
     if (provisional) form.append("is_provisional", "true");
     form.append("source", JSON.stringify(src.source));
-    await up.run(() => staff(recordPath(place, "/boundaries"), { method: "POST", body: form, check }), check);
+    await up.run(async () => {
+      sent.current = (await staff<{ upload: string }>(recordPath(place, "/boundaries"), { method: "POST", body: form, check })).upload;
+    }, check);
   };
 
   return (
@@ -468,7 +472,7 @@ function BoundaryUpload({ place, onSaved }: { place: string; onSaved: () => Prom
       <div className="md:col-span-2">
         <ReasonBox id="boundary-reason" value={reason} onChange={(v) => change(() => setReason(v))} />
       </div>
-      <UploadButtons busy={up.busy} checked={up.checked} problem={problem} error={up.error} onCheck={() => void send(true)} onSave={() => void send(false)} saveLabel="Save the boundary" />
+      <UploadButtons busy={up.busy} checked={up.checked} problem={problem} error={up.error} onCheck={() => void send(true)} onSave={() => void send(false)} saveLabel="Send to an admin" />
     </div>
   );
 }
