@@ -451,7 +451,7 @@ export function RecordForm({
 
       {birthTyped && birth.allowed && (
         <BirthDateSource
-          affidavits={birth.affidavits}
+          choices={birth.choices}
           failed={birth.failed}
           source={activeSource}
           others={visible.filter((f) => f !== birthField && changed(f)).map((f) => f.label)}

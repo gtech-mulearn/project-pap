@@ -20,17 +20,22 @@ const record = (born?: string) =>
 const SEAT = "ocd-division/country:in/state:kl/delimitation:2008/ac:83";
 const term = (role: string, withdrawn = false) => ({ kind: "office_term", rows: [{ id: "T1", label: null, withdrawn, values: { post_id: { value: `pap-post:${SEAT}#${role}` } } }] });
 const affidavit = (id: string, sources: string[], withdrawn = false) => ({ id, label: null, withdrawn, values: Object.fromEntries(sources.map((s, i) => [`f${i}`, { value: 1, source: s }])) });
-const source = (id: string, title: string, type: string) => ({
+const source = (id: string, title: string, type: string, url = "https://example.org/x") => ({
   id: `pap-src:link:${id}`,
   withdrawn: false,
   fields: [
     { key: "title.en", type: "text", shown: { value: title } },
+    { key: "url", type: "url", shown: { value: url } },
     { key: "record_type_code", type: "code", shown: { value: type } },
   ],
 });
 const SOURCES: Record<string, unknown> = {
   aff2026: source("aff2026", "Affidavit 2026", "affidavit_form_26"),
   aff2021: source("aff2021", "Affidavit 2021", "affidavit_form_26"),
+  profile: source("profile", "Assembly profile", "member_profile", "https://www.niyamasabha.org/codes/m1.pdf"),
+  sansad: source("sansad", "Sansad profile", "member_profile", "https://sansad.in/api_ls/member/1"),
+  sec: source("sec", "Ward member record", "member_profile", "https://www.sec.kerala.gov.in/view/1"),
+  fake: source("fake", "Copied profile", "member_profile", "https://example.org/niyamasabha.org/m1"),
   results: source("results", "Results page", "result_sheet"),
 };
 
@@ -39,7 +44,7 @@ function serve(person: object | Error) {
     if (init?.method === "PATCH") return { check: true, saved: false, id: "P1", changed: [] };
     if (path.startsWith("people/")) {
       if (person instanceof Error) throw person;
-      return { affidavits: [], merges: { merged_into: null, merged_from: [] }, ...person };
+      return { affidavits: [], record: { id: "P1", label: null }, merges: { merged_into: null, merged_from: [] }, ...person };
     }
     const found = Object.entries(SOURCES).find(([id]) => path === `records/${id}`);
     if (found) return found[1];
@@ -103,7 +108,7 @@ describe("the date of birth field", () => {
 });
 
 describe("the source of a date of birth", () => {
-  it("is one of the person's own affidavits, picked with one click", async () => {
+  it("can be one of the person's own affidavits, picked with one click", async () => {
     serve({ sections: [term("mla")], affidavits: [affidavit("A1", ["aff2026", "aff2026", "results"]), affidavit("A2", ["aff2021"]), affidavit("A3", ["gone"], true)] });
     const { container } = show(record());
     await waitFor(() => expect(born()).not.toBeNull());
@@ -120,6 +125,16 @@ describe("the source of a date of birth", () => {
     expect(init.body).toEqual({ values: { birth_date: "1970-03-31" }, reason: "From the affidavit", source: { id: "aff2026" }, expected: {} });
   });
 
+  it("can be their member profile on the Lok Sabha or Assembly site, and no other profile", async () => {
+    const link = { kind: "person_link", rows: ["profile", "sec", "fake"].map((s) => ({ id: s, label: null, values: { url: { value: "x", source: s } } })) };
+    serve({ sections: [term("mla"), link], record: { id: "P1", label: null, values: { gender_code: { value: "x", source: "sansad" } } } });
+    show(record());
+    await waitFor(() => expect(born()).not.toBeNull());
+    type(/^Date of birth/, "31-03-1970");
+    await screen.findByRole("button", { name: "Use: Assembly profile" });
+    expect(screen.getAllByRole("button", { name: /^Use: / }).map((b) => b.textContent)).toEqual(["Use: Sansad profile", "Use: Assembly profile"]);
+  });
+
   it("asks to save the date by itself when another field changed too", async () => {
     serve({ sections: [term("mp")], affidavits: [affidavit("A1", ["aff2026"])] });
     show(record());
@@ -127,14 +142,14 @@ describe("the source of a date of birth", () => {
     type(/^Date of birth/, "31-03-1970");
     expect(screen.queryByText("Save the date of birth by itself.")).toBeNull();
     type(/^Name/, "Test Member B");
-    expect(screen.getByText(/Name \(English\) would cite the affidavit too/)).toBeTruthy();
+    expect(screen.getByText(/Name \(English\) would cite this document too/)).toBeTruthy();
   });
 
-  it("says so when the person has no affidavit on record", async () => {
+  it("says so when no such document is on record", async () => {
     serve({ sections: [term("mla")] });
     show(record());
     await waitFor(() => expect(born()).not.toBeNull());
     type(/^Date of birth/, "31-03-1970");
-    expect(screen.getByText(/no affidavit document on this person’s record/)).toBeTruthy();
+    expect(screen.getByText(/No affidavit or member profile is cited/)).toBeTruthy();
   });
 });
