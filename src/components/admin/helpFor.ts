@@ -8,5 +8,8 @@ export const HELP_FOR: Record<string, string> = {
   "/admin/record": "record",
   "/admin/new": "adding",
   "/admin/people": "people",
+  "/admin/map-shapes": "map-shapes",
+  "/admin/map-settings": "map-settings",
+  "/admin/live-import": "live-import",
   "/admin/accounts": "accounts",
 };
