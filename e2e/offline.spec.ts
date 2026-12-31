@@ -76,7 +76,10 @@ test("pictures further down a phone page show offline, without scrolling to them
   await page.reload();
   await page.mouse.wheel(0, 20_000);
   await expect(page.getByRole("contentinfo")).toBeInViewport();
-  expect(failed.filter((path) => /^\/(art|assets|_next\/static)\//.test(path))).toEqual([]);
+  // Not a font the page did not use online: where there is no Arial (Linux, Android), the browser tries one more, and
+  // then shows the device's own.
+  const used = (path: string) => !path.endsWith(".woff2") || fonts.includes(path);
+  expect(failed.filter((path) => /^\/(art|assets|_next\/static)\//.test(path) && used(path))).toEqual([]);
 });
 
 test("a page opened by a link click is saved too", async ({ page, context }) => {
