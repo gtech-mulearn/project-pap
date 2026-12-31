@@ -71,4 +71,5 @@ export const consoleRoutes = {
   mapShapes: "/admin/map-shapes",
   mapUpload: (id: string) => withQuery("/admin/map-shapes", { id }),
   mapSettings: "/admin/map-settings",
+  liveImport: "/admin/live-import",
 } as const;
