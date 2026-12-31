@@ -412,11 +412,10 @@ export const loadWard = cache(async (slug: string): Promise<Ward | null> => {
   if (detail.lok_sabha_seat) summary.push(liveCopy.lokSabhaName(placeName(detail.lok_sabha_seat)));
 
   const shared = await sharedPersonSlugs([head?.person.slug]);
-  const chain: ChainEntry[] = [];
-  if (mp) chain.push(chainEntry(mp));
-  if (mlas.length === 1) chain.push(chainEntry(mlas[0]));
-  if (head) chain.push(chainEntry(head, false, shared));
-  chain.push(member ? chainEntry(member, true) : emptyChainEntry("—", name));
+  const missing: Localized[] = [
+    ...(member ? [] : [wardRoleFor(localBody.local_body_type)]),
+    ...(seats.length > 0 && mlas.length === 0 ? [liveCopy.roles.mla] : []),
+  ];
 
   return {
     id: detail.id,
@@ -427,7 +426,6 @@ export const loadWard = cache(async (slug: string): Promise<Ward | null> => {
     district: districtOf(detail),
     // A named ward keeps its number in view: "Ward 33 / PALARIVATTAM".
     header: { eyebrow: detail.name ? number : liveCopy.placeTypes.ward, summary: joinParts(summary) },
-    chain,
     parents: [
       ...(seat ? [{ name: localizeFact(seat.name), href: routes.place(placeSlug(seat)) }] : []),
       { name: lbName, href: routes.place(placeSlug(localBody)) },
@@ -436,5 +434,6 @@ export const loadWard = cache(async (slug: string): Promise<Ward | null> => {
     peopleIntro: liveCopy.peopleIntro,
     twoSeats: seats.length === 2 && mlas.length === 2,
     people: [member, head, ...mlas, mp].filter((r): r is Representative => !!r).map((r) => ({ ...personRow(r, shared), start: officeStart(r) })),
+    missing: missing.map((role) => liveCopy.memberOf(role, liveCopy.notAddedYet)),
   };
 });

@@ -203,6 +203,7 @@ describe("loadWard: who represents it (#130)", () => {
     const split = await loadWard("kochi-corporation-2025-ward-1");
     expect(split?.twoSeats).toBe(true);
     expect(split?.people.map((p) => p.name.en)).toEqual(["T. J. Vinod", "Uma Thomas"]);
+    expect(split?.missing.map((line) => line.en)).toEqual(["Councillor: Not added yet"]);
     // One MLA for the two seats (the other is vacant): no "two MLAs" note.
     Object.assign(ward, { representatives: [rep("mla", "T. J. Vinod", seats[2])] });
     expect(await loadWard("kochi-corporation-2025-ward-1")).toMatchObject({ twoSeats: false, people: [{ name: { en: "T. J. Vinod" } }] });
