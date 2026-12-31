@@ -29,6 +29,7 @@ const PAGES: { href: string; label: string; may?: (me: Me) => boolean }[] = [
   { href: "/admin/merges", label: "Merge people" },
   { href: consoleRoutes.mapShapes, label: "Map shapes" },
   { href: consoleRoutes.mapSettings, label: "Map settings" },
+  { href: consoleRoutes.liveImport, label: "Live data import", may: canAdmin },
   { href: "/admin/accounts", label: "Staff accounts", may: canAdmin },
   { href: "/admin/help", label: "Help" },
 ];
