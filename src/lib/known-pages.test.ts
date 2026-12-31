@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 /** The fake API: each test sets how a path answers; `calls` counts the requests. */
 type Answer = (path: string, query?: Record<string, unknown>) => Promise<unknown>;
@@ -58,6 +58,22 @@ describe("isKnownPerson", () => {
       throw new ApiError(409, "shared_slug", "More than one person has this slug.", path);
     };
     expect(await isKnownPerson("seena")).toBe(true);
+  });
+});
+
+describe("a slow API (#236)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("still learns that a person is unknown when the answer takes 3 seconds, and gives up on one that never comes", async () => {
+    vi.useFakeTimers();
+    api.answer = (path) => new Promise((_, fail) => setTimeout(() => fail(notFound(path)), 3000));
+    const unknown = isKnownPerson("nobody-here");
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await unknown).toBe(false);
+    api.answer = () => new Promise(() => {});
+    const silent = isKnownPerson("nobody-knows");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await silent).toBeNull();
   });
 });
 
