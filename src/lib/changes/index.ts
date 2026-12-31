@@ -14,7 +14,7 @@ export type ChangesQuery = Partial<Record<"type" | "corrections" | "id" | "after
 export type ChangesFilters = { type: string; corrections: boolean; id: string; after: string };
 
 /** The page a change's record has here, and its name when the API gave one. */
-type RecordLink = { name: Localized | null; href: string };
+export type RecordLink = { name: Localized | null; href: string };
 export type ChangeRow = { change: ChangeApi; record: RecordLink | null };
 export type ChangesPage = { filters: ChangesFilters; rows: ChangeRow[]; total: number; next: string | null };
 
@@ -34,7 +34,7 @@ export function readFilters(query: ChangesQuery): ChangesFilters {
 export const changesHref = ({ type, corrections, id, after }: Partial<ChangesFilters>) =>
   routes.changes({ type, corrections: corrections ? "true" : undefined, id, after });
 
-async function readRecord({ type, id }: ChangeApi): Promise<RecordLink | null> {
+export async function readRecord({ type, id }: Pick<ChangeApi, "type" | "id">): Promise<RecordLink | null> {
   switch (type) {
     case "person": {
       const person = await getPerson(id);

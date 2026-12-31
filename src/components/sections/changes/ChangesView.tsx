@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 const link = "underline underline-offset-4 hover:text-emphasis";
 
-function Select({ name, label, value, options }: { name: string; label: string; value: string; options: [value: string, label: string][] }) {
+export function Select({ name, label, value, options }: { name: string; label: string; value: string; options: [value: string, label: string][] }) {
   return (
     <div className="min-w-0 desk:max-w-90 desk:flex-1">
       <Label htmlFor={`changes-${name}`} className="mb-2 text-chip font-bold">

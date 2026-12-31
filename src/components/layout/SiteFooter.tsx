@@ -23,6 +23,9 @@ export function SiteFooter({ lang }: SiteFooterProps) {
           <nav className="flex flex-wrap items-center gap-x-4.5 gap-y-2 font-bold">
             <Link href={localePath(lang, routes.browse())}>{t(lang, "footer.browse")}</Link>
             <Link href={localePath(lang, routes.data)}>{t(lang, "data.title")}</Link>
+            <Link href={localePath(lang, routes.contributions())} prefetch={false}>
+              {t(lang, "contributions.title")}
+            </Link>
             <Link href={localePath(lang, "/about")}>{t(lang, "footer.about")}</Link>
           </nav>
           <MuLearnBadge lang={lang} />
