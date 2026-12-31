@@ -27,9 +27,10 @@ test("My area: opening Home does not send the saved area to the server", async (
 
   await page.goto("/");
   await expect(page.getByRole("link", { name: /My area/ })).toBeInViewport();
-  // Next has prefetched the links on screen once it asks for the footer's, so My area's would be among them.
-  await page.locator('footer a[href="/browse"]').scrollIntoViewIfNeeded();
-  await expect.poll(() => paths).toContain("/browse");
+  // Next has prefetched the links on screen once it asks for the district card's, so My area's would be among them.
+  await page.getByRole("button", { name: "Ernakulam", exact: true }).click();
+  await page.getByRole("link", { name: "Explore Ernakulam ›" }).scrollIntoViewIfNeeded();
+  await expect.poll(() => paths).toContain("/district/ernakulam");
   await page.getByRole("link", { name: /My area/ }).hover();
   await page.waitForLoadState("networkidle");
   expect(paths.filter((path) => path.includes("/ward/"))).toEqual([]);
