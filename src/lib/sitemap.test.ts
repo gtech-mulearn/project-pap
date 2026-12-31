@@ -1,4 +1,7 @@
+import { getRewrittenUrl, unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import nextConfig from "../../next.config";
+import { SITEMAP_PARTS, sitemapPath } from "./sitemap-parts";
 
 const ward = (person: { id: string; slug: string }, level = "ward_member", role = "councillor") => ({ level, role, is_current: true, person });
 const lists: Record<string, unknown[]> = {
@@ -31,7 +34,7 @@ const open = (part: string) => GET(new Request("https://pap.example"), { params:
 const paths = async (part: string) => [...(await (await open(part)).text()).matchAll(/<loc>https:\/\/pap\.example([^<]*)<\/loc>/g)].map(([, path]) => path);
 /** A KV namespace holding `copies`, by part. */
 function kv(copies: Record<string, string> = {}, rebuild?: boolean) {
-  const saved = new Map(Object.entries(copies).map(([part, body]) => [`https://pap.example/sitemap/${part}.xml`, body]));
+  const saved = new Map(Object.entries(copies).map(([part, body]) => [`https://pap.example/sitemap-${part}.xml`, body]));
   const SITEMAPS = { get: async (key: string) => saved.get(key) ?? null, put: async (key: string, body: string) => void saved.set(key, body) };
   cloudflare.mockReturnValue({ env: { SITEMAPS, SITEMAP_REBUILD: rebuild } });
   return saved;
@@ -49,8 +52,16 @@ afterEach(() => {
 
 it("the index names every part, and robots.txt the index", async () => {
   const body = await index().text();
-  expect(body.match(/<loc>[^<]*/g)).toEqual(["places", "people", "projects", "promises", "sources"].map((part) => `<loc>https://pap.example/sitemap/${part}.xml`));
+  expect(body.match(/<loc>[^<]*/g)).toEqual(["places", "people", "projects", "promises", "sources"].map((part) => `<loc>https://pap.example/sitemap-${part}.xml`));
   expect(robots()).toEqual({ rules: { userAgent: "*", allow: "/" }, sitemap: "https://pap.example/sitemap.xml" });
+});
+
+it("each part's address is at the site root, where it may list every page, and leads to its route", async () => {
+  for (const part of SITEMAP_PARTS) {
+    expect(sitemapPath(part)).toMatch(/^\/[^/]+$/);
+    const response = await unstable_getResponseFromNextConfig({ url: `https://pap.example${sitemapPath(part)}`, nextConfig });
+    expect(getRewrittenUrl(response)).toBe(`https://pap.example/sitemap/${part}.xml`);
+  }
 });
 
 it("lists each page once, in the part it belongs to", async () => {
@@ -85,6 +96,14 @@ it("a rebuild replaces the copy; a failed one keeps it", async () => {
   expect([...saved.values()]).toEqual(["old"]);
   expect((await open("projects.xml")).status).toBe(200);
   expect([...saved.values()][0]).toContain("/projects/pap-work");
+});
+
+it("a copy that cannot be saved fails a rebuild, but not a visit", async () => {
+  const SITEMAPS = { get: async () => null, put: async () => { throw new Error("KV write failed"); } };
+  cloudflare.mockReturnValue({ env: { SITEMAPS } });
+  expect((await open("projects.xml")).status).toBe(200);
+  cloudflare.mockReturnValue({ env: { SITEMAPS, SITEMAP_REBUILD: true } });
+  await expect(open("projects.xml")).rejects.toThrow("KV write failed");
 });
 
 it("without a copy and without the API: 503 and try later, never a short list", async () => {

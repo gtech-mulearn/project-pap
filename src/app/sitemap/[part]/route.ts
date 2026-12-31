@@ -23,7 +23,7 @@ function bindings(): Bindings {
 const xml = (body: string) => new Response(body, { headers: { "Content-Type": "application/xml", "Cache-Control": "public, max-age=3600" } });
 
 /**
- * /sitemap/<part>.xml, from the copy in Cloudflare KV (#231). worker.mjs makes a new copy every few hours; when that fails,
+ * /sitemap-<part>.xml (a rewrite in next.config.ts), from the copy in Cloudflare KV (#231). worker.mjs makes a new copy every few hours; when that fails,
  * the old one stays. A visit builds the part only while there is no copy yet.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ part: string }> }) {
@@ -43,6 +43,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
     console.error(`Sitemap part ${part} not built:`, err);
     return new Response("The sitemap is not available right now.", { status: 503, headers: { "Retry-After": "600", "Cache-Control": "no-store" } });
   }
-  await store?.put(key, body).catch((err) => console.error("Sitemap copy not saved:", err));
+  await store?.put(key, body).catch((err) => {
+    if (rebuild) throw err; // worker.mjs then reports a failed run
+    console.error("Sitemap copy not saved:", err);
+  });
   return xml(body);
 }
