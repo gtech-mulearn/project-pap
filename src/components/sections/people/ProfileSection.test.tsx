@@ -37,6 +37,13 @@ describe("ProfileSection", () => {
     expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 
+  it("says a declaration did not load, never that it is not added (#103)", () => {
+    render(<ProfileSection lang="en" person={personFixture} declaration="failed" />);
+    expect(screen.getByText(/could not be loaded/)).toBeTruthy();
+    expect(screen.queryByText(/not been added yet/)).toBeNull();
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+  });
+
   it("shows its heading only on a page with no tabs, where no tab says Profile", () => {
     const { rerender } = render(<ProfileSection lang="en" person={personFixture} declaration={null} />);
     expect(screen.getByText("Profile").className).toBe("sr-only");

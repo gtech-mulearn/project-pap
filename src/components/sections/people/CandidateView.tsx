@@ -5,7 +5,7 @@ import { DeclarationDetails } from "@/components/sections/records/DeclarationDet
 import { RecordShell } from "@/components/sections/records/RecordShell";
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import { liveCopy } from "@/data/live-copy";
-import type { LiveDeclaration } from "@/lib/api";
+import type { ProfileDeclaration } from "@/lib/api";
 import type { LivePerson } from "@/lib/api/adapters/person";
 import { v6Href } from "@/lib/district";
 import { localePath, t, type Lang } from "@/lib/i18n";
@@ -17,7 +17,7 @@ import { routes } from "@/lib/routes";
  * record frame (RecordShell) around what the API has for them: past offices, elections, the full declaration and the
  * name's source record. Only slots with data are drawn.
  */
-export function CandidateView({ lang, person, declaration }: { lang: Lang; person: LivePerson; declaration: LiveDeclaration | null }) {
+export function CandidateView({ lang, person, declaration }: { lang: Lang; person: LivePerson; declaration: ProfileDeclaration }) {
   const offices = person.offices.flatMap((o) => (o.href ? [{ ...o, href: o.href }] : []));
   const elections = person.elections.map((e) => ({ ...e, icon: "ballot" as const }));
   const links = [
@@ -57,11 +57,13 @@ export function CandidateView({ lang, person, declaration }: { lang: Lang; perso
         )}
         <PlaceSection title={liveCopy.person.profile[lang]}>
           <p className="text-note text-muted-foreground">
-            {declaration?.election
-              ? t(lang, "records.declaration.filed", { name: person.name[lang], election: declaration.election[lang] })
-              : person.declaration[lang]}
+            {declaration === "failed"
+              ? t(lang, "person.declaration_failed")
+              : declaration?.election
+                ? t(lang, "records.declaration.filed", { name: person.name[lang], election: declaration.election[lang] })
+                : person.declaration[lang]}
           </p>
-          {declaration && <DeclarationDetails lang={lang} declaration={declaration} />}
+          {declaration && declaration !== "failed" && <DeclarationDetails lang={lang} declaration={declaration} />}
           <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
             {links.map((l) => (
               <li key={l.href}>

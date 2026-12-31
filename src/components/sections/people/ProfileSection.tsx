@@ -9,7 +9,7 @@ import type { ProfileSectionProps } from "./people.types";
 /**
  * Figma 13 div#tabp "Profile" (595:69760): the declaration from the ECI Form 26 affidavit; for a local body
  * office (15 to 15c), from the declaration filed with the State Election Commission.
- * With no affidavit it says so instead of drawing empty cards; with one, everything declared is shown here.
+ * With no affidavit or when it did not load, it says so instead of drawing empty cards; with one, everything declared is shown here.
  */
 export function ProfileSection({ lang, person, declaration }: ProfileSectionProps) {
   const name = pick(person.name, lang) ?? "";
@@ -27,14 +27,16 @@ export function ProfileSection({ lang, person, declaration }: ProfileSectionProp
       {/* The card covers the glyph's lower half, like Figma's declaration cards do. */}
       <Card tone="line" className="relative px-4 py-3.5">
         <p className="text-note wrap-anywhere text-muted-foreground">
-          {!declaration
-            ? t(lang, isLocalOffice(person.level) ? "person.sec_declaration_not_added" : "person.declaration_not_added")
-            : declaration.election
-              ? t(lang, "records.declaration.filed", { name, election: declaration.election[lang] })
-              : t(lang, "records.declaration.summary", { name })}
+          {declaration === "failed"
+            ? t(lang, "person.declaration_failed")
+            : !declaration
+              ? t(lang, isLocalOffice(person.level) ? "person.sec_declaration_not_added" : "person.declaration_not_added")
+              : declaration.election
+                ? t(lang, "records.declaration.filed", { name, election: declaration.election[lang] })
+                : t(lang, "records.declaration.summary", { name })}
         </p>
       </Card>
-      {declaration && <DeclarationDetails lang={lang} declaration={declaration} />}
+      {declaration && declaration !== "failed" && <DeclarationDetails lang={lang} declaration={declaration} />}
     </section>
   );
 }

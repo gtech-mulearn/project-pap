@@ -4,7 +4,7 @@ import { AsOf, JsonLd } from "@/components/layout";
 import { ReportFooter } from "@/components/reader";
 import { LocalOfficeView, PersonOverviewView, SharedSlugView } from "@/components/sections/people";
 import { siteUrl } from "@/lib/alternates";
-import { loadDeclaration } from "@/lib/api";
+import { loadProfileDeclaration } from "@/lib/api";
 import { pageAsOf } from "@/lib/api/as-of";
 import { pick } from "@/lib/api/format";
 import { isLang, localePath, t } from "@/lib/i18n";
@@ -48,12 +48,11 @@ export default async function PersonPage({ params }: { params: Params }) {
   }
   const { lang, queryClient, person } = await loadOfficePage(page, "");
   // An MLA's or MP's elections are on their Position tab.
-  const [elections, entry] = await Promise.all([
+  const [elections, declaration] = await Promise.all([
     isLocalOffice(person.level) ? loadPersonElections(person.id) : [],
-    // A failed load goes to the error page, never "not added yet" (#103).
-    person.declarationAdded ? loadDeclaration(person.id) : null,
+    // A president's page has no Profile (Figma 15c).
+    person.declarationAdded && person.level !== "president" ? loadProfileDeclaration(person.id) : null,
   ]);
-  const declaration = entry?.declaration ?? null;
 
   return (
     <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">

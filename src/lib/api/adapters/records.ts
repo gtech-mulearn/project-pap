@@ -504,6 +504,19 @@ export async function loadDeclaration(personId: string): Promise<{ person: LiveP
   };
 }
 
+/** What a person's page shows of their declaration; "failed": it did not load, which must not read as "not added yet" (#103). */
+export type ProfileDeclaration = LiveDeclaration | "failed" | null;
+
+/** The declaration as one part of a person's page: a failed load hides that part only, not the person. */
+export async function loadProfileDeclaration(personId: string): Promise<ProfileDeclaration> {
+  try {
+    return (await loadDeclaration(personId))?.declaration ?? null;
+  } catch (error) {
+    console.error(`[person] The declaration of ${personId} did not load:`, error);
+    return "failed";
+  }
+}
+
 // ---- 20 Funds and debt
 
 export type FundBar = {

@@ -5,8 +5,8 @@ import { CandidateView } from "@/components/sections/people";
 import { PlaceError } from "@/components/sections/places";
 import { ManifestoView } from "@/components/sections/records";
 import { siteUrl } from "@/lib/alternates";
-import { loadDeclaration, loadManifesto, type LiveManifesto } from "@/lib/api";
-import { loadPerson } from "@/lib/api/adapters/person";
+import { loadManifesto, loadProfileDeclaration, type LiveManifesto } from "@/lib/api";
+import { loadPerson, type LivePerson } from "@/lib/api/adapters/person";
 import { pageAsOf } from "@/lib/api/as-of";
 import { isSharedSlug } from "@/lib/api/services";
 import { isApiPersonId } from "@/lib/api/slugs";
@@ -67,14 +67,14 @@ export default async function CandidateRedirect({ params, searchParams }: { para
   // Outside the try: permanentRedirect() throws Next's redirect signal.
   if (redirectTo) permanentRedirect(redirectTo);
   if (path === "" && isApiPersonId(id)) {
-    let entry: Awaited<ReturnType<typeof loadDeclaration>>;
+    let person: LivePerson | null;
     try {
-      entry = await loadDeclaration(id);
+      person = await loadPerson(id);
     } catch (error) {
       return <PlaceError lang={lang} error={error} retryHref={localePath(lang, routes.person(id))} />;
     }
-    if (!entry) notFound();
-    const { person, declaration } = entry;
+    if (!person) notFound();
+    const declaration = await loadProfileDeclaration(id);
     return (
       <main id="main" tabIndex={-1} className="flex-1 pb-12 desk:pb-20">
         <CandidateView lang={lang} person={person} declaration={declaration} />
