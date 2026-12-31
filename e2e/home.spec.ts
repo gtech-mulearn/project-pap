@@ -128,7 +128,7 @@ test("the cursor trail canvas covers the page but never takes clicks", async ({ 
 });
 
 test("the suggestions work from the keyboard, and their number is announced (#235)", async ({ page }) => {
-  const rows = ["Aluva", "Aluva East"].map((title, i) => ({ href: `/results/kla-0${76 + i}`, title, caption: "Assembly constituency" }));
+  const rows = ["/mla/anwar-sadath", "/mp/hibi-eden"].map((href) => ({ href, title: `Aluva ${href}`, caption: "Test row" }));
   await page.route("**/api/search?*", (route) => route.fulfill({ json: rows }));
   await page.goto("/");
   const box = page.getByRole("combobox");
@@ -153,7 +153,9 @@ test("the suggestions work from the keyboard, and their number is announced (#23
 });
 
 test("a report opens as a dialog: Escape closes it, focus goes back, the text stays (#235)", async ({ page }) => {
-  await page.goto("/person/hibi-eden");
+  // Not the pages loaded ahead of a click: the mock API has no records for them.
+  await page.route("**/*", (route) => (route.request().headers()["next-router-prefetch"] ? route.abort() : route.fallback()));
+  await page.goto("/mp/hibi-eden");
   const link = page.getByRole("button", { name: "Report an error" }).first();
   await link.focus();
   await page.keyboard.press("Enter");
@@ -178,7 +180,7 @@ for (const [prefix, menu, here, search] of [["", "Menu", "About", "Search"], ["/
     await expect(links.and(page.locator("[aria-current=page]"))).toHaveText([here]);
 
     await page.setViewportSize({ width: 360, height: 780 });
-    await expect(links).toHaveCount(5); // in the page, but hidden
+    await expect(links).toHaveCount(0); // behind the button
     await header.getByRole("button", { name: menu }).focus();
     await page.keyboard.press("Enter");
     const panel = page.getByRole("dialog");
@@ -189,8 +191,8 @@ for (const [prefix, menu, here, search] of [["", "Menu", "About", "Search"], ["/
     await expect(header.getByRole("button", { name: menu })).toBeFocused();
 
     await page.keyboard.press("Enter");
-    await panel.getByRole("searchbox").fill("Aluva");
+    await panel.getByRole("searchbox").fill("Kalamassery");
     await panel.getByRole("button", { name: search }).click();
-    await expect(page).toHaveURL(`${prefix}/search?q=Aluva`);
+    await expect(page).toHaveURL(`${prefix}/search?q=Kalamassery`);
   });
 }
