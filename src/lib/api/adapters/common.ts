@@ -2,7 +2,7 @@ import { mapLocalized, type Localized } from "@/lib/i18n";
 import { officeDates, officeOf, pastOfficeYears } from "@/lib/person/office";
 import { routes } from "@/lib/routes";
 import { partyAwaitsCheck, partyFromApi } from "@/data/parties";
-import type { AssemblyConstituency } from "@/data/places";
+import type { AssemblyConstituency, PlaceDistrict } from "@/data/places";
 import { liveCopy, roleLabel, wardRoleFor } from "@/data/live-copy";
 import { awaitsCheck, both, factValue, localize, localizeFact, officeTermRange } from "../format";
 import { listPeople } from "../services";
@@ -15,6 +15,7 @@ import type {
   ManifestoDetailApi,
   Office,
   PersonDetail,
+  PlaceDetail,
   PlaceListItem,
   PlaceRef,
   PlaceType,
@@ -187,6 +188,12 @@ export function officeStart(rep: Pick<Representative, "start_on" | "term">): Non
  */
 export function ofTerm<T extends { level: string; term: string | null }>(rows: T[], level: Level, term: string): T[] {
   return rows.filter((r) => r.level === level && r.term === term);
+}
+
+/** The one district a place lies in; null for a seat that spans several, or when the API does not say (#246). */
+export function districtOf({ district, districts }: Pick<PlaceDetail, "district" | "districts">): PlaceDistrict | null {
+  const only = district ?? (districts?.length === 1 ? districts[0] : null);
+  return only && { name: localize(only.name), slug: only.slug };
 }
 
 /** Representatives by level, in the API's order. */

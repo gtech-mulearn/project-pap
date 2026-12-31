@@ -1,4 +1,5 @@
 import type { PartyRef } from "@/data/parties";
+import type { PlaceDistrict } from "@/data/places";
 import type { FundAmount } from "@/lib/api/fund-amounts";
 import type { LangMap, LocalBodyType, PromiseStatus, WorkStatus } from "@/lib/api/types";
 import type { Localized } from "@/lib/i18n";
@@ -52,6 +53,8 @@ export type PersonOverview = {
   mp: PersonLink | null;
   /** Local body offices only: the head of the local body (a ward member's ladder); null on the head's own page. */
   head: (PersonLink & { level: LocalHead }) | null;
+  /** Local body offices only: the district the local body lies in. */
+  district?: PlaceDistrict | null;
   /** Local body offices only: the kind of local body (gp, mty, mcorp). */
   localBodyType: LocalBodyType | null;
   /** Local body offices only: the MLA of the one assembly seat the local body lies in; null when it spans several. */

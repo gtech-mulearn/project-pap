@@ -1,32 +1,38 @@
 import { localePath, t, type Lang, type Localized } from "@/lib/i18n";
+import { DISTRICTS } from "@/data/districts";
+import type { PlaceDistrict } from "@/data/places";
 import { PILOT_DISTRICT, v6Href } from "@/lib/district";
 import type { Election } from "@/lib/elections";
 import { TERM_ELECTION, TERMS } from "@/lib/mock-data";
 import type { TermGroup } from "@/lib/mock-data.types";
 import { routes, withQuery } from "@/lib/routes";
-import type { Crumb } from "./places.types";
+import type { Crumb, MiniHeroProps } from "./places.types";
 
-/**
- * Kerala › Ernakulam › …parents › this page.
- * shortcut: the district crumb is the pilot's, as the API has no district on a place; read it from the API once
- * places outside Ernakulam are served.
- */
-export function placeTrail(lang: Lang, name: string, parents: { name: Localized; href: string }[] = []): Crumb[] {
+/** The district's page; undefined when the site has none for it. */
+const districtHref = (lang: Lang, district: PlaceDistrict | null | undefined) =>
+  DISTRICTS.some(({ slug }) => slug === district?.slug) ? localePath(lang, `/district/${district!.slug}`) : undefined;
+
+/** Kerala › the place's district › …parents › this page. A place in no one district (some Lok Sabha seats) leaves it out. */
+export function placeTrail(lang: Lang, name: string, district: PlaceDistrict | null | undefined, parents: { name: Localized; href: string }[] = []): Crumb[] {
   return [
     { label: t(lang, "district.kerala"), href: localePath(lang, "/") },
-    { label: t(lang, `district.${PILOT_DISTRICT}.name`), href: localePath(lang, `/district/${PILOT_DISTRICT}`) },
+    ...(district ? [{ label: district.name[lang], href: districtHref(lang, district) }] : []),
     ...parents.map((parent) => ({ label: parent.name[lang], href: v6Href(lang, parent.href) })),
     { label: name },
   ];
 }
 
-/** The "Still ripening" card's way back: the pilot district's page. */
-export function pilotLink(lang: Lang) {
+/** The "Still ripening" card's way back: the place's district, or the pilot's page when that has none. */
+export function districtLink(lang: Lang, district: PlaceDistrict | null) {
+  const href = districtHref(lang, district);
   return {
-    label: t(lang, "placePage.seeDistrict", { name: t(lang, `district.${PILOT_DISTRICT}.name`) }),
-    href: localePath(lang, `/district/${PILOT_DISTRICT}`),
+    label: t(lang, "placePage.seeDistrict", { name: href && district ? district.name[lang] : t(lang, `district.${PILOT_DISTRICT}.name`) }),
+    href: href ?? localePath(lang, `/district/${PILOT_DISTRICT}`),
   };
 }
+
+/** A place page's picture: a place in Ernakulam has the district's nets, an assembly seat or a place elsewhere the palms. */
+export const heroArt = (district: PlaceDistrict | null): MiniHeroProps["art"] => (district?.slug === PILOT_DISTRICT ? "nets" : "palm");
 
 /** True when an API value is the adapters' "Not added yet" (nothing loaded, not zero). */
 export function isNotAdded(value: Localized, notAdded: Localized): boolean {
