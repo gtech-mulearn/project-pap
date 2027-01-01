@@ -40,7 +40,12 @@ export function OfflineReading({ lang }: { lang: Lang }) {
     const { serviceWorker } = navigator;
     const stop = new AbortController();
     const url = location.href;
-    const keep = () => serviceWorker.controller?.postMessage({ type: "keep", url, files: pageFiles() });
+    const send = () => serviceWorker.controller?.postMessage({ type: "keep", url, files: pageFiles() });
+    const keep = () => {
+      send();
+      // Again for a font that was still on its way: the worker did not see it, and it was not in the list yet.
+      document.fonts.ready.then(send);
+    };
     const start = () => {
       serviceWorker.register("/sw.js").catch(() => {}); // blocked by the browser's settings: the site works without it
       // On the first visit the worker takes over a little later; the files it did not see are sent then.

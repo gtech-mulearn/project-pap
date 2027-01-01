@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchSuggestions } from "@/hooks";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { SearchSuggestionsProps } from "./search.types";
@@ -27,8 +26,8 @@ export const ROW = "rounded-art border border-line bg-card px-3.75 py-3";
  * typed, from the first letter, each opening its page. While the first answer loads, when nothing matches and when
  * search fails, one status row says so (a failure is never shown as "no matches").
  */
-export function SearchSuggestions({ lang, query, id }: SearchSuggestionsProps) {
-  const { status, suggestions, query: matched } = useSearchSuggestions(query, lang);
+export function SearchSuggestions({ lang, query, found, id, active }: SearchSuggestionsProps) {
+  const { status, suggestions, query: matched } = found;
   if (status === "idle") return null;
 
   if (status !== "ready") {
@@ -39,7 +38,7 @@ export function SearchSuggestions({ lang, query, id }: SearchSuggestionsProps) {
           ? t(lang, "search.noResults", { q: query.trim() })
           : t(lang, "search.error");
     return (
-      <div id={id} className="mt-4.5 max-w-135">
+      <div className="mt-4.5 max-w-135">
         <p
           role={status === "error" ? "alert" : "status"}
           className={cn(ROW, "text-row-meta", status === "error" ? "text-destructive" : "text-muted-foreground")}
@@ -51,20 +50,25 @@ export function SearchSuggestions({ lang, query, id }: SearchSuggestionsProps) {
   }
 
   return (
-    <ul id={id} aria-label={t(lang, "search.suggestions")} className="mt-4.5 flex max-w-135 flex-col gap-1.5">
-      {suggestions.map((s) => (
-        <li key={s.href}>
-          <Link
-            href={s.href}
-            className={cn("flex items-start justify-between gap-4", ROW, "hover:bg-accent focus-visible:focus-ring")}
-          >
-            <b className="min-w-0 text-row-title">
-              <Marked text={s.title} query={matched} />
-            </b>
-            <span className="max-w-[55%] text-right text-row-meta text-muted-foreground">{s.caption}</span>
-          </Link>
-        </li>
+    <div id={id} role="listbox" aria-label={t(lang, "search.suggestions")} className="mt-4.5 flex max-w-135 flex-col gap-1.5">
+      {suggestions.map((s, i) => (
+        <Link
+          key={s.href}
+          ref={i === active ? (row) => row?.scrollIntoView({ block: "nearest" }) : undefined}
+          id={`${id}-${i}`}
+          role="option"
+          aria-selected={i === active}
+          // Focus stays in the box: the arrow keys move through the rows.
+          tabIndex={-1}
+          href={s.href}
+          className={cn("flex items-start justify-between gap-4", ROW, "hover:bg-accent focus-visible:focus-ring", i === active && "bg-accent focus-ring")}
+        >
+          <b className="min-w-0 text-row-title">
+            <Marked text={s.title} query={matched} />
+          </b>
+          <span className="max-w-[55%] text-right text-row-meta text-muted-foreground">{s.caption}</span>
+        </Link>
       ))}
-    </ul>
+    </div>
   );
 }

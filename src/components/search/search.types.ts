@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { useMyLocation } from "@/hooks";
+import type { useMyLocation, useSearchSuggestions } from "@/hooks";
 import type { Lang } from "@/lib/i18n";
 import type { searchSchema } from "./search.schema";
 
@@ -20,8 +20,11 @@ export type SearchSuggestionsProps = {
   lang: Lang;
   /** What is typed in the box. */
   query: string;
-  /** id of the list, for the box's aria-controls. */
+  found: ReturnType<typeof useSearchSuggestions>;
+  /** id of the list, for the box's aria-controls; its options are `${id}-0`, `${id}-1`, … */
   id: string;
+  /** The option the arrow keys are on; -1 = none. */
+  active: number;
 };
 
 export type LocationMarkProps = {

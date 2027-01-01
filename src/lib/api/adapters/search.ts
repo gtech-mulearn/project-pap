@@ -170,7 +170,7 @@ export async function loadSearch(query: string): Promise<{ results: SearchRecord
   if (pin) return { ...pin, counts: { ...counts, place: pin.results.length } };
   const [{ data: hits, meta }, index] = await Promise.all([search(query.trim(), RESULTS_LIMIT), placeIndex()]);
   const [shared, parties] = await Promise.all([
-    sharedPersonSlugs(hits.map((h) => (h.type === "person" ? h.slug : null))),
+    sharedPersonSlugs(hits.filter((h) => h.type === "person")),
     // Only names: without them a party keeps its short one and a promise shows no issuer.
     hits.some((h) => h.type === "party" || h.type === "promise") ? listParties().catch(() => []) : [],
   ]);
@@ -205,7 +205,7 @@ export async function loadSuggestions(query: string): Promise<SearchRecord[]> {
   const index = await placeIndex();
   if (q.length < MIN_QUERY_LENGTH) return loadByInitial(q, index);
   const { data: hits } = await search(q);
-  const shared = await sharedPersonSlugs(hits.map((h) => (h.type === "person" ? h.slug : null)));
+  const shared = await sharedPersonSlugs(hits.filter((h) => h.type === "person"));
   return hits.flatMap<SearchRecord>((h) =>
     h.type === "person" ? personRecord(h, h.roles ?? [], index, shared) : h.type === "place" ? (placeRecord(h, index) ?? []) : [],
   );
@@ -227,7 +227,7 @@ async function loadByInitial(
   const holders = (await Promise.all((["mp", "mla", "local_body_head"] as const).map((level) => listPeople(level)))).flat();
   const named = (map: LangMap | null | undefined) => startsWord(map?.en, l) || startsWord(map?.ml, l);
   const matched = holders.filter((o) => o.is_current && named(o.person.name));
-  const shared = await sharedPersonSlugs(matched.map((o) => o.person.slug));
+  const shared = await sharedPersonSlugs(matched.map((o) => o.person));
   const places = [...index.lokSabha, ...index.assembly, ...index.localBodies]
     .filter((p) => named(p.name?.value))
     .flatMap((p) => placeRecord({ id: p.id, type: "place", subtype: p.type, name: p.name?.value ?? {}, slug: p.slug, score: 0, url: null }, index) ?? []);
