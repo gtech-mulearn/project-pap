@@ -1,6 +1,6 @@
 import type { Localized } from "@/lib/i18n";
 
-/** Codes the contributions list (/contributors, #139) has and the change log's names (change-labels.ts) do not. */
+/** Codes of the contributions list (/contributors, #139) and the change log that change-labels.ts does not name. */
 
 const l = (en: string, ml: string): Localized => ({ en, ml });
 

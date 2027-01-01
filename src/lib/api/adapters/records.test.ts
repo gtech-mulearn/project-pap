@@ -60,6 +60,14 @@ describe("whose manifesto a record page shows (#38)", () => {
     expect((await loadPromise("x", "p-own"))?.front).toBeUndefined();
     expect(await loadPromise("x", "p-other")).toBeNull();
   });
+
+  it("keeps which languages a promise is on record in, though its title fills both (#249)", async () => {
+    const value = (text: object | null) => ({ ...promise("udf"), text: text && { value: text, verified: true, source: "s" } });
+    api.listPromises.mockResolvedValue([value({ ml: "റോഡ്" }), value({ en: "A road", ml: "റോഡ്" }), value(null)]);
+    const rows = (await loadManifesto("x", "2021"))!.rows;
+    expect(rows[0].title).toEqual({ en: "റോഡ്", ml: "റോഡ്" });
+    expect(rows.map((r) => r.titleLangs)).toEqual([["ml"], ["en", "ml"], []]);
+  });
 });
 
 describe("a promise at its own address (#136)", () => {

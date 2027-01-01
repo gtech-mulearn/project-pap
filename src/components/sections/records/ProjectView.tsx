@@ -16,6 +16,9 @@ import { SourceCard } from "./SourceCard";
 import { StatCards } from "./StatCards";
 import type { ProjectViewProps } from "./records.types";
 
+/** The steps that make a work Completed. */
+const CERTIFICATES = ["completion_certificate", "utilisation_certificate"];
+
 /**
  * Desktop and Phone · 19 / 19a Project (Figma 595:105553, 595:107893): who pays and who approved, the money and the
  * source. A step the API does not name for a work (who proposed, approved or carries it out) says "Not added yet".
@@ -58,7 +61,10 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
   ].filter((c) => !!c);
   const trail = project.trail ?? [];
   // A portal completion report is not a completion certificate: the status stays, the report is named beside it.
-  const reportedOn = trail.findLast((s) => s.type === "completion_report")?.on;
+  const report = trail.findLast((s) => s.type === "completion_report");
+  const reportedOn = report?.on;
+  // Says why the status stays (#255). Never beside "Completed", which already means a certificate exists.
+  const noCertificate = report && project.status !== "done" && !trail.some((s) => CERTIFICATES.includes(s.type));
 
   return (
     <RecordShell
@@ -95,6 +101,7 @@ export function ProjectView({ lang, project }: ProjectViewProps) {
           {/* Figma: the steaming puttu perches on "In progress" only */}
           {project.status === "going" && <Glyph name="puttu-steam" size={58} className="-my-4" />}
           {reportedOn && <span>{t(lang, "records.project.completionReported", { date: formatDate(reportedOn, lang) })}</span>}
+          {noCertificate && <span>{t(lang, "records.project.noCertificate")}</span>}
           {/* The title's own document (#63); the Source box below lists every document the page cites. */}
           {project.titleSource && (
             <Link

@@ -19,7 +19,7 @@ export function PlaceCrumbs({ lang, trail, className }: PlaceCrumbsProps) {
               {i > 0 && <li aria-hidden="true">›</li>}
               <li>
                 {i === trail.length - 1 ? (
-                  <span aria-current="page" className="text-foreground">
+                  <span aria-current="page" lang={crumb.lang} className="text-foreground">
                     {crumb.label}
                   </span>
                 ) : crumb.href ? (

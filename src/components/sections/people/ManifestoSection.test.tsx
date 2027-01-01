@@ -185,3 +185,54 @@ describe("ManifestoSection", () => {
     expect(screen.getAllByText("Stood on the INC manifesto")).toHaveLength(2);
   });
 });
+
+describe("promises not in the page's language (#249)", () => {
+  const NOTE = {
+    en: "The promises shown here are on record only in Malayalam. An English translation has not been added yet.",
+    ml: "ഇവിടെ കാണിക്കുന്ന വാഗ്ദാനങ്ങൾ ഇംഗ്ലീഷിൽ മാത്രമാണ് രേഖയിലുള്ളത്. മലയാളം പരിഭാഷ ഇതുവരെ ചേർത്തിട്ടില്ല.",
+  };
+  const show = (lang: "en" | "ml", titles: PersonPromise["title"][]) =>
+    render(
+      <ManifestoSection
+        lang={lang}
+        person={person}
+        promises={{ ...page, items: titles.map((title, i) => ({ ...promise(String(i), "no_record", 2026), title })) }}
+        {...controls()}
+      />,
+    );
+
+  it.each([
+    ["en", "ml", "കുടിവെള്ളം"],
+    ["ml", "en", "Drinking water"],
+  ] as const)("says so once above the list on the %s page, and marks the text as %s", (lang, other, text) => {
+    show(lang, [{ [other]: text }, { [other]: text }]);
+    expect(screen.getAllByText(NOTE[lang])).toHaveLength(1);
+    expect(screen.getAllByText(text).map((el) => el.getAttribute("lang"))).toEqual([other, other]);
+    // Only the promise: its status and topic stay in the page's language.
+    expect(screen.getAllByText(text)[0].closest("a")!.querySelectorAll("[lang]")).toHaveLength(1);
+  });
+
+  it("goes away once one promise is translated, and still marks the others", () => {
+    show("en", [{ ml: "കുടിവെള്ളം" }, { en: "A road", ml: "റോഡ്" }]);
+    expect(screen.queryByText(NOTE.en)).toBeNull();
+    expect(screen.getByText("കുടിവെള്ളം").getAttribute("lang")).toBe("ml");
+    expect(screen.getByText("A road").getAttribute("lang")).toBeNull();
+  });
+
+  it("adds nothing when every promise is translated, or none is listed", () => {
+    const { container } = show("ml", [{ en: "A road", ml: "റോഡ്" }]);
+    expect(screen.queryByText(NOTE.ml)).toBeNull();
+    expect(container.querySelector("[lang]")).toBeNull();
+    cleanup();
+    show("en", []);
+    expect(screen.queryByText(NOTE.en)).toBeNull();
+  });
+
+  it("takes a missing title for neither language", () => {
+    show("en", [{}]);
+    expect(screen.queryByText(NOTE.en)).toBeNull();
+    cleanup();
+    show("en", [{}, { ml: "റോഡ്" }]);
+    expect(screen.getByText(NOTE.en)).toBeTruthy();
+  });
+});

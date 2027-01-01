@@ -32,7 +32,7 @@ Playwright never uses a real backend, on pull requests or before a release. `pla
 - the app asks for something `e2e/mock-api/fixtures.json` does not have (the error lists each request to add);
 - the app server tries to reach any other machine (`e2e/mock-api/block-network.mjs`).
 
-Of the 116 fixtures, 70 are dev API answers saved in December 2026, without portraits; some are cut: the change log (`/changes`) to 5 rows, the ward member list to 39 of 787 rows, the people directory (`/people`) to 5, the Ernakulam MP's works to 5 of 125, the election contests to 3 of 37, and three source records to 2 of the records that cite them. Five only point to another fixture (`same_as`). The other 41 are synthetic: written or put together for UI testing only. **They are not real-world records**, whatever names, sources or `verified` values they hold. Each has `"synthetic": true` beside its `data` in `fixtures.json`; the mock API does not send that marker, so answers keep the real API's shape. Mark any new made-up fixture the same way and add it here.
+Of the 118 fixtures, 70 are dev API answers saved in December 2026, without portraits; some are cut: the change log (`/changes`) to 5 rows, the ward member list to 39 of 787 rows, the people directory (`/people`) to 5, the Ernakulam MP's works to 5 of 125, the election contests to 3 of 37, and three source records to 2 of the records that cite them. Five only point to another fixture (`same_as`). The other 43 are synthetic: written or put together for UI testing only. **They are not real-world records**, whatever names, sources or `verified` values they hold. Each has `"synthetic": true` beside its `data` in `fixtures.json`; the mock API does not send that marker, so answers keep the real API's shape. Mark any new made-up fixture the same way and add it here.
 
 | Synthetic fixture | What it stands for |
 |---|---|
@@ -52,6 +52,8 @@ Of the 116 fixtures, 70 are dev API answers saved in December 2026, without port
 | `/places?parent=ocd-division/country:in/state:kl/delimitation:2008/ac:81` | Thripunithura's local bodies |
 | `/places/ocd-division/country:in/state:kl/gp:221041/delimitation:2025/ward:1` | Alangad ward 1 |
 | `/works?proposed_by=pap-person:01a2a130-f4db-72db-bffd-9348e4e12333`, `/works/pap-work:synthetic-no-place` | A made-up work of the Ernakulam MP with no place on record: the list and its own page |
+| `/changes?order=newest&type=affidavit_case` | Two made-up entries about cases in a recorded affidavit: one it lists, and one it no longer lists, which the page must leave out |
+| `/places/ocd-division/country:in/state:kl/mty:259708` | Thrikkakara municipality, from its row in the recorded place list |
 | `/contributions?order=newest`, `/contributions?after=synthetic-contribution-3&order=newest`, `/contributions?action=corrected&order=newest`, `/contributions?after=nonsense&order=newest` | Made-up entries of the contributions list, about recorded records: two pages, the corrections, and the answer to a place that is not in the list |
 | `/map/config`, `/map/shapes?…` | The home page map (#113), as if it were switched on: the 7 seats, the local bodies of Paravur and Thripunithura (two without a shape), and Chendamangalam's wards. Names and IDs are the real API's; the lines are the K-SMART draft, rounded to about 11 m |
 | `/reader/me` | Reader sign-in state |

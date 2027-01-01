@@ -5,7 +5,7 @@ import { PlaceFootnote } from "@/components/sections/places";
 import { Button, Label, inputVariants } from "@/components/ui";
 import { CHANGE_KINDS } from "@/data/change-labels";
 import { formatCount } from "@/lib/api/format";
-import { changesHref, fieldLabel, fieldLang, kindLabel, valueText, type ChangeRow, type ChangesFilters, type ChangesPage } from "@/lib/changes";
+import { changesHref, fieldLabel, fieldLang, isAboutCases, isCase, kindLabel, valueText, withoutIds, type ChangeRow, type ChangesFilters, type ChangesPage, type RecordNames } from "@/lib/changes";
 import { formatDate } from "@/lib/dates";
 import { localePath, t, type Lang } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
@@ -75,7 +75,7 @@ function Value({ label, text, textLang, missing }: { label: string; text: string
   );
 }
 
-function Row({ lang, row: { change, record }, single }: { lang: Lang; row: ChangeRow; single: boolean }) {
+function Row({ lang, row: { change, record }, names, single }: { lang: Lang; row: ChangeRow; names: RecordNames; single: boolean }) {
   const { field, old_value, new_value, reason, source } = change;
   const label = fieldLabel(field, lang);
   // The log also lists a value that a newer source repeats.
@@ -88,7 +88,8 @@ function Row({ lang, row: { change, record }, single }: { lang: Lang; row: Chang
         {kindLabel(change.type)[lang]} · {formatDate(change.changed_at, lang)}
       </p>
       <h3 className="font-bold wrap-anywhere">
-        {!single && record && (
+        {/* A case always says whose it is, also on its own page of changes. */}
+        {(!single || isCase(change)) && record && (
           <>
             <Link href={localePath(lang, record.href)} prefetch={false} className={link}>
               {record.name?.[lang] || t(lang, "changes.open_record")}
@@ -98,20 +99,15 @@ function Row({ lang, row: { change, record }, single }: { lang: Lang; row: Chang
         )}
         {label}
       </h3>
-      {/* No page or name to link (a term, a case, a step): its ID tells one from the next. */}
-      {!single && !record && (
-        <p className="text-row-meta wrap-anywhere text-copy">
-          {t(lang, "changes.record")}: <span translate="no">{change.id}</span>
-        </p>
-      )}
+      {isAboutCases(change) && <p className="text-row-meta text-copy">{t(lang, "records.declaration.casesNote")}</p>}
       <dl className={cn("grid gap-3", !repeated && "min-[560px]:grid-cols-2")}>
-        {!repeated && <Value label={t(lang, "changes.old")} text={valueText(field, old_value, lang)} textLang={textLang} missing={t(lang, "changes.no_old")} />}
-        <Value label={t(lang, repeated ? "changes.value" : "changes.new")} text={valueText(field, new_value, lang)} textLang={textLang} missing={t(lang, "changes.no_new")} />
+        {!repeated && <Value label={t(lang, "changes.old")} text={valueText(field, old_value, lang, names)} textLang={textLang} missing={t(lang, "changes.no_old")} />}
+        <Value label={t(lang, repeated ? "changes.value" : "changes.new")} text={valueText(field, new_value, lang, names)} textLang={textLang} missing={t(lang, "changes.no_new")} />
       </dl>
       {repeated && <p className="text-row-meta text-copy">{t(lang, "changes.repeated")}</p>}
       {why && (
         <p className="text-row-meta wrap-anywhere">
-          {t(lang, "changes.reason")}: <span lang={reason?.[lang] ? undefined : "en"}>{why}</span>
+          {t(lang, "changes.reason")}: <span lang={reason?.[lang] ? undefined : "en"}>{withoutIds(why, lang, names)}</span>
         </p>
       )}
       {source && (
@@ -130,7 +126,7 @@ function Row({ lang, row: { change, record }, single }: { lang: Lang; row: Chang
 
 /** What changed, route /changes (#114; no Figma frame, so it follows Browse): each published value, newest first, 20 a page. */
 export function ChangesView({ lang, page }: { lang: Lang; page: ChangesPage }) {
-  const { filters, rows, total, next } = page;
+  const { filters, rows, names, leftOut, total, next } = page;
   const record = filters.id ? rows[0]?.record : null;
   return (
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-12">
@@ -158,13 +154,15 @@ export function ChangesView({ lang, page }: { lang: Lang; page: ChangesPage }) {
           {t(lang, filters.corrections ? "changes.corrections" : "changes.all")}
         </h2>
         <p className="mt-1 text-row-meta font-bold">{t(lang, "changes.count", { count: formatCount(total) })}</p>
-        {rows.length > 0 ? (
+        {leftOut > 0 && <p className="mt-4 border-2 border-dashed border-border bg-card px-6 py-5.5 text-body">{t(lang, "changes.left_out")}</p>}
+        {rows.length > 0 && (
           <ul className="mt-4 grid gap-2.5">
             {rows.map((row) => (
-              <Row key={row.change.claim_id} lang={lang} row={row} single={!!filters.id} />
+              <Row key={row.change.claim_id} lang={lang} row={row} names={names} single={!!filters.id} />
             ))}
           </ul>
-        ) : (
+        )}
+        {rows.length === 0 && leftOut === 0 && (
           <p className="mt-4 border-2 border-dashed border-border bg-card px-6 py-5.5 text-body">{t(lang, "changes.none")}</p>
         )}
       </section>

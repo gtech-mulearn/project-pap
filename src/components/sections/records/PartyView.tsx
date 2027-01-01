@@ -12,7 +12,7 @@ function dates(lang: Lang, row: PartyLinkRow): string | null {
   const from = row.from && formatDate(row.from, lang);
   const to = row.to && formatDate(row.to, lang);
   if (from && to) return t(lang, "party.from_to", { from, to });
-  return from ? t(lang, "party.since", { from }) : null;
+  return from ? t(lang, "party.on_record_from", { from }) : null;
 }
 
 // A name the API holds in one language only (UDF's manifesto titles are Malayalam) still shows.

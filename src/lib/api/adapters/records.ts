@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { Localized } from "@/lib/i18n";
+import type { Lang, Localized } from "@/lib/i18n";
 import { routes, withQuery } from "@/lib/routes";
 import type { LocalBodyPlace } from "@/data/places";
 import type { SourceRecord } from "@/data/records";
@@ -8,7 +8,7 @@ import { partySlugs } from "@/lib/party/page";
 import { frontOf } from "@/lib/person/promises";
 import { MP_FUND } from "@/lib/person/fund-summary";
 import { liveCopy, occupationLabel } from "@/data/live-copy";
-import { awaitsCheck, factValue, localize, localizeFact } from "../format";
+import { awaitsCheck, factValue, langsOf, localize, localizeFact } from "../format";
 import { fundAmounts, type FundAmount } from "../fund-amounts";
 import {
   findPlaceBySlug,
@@ -89,6 +89,8 @@ async function personManifestos(person: LivePerson): Promise<StoodOnManifesto[]>
 export type ManifestoRow = {
   id: string;
   title: Localized;
+  /** The languages the promise text is on record in: `title` holds one copied into the other. */
+  titleLangs: Lang[];
   topic: Localized | null;
   status: RecordStatus;
   statusLabel: Localized;
@@ -115,6 +117,7 @@ function manifestoRow(p: PromiseApi): ManifestoRow {
   return {
     id: p.id,
     title: localizeFact(p.text, liveCopy.notAddedYet),
+    titleLangs: langsOf(p.text?.value),
     titleAwaiting: awaitsCheck(p.text),
     topic: topicLabel(p.topic),
     status: recordStatus(p.status),

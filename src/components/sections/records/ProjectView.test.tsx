@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LiveProject } from "@/lib/api";
 import { formatPaise } from "@/lib/api/format";
 import { formatDate } from "@/lib/dates";
+import { t } from "@/lib/i18n";
 import { ProjectView } from "./ProjectView";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ back: () => {}, push: () => {} }) }));
@@ -146,6 +147,44 @@ describe("ProjectView spent and steps (#101)", () => {
     expect(screen.queryByText("Spent")).toBeNull();
     expect(screen.queryByText("Steps")).toBeNull();
     expect(screen.queryByText(/Completion reported/)).toBeNull();
+  });
+});
+
+describe.each([
+  { lang: "en", line: "The portal reports completion. No completion certificate is on record yet." },
+  { lang: "ml", line: "പൂർത്തിയായതായി പോർട്ടൽ റിപ്പോർട്ട് ചെയ്യുന്നു. പൂർത്തീകരണ സർട്ടിഫിക്കറ്റ് ഇതുവരെ രേഖയിലില്ല." },
+] as const)("ProjectView completion report without a certificate (#255), $lang", ({ lang, line }) => {
+  const step = (type: string, on: string | null = "2026-09-16") => ({ type, label: { en: type, ml: type }, on, paise: null, source: null, awaiting: false });
+  const report = step("completion_report");
+  const show = (over: Partial<LiveProject>) => render(<ProjectView lang={lang} project={{ ...project, ...over }} />);
+
+  it("says so beside the status, and keeps the report's date", () => {
+    show({ trail: [step("administrative_sanction"), report] });
+    expect(screen.getByText(line).parentElement).toBe(screen.getByText("In progress").parentElement);
+    expect(screen.getByText(t(lang, "records.project.completionReported", { date: formatDate("2026-09-16", lang) }))).toBeTruthy();
+  });
+
+  it("says so when the report has no date", () => {
+    show({ trail: [step("completion_report", null)] });
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(screen.queryByText((text) => text.includes(t(lang, "records.project.completionReported", { date: "" }).trim()))).toBeNull();
+  });
+
+  it.each([
+    ["a report and a completion certificate", [report, step("completion_certificate")]],
+    ["a report and a utilisation certificate", [step("utilisation_certificate"), report]],
+    ["a certificate only", [step("completion_certificate")]],
+    ["neither", [step("administrative_sanction")]],
+    ["an empty trail", []],
+    ["no trail", undefined],
+  ])("says nothing with %s", (_, trail) => {
+    show({ trail });
+    expect(screen.queryByText(line)).toBeNull();
+  });
+
+  it("never contradicts a Completed status", () => {
+    show({ status: "done", statusLabel: { en: "Completed", ml: "Completed" }, trail: [report] });
+    expect(screen.queryByText(line)).toBeNull();
   });
 });
 

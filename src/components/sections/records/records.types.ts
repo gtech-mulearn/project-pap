@@ -22,6 +22,8 @@ export type RecordShellProps = {
   chain?: ChainRung[];
   eyebrow: string;
   title: string;
+  /** The title's language, when it is not the page's. */
+  titleLang?: Lang;
   /** The title awaits a check: the "?" mark follows it. */
   titleAwaiting?: boolean;
   /** Perched on the title (16: the kathakali, 150 px). */
