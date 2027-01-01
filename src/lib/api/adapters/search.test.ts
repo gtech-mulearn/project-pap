@@ -53,6 +53,15 @@ describe("loadSearch (#136)", () => {
     expect(counts).toEqual({ person: 1, place: 1, party: 1, promise: 1, project: 1, source: 1 });
   });
 
+  it("says what kind of document a source is, never its code (#237)", async () => {
+    answer(["affidavit_form_26", "gazette_notice", null].map((subtype, i) => hit("source", `pap-src:${i}`, { slug: `f5e7006976f${i}`, subtype })));
+    expect((await loadSearch("water")).results.map((r) => r.caption)).toEqual([
+      { en: "Candidate affidavit (Form 26)", ml: "സ്ഥാനാർഥി സത്യവാങ്മൂലം (ഫോം 26)" },
+      { en: "Gazette notice", ml: "ഉറവിട രേഖ" },
+      { en: "Source record", ml: "ഉറവിട രേഖ" },
+    ]);
+  });
+
   it("names parties and promises in Malayalam", async () => {
     answer([HITS.party, HITS.promise]);
     const [party, promise] = (await loadSearch("water")).results;

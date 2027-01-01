@@ -16,9 +16,9 @@ const toggleVariants = cva(
         option:
           "w-full justify-start rounded-full text-left hover:bg-accent aria-checked:bg-primary aria-checked:text-primary-foreground",
         // V6 term chip (Figma button.chip, 13b): outlined pill; the chosen one is ink.
-        chip: "rounded-full border-2 border-border bg-card hover:bg-accent data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
+        chip: "rounded-full border-2 whitespace-normal wrap-anywhere border-border bg-card hover:bg-accent data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
         // V6 status legend key (Figma button.lg, 13b): a swatch and a label; the chosen one is underlined.
-        legend: "rounded-xs hover:bg-accent data-[state=on]:underline data-[state=on]:underline-offset-4",
+        legend: "rounded-xs text-left whitespace-normal hover:bg-accent data-[state=on]:underline data-[state=on]:underline-offset-4",
         // V6 glance card (Figma button.gl): lifts on hover and focus; GlanceCard adds the tilt.
         glance:
           "group relative block w-full cursor-pointer whitespace-normal rounded-tile text-left font-normal transition duration-hover hover:-translate-y-1 focus-visible:-translate-y-1 motion-reduce:translate-none motion-reduce:rotate-none",
@@ -26,8 +26,8 @@ const toggleVariants = cva(
       size: {
         default: "h-9 min-w-9 px-2 text-chip",
         option: "h-11 px-3 text-row-title",
-        chip: "h-9.5 px-4 text-chip",
-        legend: "h-8 gap-1.5 px-1 text-body",
+        chip: "min-h-9.5 px-4 py-1 text-chip",
+        legend: "min-h-8 gap-1.5 px-1 text-body",
         tile: "h-44 desk:h-48",
       },
     },

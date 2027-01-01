@@ -24,7 +24,7 @@ function Content({ lang, recordId, onEmpty }: ContentProps) {
       {me.data?.signed_in && (
         <Link
           href={localePath(lang, "/messages")}
-          className="mb-3 block w-fit text-note font-bold text-emphasis hover:underline"
+          className="mb-1 block w-fit py-1 text-note font-bold text-emphasis hover:underline"
         >
           {t(lang, "reader.messages.title")}
         </Link>

@@ -6,7 +6,6 @@ import { localePath, t, type Lang } from "@/lib/i18n";
 import type { PersonLink } from "@/lib/person";
 import { isLocalHead, localBodyCaption } from "@/lib/person/office";
 import { routes } from "@/lib/routes";
-import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { OFFICE_TONE } from "./avatar.variants";
 import { PersonAvatar } from "./PersonAvatar";
@@ -26,7 +25,7 @@ function mpRung(lang: Lang, mp: PersonLink, lokSabha: LangMap) {
       caption={t(lang, "person.lok_sabha_seat", { seat: pick(lokSabha, lang) ?? "" })}
       name={name}
       href={mp.slug ? localePath(lang, routes.office("mp", mp.slug)) : undefined}
-      avatar={<PersonAvatar tone="alt" photo={mp.photo} name={name} fallback={initials(pick(mp.name, "en") ?? "")} />}
+      avatar={<PersonAvatar tone="alt" photo={mp.photo} name={pick(mp.name, "en") ?? ""} />}
     />
   );
 }
@@ -59,8 +58,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
     <PersonAvatar
       tone={OFFICE_TONE[person.level]}
       photo={person.photo}
-      name={name}
-      fallback={initials(pick(person.name, "en") ?? "")}
+      name={pick(person.name, "en") ?? ""}
     />
   );
   const mpRungs = [
@@ -71,7 +69,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
         caption={t(lang, "place.assembly")}
         name={mlaCountText(lang, person.mlaCount, person.assemblyCount)}
         href={seatHref}
-        avatar={<PersonAvatar fallback={person.mlaCount === 0 ? "—" : String(person.mlaCount)} />}
+        avatar={<PersonAvatar count={person.mlaCount === 0 ? "—" : String(person.mlaCount)} />}
       />
     ),
   ];
@@ -88,7 +86,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
             : t(lang, "person.local_bodies_not_added")
         }
         href={seatHref}
-        avatar={<PersonAvatar tone="muted" fallback={person.localBodiesAdded ? String(person.localBodyCount) : "—"} />}
+        avatar={<PersonAvatar tone="muted" count={person.localBodiesAdded ? String(person.localBodyCount) : "—"} />}
       />
     ),
   ];
@@ -103,9 +101,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
         caption={t(lang, "person.assembly_seat", { seat: pick(mla.seat.name, lang) ?? "" })}
         name={pick(mla.name, lang) ?? ""}
         href={mla.slug ? localePath(lang, routes.office("mla", mla.slug)) : undefined}
-        avatar={
-          <PersonAvatar photo={mla.photo} name={pick(mla.name, lang) ?? ""} fallback={initials(pick(mla.name, "en") ?? "")} />
-        }
+        avatar={<PersonAvatar photo={mla.photo} name={pick(mla.name, "en") ?? ""} />}
       />
     ),
     // A ward member's ladder climbs through the head of their local body to them (Figma 15b).
@@ -119,8 +115,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
           <PersonAvatar
             tone={OFFICE_TONE[head.level]}
             photo={head.photo}
-            name={pick(head.name, lang) ?? ""}
-            fallback={initials(pick(head.name, "en") ?? "")}
+            name={pick(head.name, "en") ?? ""}
           />
         }
       />
@@ -141,7 +136,7 @@ export function InChargeLadder({ lang, person, className }: InChargeLadderProps)
         caption={t(lang, "place.wards")}
         name={t(lang, wardCount === 1 ? `${wardKey}_one` : wardKey, { count: wardCount })}
         href={person.seat.slug ? localePath(lang, `/place/${person.seat.slug}`) : undefined}
-        avatar={<PersonAvatar tone="muted" fallback={String(wardCount)} />}
+        avatar={<PersonAvatar tone="muted" count={String(wardCount)} />}
       />
     ),
   ];

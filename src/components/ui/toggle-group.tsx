@@ -23,7 +23,7 @@ function ToggleGroup({
       data-slot="toggle-group"
       data-variant={variant}
       data-size={size}
-      className={cn("flex w-fit items-center gap-1", className)}
+      className={cn("flex w-fit flex-wrap items-center gap-1", className)}
       {...props}
     >
       <ToggleGroupContext.Provider value={{ variant, size }}>{children}</ToggleGroupContext.Provider>

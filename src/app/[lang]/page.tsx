@@ -18,8 +18,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <QueryProvider>
-      <main id="main" tabIndex={-1} className="flex-1 px-4 pt-10 pb-16 desk:pt-24">
-        <div className="mx-auto box-content flex max-w-page flex-col items-center gap-12 desk:flex-row desk:items-center desk:justify-between desk:gap-0">
+      <main id="main" tabIndex={-1} className="flex-1 pt-10 pb-16 desk:pt-24">
+        <div className="mx-auto box-content flex max-w-page flex-col items-center gap-12 px-4 min-[768px]:px-5 desk:px-4 desk:flex-row desk:items-center desk:justify-between desk:gap-0">
           <div className="w-full desk:w-151.5">
             <HomeHero lang={lang} />
           </div>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { t } from "@/lib/i18n";
+import { textLang } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { SearchSuggestionsProps } from "./search.types";
 
@@ -63,7 +64,7 @@ export function SearchSuggestions({ lang, query, found, id, active }: SearchSugg
           href={s.href}
           className={cn("flex items-start justify-between gap-4", ROW, "hover:bg-accent focus-visible:focus-ring", i === active && "bg-accent focus-ring")}
         >
-          <b className="min-w-0 text-row-title">
+          <b lang={textLang(s.title, lang)} className="min-w-0 text-row-title">
             <Marked text={s.title} query={matched} />
           </b>
           <span className="max-w-[55%] text-right text-row-meta text-muted-foreground">{s.caption}</span>

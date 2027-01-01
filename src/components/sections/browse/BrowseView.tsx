@@ -6,21 +6,26 @@ import { formatCount, formatPaise } from "@/lib/api/format";
 import { browseHref, CATEGORIES, type BrowsePage, type BrowseRow } from "@/lib/browse";
 import { localePath, t, type Lang } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { BrowseFilters } from "./BrowseFilters";
+
+/** With a source, the list item is the card, and the row inside it has no border of its own (#237). */
+const CARD = "overflow-hidden rounded-tile border border-line bg-card";
+const IN_CARD = "flex-1 rounded-tile border-0 -outline-offset-3";
 
 function Row({ lang, row }: { lang: Lang; row: BrowseRow }) {
   return (
-    <li className="flex min-w-0 flex-col">
+    <li className={cn("flex min-w-0 flex-col", row.source && CARD)}>
       {"person" in row ? (
-        <PersonRow lang={lang} person={row.person} former={row.former} className="flex-1" />
+        <PersonRow lang={lang} person={row.person} former={row.former} className={row.source ? IN_CARD : "flex-1"} />
       ) : (
-        <LinkRow lang={lang} row={row.link} className="flex-1" />
+        <LinkRow lang={lang} row={row.link} className={row.source ? IN_CARD : "flex-1"} />
       )}
       {row.source && (
         <Link
           href={localePath(lang, routes.record(row.source))}
           aria-label={`${t(lang, "records.source")}: ${"person" in row ? row.person.name[lang] : row.link.title[lang]}`}
-          className="mt-1 ml-3.75 w-fit py-1 text-row-meta underline underline-offset-4"
+          className="mb-2 ml-3.75 w-fit py-1 text-row-meta underline underline-offset-4"
         >
           {t(lang, "records.source")}
         </Link>

@@ -30,7 +30,7 @@ export function PersonShell({ lang, person, active, children }: PersonShellProps
   const isLocal = isLocalOffice(person.level);
   const name = pick(person.name, lang) ?? "";
   return (
-    <div className="mx-auto flex max-w-page flex-col px-5 pt-6 desk:box-content desk:px-25 desk:pt-15">
+    <div className="mx-auto flex max-w-page flex-col px-5 pt-6 desk:box-content desk:px-4 desk:pt-15">
       {isMp && (
         // Figma 14 only: the MP page opens from a Lok Sabha seat. The district is left out: the API gives a Lok Sabha
         // seat no district (one seat can span two).

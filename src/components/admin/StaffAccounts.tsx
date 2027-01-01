@@ -81,7 +81,7 @@ const listPath = ({ q, role, status, page }: AccountFilters, size: number) =>
  */
 export function StaffAccounts({ filters, user }: { filters: AccountFilters; user?: string }) {
   const me = useMe();
-  if (!canAdmin(me)) return <p className="text-note">Staff accounts can be managed by admins only.</p>;
+  if (!canAdmin(me)) return <PageHeader title="Staff accounts" description="Staff accounts can be managed by admins only." />;
   return user ? <AccountPage id={user} back={href(filters)} /> : <AccountList filters={filters} />;
 }
 

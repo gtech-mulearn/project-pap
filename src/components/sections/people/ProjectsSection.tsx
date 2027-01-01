@@ -69,7 +69,7 @@ export function ProjectsSection({ lang, person, projects }: ProjectsSectionProps
           <ToggleGroupItem value={ALL}>{t(lang, "person.projects_all", { count: projects.length })}</ToggleGroupItem>
           {/* A long fund name wraps inside its chip instead of widening the page (#110). */}
           {groups.map((item) => (
-            <ToggleGroupItem key={item.group} value={item.group} className="h-auto min-h-9.5 py-1.5 text-left whitespace-normal">
+            <ToggleGroupItem key={item.group} value={item.group} className="text-left">
               {t(lang, "person.fund_chip", { fund: fundLabel(item, lang) ?? "", count: item.count })}
             </ToggleGroupItem>
           ))}

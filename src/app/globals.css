@@ -359,9 +359,9 @@
   --radius-art: 14px; /* Foundations radius/art: the person page sky */
   --radius-bar: 3px; /* tokens.json radius/bar: status legend swatches */
 
-  /* Layout: container 1240 (hero grid), band 1096 (header and footer rows), breakpoint 900 */
+  /* Layout: container 1240, the same for the header, every page and the footer (#237), breakpoint 900 */
   --container-page: 1240px;
-  --container-band: 1096px;
+  --container-band: 1240px;
   --breakpoint-desk: 900px;
 
   /* Staff console only: control heights and page title (sized in .console below) */
@@ -411,7 +411,7 @@
   --text-badge--font-weight: 700;
   --text-row-meta: 13px;
   --text-row-meta--line-height: 1.55;
-  --text-caption: 11px;
+  --text-caption: 12px;
   --text-caption--line-height: 1.2;
   --text-mark: 18px;
   --text-mark--line-height: 1.2;
@@ -473,7 +473,7 @@
   --text-compact: 15px; /* a name on a ladder rung, a section's "more" link */
   --text-person-role: 13.33px;
   --text-mono: 13px; /* record IDs and code */
-  --text-tag: 11px;
+  --text-tag: 12px;
   /* Place pages (05-12) */
   --text-place-title: 96px;
   --text-place-title--line-height: 1.05;

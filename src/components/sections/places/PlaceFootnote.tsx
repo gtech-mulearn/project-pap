@@ -20,7 +20,7 @@ export function PlaceFootnote({ lang, className, recordId, changesId }: PlaceFoo
         {t(lang, "placePage.footerMark")}
       </p>
       <p className="mt-3 flex flex-wrap gap-4 font-bold">
-        <Link href={localePath(lang, "/about")} className="hover:underline">
+        <Link href={localePath(lang, "/about")} className="py-1 hover:underline">
           {t(lang, "footer.about")}
         </Link>
         {changesId && <ChangesLink lang={lang} id={changesId} />}

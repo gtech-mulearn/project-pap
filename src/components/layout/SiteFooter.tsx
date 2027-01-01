@@ -10,7 +10,7 @@ export function SiteFooter({ lang }: SiteFooterProps) {
   return (
     <footer className="ring-on-dark bg-footer text-body text-footer-foreground">
       <KasavuBorder />
-      <div className="mx-auto box-content flex max-w-band flex-wrap items-start justify-between gap-x-4.5 gap-y-3 px-4 py-5.5">
+      <div className="mx-auto box-content flex max-w-band flex-wrap items-start justify-between gap-x-4.5 gap-y-3 px-4 min-[768px]:px-5 desk:px-4 py-5.5">
         <p>
           {beforeMark}
           <b>?</b>

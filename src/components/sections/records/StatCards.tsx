@@ -12,7 +12,7 @@ export function StatCards({ lang, cards, className }: StatCardsProps) {
           <span className="pr-7 text-caption font-bold text-emphasis">{card.label}</span>
           <span className="text-stat-phone leading-tight font-bold desk:text-stat-card">{card.value}</span>
           {card.source && (
-            <Link href={card.source.href} aria-label={card.source.label} className="w-fit text-row-meta underline underline-offset-4">
+            <Link href={card.source.href} aria-label={card.source.label} className="w-fit py-1 text-row-meta underline underline-offset-4">
               {t(lang, "records.source")}
             </Link>
           )}

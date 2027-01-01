@@ -23,7 +23,7 @@ export function PlaceCrumbs({ lang, trail, className }: PlaceCrumbsProps) {
                     {crumb.label}
                   </span>
                 ) : crumb.href ? (
-                  <Link href={crumb.href} className="hover:text-foreground hover:underline">
+                  <Link href={crumb.href} className="inline-block py-1 hover:text-foreground hover:underline">
                     {crumb.label}
                   </Link>
                 ) : (
