@@ -2,7 +2,7 @@ import { awaitsCheck, factValue, officeTermRange, pick } from "@/lib/api/format"
 import { LOK_SABHA_SUFFIX, wardSlug } from "@/lib/api/slugs";
 import { countWorks, getPerson, getPlace, listChildPlaces, listManifestos, listPeople, listProposedWorks, listWorks, officeHoldersByKey, placeIndex } from "@/lib/api/services";
 import type { LangMap, Level, ManifestoApi, Office, PersonDetail, PersonListItem, PlaceDetail, Representative, Work } from "@/lib/api/types";
-import { localBodyIdOf, localBodyTypeOf, officeRole, placeName, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
+import { districtOf, localBodyIdOf, localBodyTypeOf, officeRole, placeName, theirManifestos, wardNumberOf } from "@/lib/api/adapters/common";
 import { isExecutiveLevel, isSeatOffice, officesInOrder } from "@/lib/api/adapters/offices";
 import { portfolioLabel } from "@/data/departments";
 import { committeeLabel, roleLabel } from "@/data/live-copy";
@@ -230,6 +230,7 @@ export async function loadPersonOverview(slug: string): Promise<PersonOverview |
     mp: mp ? personLink(mp) : null,
     mla,
     head: headRep && isLocalHead(headRep.role) ? { ...personLink(headRep), level: headRep.role } : null,
+    district: isLocal && seat ? districtOf(seat) : null,
     localBodyType: isLocal ? localBodyTypeOf(placeId) : null,
     wardCount: isHead ? (seat?.summary.ward_count ?? null) : null,
     ward: wardId ? wardNumberOf(wardId) : null,

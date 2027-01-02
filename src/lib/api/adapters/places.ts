@@ -29,6 +29,7 @@ import {
   chainEntry,
   countText,
   coverageText,
+  districtOf,
   FUND_DATASETS,
   emptyChainEntry,
   joinParts,
@@ -134,6 +135,7 @@ async function lokSabhaView(detail: PlaceDetail, slug: string, view: ElectionVie
     slug,
     name,
     nameAwaiting: awaitsCheck(detail.name),
+    district: districtOf(detail),
     hero: {
       eyebrow: liveCopy.placeTypes.lok_sabha_constituency,
       summary: joinParts([
@@ -213,6 +215,7 @@ async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionVie
   const mp = byLevel(reps, "mp")[0];
   const mla = byLevel(reps, "mla", detail.id)[0];
   const localBodies = children.filter((c) => c.type === "local_body");
+  const people = view.kind === "assembly" ? ofTerm(termReps, "mla", view.query.term) : [mla, mp].filter((r): r is Representative => !!r);
   const pcAssembly = pcSeats.filter((s) => s.type === "assembly_constituency").length;
 
   const summary: Localized[] = [];
@@ -224,6 +227,7 @@ async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionVie
     slug,
     name,
     nameAwaiting: awaitsCheck(detail.name),
+    district: districtOf(detail),
     hero: {
       eyebrow: liveCopy.placeTypes.assembly_constituency,
       summary: joinParts(summary),
@@ -248,10 +252,8 @@ async function assemblyView(detail: PlaceDetail, slug: string, view: ElectionVie
         : []),
     ],
     peopleTitle: liveCopy.whoRepresents(name),
-    people:
-      view.kind === "assembly"
-        ? ofTerm(termReps, "mla", view.query.term).map((r) => personRow(r))
-        : [mla, mp].filter((r): r is Representative => !!r).map((r) => personRow(r)),
+    people: people.map((r) => personRow(r)),
+    missing: people.some((r) => r.level === "mla") ? undefined : liveCopy.memberOf(liveCopy.roles.mla, liveCopy.notAddedYet),
     localBodiesTitle: liveCopy.localBodies,
     localBodies: localBodies.map((lb) => ({
       id: lb.id,
@@ -355,6 +357,7 @@ async function localBodyView(detail: PlaceDetail, slug: string): Promise<LocalBo
     slug,
     name,
     nameAwaiting: awaitsCheck(detail.name),
+    district: districtOf(detail),
     nameMlMissing: !detail.name?.value?.ml,
     header: { eyebrow: liveCopy.localBodyEyebrows[type] ?? liveCopy.localBody, summary: joinParts(summary) },
     chain,
@@ -421,6 +424,7 @@ export const loadWard = cache(async (slug: string): Promise<Ward | null> => {
     name,
     pageTitle: mapLocalized((lang) => `${detail.name ? `${name[lang]} (${number[lang]})` : number[lang]}, ${lbName[lang]}`),
     nameAwaiting: awaitsCheck(detail.name),
+    district: districtOf(detail),
     // A named ward keeps its number in view: "Ward 33 / PALARIVATTAM".
     header: { eyebrow: detail.name ? number : liveCopy.placeTypes.ward, summary: joinParts(summary) },
     chain,

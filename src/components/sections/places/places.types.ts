@@ -79,7 +79,7 @@ export type PlaceFootnoteProps = {
 
 export type SceneHeroProps = { art: "palm" | "halwa"; label: string; className?: string };
 
-export type MiniHeroProps = { lang: Lang; className?: string };
+export type MiniHeroProps = { lang: Lang; art: "nets" | "palm"; className?: string };
 
 /** `election`: the earlier term chosen in the term menu (`?election=`), null for the current one. */
 export type AssemblyPageProps = { lang: Lang; place: AssemblyConstituency; election: Election | null };

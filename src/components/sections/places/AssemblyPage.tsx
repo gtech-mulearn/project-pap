@@ -17,8 +17,7 @@ import { RipeningCard } from "./RipeningCard";
 import { SceneHero } from "./SceneHero";
 import { TermPill } from "./TermPill";
 import type { AssemblyPageProps } from "./places.types";
-import { PILOT_DISTRICT } from "@/lib/district";
-import { pilotLink, placeTrail, termMenu } from "./trail";
+import { districtLink, heroArt, placeTrail, termMenu } from "./trail";
 
 const wrap = "mx-auto box-content px-5 desk:px-4";
 
@@ -43,6 +42,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
             former={!!election}
           />
         ))}
+        {place.missing && <p className="text-note text-muted-foreground">{place.missing[lang]}</p>}
         {election && (
           <p className="mt-0.5 text-note text-muted-foreground">
             {t(lang, "placePage.showingTerm", { term: t(lang, `term.${menu.chosen}.short`) })}
@@ -62,8 +62,8 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
   if (place.localBodies.length === 0) {
     return (
       <div className={cn(wrap, "max-w-page pt-6 desk:pt-12")}>
-        <MiniHero lang={lang} />
-        <PlaceCrumbs lang={lang} trail={placeTrail(lang, name)} className="mt-4.75" />
+        <MiniHero lang={lang} art={heroArt(place.district)} />
+        <PlaceCrumbs lang={lang} trail={placeTrail(lang, name, place.district)} className="mt-4.75" />
         <PlaceTitle lang={lang} eyebrow={place.hero.eyebrow[lang]} title={name} titleAwaiting={place.nameAwaiting} summary={place.hero.summary[lang]} />
         <TermPill lang={lang} {...menu.pill} className="mt-5" />
         <SaveAreaButton lang={lang} area={{ path: routes.place(place.slug), name: place.name }} className="mt-4" />
@@ -71,7 +71,7 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
           <RipeningCard
             lang={lang}
             body={t(lang, "placePage.notAdded", { what: place.localBodiesTitle[lang] })}
-            link={pilotLink(lang)}
+            link={districtLink(lang, place.district)}
             className="min-w-0 flex-1"
           />
           {side}
@@ -88,7 +88,8 @@ export function AssemblyPage({ lang, place, election }: AssemblyPageProps) {
       <SceneHero art="palm" label={t(lang, "placePage.palm.label")} />
       <section aria-labelledby="place-name" className={cn(wrap, "max-w-band pt-5 desk:pt-6.5")}>
         <p className="text-chip text-emphasis">
-          {t(lang, `district.${PILOT_DISTRICT}.name`)} › {place.hero.eyebrow[lang]}
+          {place.district && `${place.district.name[lang]} › `}
+          {place.hero.eyebrow[lang]}
         </p>
         <h1 id="place-name" className="flex flex-wrap items-center gap-x-4 text-district-title-phone wrap-anywhere desk:-mt-3 desk:text-district-title">
           {name}
