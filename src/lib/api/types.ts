@@ -181,6 +181,8 @@ export const representative = z.object({
     id: z.string(),
     name: langMap,
     slug: z.string().optional(),
+    /** Two or more people have the slug: link by ID (#228). Absent on older answers. */
+    slug_is_shared: z.boolean().optional(),
     photo: z.string().nullish(),
   }),
   party: fact(partyRefApi).nullable(),
@@ -334,6 +336,7 @@ export const personListItem = office.extend({
     id: z.string(),
     name: langMap,
     slug: z.string().optional(),
+    slug_is_shared: z.boolean().optional(),
     photo: z.string().nullish(),
   }),
   /** The local body of a ward member's ward. */
@@ -519,6 +522,7 @@ export const searchHit = z.object({
   subtype: z.string().nullable(),
   name: langMap,
   slug: z.string().nullable(),
+  slug_is_shared: z.boolean().optional(),
   score: z.number(),
   /** Real link of a source; null for other kinds. */
   url: z.string().nullable(),

@@ -82,7 +82,8 @@ export function MyMessages({ lang }: { lang: Lang }) {
     }
   }
 
-  if (me.isPending) return <p className="text-note text-muted-foreground">{t(lang, "reader.loading")}</p>;
+  // As high as the sign-in form most readers get next, so the footer stays where it is (#239).
+  if (me.isPending) return <p className="min-h-80 text-note text-muted-foreground">{t(lang, "reader.loading")}</p>;
   if (me.isError) return <Failed lang={lang} text={errorText(me.error)} retry={() => me.refetch()} />;
 
   if (!signedIn) {

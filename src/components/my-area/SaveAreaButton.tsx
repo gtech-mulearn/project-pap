@@ -1,10 +1,10 @@
 "use client";
 
-import { toast } from "sonner";
 import { PinIcon } from "@/components/icons";
 import { Button } from "@/components/ui";
 import { t, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { toast } from "@/lib/toast";
 import { storeArea, useSavedArea, type SavedArea } from "./saved-area";
 
 /** On a ward or place page: saves it as "My area" in this browser, or removes it when it is the saved one. */

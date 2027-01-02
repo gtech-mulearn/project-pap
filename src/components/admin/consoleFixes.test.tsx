@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import Link from "next/link";
 import { startTransition, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FieldSpec, KindSpec } from "@/lib/staff/client";
+import { StaffError, type FieldSpec, type KindSpec, type RecordDetail } from "@/lib/staff/client";
 
 /** An address bar that, like Next's router, opens a page in a transition a moment later. */
 const nav = vi.hoisted(() => ({ search: "", log: [] as string[], readers: new Set<(search: string) => void>() }));
@@ -104,6 +104,54 @@ describe("Save and add another", () => {
     await waitFor(() => expect(onAnother).toHaveBeenCalled());
     expect(screen.queryByText(/unsaved draft/)).toBeNull();
     expect(Object.keys(localStorage).filter((k) => k.includes("draft"))).toEqual([]);
+  });
+});
+
+describe("two people editing one record (#232)", () => {
+  const record = (name: string, claim: string, a = "same") =>
+    ({
+      id: "W1",
+      kind: "ward",
+      fields: [
+        { ...KIND.fields[0], shown: { value: name, claim_id: claim } },
+        { ...field("a"), shown: { value: a, claim_id: `a-${a}` } },
+      ],
+    }) as unknown as RecordDetail;
+  const type = (label: RegExp | string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const sent = () => api.staff.mock.calls.filter(([, init]) => init?.method === "PATCH").map(([, init]) => init.body);
+
+  async function clash() {
+    let first = true;
+    api.staff.mockImplementation(async (_: string, init?: { method?: string }) => {
+      if (init?.method !== "PATCH") return record("Second Person Name", "01a2cb19-new", "theirs too");
+      if (!first) return { check: true, saved: false, id: "W1", changed: [] };
+      first = false;
+      throw new StaffError(409, "changed_meanwhile", "The record changed.", { shown_now: { name: "01a2cb19-new" } });
+    });
+    const { container } = show(<RecordForm kind={KIND} record={record("Old Name", "01a2cb19-old")} onSaved={() => {}} />);
+    type(/^name/, "My Name");
+    type(/Why are you changing it/, "Spelling");
+    fireEvent.submit(container.querySelector("form")!);
+    await screen.findByText(/Somebody changed name from “Old Name” to “Second Person Name” while you were editing/);
+    expect(container.textContent).not.toMatch(/01a2cb19|shown_now|\{/);
+    return container;
+  }
+
+  it("shows the other value, and sends mine over it without typing anything again", async () => {
+    const container = await clash();
+    fireEvent.click(screen.getByRole("button", { name: "Use mine" }));
+    expect(screen.queryByText(/Somebody changed/)).toBeNull();
+    fireEvent.submit(container.querySelector("form")!);
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    // Only my field, against the value it now replaces: their other change is not undone.
+    expect(sent()[1]).toEqual({ values: { name: "My Name" }, reason: "Spelling", expected: { name: "01a2cb19-new" } });
+  });
+
+  it("keeps theirs, and the reason", async () => {
+    await clash();
+    fireEvent.click(screen.getByRole("button", { name: "Keep theirs" }));
+    expect((screen.getByLabelText(/^name/) as HTMLInputElement).value).toBe("Second Person Name");
+    expect((screen.getByLabelText(/Why are you changing it/) as HTMLTextAreaElement).value).toBe("Spelling");
   });
 });
 

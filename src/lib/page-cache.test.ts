@@ -48,9 +48,10 @@ describe("what Cloudflare may keep (#227)", () => {
     expect(await serve("/about", () => html(body))).toMatchObject({ status: 503, kept: false });
   });
 
-  it("keeps a page with a part only the browser draws, but not a late 'not found'", async () => {
+  it("keeps a page with a part only the browser draws, and answers 404 for a late 'not found' (#236)", async () => {
     expect((await serve("/about", () => html('<template data-dgst="BAILOUT_TO_CLIENT_SIDE_RENDERING">'))).kept).toBe(true);
-    expect(await serve("/about", () => html('<script>$RX("B:0","NEXT_HTTP_ERROR_FALLBACK;404")</script>'))).toMatchObject({ status: 200, kept: false });
+    expect(await serve("/about", () => html('<script>$RX("B:0","NEXT_HTTP_ERROR_FALLBACK;404")</script>'))).toMatchObject({ status: 404, kept: false });
+    expect(await serve("/about", () => html('<script>$RX("B:0","NEXT_REDIRECT;replace;/x;307;")</script>'))).toMatchObject({ status: 200, kept: false });
   });
 
   it("does not keep a page whose API call failed, even when the page hides it; a 404 is an answer", async () => {
