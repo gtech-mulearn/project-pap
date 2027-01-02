@@ -98,7 +98,8 @@ export function ErrorNote({ error, className, labels, onRetry }: { error: unknow
   const fields = e ? Object.entries(e.fieldErrors) : [];
   // New warnings came up between the preview and the save (someone changed the data meanwhile).
   const unaccepted = e?.code === "warnings_not_accepted" ? ((e.details?.warnings ?? []) as SaveWarning[]) : null;
-  const other = e?.details && !unaccepted ? Object.entries(e.details).filter(([k]) => k !== "fields") : [];
+  // A 409 changed_meanwhile names the current values by claim ID only: nothing an editor can read (#232).
+  const other = e?.details && !unaccepted && e.code !== "changed_meanwhile" ? Object.entries(e.details).filter(([k]) => k !== "fields") : [];
   return (
     <div role="alert" className={cn("rounded-sm border border-l-4 border-destructive bg-card p-3 text-note", className)}>
       <p className="font-bold">{unaccepted ? "Nothing was saved: there are warnings to read. Preview again, then accept them." : e ? e.message : "Something went wrong."}</p>

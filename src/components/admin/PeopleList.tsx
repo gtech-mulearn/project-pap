@@ -35,11 +35,11 @@ type Person = Ref & {
   counts?: { profile_links: number; office_terms: number; candidacies: number };
   values?: Values;
 };
-type Values = Record<string, { value: unknown; label?: string | null }>;
+type Values = Record<string, { value: unknown; label?: string | null; source?: string | null }>;
 type Table = { rows: Person[]; total: number; page: number; pages: number };
 type Row = Ref & { withdrawn?: boolean; verification?: Counts; values?: Values };
 type Waiting = { claim_id: string; record: string; record_label: string | null; kind: string; field_label: string; value: unknown; value_label: string | null };
-type Detail = {
+export type PersonRecord = {
   published: boolean;
   redirected_from?: string;
   completeness: Completeness;
@@ -312,12 +312,25 @@ function Count({ n }: { n: number | undefined }) {
   return <td className={cn(WIDEST, "text-right tabular-nums", !n && "text-muted-foreground")}>{n ?? "–"}</td>;
 }
 
+/** The end of an ID: enough to tell two records with the same name apart. */
+export const shortId = (id: string) => `ID …${id.slice(-6)}`;
+
+/** Who a person is besides their name (#253): "MLA, Aluva · INC · ID …f50da3". */
+export function personLine(d: Pick<PersonRecord, "record" | "sections">): string {
+  const rows = d.sections.flatMap((s) => s.rows.filter((r) => !r.withdrawn).map((r) => ({ kind: s.kind, r })));
+  const offices = rows.filter(({ kind, r }) => kind === "office_term" && !r.values?.end_on?.value).map(({ r }) => rowName(r));
+  const parties = rows.flatMap(({ r }) => r.values?.party_id?.label ?? []);
+  return [offices.join("; ") || "no office now", ...new Set(parties), shortId(d.record.id)].join(" · ");
+}
+
+export const readPerson = (id: string) => staff<PersonRecord>(`people/${encodeURIComponent(id)}`);
+
 /** One person (GET /staff/v1/people/{id}): sections, affidavits, official IDs, merges and the values still showing ?. */
 export const usePerson = (id: string) =>
   useQuery({
     enabled: !!id,
     queryKey: ["staff", "people", "one", id],
-    queryFn: () => staff<Detail>(`people/${encodeURIComponent(id)}`),
+    queryFn: () => staff<PersonRecord>(`people/${encodeURIComponent(id)}`),
   });
 
 function DetailsMeter({ c }: { c: Completeness }) {
@@ -374,7 +387,7 @@ export function RecordRows({ rows }: { rows: Row[] }) {
 }
 
 const GROUPS_SHOWN = 4;
-function WaitingCard({ d }: { d: Detail }) {
+function WaitingCard({ d }: { d: PersonRecord }) {
   const me = useMe();
   const [all, setAll] = useState(false);
   /** The record whose Verify button was pressed. */

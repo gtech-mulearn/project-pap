@@ -107,14 +107,18 @@ export const getPeoplePage = cache((place: string | undefined, party: string | u
 );
 
 /**
- * The slugs among these that two or more people in office have (the API repeats a few common ward member names:
- * "sindhu"). Their person links use the API ID instead, so one slug never opens someone else's page. One cached
- * lookup per slug, not the whole directory (#46).
+ * The slugs among these people's that two or more people have (the API repeats a few common ward member names:
+ * "sindhu"). Their person links use the API ID instead, so one slug never opens someone else's page. The row says so
+ * itself (`slug_is_shared`, #228); one cached lookup for each slug whose row does not (#46).
  */
-export async function sharedPersonSlugs(slugs: Iterable<string | null | undefined>): Promise<ReadonlySet<string>> {
-  const unique = [...new Set([...slugs].filter((slug): slug is string => !!slug))];
-  const shared = await Promise.all(unique.map((slug) => isSharedSlug(slug).catch(() => false)));
-  return new Set(unique.filter((_, i) => shared[i]));
+export async function sharedPersonSlugs(
+  people: Iterable<{ slug?: string | null; slug_is_shared?: boolean } | null | undefined>,
+): Promise<ReadonlySet<string>> {
+  const said = new Map<string, boolean | undefined>();
+  for (const person of people) if (person?.slug) said.set(person.slug, person.slug_is_shared ?? said.get(person.slug));
+  const slugs = [...said.keys()];
+  const shared = await Promise.all(slugs.map((slug) => said.get(slug) ?? isSharedSlug(slug).catch(() => false)));
+  return new Set(slugs.filter((_, i) => shared[i]));
 }
 
 export const getPerson = cache((personId: string) => getOrNull(personDetail, `/people/${id(personId)}`));
@@ -165,6 +169,9 @@ export const listWorks = cache(async (placeId: string) => {
   const totals = first.meta.totals as { sanctioned_paise?: number | null } | undefined;
   return { works, total: first.meta.total ?? works.length, sanctionedPaise: totals?.sanctioned_paise ?? null };
 });
+
+/** Every work on record (all pages), for the sitemap: no page reads this many. */
+export const listAllWorks = cache(() => getAll(work, "/works"));
 
 /** Every work a person proposed (all pages), with or without a place on record (#192). */
 export const listProposedWorks = cache((personId: string) => getAll(work, "/works", { proposed_by: personId }));

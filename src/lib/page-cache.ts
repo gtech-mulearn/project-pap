@@ -59,7 +59,9 @@ export async function servePage(request: Request, loads: AsyncLocalStorage<PageL
     if (/ data-load-error=/.test(body) || /(data-dgst="|\$RX\("[^"]*",")(?!BAILOUT|NEXT_)/.test(body)) {
       return withHeaders(response, { [CDN_HEADER]: "no-store" }, { body, status: 503 });
     }
-    // Parts are missing, or it is a "not found" (NEXT_…) sent as a 200.
+    // The page itself found no such record, after the middleware gave up on a slow API: its 200 was already streaming (#236).
+    if (/(data-dgst="|\$RX\("[^"]*",")NEXT_HTTP_ERROR_FALLBACK;404/.test(body)) return withHeaders(response, { [CDN_HEADER]: "no-store" }, { body, status: 404 });
+    // Parts are missing, or it is a redirect (NEXT_…) sent as a 200.
     if (load.apiFailed || /(data-dgst="|\$RX\("[^"]*",")NEXT_/.test(body)) return withHeaders(response, { [CDN_HEADER]: "no-store" }, { body });
     return withHeaders(response, { [CDN_HEADER]: KEEP, "Cache-Control": "public, max-age=0" }, { body });
   });

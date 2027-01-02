@@ -63,6 +63,20 @@ describe("apiGet answers of another shape (#14)", () => {
     await expect(apiGetAll("/places/odd-second-page")).rejects.toMatchObject({ code: "invalid_response" });
   });
 
+  it("reads every page of a long list in order, six at a time (#231)", async () => {
+    let open = 0;
+    let most = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      most = Math.max(most, ++open);
+      await new Promise((done) => setTimeout(done));
+      open--;
+      const offset = Number(new URL(url).searchParams.get("offset"));
+      return answer(200, { data: Array.from({ length: 100 }, (_, i) => offset + i), meta: { total: 2000 } });
+    }));
+    expect(await apiGetAll("/places/long")).toEqual(Array.from({ length: 2000 }, (_, i) => i));
+    expect(most).toBe(6);
+  });
+
   it("does not keep a bad list as the last good answer", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(answer(200, { data: [{ id: "x" }], meta: {} })));
     await apiGetAll("/places/kept");

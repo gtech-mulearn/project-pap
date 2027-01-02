@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShareButton } from "./ShareButton";
 
 const toast = vi.hoisted(() => vi.fn());
-vi.mock("sonner", () => ({ toast }));
+vi.mock("@/lib/toast", () => ({ toast }));
 
 afterEach(() => {
   cleanup();

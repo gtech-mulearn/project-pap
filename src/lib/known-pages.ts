@@ -16,8 +16,11 @@ import { routes, type Office, type PersonTabPath } from "@/lib/routes";
 
 /** How long an answer is trusted. */
 const TTL_MS = 5 * 60_000;
-/** Longest the middleware waits for the API before letting the page decide. */
-const WAIT_MS = 2000;
+/**
+ * Longest the middleware waits for the API before letting the page decide. Past it an unknown page has already streamed
+ * a 200, which only page-cache.ts can still correct (#236), so a slow answer is worth waiting for.
+ */
+const WAIT_MS = 5000;
 /** Answers kept per isolate, so random addresses cannot grow the map forever. */
 const CAP = 2000;
 

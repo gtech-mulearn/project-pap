@@ -5,8 +5,8 @@ import { ReloadLoadingScreen } from "@/components/api/LoadingScreen";
 import { CursorTrail } from "@/components/effects";
 import { SiteFooter, SiteHeader, SkipLink } from "@/components/layout";
 import { OfflineReading } from "@/components/offline";
-import { QueryProvider } from "@/components/providers";
-import { Toaster } from "@/components/ui";
+import { MessagesProvider } from "@/components/providers";
+import { Toasts } from "@/components/toasts";
 import { LANGS, isLang, t } from "@/lib/i18n";
 import "../globals.css";
 import { v6FontClasses } from "./fonts";
@@ -30,16 +30,18 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={lang} className={v6FontClasses}>
       <body className="flex min-h-dvh flex-col">
-        <ReloadLoadingScreen />
-        <SkipLink lang={lang} targetId="main" />
-        <SiteHeader lang={lang} />
-        <Suspense fallback={null}>
-          <OfflineReading lang={lang} />
-        </Suspense>
-        <QueryProvider>{children}</QueryProvider>
-        <SiteFooter lang={lang} />
-        <CursorTrail />
-        <Toaster position="bottom-center" />
+        <MessagesProvider lang={lang}>
+          <ReloadLoadingScreen />
+          <SkipLink lang={lang} targetId="main" />
+          <SiteHeader lang={lang} />
+          <Suspense fallback={null}>
+            <OfflineReading lang={lang} />
+          </Suspense>
+          {children}
+          <SiteFooter lang={lang} />
+          <CursorTrail />
+          <Toasts />
+        </MessagesProvider>
       </body>
     </html>
   );

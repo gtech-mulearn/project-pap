@@ -7,6 +7,7 @@ export {
 } from "./breadcrumb";
 export { Button } from "./button";
 export { Card, CardDescription, CardTitle } from "./card";
+export { Dialog, DialogContent, DialogTrigger } from "./dialog";
 export {
   Form,
   FormControl,

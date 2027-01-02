@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { QueryProvider } from "@/components/providers";
 import { ReportFooter } from "@/components/reader";
 import { HomeHero, HomeMap } from "@/components/sections/home";
 import { isLang, t } from "@/lib/i18n";
@@ -16,14 +17,16 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   if (!isLang(lang)) notFound();
 
   return (
-    <main id="main" tabIndex={-1} className="flex-1 px-4 pt-10 pb-16 desk:pt-24">
-      <div className="mx-auto box-content flex max-w-page flex-col items-center gap-12 desk:flex-row desk:items-center desk:justify-between desk:gap-0">
-        <div className="w-full desk:w-151.5">
-          <HomeHero lang={lang} />
+    <QueryProvider>
+      <main id="main" tabIndex={-1} className="flex-1 px-4 pt-10 pb-16 desk:pt-24">
+        <div className="mx-auto box-content flex max-w-page flex-col items-center gap-12 desk:flex-row desk:items-center desk:justify-between desk:gap-0">
+          <div className="w-full desk:w-151.5">
+            <HomeHero lang={lang} />
+          </div>
+          <HomeMap lang={lang} className="desk:relative desk:-top-9" />
         </div>
-        <HomeMap lang={lang} className="desk:relative desk:-top-9" />
-      </div>
-      <ReportFooter lang={lang} />
-    </main>
+        <ReportFooter lang={lang} />
+      </main>
+    </QueryProvider>
   );
 }
