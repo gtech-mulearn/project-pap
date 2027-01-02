@@ -2,7 +2,7 @@ import Link from "next/link";
 import { RecordStatusBadge } from "@/components/badges";
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import { Badge, Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui";
-import { pick } from "@/lib/api/format";
+import { langsOf, otherLang, pick } from "@/lib/api/format";
 import { t } from "@/lib/i18n";
 import type { PromiseRowProps } from "./rows.types";
 
@@ -22,7 +22,7 @@ export function PromiseRow({ lang, promise, href }: PromiseRowProps) {
       )}
       <ItemContent className="min-w-48">
         <ItemTitle>
-          {pick(promise.title, lang)}
+          <span lang={otherLang(langsOf(promise.title), lang)}>{pick(promise.title, lang)}</span>
           {promise.titleAwaiting && <> <VerifyMark lang={lang} /></>}
         </ItemTitle>
         {(evidence || promise.status !== "no_record") && (

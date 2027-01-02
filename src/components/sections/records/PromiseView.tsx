@@ -4,6 +4,7 @@ import { CorporationIcon } from "@/components/icons";
 import { Glyph } from "@/components/art/Glyph";
 import { PlaceSection } from "@/components/cards/PlaceSection";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui";
+import { otherLang } from "@/lib/api/format";
 import { v6Href } from "@/lib/district";
 import { localePath, t, type MessageKey } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
@@ -23,13 +24,14 @@ import { personTrail } from "./trail";
 export function PromiseView({ lang, entry }: PromiseViewProps) {
   const { person, issuer, promise, sources, project, statements } = entry;
   const title = promise.title[lang];
+  const titleLang = otherLang(promise.titleLangs, lang);
   const manifesto = t(lang, "records.manifesto.title");
   const trail = person
-    ? personTrail(lang, person, [{ label: manifesto, href: localePath(lang, routes.manifesto(person.id)) }, { label: title }])
+    ? personTrail(lang, person, [{ label: manifesto, href: localePath(lang, routes.manifesto(person.id)) }, { label: title, lang: titleLang }])
     : [
         { label: t(lang, "records.home"), href: localePath(lang, "/") },
         ...(issuer ? [{ label: issuer.name[lang], href: issuer.href && localePath(lang, issuer.href) }] : []),
-        { label: title },
+        { label: title, lang: titleLang },
       ];
   const note = promise.status === "idle" ? null : (`records.promise.note.${promise.status}` as MessageKey);
 
@@ -41,6 +43,7 @@ export function PromiseView({ lang, entry }: PromiseViewProps) {
       changesId={promise.id}
       eyebrow={promise.topic?.[lang] ?? manifesto}
       title={title}
+      titleLang={titleLang}
       titleAwaiting={promise.titleAwaiting}
       summary={
         <>

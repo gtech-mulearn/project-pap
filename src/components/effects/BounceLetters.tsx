@@ -7,9 +7,9 @@ import type { BounceLettersProps } from "./effects.types";
  * Each word stays on one line unless it is wider than the line; letters move by transform only, so the layout never shifts.
  * The text is on the page once, whole and visually hidden, for screen readers and copying; CSS draws the letters (#56).
  */
-export function BounceLetters({ text, as: Tag = "span", className }: BounceLettersProps) {
+export function BounceLetters({ text, as: Tag = "span", className, lang }: BounceLettersProps) {
   return (
-    <Tag className={className}>
+    <Tag className={className} lang={lang}>
       <span className="sr-only">{text}</span>
       {text.split(" ").map((word, w) => (
         <Fragment key={w}>

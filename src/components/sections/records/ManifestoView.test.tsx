@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LiveManifesto, LivePromise } from "@/lib/api";
 import { ManifestoView } from "./ManifestoView";
@@ -13,7 +14,7 @@ vi.mock("@/components/sections/places/PlaceFootnote", () => ({ PlaceFootnote: ()
 afterEach(cleanup);
 
 const person = { id: "pap-person:x", slug: "hibi-eden", name: { en: "Hibi Eden", ml: "ഹൈബി ഈഡൻ" }, parents: [], chain: [] };
-const promise = { id: "p1", title: { en: "A road", ml: "A road" }, topic: null, status: "idle" as const, statusLabel: { en: "No official record yet", ml: "" } };
+const promise = { id: "p1", title: { en: "A road", ml: "A road" }, titleLangs: ["en" as const], topic: null, status: "idle" as const, statusLabel: { en: "No official record yet", ml: "" } };
 const manifesto: LiveManifesto = {
   person,
   total: 1,
@@ -72,5 +73,56 @@ describe("whose manifesto the record pages show (#38)", () => {
     expect(screen.getByText("Stood on the INC manifesto")).toBeTruthy();
     rerender(<PromiseView lang="en" entry={entry} />);
     expect(screen.queryByText(/Stood on the/)).toBeNull();
+  });
+});
+
+describe("promises not in the page's language (#249)", () => {
+  const NOTE = {
+    en: "The promises shown here are on record only in Malayalam. An English translation has not been added yet.",
+    ml: "ഇവിടെ കാണിക്കുന്ന വാഗ്ദാനങ്ങൾ ഇംഗ്ലീഷിൽ മാത്രമാണ് രേഖയിലുള്ളത്. മലയാളം പരിഭാഷ ഇതുവരെ ചേർത്തിട്ടില്ല.",
+  };
+  // As the adapter gives them: the text copied into both languages, and the languages it really has.
+  const row = (id: string, titleLangs: ("en" | "ml")[], text = `Text ${id}`) => ({ ...promise, id, title: { en: text, ml: text }, titleLangs });
+  const show = (lang: "en" | "ml", rows: LiveManifesto["rows"]) =>
+    render(<ManifestoView lang={lang} manifesto={{ ...manifesto, total: rows.length, rows }} />);
+
+  it.each([
+    ["en", "ml"],
+    ["ml", "en"],
+  ] as const)("says so once above the list on the %s page, and marks the text as %s", (lang, other) => {
+    show(lang, [row("a", [other]), row("b", [other])]);
+    expect(screen.getAllByText(NOTE[lang])).toHaveLength(1);
+    expect(screen.getByText("Text a").getAttribute("lang")).toBe(other);
+    expect(screen.getByText("Text a").closest("a")!.querySelectorAll("[lang]")).toHaveLength(1);
+  });
+
+  it("goes away once one promise is translated, whatever status is chosen, and still marks the others", async () => {
+    const rows = [row("a", ["ml"]), { ...row("b", ["en", "ml"]), status: "done" as const }];
+    show("en", rows);
+    expect(screen.queryByText(NOTE.en)).toBeNull();
+    expect(screen.getByText("Text a").getAttribute("lang")).toBe("ml");
+    expect(screen.getByText("Text b").getAttribute("lang")).toBeNull();
+    await userEvent.setup().click(screen.getAllByRole("button", { name: /No official record yet/ })[0]);
+    expect(screen.queryByText("Text b")).toBeNull();
+    expect(screen.queryByText(NOTE.en)).toBeNull();
+  });
+
+  it("adds nothing when every promise is translated, the list is empty or a title is missing", () => {
+    for (const rows of [[row("a", ["en", "ml"])], [], [row("a", [], "Not added yet")]]) {
+      const { container } = show("en", rows);
+      expect(screen.queryByText(NOTE.en)).toBeNull();
+      expect(container.querySelector("[lang]")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("marks the promise's text on its own page, without a note", () => {
+    const { container } = render(<PromiseView lang="en" entry={{ ...entry, promise: row("a", ["ml"]) }} />);
+    expect(container.querySelector("h1 [lang=ml] .sr-only")!.textContent).toBe("Text a");
+    expect(container.querySelector("[aria-current=page]")!.getAttribute("lang")).toBe("ml");
+    expect(container.querySelectorAll("[lang]")).toHaveLength(2);
+    expect(screen.queryByText(NOTE.en)).toBeNull();
+    cleanup();
+    expect(render(<PromiseView lang="en" entry={entry} />).container.querySelector("[lang]")).toBeNull();
   });
 });

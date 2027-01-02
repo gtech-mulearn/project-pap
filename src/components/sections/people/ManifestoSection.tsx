@@ -3,7 +3,7 @@
 import { PromiseRow } from "@/components/rows";
 import { CaretIcon } from "@/components/icons";
 import { Button, Card, Label, ToggleGroup, ToggleGroupItem, inputVariants } from "@/components/ui";
-import { pick } from "@/lib/api/format";
+import { langsOf, noneInLang, pick } from "@/lib/api/format";
 import type { LangMap } from "@/lib/api/types";
 import { localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
@@ -150,6 +150,9 @@ export function ManifestoSection({ lang, person, promises, filters, onFilters, o
               )}
             </div>
             {items.length === 0 && noMatch}
+            {noneInLang(items.map((item) => langsOf(item.title)), lang) && (
+              <p className="text-note text-muted-foreground">{t(lang, "person.promises_untranslated")}</p>
+            )}
             <ul className="flex flex-col gap-2.5">
               {items.map((item) => (
                 <li key={item.id}>

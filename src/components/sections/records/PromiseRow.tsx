@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { VerifyMark } from "@/components/ui/VerifyMark";
+import { otherLang } from "@/lib/api/format";
 import { RecordBadge } from "./RecordBadge";
 import type { PromiseRowProps } from "./records.types";
 
@@ -15,7 +16,7 @@ export function PromiseRow({ lang, row, href }: PromiseRowProps) {
       )}
       <span className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
         <span className="text-row-title">
-          {row.title[lang]}
+          <span lang={otherLang(row.titleLangs, lang)}>{row.title[lang]}</span>
           {row.titleAwaiting && <> <VerifyMark lang={lang} /></>}
         </span>
       </span>

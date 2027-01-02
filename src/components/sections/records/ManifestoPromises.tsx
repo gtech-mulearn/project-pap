@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Glyph } from "@/components/art/Glyph";
 import type { RecordStatus } from "@/lib/api";
+import { noneInLang } from "@/lib/api/format";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { PromiseRow } from "./PromiseRow";
@@ -66,6 +67,10 @@ export function ManifestoPromises({ lang, title, total, counts, rows, hrefs }: M
         <h2 className="text-section-title">
           {t(lang, "records.manifesto.promises")} <span className="text-muted-foreground">({total})</span>
         </h2>
+        {/* Read from every row, not only those of the status chosen. */}
+        {noneInLang(rows.map((row) => row.titleLangs), lang) && (
+          <p className="mt-4 text-note text-muted-foreground">{t(lang, "person.promises_untranslated")}</p>
+        )}
         <ul className="mt-4 flex flex-col gap-2.5">
           {shown.map((row) => (
             <li key={row.id}>

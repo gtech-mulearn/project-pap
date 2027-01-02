@@ -9,7 +9,8 @@ import type { Lang, Localized } from "@/lib/i18n";
 export type ChainRung = AssemblyConstituency["chain"][number];
 type PersonData = AssemblyConstituency["people"][number];
 
-export type Crumb = { label: string; href?: string };
+/** `lang`: the label's language, when it is not the page's. */
+export type Crumb = { label: string; href?: string; lang?: Lang };
 
 export type PlaceCrumbsProps = { lang: Lang; trail: Crumb[]; className?: string };
 

@@ -52,6 +52,21 @@ export function pick(map: LangMap | null | undefined, lang: Lang): string | null
   return map[lang] ?? map.en ?? map.ml ?? Object.values(map).find((v): v is string => !!v) ?? null;
 }
 
+/** The languages a text is on record in. Read it before `localize`, which copies one language into the other. */
+export function langsOf(map: LangMap | null | undefined): Lang[] {
+  return (["en", "ml"] as const).filter((lang) => map?.[lang]?.trim());
+}
+
+/** The `lang` attribute of a text shown in the other language; undefined when it is in the page's, or missing. */
+export function otherLang(langs: Lang[], lang: Lang): Lang | undefined {
+  return langs.includes(lang) ? undefined : langs[0];
+}
+
+/** True when a list has texts and none of them is in the page's language; missing texts do not count. */
+export function noneInLang(texts: Lang[][], lang: Lang): boolean {
+  return texts.some((langs) => langs.length > 0) && texts.every((langs) => !langs.includes(lang));
+}
+
 /** A language map as the site's Localized type (both languages, each falling back to the other). */
 export function localize(map: LangMap | null | undefined, fallback: Localized = { en: "", ml: "" }): Localized {
   return { en: pick(map, "en") ?? fallback.en, ml: pick(map, "ml") ?? fallback.ml };
