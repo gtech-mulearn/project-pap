@@ -121,7 +121,6 @@ export type Ward = {
   nameAwaiting?: boolean;
   district: PlaceDistrict | null;
   header: { eyebrow: Localized; summary: Localized };
-  chain: ChainEntry[];
   /** Breadcrumb items between the district and this page (constituency go:04, local body go:05). */
   parents: { name: Localized; href: string }[];
   peopleTitle: Localized;
@@ -131,6 +130,8 @@ export type Ward = {
   twoSeats: boolean;
   /** Ward councillor → MP, in Figma order. */
   people: Person[];
+  /** The offices `people` has nobody for: "Councillor: Not added yet". */
+  missing: Localized[];
 };
 
 /** Copy shared by every place screen. */
