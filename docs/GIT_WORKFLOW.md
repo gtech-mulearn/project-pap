@@ -24,6 +24,19 @@ Contributors never push to `master`, `staging` or `dev` directly.
 | Permissions | read-only (`contents: read`). No deployment. |
 | Check name for branch protection | `Lint, type-check, test and build` |
 
+### Security notices
+
+A second CI job, `Security notices (npm audit)`, fails when a package has a high or critical notice. It needs no install, so run the same check with `npm audit --audit-level=high`.
+
+- **Fix a notice** with `npm audit fix`. Never add `--force`: it can install a new major version, or a very old one (OpenNext 0.3.0).
+- **When a package pins an old copy of another**, set the fixed version of the same major under `overrides` in `package.json`. Remove the line once the package asks for a fixed version itself:
+  - `next` → `postcss`: Next 15 pins 8.4.31. Fixed in Next 16.
+  - `miniflare` → `ws`: miniflare (part of `wrangler`, used to build and deploy) pins 8.23.1.
+- **When there is no fix**, write the reason here, with the notice's link.
+- **Next 16 waits until after launch.** It is a major change that needs every page tested again, and our patch in `patches/` is for Next 15. Until then, take the 15.5 security releases: change the version in `package.json`, rename the patch file, and update its name in `next.config.ts` and the E2E comments.
+
+Dependabot (`.github/dependabot.yml`) opens a weekly pull request with updates into `dev`.
+
 ### E2E tests and the mock API
 
 Playwright never uses a real backend, on pull requests or before a release. `playwright.config.ts` starts the production build and a mock API (`e2e/mock-api/server.mjs`), and points the app at it with `PAP_API_BASE_URL`. The run fails, with no fallback, when:

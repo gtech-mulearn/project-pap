@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
   webpack: (config, { isServer, webpack }) => {
     // The browser gets the texts of the page's language only (#239): MessagesProvider adds them.
     if (!isServer) config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^@\/messages\/all$/, resolve("src/messages/browser.ts")));
-    if (config.cache) config.cache.version += readFileSync("patches/next+15.5.29.patch", "utf8");
+    if (config.cache) config.cache.version += readFileSync("patches/next+15.5.31.patch", "utf8");
     return config;
   },
   experimental: {

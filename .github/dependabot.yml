@@ -1,0 +1,17 @@
+# Weekly pull requests with package updates. How to handle them: docs/GIT_WORKFLOW.md, "Security notices".
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Next 16 waits until after launch (#241): it is a major change, and we patch Next 15 (patches/).
+      - dependency-name: next
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint-config-next
+        update-types: ["version-update:semver-major"]
