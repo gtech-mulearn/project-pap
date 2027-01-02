@@ -20,6 +20,12 @@ function parts(groups: [Kind, SearchRecord[]][], counts: SearchCounts, lang: Lan
   return groups.map(([kind]) => `${counts[kind]} ${searchCopy.nouns[kind][lang][counts[kind] === 1 ? 0 : 1]}`).join(", ");
 }
 
+/** "10 results: 9 people, 1 source record"; without results, only that there are none (#237). */
+function countLine(lang: Lang, total: number, found: string) {
+  if (total === 0) return t(lang, "search.count_none");
+  return t(lang, total === 1 ? "search.count_one" : "search.count", { count: total, parts: found });
+}
+
 /** A result row: people as person rows (02 PersonRow), the rest as a.row with the query marked in the title. */
 function ResultRow({ lang, row, query }: { lang: Lang; row: SearchRecord; query: string }) {
   if (row.kind === "person") {
@@ -54,7 +60,7 @@ export function SearchResultsView({ lang, query, results, counts, tooShort, mess
         <Glyph name="pookalam" size={50} className="size-11 desk:size-12.5" />
       </h1>
       <p className="mt-1 text-body text-muted-foreground">
-        {tooShort ? t(lang, "search.tooShort") : [String(total), parts(groups, counts, lang)].filter(Boolean).join(" · ")}
+        {tooShort ? t(lang, "search.tooShort") : countLine(lang, total, parts(groups, counts, lang))}
       </p>
 
       {!tooShort && (

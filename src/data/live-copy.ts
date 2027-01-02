@@ -295,6 +295,15 @@ export const liveCopy = {
       sec_member_record: { en: "Elected member record", ml: "തിരഞ്ഞെടുക്കപ്പെട്ട അംഗത്തിന്റെ രേഖ" },
       form_20: { en: "Form 20 (booth-wise result)", ml: "ഫോം 20 (ബൂത്ത് തിരിച്ചുള്ള ഫലം)" },
       reference_listing: { en: "Reference listing", ml: "റഫറൻസ് പട്ടിക" },
+      affidavit_form_26: { en: "Candidate affidavit (Form 26)", ml: "സ്ഥാനാർഥി സത്യവാങ്മൂലം (ഫോം 26)" },
+      manifesto: { en: "Manifesto", ml: "പ്രകടനപത്രിക" },
+      election_report: { en: "Election report", ml: "തിരഞ്ഞെടുപ്പ് റിപ്പോർട്ട്" },
+      official_roster: { en: "Official roster", ml: "ഔദ്യോഗിക പട്ടിക" },
+      member_list: { en: "List of members", ml: "അംഗങ്ങളുടെ പട്ടിക" },
+      member_profile: { en: "Member profile", ml: "അംഗത്തിന്റെ വിവരങ്ങൾ" },
+      portal_report: { en: "Government portal report", ml: "സർക്കാർ പോർട്ടലിലെ റിപ്പോർട്ട്" },
+      statistical_report: { en: "Statistical report", ml: "സ്ഥിതിവിവര റിപ്പോർട്ട്" },
+      web_page: { en: "Web page", ml: "വെബ് പേജ്" },
     }),
   },
   search: {
@@ -311,7 +320,6 @@ export function wardRoleFor(localBodyType: string | null): Localized {
   return localBodyType === "gp" ? liveCopy.roles.member : liveCopy.roles.councillor;
 }
 
-/** A role code the copy does not know is shown as sent ("vice_chairperson" → "Vice chairperson"). */
 /** v1.2 `committee` codes of a standing committee post: "Works standing committee". */
 const COMMITTEES: Record<string, Localized> = {
   works: { en: "Works", ml: "പൊതുമരാമത്ത്" },
@@ -347,9 +355,15 @@ export function occupationLabel(occupation: LangMap): LangMap {
   return ml ? { ...occupation, ml } : occupation;
 }
 
+/** A code the copy does not know, as words: "vice_chairperson" → "Vice chairperson". */
+const asWords = (code: string) => code.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
 export function roleLabel(role: string): Localized {
-  const known = liveCopy.roles[role];
-  if (known) return known;
-  const text = role.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
-  return { en: text, ml: text };
+  return liveCopy.roles[role] ?? { en: asWords(role), ml: asWords(role) };
+}
+
+/** What kind of document a source record is, never its raw code (#237). One the copy does not know is, in Malayalam, just a source record. */
+export function sourceTypeLabel(type: string | null | undefined): Localized {
+  if (!type) return liveCopy.search.sourceLabel;
+  return liveCopy.source.types[type] ?? { en: asWords(type), ml: liveCopy.search.sourceLabel.ml };
 }

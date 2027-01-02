@@ -26,7 +26,7 @@ export function PageCrumbs({ lang, crumbs, className }: PageCrumbsProps) {
             <li key={crumb.label} className="flex items-center gap-x-1">
               {i > 0 && <span aria-hidden="true">›</span>}
               {crumb.href ? (
-                <Link href={crumb.href} className="hover:text-foreground">
+                <Link href={crumb.href} className="py-1 hover:text-foreground">
                   {crumb.label}
                 </Link>
               ) : (

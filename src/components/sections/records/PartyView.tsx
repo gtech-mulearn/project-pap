@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/dates";
 import { localePath, t, type Lang } from "@/lib/i18n";
 import type { PartyLinkRow, PartyPage } from "@/lib/party/page";
 import { routes } from "@/lib/routes";
+import { textLang } from "@/lib/text";
 import { RecordShell } from "./RecordShell";
 
 function dates(lang: Lang, row: PartyLinkRow): string | null {
@@ -113,7 +114,7 @@ export function PartyView({ lang, party }: { lang: Lang; party: PartyPage }) {
             <ul className="flex flex-col gap-2">
               {party.manifestos.map((m) => (
                 <li key={m.id} className="rounded-md border border-line bg-card px-3.5 py-3">
-                  <span className="text-row-title">
+                  <span lang={textLang(pickName(m.title, lang), lang)} className="text-row-title">
                     {pickName(m.title, lang)}
                     {m.titleAwaiting && <> <VerifyMark lang={lang} /></>}
                   </span>
@@ -127,7 +128,7 @@ export function PartyView({ lang, party }: { lang: Lang; party: PartyPage }) {
                       .join(" · ")}
                   </span>
                   {m.source && (
-                    <Link href={localePath(lang, routes.record(m.source))} className="mt-1 inline-block text-row-meta underline underline-offset-4">
+                    <Link href={localePath(lang, routes.record(m.source))} className="mt-1 inline-block py-1 text-row-meta underline underline-offset-4">
                       {t(lang, "records.source")}
                     </Link>
                   )}

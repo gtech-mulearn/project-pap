@@ -58,7 +58,7 @@ export function FeedbackLink({ lang, type, targetId, className }: FeedbackLinkPr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger className={cn("block w-fit text-left text-note font-bold text-emphasis hover:underline", className)}>
+      <DialogTrigger className={cn("block w-fit py-1 text-left text-note font-bold text-emphasis hover:underline", className)}>
         {t(lang, LABEL[type])}
       </DialogTrigger>
       <DialogContent title={t(lang, LABEL[type])} closeLabel={t(lang, "reader.form.close")}>

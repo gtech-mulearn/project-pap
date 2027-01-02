@@ -71,7 +71,7 @@ export function WardGrid({ tiles, avatar, searchLabel, placeholder, noMatch }: W
           {chosen && (
             <Item asChild variant="row" size="row" className="rounded-tile">
               <Link href={chosen.href}>
-                <Avatar text={avatar} />
+                <Avatar text={avatar} name="" />
                 <ItemContent>
                   <ItemTitle>{chosen.label}</ItemTitle>
                   <ItemDescription>{chosen.caption}</ItemDescription>

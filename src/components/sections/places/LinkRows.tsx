@@ -6,6 +6,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, 
 import { Marked } from "@/components/search/SearchSuggestions";
 import { VerifyMark } from "@/components/ui/VerifyMark";
 import { v6Href } from "@/lib/district";
+import { textLang } from "@/lib/text";
 import type { LinkRowProps, LinkRowsProps } from "./places.types";
 
 const pin = <PinIcon className="size-5" />;
@@ -21,11 +22,11 @@ export function LinkRow({ lang, row, mark, className }: LinkRowProps) {
       <Link href={v6Href(lang, row.href)}>
         <ItemMedia variant="chip">{ICON[row.icon] ?? <BallotIcon className="size-9.5" />}</ItemMedia>
         <ItemContent>
-          <ItemTitle>
+          <ItemTitle lang={textLang(row.title[lang], lang)}>
             {mark ? <Marked text={row.title[lang]} query={mark} /> : row.title[lang]}
             {row.awaiting && <> <VerifyMark lang={lang} /></>}
           </ItemTitle>
-          <ItemDescription>{row.caption[lang]}</ItemDescription>
+          <ItemDescription lang={textLang(row.caption[lang], lang)}>{row.caption[lang]}</ItemDescription>
         </ItemContent>
         <ItemActions aria-hidden="true" className="text-row-title text-emphasis">
           ›

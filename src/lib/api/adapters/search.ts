@@ -1,6 +1,6 @@
   import { routes } from "@/lib/routes";
 import { partyFromApi } from "@/data/parties";
-import { liveCopy } from "@/data/live-copy";
+import { liveCopy, sourceTypeLabel } from "@/data/live-copy";
 import type { PersonRecord, PlaceRecord, SearchCounts, SearchRecord } from "@/data/search";
 import type { Lang, Localized } from "@/lib/i18n";
 import { both, factValue, localize, localizeFact } from "../format";
@@ -136,7 +136,7 @@ function sourceRecord(h: SearchHit): SearchRecord | null {
     icon: "doc",
     label: liveCopy.search.sourceLabel,
     title: localize(h.name),
-    caption: liveCopy.source.types[h.subtype ?? ""] ?? { en: h.subtype ?? "", ml: h.subtype ?? "" },
+    caption: sourceTypeLabel(h.subtype),
     keywords: [],
   };
 }

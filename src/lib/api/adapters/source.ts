@@ -1,7 +1,6 @@
 import { cache } from "react";
-import type { Localized } from "@/lib/i18n";
 import type { SourceRecord } from "@/data/records";
-import { liveCopy } from "@/data/live-copy";
+import { liveCopy, sourceTypeLabel } from "@/data/live-copy";
 import { localize } from "../format";
 import { getSourceRecord } from "../services";
 import type { SourceCard } from "../types";
@@ -15,20 +14,13 @@ export type LiveSourceRecord = SourceRecord & { citedBy: number };
 
 const dateOnly = (ts: string | null) => (ts ? ts.slice(0, 10) : undefined);
 
-function typeLabel(type: string): Localized {
-  const known = liveCopy.source.types[type];
-  if (known) return known;
-  const text = type.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
-  return { en: text, ml: text };
-}
-
 export const loadSourceRecord = cache(async (hash12: string): Promise<LiveSourceRecord | null> => {
   const found = await getSourceRecord(hash12);
   if (!found) return null;
   const r = found.record;
   return {
     id: r.hash12,
-    kind: typeLabel(r.type),
+    kind: sourceTypeLabel(r.type),
     title: localize(r.title, liveCopy.notAddedYet),
     issuer: localize(r.issued_by, liveCopy.notAddedYet),
     recordId: r.official_reference ?? undefined,
@@ -43,7 +35,7 @@ export const loadSourceRecord = cache(async (hash12: string): Promise<LiveSource
 function sourceFromCard(card: SourceCard): SourceRecord {
   return {
     id: card.id,
-    kind: typeLabel(card.type),
+    kind: sourceTypeLabel(card.type),
     title: localize(card.title, liveCopy.notAddedYet),
     issuer: localize(card.issued_by, liveCopy.notAddedYet),
     recordId: card.official_reference ?? undefined,

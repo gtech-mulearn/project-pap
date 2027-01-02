@@ -32,6 +32,7 @@ export function SourcesSection({ lang, person, sources }: SourcesSectionProps) {
           return (
             <li key={item.id}>
               <OlaCard
+                lang={lang}
                 href={localePath(lang, routes.record(item.id))}
                 tag={label && t(lang, label)}
                 title={pick(item.title, lang) ?? t(lang, "person.project_untitled")}

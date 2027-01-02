@@ -6,7 +6,6 @@ import { OfficeRow } from "@/components/rows";
 import { pick } from "@/lib/api/format";
 import { localePath, t } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
-import { initials } from "@/lib/text";
 import { ElectionsSection } from "./ElectionsSection";
 import { OfficeCard } from "./OfficeCard";
 import type { PositionSectionProps } from "./people.types";
@@ -102,8 +101,7 @@ export function PositionSection({ lang, person, elections }: PositionSectionProp
                   <PersonAvatar
                     tone="alt"
                     photo={mp.photo}
-                    name={pick(mp.name, lang) ?? ""}
-                    fallback={initials(pick(mp.name, "en") ?? "")}
+                    name={pick(mp.name, "en") ?? ""}
                   />
                 }
                 title={pick(mp.name, lang) ?? ""}
@@ -111,7 +109,7 @@ export function PositionSection({ lang, person, elections }: PositionSectionProp
                 end={
                   mp.party ? (
                     <>
-                      <PartyChip lang={lang} party={mp.party} className="max-w-20" />
+                      <PartyChip lang={lang} party={mp.party} className="max-w-24" />
                       {mp.partyAwaiting && <VerifyMark lang={lang} />}
                     </>
                   ) : undefined

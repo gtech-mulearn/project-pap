@@ -20,7 +20,7 @@ export function PlaceError({ lang, error, retryHref }: { lang: Lang; error: unkn
           <h1 className="mt-1 text-section-title">{errorCopy.title[lang]}</h1>
           <p className="mt-2 max-w-[64ch] text-body text-copy">{errorCopy.description[lang]}</p>
           <p className="mt-2 text-row-meta text-muted-foreground">
-            {errorCopy.details[lang]}: {code}
+            {errorCopy.details[lang]}: {code.replaceAll("_", " ")}
           </p>
         </div>
         <a href={retryHref} className="mt-5 inline-flex h-11 items-center rounded-full border-2 border-border bg-card px-5 text-button hover:bg-accent">

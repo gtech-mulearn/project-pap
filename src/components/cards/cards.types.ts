@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { Lang } from "@/lib/i18n";
 import type { GlyphName } from "@/components/art";
 
 export type FlipCardProps = {
@@ -13,6 +14,7 @@ export type FlipCardProps = {
 };
 
 export type OlaCardProps = {
+  lang: Lang;
   href: string;
   /** The record type, e.g. "Candidate affidavit"; left out when unknown. */
   tag?: string;

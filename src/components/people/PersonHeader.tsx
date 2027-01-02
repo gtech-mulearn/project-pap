@@ -7,7 +7,6 @@ import { localePath, t, type Lang } from "@/lib/i18n";
 import type { CurrentOffice, PersonOverview } from "@/lib/person";
 import { localBodyCaption, officeDates } from "@/lib/person/office";
 import { routes } from "@/lib/routes";
-import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { OFFICE_TONE } from "./avatar.variants";
 import { OfficeSources } from "./OfficeSources";
@@ -79,8 +78,7 @@ export function PersonHeader({ lang, person, className }: PersonHeaderProps) {
         size="xl"
         tone={OFFICE_TONE[person.level]}
         photo={person.photo}
-        name={name}
-        fallback={initials(pick(person.name, "en") ?? "")}
+        name={pick(person.name, "en") ?? ""}
       />
       <div className="flex min-w-0 flex-col">
         {ministry ? (

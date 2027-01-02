@@ -36,7 +36,7 @@ export function ReaderLinks({ className, ...props }: ReaderLinksProps) {
 
   if (empty) return null;
   return (
-    <div ref={place} className={cn("min-h-lh text-note", className)}>
+    <div ref={place} className={cn("min-h-7.5 text-note", className)}>
       {near && <ReaderLinksContent {...props} onEmpty={onEmpty} />}
     </div>
   );
