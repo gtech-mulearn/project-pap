@@ -3,7 +3,7 @@ import type { GlyphName } from "@/components/art";
 import type { PartyRef } from "@/data/parties";
 import type { AssemblyConstituency, LinkRowData, LocalBodyPlace, LokSabhaPlace, Ward } from "@/data/places";
 import type { Election } from "@/lib/elections";
-import type { Lang } from "@/lib/i18n";
+import type { Lang, Localized } from "@/lib/i18n";
 
 /** One "In charge here" rung or person, as the API adapters give it. */
 export type ChainRung = AssemblyConstituency["chain"][number];
@@ -78,9 +78,18 @@ export type PlaceFootnoteProps = {
   changesId?: string;
 };
 
-export type SceneHeroProps = { art: "palm" | "halwa"; label: string; className?: string };
+export type SceneHeroProps = { label: string; className?: string };
 
-export type MiniHeroProps = { lang: Lang; className?: string };
+export type MiniHeroProps = { lang: Lang; art: "nets" | "palm"; className?: string };
+
+/** The one header of every place page (#247): the picture band, the way back, the name, the term and "Save as my area". */
+export type PlaceHeaderProps = PlaceTitleProps & {
+  /** The ward page (Figma 10) has no picture. */
+  art?: MiniHeroProps["art"];
+  trail: Crumb[];
+  term: Omit<TermPillProps, "lang" | "className">;
+  area: { path: string; name: Localized };
+};
 
 /** `election`: the earlier term chosen in the term menu (`?election=`), null for the current one. */
 export type AssemblyPageProps = { lang: Lang; place: AssemblyConstituency; election: Election | null };

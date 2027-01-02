@@ -53,7 +53,7 @@ export function PersonShell({ lang, person, active, children }: PersonShellProps
         <PageCrumbs
           lang={lang}
           className="mb-6"
-          crumbs={placeTrail(lang, name, [
+          crumbs={placeTrail(lang, name, person.district, [
             ...(person.mla?.seat.slug ? [{ name: localize(person.mla.seat.name), href: routes.place(person.mla.seat.slug) }] : []),
             ...(person.seat.slug ? [{ name: localize(person.seat.name), href: routes.place(person.seat.slug) }] : []),
             ...(person.ward !== null && person.wardSlug

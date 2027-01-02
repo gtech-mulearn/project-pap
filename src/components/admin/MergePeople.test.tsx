@@ -75,6 +75,32 @@ describe("merging two picked people", () => {
     expect(screen.queryByRole("button", { name: /^Confirm/ })).toBeNull();
   });
 
+  it("tells two people with the same name apart in the list, the dialog and the preview (#253)", async () => {
+    const [mla, other] = ["pap-person:0000000aaaaaa", "pap-person:0000000bbbbbb"];
+    NAMES[mla] = NAMES[other] = "Anitha Kumar";
+    const office = { id: "o1", label: null, values: { post_id: { value: "p", label: "MLA, Aluva" }, party_id: { value: "x", label: "INC" } } };
+    const past = { id: "o2", label: null, values: { post_id: { value: "p", label: "MLA, Paravur" }, end_on: { value: "2021-05-02" } } };
+    answers[`people/${encodeURIComponent(mla)}`] = { ...person(mla), sections: [{ kind: "office_term", label: "Office term", via: "person_id", count: 1, rows: [office] }] };
+    answers[`people/${encodeURIComponent(other)}`] = { ...person(other), sections: [{ kind: "office_term", label: "Office term", via: "person_id", count: 1, rows: [past] }] };
+    answers["options/person"] = { options: [mla, other].map((id) => ({ id, label: "Anitha Kumar", detail: null })) };
+    t.search = "";
+    Element.prototype.scrollIntoView ??= () => {}; // jsdom has none
+    const list = show(<MergePeople />);
+    fireEvent.focus(await screen.findByLabelText("Person to keep"));
+    await waitFor(() => expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Anitha KumarMLA, Aluva · INC · ID …aaaaaa", "Anitha Kumarno office now · ID …bbbbbb"]));
+    list.unmount();
+
+    t.search = new URLSearchParams({ keep: mla, from: other }).toString();
+    show(<MergePeople />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Merge" }).hasAttribute("disabled")).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Merge" }));
+    const dialog = await screen.findByRole("dialog", { name: "Keep Anitha Kumar (MLA, Aluva · INC · ID …aaaaaa). Merge in Anitha Kumar (no office now · ID …bbbbbb)?" });
+    fireEvent.change(screen.getByLabelText("Reason (required)"), { target: { value: "Same father" } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    await screen.findByLabelText("I have checked this change.");
+    expect(dialog.textContent).toContain("The separate page of Anitha Kumar (no office now · ID …bbbbbb) goes");
+  });
+
   it("does not offer to merge a person with their own old ID", async () => {
     answers["people/B"] = { ...person("A"), redirected_from: "B" };
     show(<MergePeople />);

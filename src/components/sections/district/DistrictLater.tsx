@@ -15,7 +15,7 @@ export function DistrictLater({ lang, slug }: DistrictSectionProps) {
 
   return (
     <>
-      {art && <SceneHero art="halwa" label={t(lang, "district.kozhikode.artLabel")} />}
+      {art && <SceneHero label={t(lang, "district.kozhikode.artLabel")} />}
       <section aria-labelledby="district-name" className="@container mx-auto box-content max-w-band px-5 pt-5 desk:px-4 desk:pt-6.5">
         <Breadcrumb aria-label={t(lang, "district.breadcrumb")}>
           <BreadcrumbList className="font-bold text-emphasis">

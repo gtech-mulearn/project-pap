@@ -55,7 +55,8 @@ vi.mock("../services", () => ({
 }));
 
 const { loadPlace, loadWard } = await import("./places");
-const { officeStart } = await import("./common");
+const { districtOf, officeStart } = await import("./common");
+const { placeTrail } = await import("@/components/sections/places/trail");
 
 describe("loadPlace: a local body with two delimitations (#58)", () => {
   it("lists only the newest one's wards, at addresses with its year", async () => {
@@ -145,6 +146,38 @@ describe("loadPlace: the works in an assembly seat (#47)", () => {
   });
 });
 
+describe("the district a place lies in, and an MLA who is not on record (#246)", () => {
+  const district = (slug: string, en: string, ml: string) => ({ id: `district:${slug}`, slug, name: { en, ml } });
+  const idukki = district("idukki", "Idukki", "ഇടുക്കി");
+  const load = async (more: object) => {
+    const before = { ...aluva };
+    Object.assign(aluva, more);
+    listWorks.mockResolvedValueOnce({ works: [] });
+    const entry = await loadPlace("aluva").finally(() => Object.assign(aluva, { district: undefined, districts: undefined }, before));
+    if (entry?.kind !== "assembly") throw new Error(`expected an assembly seat, got ${entry?.kind}`);
+    return entry.place;
+  };
+
+  it("shows a seat outside Ernakulam under its own district, and says its MLA is not added", async () => {
+    const seat = await load({ district: idukki, districts: [idukki], representatives: aluva.representatives.slice(0, 1) });
+    expect(placeTrail("en", "Devikulam", seat.district).map((c) => [c.label, c.href])).toEqual([["Keralam", "/"], ["Idukki", "/district/idukki"], ["Devikulam", undefined]]);
+    expect(placeTrail("ml", "ദേവികുളം", seat.district)[1]).toEqual({ label: "ഇടുക്കി", href: "/ml/district/idukki" });
+    expect(seat.people.map((p) => p.name.en)).toEqual(["Benny Behanan"]);
+    expect(seat.missing?.en).toBe("MLA: Not added yet");
+  });
+
+  it("says nothing is missing when the MLA is on record", async () => {
+    expect((await load({})).missing).toBeUndefined();
+  });
+
+  it("leaves the district out for a seat that spans two, and for an answer without one", () => {
+    const spans = { district: null, districts: [district("ernakulam", "Ernakulam", "എറണാകുളം"), idukki] };
+    expect(placeTrail("en", "Idukki Lok Sabha", districtOf(spans)).map((c) => c.label)).toEqual(["Keralam", "Idukki Lok Sabha"]);
+    expect(districtOf({})).toBeNull();
+    expect(districtOf({ district: null, districts: [idukki] })?.name.en).toBe("Idukki");
+  });
+});
+
 describe("loadWard: the browser title (#62)", () => {
   it("names the local body, with the ward's number, whether or not the ward has a name", async () => {
     expect((await loadWard("kochi-corporation-2025-ward-1"))?.pageTitle.en).toBe("Ward 1, Kochi Corporation");
@@ -170,6 +203,7 @@ describe("loadWard: who represents it (#130)", () => {
     const split = await loadWard("kochi-corporation-2025-ward-1");
     expect(split?.twoSeats).toBe(true);
     expect(split?.people.map((p) => p.name.en)).toEqual(["T. J. Vinod", "Uma Thomas"]);
+    expect(split?.missing.map((line) => line.en)).toEqual(["Councillor: Not added yet"]);
     // One MLA for the two seats (the other is vacant): no "two MLAs" note.
     Object.assign(ward, { representatives: [rep("mla", "T. J. Vinod", seats[2])] });
     expect(await loadWard("kochi-corporation-2025-ward-1")).toMatchObject({ twoSeats: false, people: [{ name: { en: "T. J. Vinod" } }] });
