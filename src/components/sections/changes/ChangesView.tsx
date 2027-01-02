@@ -5,7 +5,7 @@ import { PlaceFootnote } from "@/components/sections/places";
 import { Button, Label, inputVariants } from "@/components/ui";
 import { CHANGE_KINDS } from "@/data/change-labels";
 import { formatCount } from "@/lib/api/format";
-import { changesHref, fieldLabel, fieldLang, isAboutCases, isCase, kindLabel, valueText, withoutIds, type ChangeRow, type ChangesFilters, type ChangesPage, type RecordNames } from "@/lib/changes";
+import { changesHref, fieldLabel, fieldLang, isAboutCases, isCase, kindLabel, officeOf, textParts, valueText, writtenIn, type ChangeRow, type ChangesFilters, type ChangesPage, type RecordNames } from "@/lib/changes";
 import { formatDate } from "@/lib/dates";
 import { localePath, t, type Lang } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
@@ -75,25 +75,56 @@ function Value({ label, text, textLang, missing }: { label: string; text: string
   );
 }
 
-function Row({ lang, row: { change, record }, names, single }: { lang: Lang; row: ChangeRow; names: RecordNames; single: boolean }) {
+/** A text in the page's language or the other one, which a screen reader must know. */
+function Words({ lang, text, textLang }: { lang: Lang; text: string; textLang?: Lang }) {
+  return textLang && textLang !== lang ? <span lang={textLang}>{text}</span> : text;
+}
+
+/** Whose change it is: the record's own or its owner's name, after the office for a term ("Vice president, Alangad"). */
+function RecordTitle({ lang, row: { change, record } }: { lang: Lang; row: ChangeRow }) {
+  const office = officeOf(change)?.[lang];
+  const name = record?.name?.[lang];
+  const title = (
+    <>
+      {office && <Words lang={lang} text={office} textLang={writtenIn(office)} />}
+      {office && name && ", "}
+      {name || (!office && t(lang, "changes.open_record"))}
+    </>
+  );
+  if (!record) return title;
+  return (
+    <Link href={localePath(lang, record.href)} prefetch={false} className={link}>
+      {title}
+    </Link>
+  );
+}
+
+const hasTitle = ({ change, record }: ChangeRow) => !!record || !!officeOf(change);
+
+function Row({ lang, row, names, single }: { lang: Lang; row: ChangeRow; names: RecordNames; single: boolean }) {
+  const { change } = row;
   const { field, old_value, new_value, reason, source } = change;
   const label = fieldLabel(field, lang);
   // The log also lists a value that a newer source repeats.
   const repeated = old_value !== null && JSON.stringify(old_value) === JSON.stringify(new_value);
   const why = reason?.[lang] ?? reason?.en;
+  const whyLang = reason?.[lang] ? lang : "en";
   const textLang = fieldLang(field);
+  // A case always says whose it is, also on its own page of changes.
+  const titled = !single || isCase(change);
+  const kind = kindLabel(change.type)[lang];
+  // A record with no name here, such as an election, has its kind in the heading instead of above it.
+  const kindInTitle = titled && !hasTitle(row);
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-md border-2 border-border bg-card p-4 text-body desk:p-5">
       <p className="text-row-meta text-copy">
-        {kindLabel(change.type)[lang]} · {formatDate(change.changed_at, lang)}
+        {!kindInTitle && `${kind} · `}
+        {formatDate(change.changed_at, lang)}
       </p>
       <h3 className="font-bold wrap-anywhere">
-        {/* A case always says whose it is, also on its own page of changes. */}
-        {(!single || isCase(change)) && record && (
+        {titled && (
           <>
-            <Link href={localePath(lang, record.href)} prefetch={false} className={link}>
-              {record.name?.[lang] || t(lang, "changes.open_record")}
-            </Link>
+            {kindInTitle ? kind : <RecordTitle lang={lang} row={row} />}
             {" · "}
           </>
         )}
@@ -107,7 +138,12 @@ function Row({ lang, row: { change, record }, names, single }: { lang: Lang; row
       {repeated && <p className="text-row-meta text-copy">{t(lang, "changes.repeated")}</p>}
       {why && (
         <p className="text-row-meta wrap-anywhere">
-          {t(lang, "changes.reason")}: <span lang={reason?.[lang] ? undefined : "en"}>{withoutIds(why, lang, names)}</span>
+          {t(lang, "changes.reason")}:{" "}
+          <span lang={whyLang === lang ? undefined : whyLang}>
+            {textParts(why, lang, names).map((part, i) => (
+              <Words key={i} lang={whyLang} text={part.text} textLang={part.nameLang} />
+            ))}
+          </span>
         </p>
       )}
       {source && (
@@ -127,7 +163,7 @@ function Row({ lang, row: { change, record }, names, single }: { lang: Lang; row
 /** What changed, route /changes (#114; no Figma frame, so it follows Browse): each published value, newest first, 20 a page. */
 export function ChangesView({ lang, page }: { lang: Lang; page: ChangesPage }) {
   const { filters, rows, names, leftOut, total, next } = page;
-  const record = filters.id ? rows[0]?.record : null;
+  const first = filters.id ? rows[0] : undefined;
   return (
     <div className="mx-auto box-content max-w-page px-5 pt-6 desk:px-4 desk:pt-12">
       <PageCrumbs lang={lang} crumbs={[{ label: t(lang, "records.home"), href: localePath(lang, "/") }, { label: t(lang, "changes.title") }]} />
@@ -135,10 +171,10 @@ export function ChangesView({ lang, page }: { lang: Lang; page: ChangesPage }) {
       <p className="mt-1 text-body text-muted-foreground">{t(lang, "changes.lead")}</p>
       {filters.id && (
         <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-body font-bold wrap-anywhere">
-          {record && (
-            <Link href={localePath(lang, record.href)} prefetch={false} className={link}>
-              {record.name?.[lang] || t(lang, "changes.open_record")}
-            </Link>
+          {first && hasTitle(first) && (
+            <span>
+              <RecordTitle lang={lang} row={first} />
+            </span>
           )}
           <Link href={localePath(lang, routes.changes())} prefetch={false} className={link}>
             {t(lang, "changes.every_record")}

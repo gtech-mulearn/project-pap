@@ -1,6 +1,6 @@
 import { CHANGE_FIELDS, CHANGE_KINDS } from "@/data/change-labels";
 import { MORE_FIELDS, MORE_KINDS } from "@/data/contribution-labels";
-import { liveCopy } from "@/data/live-copy";
+import { liveCopy, roleLabel } from "@/data/live-copy";
 import { both, factValue, formatCount, formatPaise, localize, same } from "@/lib/api/format";
 import { getAffidavit, getChangesPage, getWork } from "@/lib/api/services";
 import type { ChangeApi } from "@/lib/api/types";
@@ -126,6 +126,15 @@ export async function loadChanges(query: ChangesQuery): Promise<ChangesPage> {
   };
 }
 
+/**
+ * The office that a term's ID names: "pap-term:<place>#vice_president@2025-2030" → "Vice president". Null when the ID
+ * names none. A standing committee's post is left out too: its label alone ("Chairperson") reads as the place's own.
+ */
+export function officeOf({ type, id }: Pick<ChangeApi, "type" | "id">): Localized | null {
+  const role = type === "office_term" ? /^pap-term:[^@#]+#([a-z]+(?:_[a-z]+)*)(?::[^@]*)?@/.exec(id)?.[1] : undefined;
+  return role && !/^(unknown|other)$|^standing_committee/.test(role) ? roleLabel(role) : null;
+}
+
 /** "normal_others" → "Normal others". */
 const words = (code: string) => code.replace(/_(code|id|ids|on)$/, "").replace(/[_.]/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
@@ -145,9 +154,23 @@ export function fieldLabel(field: string, lang: Lang): string {
 
 export const fieldLang = (field: string) => splitField(field).textLang ?? undefined;
 
-/** Text with each record's ID replaced by its name, or by "A record on file": an ID says nothing to a reader. */
-export const withoutIds = (text: string, lang: Lang, names?: RecordNames) =>
-  text.replace(/(?<![\w/.-])(?:pap|ocd)-[^\s"'<>]*[^\s"'<>.,;:!?)\]}]/g, (id) => names?.get(id)?.[lang] || t(lang, "changes.on_file"));
+/** The language a name or label is written in: one without Malayalam is shown in English on the Malayalam page. */
+export const writtenIn = (text: string): Lang => (/[\u0d00-\u0d7f]/.test(text) ? "ml" : "en");
+
+const IDS = /((?<![\w/.-])(?:pap|ocd)-[^\s"'<>]*[^\s"'<>.,;:!?)\]}])/;
+
+/**
+ * Text with each record's ID replaced by its name, or by "A record on file": an ID says nothing to a reader. In parts,
+ * because a name can be in another language than the text around it; `nameLang` is set on the names only.
+ */
+export const textParts = (text: string, lang: Lang, names?: RecordNames): { text: string; nameLang?: Lang }[] =>
+  text.split(IDS).map((part, i) => {
+    if (i % 2 === 0) return { text: part }; // split puts the IDs at the odd places
+    const name = names?.get(part)?.[lang] || t(lang, "changes.on_file");
+    return { text: name, nameLang: writtenIn(name) };
+  });
+
+const withoutIds = (text: string, lang: Lang, names?: RecordNames) => textParts(text, lang, names).map((part) => part.text).join("");
 
 /** A value as the log holds it, made readable; null when there is none. Codes without a translation stay in English. */
 export function valueText(field: string, value: unknown, lang: Lang, names?: RecordNames): string | null {

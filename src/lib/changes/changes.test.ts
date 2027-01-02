@@ -4,7 +4,7 @@ const api = vi.hoisted(() =>
   Object.fromEntries(["getAffidavit", "getChangesPage", "getContest", "getPerson", "getPlace", "getPromise", "getSourceRecord", "getWork", "listParties"].map((name) => [name, vi.fn()])),
 );
 vi.mock("@/lib/api/services", () => api);
-const { changesHref, fieldLabel, kindLabel, loadChanges, readFilters, valueText } = await import(".");
+const { changesHref, fieldLabel, kindLabel, loadChanges, officeOf, readFilters, textParts, valueText } = await import(".");
 
 const change = (type: string, id: string) => ({ type, id, claim_id: `${type}-${id}`, field: "name.en", old_value: null, new_value: "x" });
 const answer = (data: unknown[], next?: string) => api.getChangesPage.mockResolvedValue({ data, meta: { total: 99 }, links: { self: "", next } });
@@ -140,6 +140,45 @@ describe("whose record a change is (#230)", () => {
     answer([{ ...change("office_term", "t"), field: "person_id", new_value: PERSON }]);
     const { rows, names, leftOut } = await loadChanges({});
     expect([rows.length, leftOut, valueText("person_id", PERSON, "en", names)]).toEqual([1, 0, "A record on file"]);
+  });
+});
+
+describe("the office of a term (#230)", () => {
+  it.each([
+    ["office_term", `pap-term:${KL}/gp:221121#president@2025-2030`, "President", "പ്രസിഡന്റ്"],
+    ["office_term", `pap-term:${KL}/gp:221121#vice_president@2025-2030`, "Vice president", "Vice president"],
+    ["office_term", `pap-term:${KL}#chief_minister@2026`, "Chief Minister", "മുഖ്യമന്ത്രി"],
+    ["office_term", `pap-term:${KL}#minister:minister-for-fisheries@2026`, "Minister", "മന്ത്രി"],
+    // None named, or not one to rely on: left out.
+    ["office_term", "pap-term:odd", undefined, undefined],
+    ["office_term", `pap-term:${KL}/gp:221121#@2025-2030`, undefined, undefined],
+    ["office_term", `pap-term:${KL}/gp:221121#unknown@2025-2030`, undefined, undefined],
+    ["office_term", `pap-term:${KL}/gp:221121#7f3a@2025-2030`, undefined, undefined],
+    ["office_term", `pap-term:${KL}/mcorp:252220#standing_committee_chairperson@2025-2030`, undefined, undefined],
+    ["legislature_term", `pap-legislature:${KL}/mcorp:252220#local_council@2025-2030`, undefined, undefined],
+  ])("%s %s", (type, id, en, ml) => {
+    const office = officeOf({ type, id });
+    expect([office?.en, office?.ml]).toEqual([en, ml]);
+  });
+});
+
+describe("names in a reason (#230)", () => {
+  const names = new Map([
+    ["pap-party:in/inc", { en: "Congress", ml: "കോൺഗ്രസ്" }],
+    ["pap-party:in/x", { en: "Party X", ml: "Party X" }], // no Malayalam on record
+  ]);
+
+  it("gives each name its own language, and the text around it none", () => {
+    expect(textParts("From pap-party:in/inc to pap-party:in/x, pap-party:in/gone.", "ml", names)).toEqual([
+      { text: "From " },
+      { text: "കോൺഗ്രസ്", nameLang: "ml" },
+      { text: " to " },
+      { text: "Party X", nameLang: "en" },
+      { text: ", " },
+      { text: "രേഖയിലുള്ള ഒരു വിവരം", nameLang: "ml" },
+      { text: "." },
+    ]);
+    expect(textParts("No record.", "en", names)).toEqual([{ text: "No record." }]);
   });
 });
 
